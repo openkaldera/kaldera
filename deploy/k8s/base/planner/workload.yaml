@@ -46,7 +46,6 @@ spec:
         - { name: SHUTDOWN_TIMEOUT, value: "25s" }
         - { name: PLANNER_ADDR, value: ":8112" }
         - { name: PLANNER_MIGRATE, value: check }
-        - { name: PLANNER_TIMEZONE, value: "Asia/Jakarta" }
         - { name: PLANNER_REGISTRY_URL, value: "http://registry" }
         - { name: PLANNER_IAM_URL, value: "http://iam" }
         - { name: PLANNER_SERVICE_TOKEN_FILE, value: /var/run/secrets/planner/token }

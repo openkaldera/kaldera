@@ -95,6 +95,10 @@ Every `PLANNER_JOBS_EVERY` (default 15 minutes), the service:
 - opens the task of each schedule with `auto_open_days` that is that close to due;
 - syncs the people directory from IAM.
 
+Days (today, due and overdue, a visit's day) are counted in the observatory's time zone, set in **Settings**. The
+service reads it from IAM (`PLANNER_IAM_URL`) at start and every minute, and keeps the last one it read when IAM does
+not answer. Without a time zone in Settings, days are counted in UTC.
+
 ## Running it
 
 - **Locally:** `scripts/local/demo.sh up` creates the database, issues the planner's token, runs `planner seed` (idempotent:

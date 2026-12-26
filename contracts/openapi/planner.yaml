@@ -1,14 +1,14 @@
 openapi: 3.1.0
 info:
   title: kaldera planner API
-  version: 0.2.0
+  version: 0.1.0
   description: |
     The observatory's work plan: everyday tasks, field survey plans with their approval and pages, recurring
     maintenance of the registry's stations, places and equipment, the people work is assigned to, and each person's
     saved views and notifications.
 
     Tasks. A task has a kind, a status (todo, in_progress, blocked, done), a priority, assignees and watchers (emails
-    from the people directory), optional start and due days (YYYY-MM-DD, calendar days in the service's time zone),
+    from the people directory), optional start and due days (YYYY-MM-DD, calendar days in the observatory's time zone),
     the registry's stations (codes), places (site ids) and equipment (asset or instrument ids) it is about, which the
     service checks against the registry (400 for one it does not know, 503 when the registry cannot be reached), a
     checklist, links, comments, a time log and an activity history the service writes. A task may belong to a survey

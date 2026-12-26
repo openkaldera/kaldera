@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: kaldera platform API
-  version: 0.2.0
+  version: 0.1.0
   description: |
     The station-facing and data paths of the platform, served by three services behind one host:
 

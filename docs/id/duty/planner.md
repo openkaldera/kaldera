@@ -1,4 +1,4 @@
-<!-- Translated from ../../duty/planner.md version 37c97c5c64ad -->
+<!-- Translated from ../../duty/planner.md version bef520c84e0b -->
 
 # Perencana
 
@@ -100,6 +100,10 @@ Orang masuk ke direktori ketika IAM mencantumkannya dengan peran pada platform (
 Setiap `PLANNER_JOBS_EVERY` (bawaan 15 menit), layanan:
 - membuka tugas untuk setiap jadwal yang memiliki `auto_open_days` dan sudah sedekat itu dengan jatuh temponya;
 - menyinkronkan direktori orang dari IAM.
+
+Hari (hari ini, jatuh tempo dan terlambat, hari kunjungan) dihitung dalam zona waktu observatorium, yang diatur di
+**Pengaturan**. Layanan membacanya dari IAM (`PLANNER_IAM_URL`) saat mulai dan setiap menit, dan tetap memakai zona
+terakhir yang terbaca bila IAM tidak menjawab. Tanpa zona waktu di Pengaturan, hari dihitung dalam UTC.
 
 ## Menjalankannya
 

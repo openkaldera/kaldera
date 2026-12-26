@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: kaldera registry API
-  version: 0.3.0
+  version: 0.1.0
   description: |
     The core object model and its operational records: sites, instruments, assets, acquisitions,
     the change log, attachments, datasets and manual readings.

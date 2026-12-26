@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: kaldera iam API
-  version: 0.2.0
+  version: 0.1.0
   description: |
     Identity and access: sign-in, signed tokens, users, groups and their memberships, role bindings, the "Can X do
     Y on Z?" checker, accounts and memberships that expire, service and device tokens, the revocation list, the

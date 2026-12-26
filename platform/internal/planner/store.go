@@ -37,6 +37,7 @@ var (
 		return map[string]string{"plan_id": v.(*Doc).PlanID}
 	}}
 	kTaskTemplates = docstore.Kind{Table: "planner_task_templates"}
+	kSettings      = docstore.Kind{Table: "planner_settings"}
 	kFeed          = docstore.Kind{Table: "planner_feed", Cols: []string{"plan_id", "sort_at"}, Order: "sort_at", Index: func(v any) map[string]string {
 		e := v.(*FeedEntry)
 		return map[string]string{"plan_id": e.PlanID, "sort_at": feedKey(e)}

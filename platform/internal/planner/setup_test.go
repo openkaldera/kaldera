@@ -75,7 +75,7 @@ func newFixture(t *testing.T) *fixture {
 		authz.Tuple{User: "user:" + opsOnly, Relation: "operator", Object: authz.Platform},
 	)
 	fx := &fixture{t: t, reg: newFakeRegistry(), clock: time.Date(2026, 11, 2, 9, 0, 0, 0, time.UTC)}
-	fx.svc = &Service{Store: testStore(t), Auth: a, Authz: az, Registry: fx.reg, Location: time.UTC, Now: func() time.Time { return fx.clock },
+	fx.svc = &Service{Store: testStore(t), Auth: a, Authz: az, Registry: fx.reg, Now: func() time.Time { return fx.clock },
 		Directory: fakeDirectory{admin, reviewer, operator, analyst, viewer}}
 	if _, err := fx.svc.SyncPeople(context.Background()); err != nil {
 		t.Fatal(err)
@@ -103,7 +103,7 @@ func testStore(t *testing.T) Store {
 	}
 	defer pool.Close()
 	for _, table := range []string{"planner_tasks", "planner_plans", "planner_schedules", "planner_people", "planner_views", "planner_notifications",
-		"planner_docs", "planner_task_templates", "planner_feed"} {
+		"planner_docs", "planner_task_templates", "planner_feed", "planner_settings"} {
 		_, _ = pool.Exec(ctx, "DELETE FROM "+table)
 	}
 	pg, err := OpenPG(ctx, u, "auto")

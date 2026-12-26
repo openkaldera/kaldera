@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-// Days are calendar days, YYYY-MM-DD, in the service's time zone: due dates are days, not instants.
+// Days are calendar days, YYYY-MM-DD, in the observatory's time zone: due dates are days, not instants.
 
 const dayLayout = "2006-01-02"
 

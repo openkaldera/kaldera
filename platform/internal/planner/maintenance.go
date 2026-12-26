@@ -393,12 +393,8 @@ func (c *call) performedAt(d string) string {
 	if d == c.today {
 		return c.Now.Format(time.RFC3339)
 	}
-	loc := c.s.Location
-	if loc == nil {
-		loc = time.UTC
-	}
 	t := parseDay(d)
-	return time.Date(t.Year(), t.Month(), t.Day(), 12, 0, 0, 0, loc).UTC().Format(time.RFC3339)
+	return time.Date(t.Year(), t.Month(), t.Day(), 12, 0, 0, 0, c.s.location()).UTC().Format(time.RFC3339)
 }
 
 func visitDetail(e *MaintenanceLog) string {

@@ -57,11 +57,7 @@ func (s *seeder) put(k docstore.Kind, id string, v any) {
 
 // Seed writes the demo's work plan, with dates around today. It is idempotent: what exists is kept.
 func (s *Service) Seed(ctx context.Context) (int, error) {
-	loc := s.Location
-	if loc == nil {
-		loc = time.UTC
-	}
-	sd := &seeder{today: s.today(), loc: loc}
+	sd := &seeder{today: s.today(), loc: s.location()}
 	err := s.Store.Write(ctx, func(t tx) error {
 		sd.t = t
 		sd.run()

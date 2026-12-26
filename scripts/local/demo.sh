@@ -364,7 +364,7 @@ EOF
   curl -sf -X POST -H "Authorization: Bearer $admin_tok" http://localhost:8091/v1/service-tokens \
     -d '{"kind":"service","subject":"planner","ttl_hours":720}' | sed -n 's/.*"token":"\([^"]*\)".*/\1/p' >"$D/planner.token"
   [[ -s $D/planner.token ]] || echo "planner token not issued: stations and equipment will not be checked"
-  PLANNER_DATABASE_URL=$PLANNER_DB "$BIN/planner" seed >"$D/logs/planner-seed.log" 2>&1 || echo "planner seed failed: $D/logs/planner-seed.log"
+  PLANNER_DATABASE_URL=$PLANNER_DB PLANNER_IAM_URL=http://localhost:8091 "$BIN/planner" seed >"$D/logs/planner-seed.log" 2>&1 || echo "planner seed failed: $D/logs/planner-seed.log"
   start planner PLANNER_ADDR=:8112 "PLANNER_DATABASE_URL=$PLANNER_DB" PLANNER_REGISTRY_URL=http://localhost:8082 \
     PLANNER_IAM_URL=http://localhost:8091 "PLANNER_SERVICE_TOKEN_FILE=$D/planner.token" PLANNER_JOBS_EVERY=5m "$BIN/planner"
   # Broadcast: contacts, templates and broadcasts (broadcast seed keeps what exists). Every channel is simulated, so

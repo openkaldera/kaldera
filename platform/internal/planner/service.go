@@ -6,6 +6,7 @@ package planner
 import (
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/openkaldera/kaldera/platform/internal/api"
@@ -25,10 +26,11 @@ type Service struct {
 	// Directory lists the people who hold roles on the platform, for the people directory and for finding plan
 	// reviewers. Nil: the directory is the planner's own.
 	Directory Directory
-	// Location is the time zone calendar days are counted in. Nil means UTC.
-	Location *time.Location
-	Now      func() time.Time
+	// IAM is where the observatory's time zone is read, which calendar days are counted in. Empty: UTC.
+	IAM string
+	Now func() time.Time
 
+	zone   atomic.Pointer[time.Location]
 	routes []Route
 }
 
@@ -64,11 +66,7 @@ func (c *call) write(fn func(t tx)) {
 }
 
 func (s *Service) today() string {
-	loc := s.Location
-	if loc == nil {
-		loc = time.UTC
-	}
-	return dayOf(s.now().In(loc))
+	return dayOf(s.now().In(s.location()))
 }
 
 // enrol adds a person to the directory the first time they change something, so the people who use the planner
