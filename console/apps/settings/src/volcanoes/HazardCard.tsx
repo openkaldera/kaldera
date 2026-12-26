@@ -151,7 +151,7 @@ export function HazardCard({ volcano, name, summit, can, reason, draft, onDraft 
           </div>
         </Container>
       </div>
-      <SettingsSaveBar changes={draft ? countHazardChanges(saved, draft) : 0} saving={save.isPending} can={can && !problem} reason={can ? problem : reason} onSave={(note) => write(d, note)} onReset={() => { onDraft(undefined); setMoved(0); }} />
+      <SettingsSaveBar reach="page" changes={draft ? countHazardChanges(saved, draft) : 0} saving={save.isPending} can={can && !problem} reason={can ? problem : reason} onSave={(note) => write(d, note)} onReset={() => { onDraft(undefined); setMoved(0); }} />
       {file && <ChooseField file={file} onClose={() => setFile(null)} onChoose={(field) => { take(zonesFrom(file, field, t("hzUnnamed"))); setFile(null); }} />}
       <ConfirmDialog open={removing} title={t("hzRemoveTitle", { name })} description={t("hzRemoveBody")} confirmLabel={t("hzRemove")} busy={save.isPending} error={save.error} onConfirm={() => write(null, "")} onCancel={() => setRemoving(false)} />
     </>

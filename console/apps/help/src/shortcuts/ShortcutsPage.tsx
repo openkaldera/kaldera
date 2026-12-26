@@ -7,7 +7,8 @@ import { helpMessages } from "../messages";
 export function ShortcutsPage() {
   const t = useT(helpMessages);
   const shell = useShell();
-  const apps = (shell.appHelp?.() ?? []).filter((h) => h.shortcuts.length > 0);
+  // The longest first, so that the two columns end close together.
+  const apps = (shell.appHelp?.() ?? []).filter((h) => h.shortcuts.length > 0).sort((a, b) => b.shortcuts.length - a.shortcuts.length);
   const global = [
     { keys: ["⌘", "K"], action: t("shortcutsSearch") },
     { keys: ["?"], action: t("shortcutsHelp") },
@@ -17,7 +18,7 @@ export function ShortcutsPage() {
   return (
     <>
       <PageHeader title={t("shortcutsTitle")} description={t("shortcutsLead")} />
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="gap-4 xl:columns-2 [&>*:not(:last-child)]:mb-4 [&>*]:break-inside-avoid">
         <Card>
           <CardHeader title={t("shortcutsGlobal")} />
           <div className="p-4">

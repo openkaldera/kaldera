@@ -3,7 +3,7 @@ import clsx from "clsx";
 import { Braces } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useNotify, useT } from "@openkaldera/app-sdk";
-import { apiFetch, formatDateTime, SettingsHistoryButton, SettingsSaveBar, SettingsTransfer, usePlatformPermissions, useSaveSettingsDoc, useSettingsDocs, type SettingsEntry } from "@openkaldera/sdk";
+import { apiFetch, formatDateTime, SettingsDraft, SettingsHistoryButton, SettingsSaveBar, SettingsTransfer, usePlatformPermissions, useAskToLeave, useSaveSettingsDoc, useSettingsDocs, type SettingsEntry } from "@openkaldera/sdk";
 import { Button, Container, Dialog, EmptyState, ErrorState, Field, GeoMap, Input, ListFilter, Loading, PageHeader, Textarea, textMatches, type MapPoint } from "@openkaldera/ui";
 import { DEFORMATION_API } from "../api/client";
 import { stationsResponse } from "../api/schemas";
@@ -58,11 +58,12 @@ export function NetworkSettingsPage() {
   const can = perms.can(UPDATE);
   const reason = perms.reason(UPDATE);
   const [picked, setPicked] = useState<string | null>(null);
+  const leave = useAskToLeave();
   const header = (
     <PageHeader title={t("netTitle")} description={t("netDescription")} actions={<SettingsTransfer base={BASE} filename="deformation-networks.json" canImport={can} importReason={reason} onNotice={notify} />} />
   );
   if (docs.isPending) return <Loading label={t("netLoading")} />;
-  if (docs.isError)
+  if (docs.isLoadingError)
     return (
       <>
         {header}
@@ -75,6 +76,7 @@ export function NetworkSettingsPage() {
   return (
     <>
       {header}
+      {leave.dialog}
       {scopes.length > 1 && (
         <nav aria-label={t("netVolcanoes")} className="mb-4 flex flex-wrap gap-2">
           {scopes.map((s) => (
@@ -82,7 +84,7 @@ export function NetworkSettingsPage() {
               key={s}
               type="button"
               aria-current={s === scope ? "page" : undefined}
-              onClick={() => setPicked(s)}
+              onClick={() => s !== scope && leave.ask(() => setPicked(s))}
               className={clsx("rounded-full border px-3 py-1 text-sm", s === scope ? "border-accent bg-accent-soft text-fg" : "border-line text-fg-muted hover:text-fg")}
             >
               {s}
@@ -90,7 +92,7 @@ export function NetworkSettingsPage() {
           ))}
         </nav>
       )}
-      {entry ? <Editor key={`${entry.scope}:${entry.version}`} entry={entry} can={can} reason={reason} /> : <EmptyState title={t("netEmpty")} description={t("netEmptyHint")} />}
+      {entry ? <SettingsDraft base={BASE} entry={entry}>{(e) => <Editor entry={e} can={can} reason={reason} />}</SettingsDraft> : <EmptyState title={t("netEmpty")} description={t("netEmptyHint")} />}
     </>
   );
 }

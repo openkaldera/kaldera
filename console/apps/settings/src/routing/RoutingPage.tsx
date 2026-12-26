@@ -5,7 +5,7 @@ import clsx from "clsx";
 import { useSearchParams } from "react-router";
 import { KeyRound, Plus, Send, Trash2 } from "lucide-react";
 import { formatNumber, useNotify, useT } from "@openkaldera/app-sdk";
-import { formatDateTime, SettingsHistoryButton, SettingsSaveBar, SettingsTransfer, usePlatformPermissions, useSaveSettingsDoc, useSettingsDocs, type SettingsEntry } from "@openkaldera/sdk";
+import { formatDateTime, SettingsDraft, SettingsHistoryButton, SettingsSaveBar, SettingsTransfer, usePlatformPermissions, useSaveSettingsDoc, useSettingsDocs, type SettingsEntry } from "@openkaldera/sdk";
 import { Button, Container, EmptyState, ErrorState, Field, Input, Loading, PageHeader, Select, tabId, Tabs, Toggle } from "@openkaldera/ui";
 import {
   CHANNEL_KINDS, channelProblems, EMPTY_ROUTING, NAME_RE, ROUTING_BASE, ROUTING_SCOPE, routeMatches, routingProblems, SEVERITIES, TRANSITIONS,
@@ -64,12 +64,12 @@ export function RoutingPage() {
   );
   if (perms.pending || (perms.can(READ) && docs.isPending)) return <Loading label={t("loading")} />;
   if (!perms.can(READ)) return <>{header}<EmptyState icon={KeyRound} title={t("routingNoAccess")} description={t("routingNoAccessBody")} /></>;
-  if (docs.isError) return <>{header}<ErrorState error={docs.error} onRetry={() => docs.refetch()} /></>;
+  if (docs.isLoadingError) return <>{header}<ErrorState error={docs.error} onRetry={() => docs.refetch()} /></>;
   const entry = docs.data?.get(ROUTING_SCOPE);
   return (
     <>
       {header}
-      <RoutingEditor key={entry ? `v${entry.version}` : "new"} entry={entry} can={can} reason={reason} canTest={perms.can(TEST)} />
+      <SettingsDraft base={ROUTING_BASE} entry={entry}>{(e) => <RoutingEditor entry={e} can={can} reason={reason} canTest={perms.can(TEST)} />}</SettingsDraft>
     </>
   );
 }

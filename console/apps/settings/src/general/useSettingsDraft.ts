@@ -3,7 +3,7 @@
  * version it was edited from (a conflict keeps the draft and offers theirs).
  */
 import { useEffect, useState } from "react";
-import { SettingsConflict, usePlatformSettings, useSaveSettings, type PlatformSettings, type SettingsVersion } from "@openkaldera/sdk";
+import { SettingsConflict, usePlatformSettings, useSaveSettings, useUnsaved, type PlatformSettings, type SettingsVersion } from "@openkaldera/sdk";
 
 export type Section = keyof PlatformSettings;
 
@@ -23,6 +23,8 @@ export function useSettingsDraft() {
       setDraft(q.data.settings);
     }
   }, [q.data]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useUnsaved(dirty(draft, base));
 
   const set = <S extends Section>(section: S, patch: Partial<PlatformSettings[S]>) => {
     setSavedAt(null);

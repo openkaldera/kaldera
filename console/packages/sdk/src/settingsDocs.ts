@@ -5,7 +5,8 @@
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-import { apiFetch } from "./api";
+import { useSyncExternalStore } from "react";
+import { ApiError, apiFetch } from "./api";
 
 export const settingsEntrySchema = z.object({
   scope: z.string(),
@@ -54,6 +55,16 @@ export function useSettingsDocHistory(base: string, scope: string | null) {
   });
 }
 
+const ownVersions = new Map<string, number>();
+const ownListeners = new Set<() => void>();
+const subscribeOwn = (fn: () => void) => (ownListeners.add(fn), () => void ownListeners.delete(fn));
+
+/** The last version of a scope saved from this tab; 0 for none. */
+export function useOwnVersion(base: string, scope: string | undefined): number {
+  const get = () => ownVersions.get(`${base}/${scope}`) ?? 0;
+  return useSyncExternalStore(subscribeOwn, get, get);
+}
+
 /** Writes a scope's next version on top of `version` (0 for a new scope); doc null removes the scope. */
 export function useSaveSettingsDoc(base: string) {
   const qc = useQueryClient();
@@ -63,7 +74,14 @@ export function useSaveSettingsDoc(base: string) {
         method: "PUT",
         body: JSON.stringify({ version: a.version, doc: a.doc, note: a.note ?? "" }),
       }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["settings-docs", base] }),
+    onSuccess: (e) => {
+      ownVersions.set(`${base}/${e.scope}`, e.version);
+      ownListeners.forEach((fn) => fn());
+      return qc.invalidateQueries({ queryKey: ["settings-docs", base] });
+    },
+    onError: (e) => {
+      if (e instanceof ApiError && e.status === 409) void qc.invalidateQueries({ queryKey: ["settings-docs", base] });
+    },
   });
 }
 

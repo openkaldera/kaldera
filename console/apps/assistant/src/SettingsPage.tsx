@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { formatDateTime, useNotify, useT } from "@openkaldera/app-sdk";
-import { SettingsHistoryButton, SettingsSaveBar, SettingsTransfer, usePlatformPermissions, useSaveSettingsDoc, useSettingsDocs, type SettingsEntry } from "@openkaldera/sdk";
+import { SettingsDraft, SettingsHistoryButton, SettingsSaveBar, SettingsTransfer, usePlatformPermissions, useSaveSettingsDoc, useSettingsDocs, type SettingsEntry } from "@openkaldera/sdk";
 import { Badge, Checkbox, Container, ErrorState, Field, Input, Loading, PageHeader, Select, tabId, Tabs, Toggle } from "@openkaldera/ui";
 import { SETTINGS_BASE, useStatus } from "./api";
 import type { Settings } from "./contract_gen";
@@ -54,7 +54,7 @@ export function SettingsPage() {
     />
   );
   if (docs.isPending) return <Loading label={t("loading")} />;
-  if (docs.isError)
+  if (docs.isLoadingError)
     return (
       <>
         {header}
@@ -65,7 +65,7 @@ export function SettingsPage() {
   return (
     <>
       {header}
-      <Editor key={entry.version} entry={entry} can={can} reason={perms.reason(UPDATE)} />
+      <SettingsDraft base={SETTINGS_BASE} entry={entry}>{(e) => <Editor entry={e} can={can} reason={perms.reason(UPDATE)} />}</SettingsDraft>
     </>
   );
 }

@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router";
 import { Plus, Trash2 } from "lucide-react";
 import { formatDateTime } from "@openkaldera/i18n";
 import { useNotify, useT } from "@openkaldera/app-sdk";
-import { SettingsHistoryButton, SettingsSaveBar, SettingsTransfer, usePlatformPermissions, useSaveSettingsDoc, useSettingsDocs, type SettingsEntry } from "@openkaldera/sdk";
+import { SettingsDraft, SettingsHistoryButton, SettingsSaveBar, SettingsTransfer, usePlatformPermissions, useAskToLeave, useSaveSettingsDoc, useSettingsDocs, type SettingsEntry } from "@openkaldera/sdk";
 import { Button, Container, Dialog, EmptyState, ErrorState, Field, Input, Loading, PageHeader, tabId, Tabs } from "@openkaldera/ui";
 import { SETTINGS_BASE, useArrays } from "./api";
 import { ArrayGeometry } from "./ArrayGeometry";
@@ -26,6 +26,7 @@ export function SettingsPage() {
   const can = perms.can(UPDATE);
   const reason = perms.reason(UPDATE);
   const [picked, setPicked] = useState<string | null>(null);
+  const leave = useAskToLeave();
   const [fresh, setFresh] = useState<SettingsEntry | null>(null);
   const [adding, setAdding] = useState(false);
   const [newId, setNewId] = useState("");
@@ -47,7 +48,7 @@ export function SettingsPage() {
     />
   );
   if (docs.isPending) return <Loading label={t("loading")} />;
-  if (docs.isError)
+  if (docs.isLoadingError)
     return (
       <>
         {header}
@@ -61,6 +62,7 @@ export function SettingsPage() {
   return (
     <>
       {header}
+      {leave.dialog}
       {scopes.length > 1 && (
         <nav aria-label={t("volcanoes")} className="mb-4 flex flex-wrap gap-2">
           {scopes.map((s) => (
@@ -68,7 +70,7 @@ export function SettingsPage() {
               key={s}
               type="button"
               aria-current={s === scope ? "page" : undefined}
-              onClick={() => setPicked(s)}
+              onClick={() => s !== scope && leave.ask(() => setPicked(s))}
               className={clsx("rounded-full border px-3 py-1 text-sm", s === scope ? "border-accent bg-accent-soft text-fg" : "border-line text-fg-muted hover:text-fg")}
             >
               {s}
@@ -76,7 +78,7 @@ export function SettingsPage() {
           ))}
         </nav>
       )}
-      {entry ? <Editor key={`${entry.scope}:${entry.version}`} entry={entry} can={can} reason={reason} /> : <EmptyState title={t("settingsEmpty")} description={t("settingsEmptyHint")} />}
+      {entry ? <SettingsDraft base={SETTINGS_BASE} entry={entry}>{(e) => <Editor entry={e} can={can} reason={reason} />}</SettingsDraft> : <EmptyState title={t("settingsEmpty")} description={t("settingsEmptyHint")} />}
       <Dialog
         open={adding}
         title={t("addVolcano")}
@@ -90,10 +92,12 @@ export function SettingsPage() {
               variant="primary"
               disabled={!valid || scopes.includes(newId)}
               onClick={() => {
-                setFresh({ scope: newId, version: 0, doc: newArraysDoc(), updated_by: "", updated_at: new Date().toISOString(), note: "" });
-                setPicked(newId);
                 setAdding(false);
-                setNewId("");
+                leave.ask(() => {
+                  setFresh({ scope: newId, version: 0, doc: newArraysDoc(), updated_by: "", updated_at: new Date().toISOString(), note: "" });
+                  setPicked(newId);
+                  setNewId("");
+                });
               }}
             >
               {t("create")}

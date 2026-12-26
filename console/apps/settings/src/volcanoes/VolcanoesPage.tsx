@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router";
 import clsx from "clsx";
 import { Braces, Plus } from "lucide-react";
 import { useNotify, useT } from "@openkaldera/app-sdk";
-import { formatDateTime, SettingsHistoryButton, SettingsSaveBar, SettingsTransfer, usePlatformPermissions, usePlatformSettings, useSaveSettingsDoc, useSettingsDocs, type SettingsEntry } from "@openkaldera/sdk";
+import { formatDateTime, SettingsDraft, SettingsHistoryButton, SettingsSaveBar, SettingsTransfer, usePlatformPermissions, useAskToLeave, usePlatformSettings, useSaveSettingsDoc, useSettingsDocs, useUnsaved, type SettingsEntry } from "@openkaldera/sdk";
 import { Button, Dialog, EmptyState, ErrorState, Field, Loading, PageHeader, SectionNav, Select, Textarea, type SectionMark } from "@openkaldera/ui";
 import { SETTINGS_BASE, type Band, type VolcanoDoc } from "../api/volcanoSettings";
 import { useNetwork, type HazardMap } from "@openkaldera/registry";
@@ -37,6 +37,9 @@ export function VolcanoesPage() {
   const [picked, setPicked] = useState<string | null>(linked);
   const [adding, setAdding] = useState(false);
   const [hazards, setHazards] = useState<Record<string, HazardMap | undefined>>({});
+  const leave = useAskToLeave();
+  // A hazard map being edited stays here while another topic or volcano is open.
+  useUnsaved(Object.values(hazards).some(Boolean), "page");
   const header = (
     <PageHeader
       title={t("volcanoesTitle")}
@@ -53,13 +56,14 @@ export function VolcanoesPage() {
     />
   );
   if (docs.isPending) return <Loading label={t("loading")} />;
-  const scopes = docs.isError ? [] : [...docs.data.keys()].sort();
+  const scopes = docs.isLoadingError ? [] : [...docs.data.keys()].sort();
   const scope = picked && scopes.includes(picked) ? picked : (scopes[0] ?? null);
-  const entry = scope && !docs.isError ? docs.data.get(scope) : undefined;
+  const entry = scope && !docs.isLoadingError ? docs.data.get(scope) : undefined;
   return (
     <>
       {header}
-      {docs.isError ? (
+      {leave.dialog}
+      {docs.isLoadingError ? (
         <ErrorState error={docs.error} onRetry={() => docs.refetch()} />
       ) : !entry ? (
         <EmptyState title={t("noVolcanoes")} description={t("noVolcanoesBody")} />
@@ -74,7 +78,7 @@ export function VolcanoesPage() {
                     key={s}
                     type="button"
                     aria-current={s === scope ? "page" : undefined}
-                    onClick={() => setPicked(s)}
+                    onClick={() => s !== scope && leave.ask(() => setPicked(s))}
                     className={clsx("rounded-full border px-3 py-1 text-sm", s === scope ? "border-accent bg-accent-soft text-fg" : "border-line text-fg-muted hover:text-fg")}
                   >
                     {d.display_name || s}
@@ -83,10 +87,10 @@ export function VolcanoesPage() {
               })}
             </nav>
           )}
-          <VolcanoEditor key={`${entry.scope}:${entry.version}`} entry={entry} can={can} reason={reason} hazards={hazards[entry.scope]} onHazards={(d) => setHazards((h) => ({ ...h, [entry.scope]: d }))} />
+          <SettingsDraft base={SETTINGS_BASE} entry={entry}>{(e) => <VolcanoEditor entry={e} can={can} reason={reason} hazards={hazards[entry.scope]} onHazards={(d) => setHazards((h) => ({ ...h, [entry.scope]: d }))} />}</SettingsDraft>
         </>
       )}
-      {adding && <AddVolcano existing={scopes} onClose={() => setAdding(false)} onAdded={(id) => setPicked(id)} />}
+      {adding && <AddVolcano existing={scopes} onClose={() => setAdding(false)} onAdded={(id) => leave.ask(() => setPicked(id))} />}
     </>
   );
 }
@@ -138,6 +142,7 @@ function VolcanoEditor({ entry, can, reason, hazards, onHazards }: { entry: Sett
   const [json, setJson] = useState(false);
   const save = useSaveSettingsDoc(SETTINGS_BASE);
   const changes = countChanges(saved, d);
+  useUnsaved(changes > 0);
   const invalid = invalidFields(d);
   const name = d.display_name || entry.scope;
   const [params, setParams] = useSearchParams();
@@ -194,14 +199,17 @@ function VolcanoEditor({ entry, can, reason, hazards, onHazards }: { entry: Sett
         {section === "noise" && <NoiseCard {...ed} />}
         {section === "alerts" && <AlertRulesCard {...ed} volcano={entry.scope} />}
       </SectionNav>
-      <SettingsSaveBar
-        changes={section === "hazards" ? 0 : changes}
-        saving={save.isPending}
-        can={can && invalid.length === 0}
-        reason={!can ? reason : invalid.length ? t("volcanoInvalid", { fields: invalid.join(", ") }) : undefined}
-        onSave={onSave}
-        onReset={() => setD(saved)}
-      />
+      {/* The hazard map is saved on its own, with its own bar. */}
+      {section !== "hazards" && (
+        <SettingsSaveBar
+          changes={changes}
+          saving={save.isPending}
+          can={can && invalid.length === 0}
+          reason={!can ? reason : invalid.length ? t("volcanoInvalid", { fields: invalid.join(", ") }) : undefined}
+          onSave={onSave}
+          onReset={() => setD(saved)}
+        />
+      )}
       {json && <JsonDialog d={d} disabled={!can} onClose={() => setJson(false)} onApply={(x) => setD(x)} />}
     </>
   );

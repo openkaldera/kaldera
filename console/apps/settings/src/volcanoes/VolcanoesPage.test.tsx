@@ -12,18 +12,20 @@ import { VolcanoesPage } from "./VolcanoesPage";
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "Content-Type": "application/json" } });
 const DOC = { display_name: "Volcano One", timezone: "UTC", stations: ["XX.A"], location: { summit: { lat: 1, lon: 2, elevation_m: 3000 }, radius_km: 20 }, noise: { enabled: false } } as VolcanoDoc;
 let puts: { doc: VolcanoDoc }[];
+let scopes: string[];
 
 beforeEach(() => {
   setToken("test");
   setLocale("en");
   puts = [];
+  scopes = ["v1"];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: string, init?: RequestInit) => {
       const u = new URL(input, "http://x");
       if (u.pathname === "/api/iam/v1/me/permissions")
         return json({ results: u.searchParams.getAll("resource").flatMap((resource) => u.searchParams.getAll("permission").map((permission) => ({ resource, permission, allowed: true }))) });
-      if (u.pathname === "/api/events/v1/settings") return json({ scopes: [{ scope: "v1", version: 1, updated_by: "r@x", updated_at: "2026-12-01T00:00:00Z", note: "", doc: DOC }] });
+      if (u.pathname === "/api/events/v1/settings") return json({ scopes: scopes.map((scope) => ({ scope, version: 1, updated_by: "r@x", updated_at: "2026-12-01T00:00:00Z", note: "", doc: scopes.length > 1 ? { ...DOC, display_name: `Volcano ${scope}` } : DOC })) });
       if (u.pathname === "/api/events/v1/settings/v1" && init?.method === "PUT") {
         puts.push(JSON.parse(String(init.body)));
         return json({ scope: "v1", version: 2, updated_by: "r@x", updated_at: "2026-12-02T00:00:00Z", note: "", doc: puts[0]!.doc });
@@ -74,6 +76,28 @@ describe("volcano settings topics", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(puts).toHaveLength(1));
     expect(puts[0]!.doc).toMatchObject({ display_name: "Volcano Two", location: { radius_km: 30 } });
+  });
+
+  it("always shows the save bar, and asks before unsaved edits are lost to another volcano", async () => {
+    scopes = ["v1", "v2"];
+    await mount();
+    const name = () => screen.getByRole("textbox", { name: "Name" }) as HTMLInputElement;
+    const other = () => within(screen.getByRole("navigation", { name: "Volcanoes" })).getByRole("button", { name: "Volcano v2" });
+    expect(screen.getByText("All changes saved")).toBeTruthy();
+    const save = screen.getByRole("button", { name: "Save" });
+    expect(save.getAttribute("aria-disabled") === "true" || (save as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(name(), { target: { value: "Edited" } });
+    expect(screen.queryByText("All changes saved")).toBeNull();
+    fireEvent.click(other());
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Keep editing" }));
+    expect(name().value).toBe("Edited");
+    fireEvent.click(other());
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Discard changes" }));
+    await waitFor(() => expect(name().value).toBe("Volcano v2"));
+    expect(screen.getByText("All changes saved")).toBeTruthy();
+    fireEvent.click(within(screen.getByRole("navigation", { name: "Volcanoes" })).getByRole("button", { name: "Volcano v1" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(name().value).toBe("Volcano v1");
   });
 
   it("opens the topic in the address, and the first one for an unknown topic", async () => {

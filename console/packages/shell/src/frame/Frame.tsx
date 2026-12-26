@@ -12,7 +12,7 @@ import {
   type Region,
   type ShellContextValue,
 } from "@openkaldera/app-sdk";
-import { useMe, usePlatformPermissions, useSession } from "@openkaldera/sdk";
+import { useAskToLeave, useMe, usePlatformPermissions, useSession } from "@openkaldera/sdk";
 import { Alert, AppLayout, BreadcrumbGroup, FlashbarStack, LogoMono, SideNavigation, Spinner, usePageTitleFor, useSmallScreen, useTheme, type FlashItem } from "@openkaldera/ui";
 import { format, useDisplayZone, useT, zoneName } from "@openkaldera/i18n";
 import { AppBoundary } from "../AppBoundary";
@@ -63,6 +63,7 @@ export function Frame({
   const pageTitle = usePageTitleFor(location.pathname);
   const navigate = useNavigate();
   const { signOut } = useSession();
+  const leave = useAskToLeave();
   const me = useMe();
   const platform = usePlatform(support);
   const update = useNewRelease();
@@ -256,6 +257,7 @@ export function Frame({
   return (
     <ShellContext.Provider value={value}>
       <GrantedRegistry.Provider value={granted}>
+        {leave.dialog}
         <AppLayout
           topNavigation={
             <TopBar
@@ -268,10 +270,12 @@ export function Frame({
               projects={showProjects ? projects : []}
               project={project}
               onProject={setProject}
-              onSignOut={() => {
-                signOut();
-                navigate("/sign-in");
-              }}
+              onSignOut={() =>
+                leave.ask(() => {
+                  signOut();
+                  navigate("/sign-in");
+                }, "page")
+              }
               appMessages={appMessages}
               helpOpen={helpOpen}
               onHelp={() => setHelpOpen((o) => !o)}

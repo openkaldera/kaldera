@@ -1,10 +1,11 @@
-import { useState, type ChangeEvent } from "react";
+import { createContext, Fragment, useContext, useState, type ChangeEvent, type ReactNode } from "react";
 import { Download, History, Save, Upload } from "lucide-react";
 import { useT } from "@openkaldera/i18n";
 import { Badge, Button, Dialog, ErrorState, Field, Flashbar, Input, Loading } from "@openkaldera/ui";
 import { formatDateTime } from "./format";
 import { sdkMessages } from "./messages";
-import { downloadSettings, importSettings, useImportSettingsDoc, useRollbackSettingsDoc, useSettingsDocHistory, type SettingsDiff } from "./settingsDocs";
+import { downloadSettings, importSettings, useImportSettingsDoc, useRollbackSettingsDoc, useOwnVersion, useSettingsDocHistory, type SettingsDiff, type SettingsEntry } from "./settingsDocs";
+import { useHasUnsaved, useUnsaved } from "./unsaved";
 
 export type SettingsNotice = { type: "success" | "error"; header: string; content?: string };
 
@@ -234,6 +235,30 @@ function HistoryDialog({
   );
 }
 
+type Newer = { entry: SettingsEntry; take: () => void; keep: () => void };
+const NewerContext = createContext<Newer | null>(null);
+
+/**
+ * Holds the entry an editor started from. When someone else saves a newer version, an editor without changes starts
+ * again from it; one with unsaved changes stays, and its save bar asks which to go on with.
+ */
+export function SettingsDraft<E extends SettingsEntry | undefined>({ base, entry, children }: { base: string; entry: E; children: (entry: E) => ReactNode }) {
+  const dirty = useHasUnsaved("view");
+  const own = useOwnVersion(base, entry?.scope);
+  const [held, setHeld] = useState({ entry, key: 0 });
+  const from = held.entry?.version ?? 0;
+  const sameScope = !held.entry || !entry || held.entry.scope === entry.scope;
+  const moved = !sameScope || from !== (entry?.version ?? 0);
+  const kept = moved && sameScope && dirty && own <= from;
+  if (moved && !kept) setHeld({ entry, key: held.key + 1 });
+  const newer = kept && entry ? { entry, take: () => setHeld({ entry, key: held.key + 1 }), keep: () => setHeld({ entry, key: held.key }) } : null;
+  return (
+    <NewerContext.Provider value={newer}>
+      <Fragment key={held.key}>{children(held.entry)}</Fragment>
+    </NewerContext.Provider>
+  );
+}
+
 /** The bar under an edited document: how many changes, why, Save and Discard. */
 export function SettingsSaveBar({
   changes,
@@ -242,6 +267,7 @@ export function SettingsSaveBar({
   reason,
   onSave,
   onReset,
+  reach,
 }: {
   changes: number;
   saving: boolean;
@@ -249,22 +275,43 @@ export function SettingsSaveBar({
   reason?: string;
   onSave: (note: string) => void;
   onReset: () => void;
+  /** "page" when the draft outlives a change of view, such as picking another volcano. */
+  reach?: "view" | "page";
 }) {
   const t = useT(sdkMessages);
   const [note, setNote] = useState("");
-  if (changes === 0) return null;
+  const dirty = changes > 0;
+  useUnsaved(dirty, reach);
+  const outer = useContext(NewerContext);
+  const newer = reach === "page" ? null : outer;
+  const blocked = !can ? reason : newer ? t("settingsNewerFirst") : dirty ? undefined : t("settingsNothingToSave");
   return (
     <div className="sticky bottom-0 z-10 -mx-1 mt-4 flex flex-wrap items-end gap-3 rounded-lg border border-line bg-surface px-4 py-3 shadow-card">
-      <span className="text-sm font-medium text-warn">{t("settingsUnsaved", { count: changes })}</span>
-      <div className="min-w-48 flex-1">
-        <Field label={t("settingsNote")}>
-          <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
-        </Field>
-      </div>
-      <Button variant="ghost" onClick={onReset}>
-        {t("settingsReset")}
-      </Button>
-      <Button variant="primary" loading={saving} disabled={!can} disabledReason={can ? undefined : reason} onClick={() => (onSave(note), setNote(""))}>
+      {newer && (
+        <div role="alert" className="flex w-full flex-wrap items-center gap-3 border-b border-line pb-3 text-sm">
+          <p className="min-w-48 flex-1">
+            <strong className="font-medium text-warn">{t("settingsNewer", { who: newer.entry.updated_by, version: newer.entry.version })}</strong> {t("settingsNewerBody")}
+          </p>
+          <Button size="sm" onClick={newer.take}>{t("settingsNewerTake", { version: newer.entry.version })}</Button>
+          <Button size="sm" onClick={newer.keep}>{t("settingsNewerKeep")}</Button>
+        </div>
+      )}
+      {dirty ? (
+        <>
+          <span className="text-sm font-medium text-warn">{t("settingsUnsaved", { count: changes })}</span>
+          <div className="min-w-48 flex-1">
+            <Field label={t("settingsNote")}>
+              <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
+            </Field>
+          </div>
+          <Button variant="ghost" onClick={onReset}>
+            {t("settingsReset")}
+          </Button>
+        </>
+      ) : (
+        <span className="me-auto self-center text-sm text-fg-muted">{t("settingsAllSaved")}</span>
+      )}
+      <Button variant="primary" loading={saving} disabled={!can || !dirty || !!newer} disabledReason={blocked} onClick={() => (onSave(note), setNote(""))}>
         <Save aria-hidden className="size-4" />
         {t("settingsSave")}
       </Button>

@@ -1,4 +1,4 @@
-<!-- Translated from ../../console/build-an-app.md version fbfec554fe21 -->
+<!-- Translated from ../../console/build-an-app.md version ea3a64c111c0 -->
 
 # Membuat aplikasi
 
@@ -109,6 +109,19 @@ di `@openkaldera/app-sdk`:
 - Berikan `timeZone` hanya untuk waktu yang tidak boleh mengikuti pilihan, misalnya pemberitahuan penerbangan atau hari
   yang dipotong layanan dalam UTC, dan sebutkan zonanya di sampingnya. Tanggal tanpa jam (`2026-12-01`) tidak pernah
   digeser.
+
+### Perubahan yang belum disimpan
+
+Halaman pengaturan diakhiri dengan `SettingsSaveBar` dari `@openkaldera/sdk`, yang selalu tampil: bilah ini menyatakan
+bila semuanya sudah tersimpan, dan menghitung yang belum. Selama ada perubahan yang terhitung, konsol bertanya sebelum
+tautan, tombol Kembali peramban, pemuatan ulang, atau keluar dari akun menghilangkannya. Formulir dengan tombol simpan
+sendiri mendapat hal yang sama dengan `useUnsaved(dirty)`. Bila klik di dalam halaman akan mengganti draf, misalnya
+memilih gunung api lain, bungkus dengan `ask` dari `useAskToLeave()` dan tampilkan `dialog`-nya.
+
+Tampilkan editor di dalam `SettingsDraft`, yang menentukan kapan editor dimulai ulang. Bila orang lain menyimpan versi
+yang lebih baru, editor tanpa perubahan langsung memakainya. Editor dengan perubahan yang belum disimpan tetap terbuka,
+dan bilah simpannya bertanya apakah memakai versi baru itu atau mempertahankan perubahan. Tampilkan halaman galat hanya
+pada `isLoadingError`: penyegaran yang gagal tidak boleh menggantikan editor.
 
 ### Izin yang dideklarasikan aplikasi
 

@@ -3,6 +3,7 @@ import { ArrowRight, Plus, Trash2 } from "lucide-react";
 import { useNotify, useT } from "@openkaldera/app-sdk";
 import {
   formatDateTime,
+  SettingsDraft,
   SettingsHistoryButton,
   SettingsSaveBar,
   SettingsTransfer,
@@ -37,7 +38,7 @@ export function HealthSettingsPage() {
     />
   );
   if (docs.isPending) return <Loading label={t("loading")} />;
-  if (docs.isError)
+  if (docs.isLoadingError)
     return (
       <>
         {header}
@@ -48,7 +49,7 @@ export function HealthSettingsPage() {
   return (
     <>
       {header}
-      <RulesEditor key={platform?.version ?? 0} entry={platform} can={can} reason={reason} />
+      <SettingsDraft base={BASE} entry={platform}>{(e) => <RulesEditor entry={e} can={can} reason={reason} />}</SettingsDraft>
     </>
   );
 }

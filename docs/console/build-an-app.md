@@ -99,6 +99,17 @@ People choose the zone they read times in, so an app never picks one itself. The
 - Pass `timeZone` only for a time that must not follow the choice, such as an aviation notice or a day the service cuts
   in UTC, and say the zone beside it. A date without a time (`2026-12-01`) is never shifted.
 
+### Unsaved changes
+
+A settings page ends with `SettingsSaveBar` from `@openkaldera/sdk`, which is always there: it says when all is saved,
+and counts what is not. While it counts changes, the console asks before a link, the browser's Back, a reload or signing
+out loses them. A form with its own save button gets the same with `useUnsaved(dirty)`. When a click inside the page
+would replace the draft, such as picking another volcano, wrap it in `ask` from `useAskToLeave()` and render its `dialog`.
+
+Render the editor inside `SettingsDraft`, which decides when it starts again. When someone else saves a newer version, an
+editor without changes takes it. One with unsaved changes stays, and its save bar asks whether to use the newer version or
+keep the changes. Show an error page only on `isLoadingError`: a failed refresh must not replace the editor.
+
 ### Permissions an app declares
 
 Every app lists the permissions its pages call, by name from `contracts/authz/permissions.yaml`

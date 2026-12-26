@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { clsx } from "clsx";
 import { useSearchParams } from "react-router";
 import { useNotify, useT } from "@openkaldera/app-sdk";
-import { formatDateTime, SettingsHistoryButton, SettingsSaveBar, SettingsTransfer, usePlatformPermissions, useQc, useSaveSettingsDoc, useSettingsDocs, type QcReport, type SettingsEntry } from "@openkaldera/sdk";
+import { formatDateTime, SettingsDraft, SettingsHistoryButton, SettingsSaveBar, SettingsTransfer, usePlatformPermissions, useQc, useSaveSettingsDoc, useSettingsDocs, type QcReport, type SettingsEntry } from "@openkaldera/sdk";
 import { Container, ErrorState, Field, Input, Loading, PageHeader, tabId, Tabs, Textarea } from "@openkaldera/ui";
 import { streamHealthMessages } from "../messages";
 import { BandEditor, bandProblems, NoiseBackfill, type Band } from "./NoiseTuning";
@@ -91,7 +91,7 @@ export function QcTuningPage() {
   const reason = perms.reason(UPDATE);
   const header = <PageHeader title={t("qcTitle")} description={t("qcDescription")} actions={<SettingsTransfer base={BASE} filename="qc-tuning.json" canImport={can} importReason={reason} onNotice={notify} />} />;
   if (docs.isPending) return <Loading label={t("loading")} />;
-  if (docs.isError)
+  if (docs.isLoadingError)
     return (
       <>
         {header}
@@ -102,7 +102,7 @@ export function QcTuningPage() {
   return (
     <>
       {header}
-      <TuningEditor key={entry?.version ?? 0} entry={entry} report={qc.data ?? null} can={can} reason={reason} />
+      <SettingsDraft base={BASE} entry={entry}>{(e) => <TuningEditor entry={e} report={qc.data ?? null} can={can} reason={reason} />}</SettingsDraft>
     </>
   );
 }

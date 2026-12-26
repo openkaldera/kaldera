@@ -1,6 +1,7 @@
 import { StrictMode, Suspense, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Navigate, Outlet, Route, Routes, useParams } from "react-router";
+import { createBrowserRouter, Navigate, Outlet, Route, Routes, useParams } from "react-router";
+import { RouterProvider } from "react-router/dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
   isAllowedAppUrl,
@@ -22,6 +23,7 @@ import { Frame } from "./frame/Frame";
 import type { ConsoleSupport } from "./help";
 import { Home } from "./Home";
 import { Inbox } from "./inbox/Inbox";
+import { LeaveGuard } from "./LeaveGuard";
 import { shellMessages } from "./messages";
 import { AppRegistry, type RegisteredApp } from "./registry";
 import { PreferencesPage } from "./PreferencesPage";
@@ -54,13 +56,12 @@ export type ConsoleConfig = {
 export function renderConsole(element: HTMLElement, config: ConsoleConfig): void {
   installChunkReload();
   const queryClient = createQueryClient();
+  const router = createBrowserRouter([{ path: "*", element: <><ConsoleApp config={config} /><LeaveGuard /></> }]);
   createRoot(element).render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
         <SessionProvider>
-          <BrowserRouter>
-            <ConsoleApp config={config} />
-          </BrowserRouter>
+          <RouterProvider router={router} />
         </SessionProvider>
       </QueryClientProvider>
     </StrictMode>,
