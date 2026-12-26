@@ -5,7 +5,7 @@ export const useBT = () => useT(broadcastMessages);
 export type BT = ReturnType<typeof useBT>;
 
 export const fmt = {
-  dateTime: (iso: string | number) => formatDateTime(iso, { dateStyle: "medium", timeStyle: "short" }),
+  dateTime: (iso: string | number, timeZone?: string) => formatDateTime(iso, { dateStyle: "medium", timeStyle: "short", ...(timeZone && { timeZone }) }),
   date: (iso: string | number) => formatDateTime(iso, { dateStyle: "medium" }),
   time: (iso: string | number) => formatDateTime(iso, { timeStyle: "short" }),
   ago: (iso: string | number) => formatRelative(iso),

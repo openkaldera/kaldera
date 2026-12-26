@@ -8,7 +8,7 @@ import { guessMapping, parseCsv, toCsv } from "./csv";
 import { entryState, outcome, type Entry } from "./delivery";
 import { findDuplicates } from "./duplicates";
 import { broadcastVariables, pickVariant, render, smsCount, variablesIn } from "./template";
-import { dayStart, releaseTime, zonedToEpoch } from "./time";
+import { releaseTime, zonedToEpoch } from "./time";
 
 const contact = (over: Partial<Contact> = {}): Contact => ({
   name: "",
@@ -150,12 +150,16 @@ describe("time", () => {
     expect(releaseTime(at, q, "routine")).toBe(zonedToEpoch("2026-12-02", "06:00", "Asia/Jakarta"));
     expect(releaseTime(at, q, "warning")).toBe(at);
     expect(releaseTime(zonedToEpoch("2026-12-01", "12:00", "Asia/Jakarta"), q, "routine")).toBe(zonedToEpoch("2026-12-01", "12:00", "Asia/Jakarta"));
-    expect(dayStart(zonedToEpoch("2026-12-01", "23:59", "Asia/Jakarta"))).toBe(zonedToEpoch("2026-12-01", "00:00", "Asia/Jakarta"));
+  });
+  it("follows daylight saving", () => {
+    const rome = { ...q, timezone: "Europe/Rome" };
+    expect(new Date(releaseTime(zonedToEpoch("2026-03-28", "23:00", "Europe/Rome"), rome, "routine")).toISOString()).toBe("2026-03-29T04:00:00.000Z");
+    expect(new Date(releaseTime(zonedToEpoch("2026-10-24", "23:00", "Europe/Rome"), rome, "routine")).toISOString()).toBe("2026-10-25T05:00:00.000Z");
   });
 });
 
 describe("send checks and CAP", () => {
-  const settings: Settings = { quiet_hours: { enabled: false, start: "21:00", end: "06:00", timezone: "UTC" }, approval_priorities: ["warning"], default_timezone: "UTC", retention_days: 365, stop_keywords: ["STOP"], ack_keywords: [] };
+  const settings: Settings = { quiet_hours: { enabled: false, start: "21:00", end: "06:00", timezone: "UTC" }, approval_priorities: ["warning"], default_timezone: "UTC", observatory_timezone: "UTC", retention_days: 365, stop_keywords: ["STOP"], ack_keywords: [] };
   const draft = {
     title: "T",
     priority: "warning" as const,

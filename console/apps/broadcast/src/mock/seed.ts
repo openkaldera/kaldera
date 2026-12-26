@@ -1,5 +1,5 @@
 import type { Audience, Cap, ChannelKind, Priority, Variant } from "../api/schemas";
-import { dayStart } from "../model/time";
+import { dayStart } from "@openkaldera/app-sdk";
 import type { Db, StoredBroadcast, StoredChannel, StoredContact, StoredTemplate } from "./db";
 import { launch } from "./db";
 import { GROUPS, ORGS, PEOPLE, TEMPLATES } from "./seedData";
@@ -152,6 +152,7 @@ export function seed(now: number): Db {
       quiet_hours: { enabled: true, start: "21:00", end: "06:00", timezone: "Asia/Jakarta" },
       approval_priorities: ["advisory", "warning", "emergency"],
       default_timezone: "Asia/Jakarta",
+      observatory_timezone: "Asia/Jakarta",
       retention_days: 365,
       stop_keywords: ["STOP", "BERHENTI", "UNSUBSCRIBE"],
       ack_keywords: ["1", "OK", "YA", "DITERIMA", "RECEIVED"],
@@ -244,7 +245,7 @@ export function seed(now: number): Db {
   send(drill, 25_000);
 
   const scheduled = b({ id: "bc-drill-sat", title: "Drill day: sirens will sound", priority: "routine", channels: ["sms", "email"], audience: { groups: ["g-krb3"] }, template: "tpl-drill", content: fill("tpl-drill"), variables: { area: "Village 1", date: "Saturday 7 Dec", time: "08.00 WIB", venue: "Village 1 village field" }, created: 3 * HOUR });
-  scheduled.scheduled_at = new Date(dayStart(now + 2 * DAY) + 7 * HOUR + 30 * MIN).toISOString();
+  scheduled.scheduled_at = new Date(dayStart(now, 2, "Asia/Jakarta") + 7 * HOUR + 30 * MIN).toISOString();
   {
     const quiet = db.settings.quiet_hours.enabled;
     db.settings.quiet_hours.enabled = false;
@@ -300,6 +301,6 @@ function channel(
     last_test: tested ? { at: tested, to: id === "email" ? "desk@observatory.example.org" : "+6281200001006", ok: true, detail: "" } : null,
     updated_at: tested ?? new Date(now - 100 * 86_400_000).toISOString(),
     base_used: baseUsed,
-    base_day: dayStart(now),
+    base_day: dayStart(now, 0, "Asia/Jakarta"),
   };
 }

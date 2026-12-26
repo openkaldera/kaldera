@@ -11,10 +11,12 @@ import type {
   TemplateInput,
   VariantInput,
 } from "../api/schemas";
-import { CHANNEL_KINDS, CONSENT_SOURCES, GROUP_COLOURS, LANGUAGES, ORG_TYPES, PRIORITIES, PURPOSES, SUPPRESSION_REASONS, TIMEZONES } from "../api/schemas";
+import { validZone } from "@openkaldera/app-sdk";
+import { CHANNEL_KINDS, CONSENT_SOURCES, GROUP_COLOURS, LANGUAGES, ORG_TYPES, PRIORITIES, PURPOSES, SUPPRESSION_REASONS } from "../api/schemas";
 import { CHANNEL_FIELDS, fieldProblem, isEmail, isTelegram, missingFields, normalisePhone, validAddress } from "../model/address";
 import { previewAudience, rulesEmpty } from "../model/audience";
 import { blocking, needsApproval, sendChecks } from "../model/checks";
+import { defaultZone } from "../model/time";
 import { emailsOf, findDuplicates, pairKey, phonesOf } from "../model/duplicates";
 import { WHATSAPP_LIMIT } from "../model/template";
 import {
@@ -376,7 +378,7 @@ function broadcastInput(db: Db, body: unknown): BroadcastInput {
     variables,
     request_ack: b.request_ack === true,
     scheduled_at,
-    timezone: oneOf(b.timezone ?? "Asia/Jakarta", TIMEZONES, "timezone"),
+    timezone: zone(b.timezone, "timezone") || defaultZone(db.settings),
   };
 }
 
@@ -406,7 +408,9 @@ function requireSendable(db: Db, now: number, b: StoredBroadcast, skip: string[]
   if (errors.length) throw new MockError(409, `cannot send: ${errors.map((e) => e.code + (e.channel ? `(${e.channel}${e.language ? "/" + e.language : ""})` : e.values?.variable ? `(${e.values.variable})` : "")).join(", ")}`);
 }
 
-function settingsInput(body: unknown): Settings {
+const zone = (v: unknown, f: string) => (!v ? "" : (validZone(String(v)) ?? bad(`${f} must be an IANA time zone, such as Asia/Tokyo`)));
+
+function settingsInput(body: unknown, observatory_timezone: string): Settings {
   const b = obj(body);
   const q = obj(b.quiet_hours ?? {});
   const hhmm = (v: unknown, f: string) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(v)) ? String(v) : bad(`${f} must be HH:MM`));
@@ -416,12 +420,13 @@ function settingsInput(body: unknown): Settings {
   const stop = words(b.stop_keywords, "stop_keywords");
   if (stop.length === 0) bad("stop_keywords needs at least one word: people must always be able to opt out");
   return {
-    quiet_hours: { enabled: q.enabled === true, start: hhmm(q.start, "quiet_hours.start"), end: hhmm(q.end, "quiet_hours.end"), timezone: oneOf(q.timezone ?? "Asia/Jakarta", TIMEZONES, "quiet_hours.timezone") },
+    quiet_hours: { enabled: q.enabled === true, start: hhmm(q.start, "quiet_hours.start"), end: hhmm(q.end, "quiet_hours.end"), timezone: zone(q.timezone, "quiet_hours.timezone") },
     approval_priorities: list(b.approval_priorities, "approval_priorities").map((p) => oneOf(p, PRIORITIES, "approval_priorities")),
-    default_timezone: oneOf(b.default_timezone ?? "Asia/Jakarta", TIMEZONES, "default_timezone"),
+    default_timezone: zone(b.default_timezone, "default_timezone"),
     retention_days: days,
     stop_keywords: stop,
     ack_keywords: words(b.ack_keywords, "ack_keywords"),
+    observatory_timezone,
   };
 }
 
@@ -687,7 +692,7 @@ export function buildBroadcastMock(): MockApi {
   api.get("/settings", () => read((db) => db.settings));
   api.put("/settings", ({ body }) =>
     change((db) => {
-      db.settings = settingsInput(body);
+      db.settings = settingsInput(body, db.settings.observatory_timezone);
       return db.settings;
     }),
   );

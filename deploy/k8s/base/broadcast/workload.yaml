@@ -48,6 +48,7 @@ spec:
         - { name: BROADCAST_ADDR, value: ":8114" }
         - { name: BROADCAST_MIGRATE, value: check }
         - { name: BROADCAST_PROVIDERS, value: "" }
+        - { name: BROADCAST_IAM_URL, value: "http://iam" }
         - { name: BROADCAST_SECRETS_KEY_FILE, value: /var/run/secrets/broadcast-key/key }
         - { name: BROADCAST_SECRETS_DIR, value: /var/run/secrets/broadcast }
         - { name: BROADCAST_WHATSAPP_APP_SECRET_FILE, value: /var/run/secrets/broadcast/whatsapp-app-secret }

@@ -8,6 +8,7 @@ import { AssistantDraftNotice, useAssistantDraft, useDebounced, type AssistantDr
 import { useAudiencePreview, useBroadcast, useBroadcasts, useSaveBroadcast, useSettings, useTemplates } from "../api/hooks";
 import { PRIORITIES, type Broadcast, type BroadcastInput, type Priority } from "../api/schemas";
 import { needsCap } from "../model/checks";
+import { defaultZone } from "../model/time";
 import { Stepper } from "../shared/Stepper";
 import { PriorityBadge } from "../shared/ui";
 import { useBT } from "../text";
@@ -55,7 +56,7 @@ export function ComposePage() {
         />
       </>
     );
-  return <Composer key={id ?? "new"} existing={b} tz={settings.data.default_timezone} assistant={assistant} />;
+  return <Composer key={id ?? "new"} existing={b} tz={defaultZone(settings.data)} assistant={assistant} />;
 }
 
 function Composer({ existing, tz, assistant }: { existing: Broadcast | undefined; tz: string; assistant: AssistantDraftState }) {

@@ -231,7 +231,6 @@ export type Stats = z.infer<typeof statsSchema>;
 
 export const BROADCAST_STATUSES = ["draft", "pending_approval", "approved", "scheduled", "sending", "sent", "cancelled", "failed"] as const;
 export type BroadcastStatus = (typeof BROADCAST_STATUSES)[number];
-export const TIMEZONES = ["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura", "UTC"] as const;
 
 export const broadcastSchema = z.object({
   name: str(),
@@ -346,7 +345,9 @@ export const repliesResponseSchema = z.object({ replies: z.array(replySchema) })
 export const settingsSchema = z.object({
   quiet_hours: z.object({ enabled: z.boolean(), start: z.string(), end: z.string(), timezone: z.string() }),
   approval_priorities: z.array(z.enum(PRIORITIES)),
+  /** Empty, like the quiet hours' zone, when it is the observatory's. */
   default_timezone: z.string(),
+  observatory_timezone: z.string(),
   retention_days: z.number(),
   stop_keywords: z.array(z.string()),
   ack_keywords: z.array(z.string()),

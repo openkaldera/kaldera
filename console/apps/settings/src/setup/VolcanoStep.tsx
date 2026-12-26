@@ -1,10 +1,9 @@
 import { useMemo, useState } from "react";
-import { useT } from "@openkaldera/app-sdk";
+import { useT, zoneList } from "@openkaldera/app-sdk";
 import { apiErrorText, useSaveSettingsDoc, type SettingsEntry } from "@openkaldera/sdk";
 import { createVolcano, hasGeo, updateVolcano, useRegistrySteps, type NetworkDocument } from "@openkaldera/registry";
 import { Alert, Button, Field, Input, Select } from "@openkaldera/ui";
 import { NEW_VOLCANO, SETTINGS_BASE, type VolcanoDoc } from "../api/volcanoSettings";
-import { zones } from "../general/sections/DefaultsSection";
 import { settingsMessages } from "../messages";
 import { parseNumber, positionProblems } from "./model";
 import { PositionFields } from "./PositionFields";
@@ -27,7 +26,7 @@ export function VolcanoForm({ existing: { volcano, entry, doc }, zone, onDone }:
   const [name, setName] = useState(volcano?.display_name ?? "");
   const [at, setAt] = useState({ lat: placed ? String(placed.lat) : "", lon: placed ? String(placed.lon) : "", elevation: placed ? String(volcano?.placement.elevation_m ?? "") : "" });
   const [tz, setTz] = useState(doc?.timezone || zone || browserZone());
-  const list = useMemo(() => zones(tz), [tz]);
+  const list = useMemo(() => zoneList(tz), [tz]);
   const saveDoc = useSaveSettingsDoc(SETTINGS_BASE);
 
   const save = useRegistrySteps(async () => {

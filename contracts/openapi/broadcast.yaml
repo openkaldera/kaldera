@@ -85,7 +85,7 @@ components:
     GroupColour: { type: string, enum: [slate, red, orange, amber, green, teal, blue, violet, pink] }
     Purpose: { type: string, enum: [activity_level, ashfall, road_closure, evacuation, drill, meeting, general] }
     ConsentSource: { type: string, enum: [form, import, verbal, written, web_form, keyword_stop, keyword_start, manual] }
-    Timezone: { type: string, enum: [Asia/Jakarta, Asia/Makassar, Asia/Jayapura, UTC] }
+    Timezone: { type: string, maxLength: 64, example: Asia/Tokyo, description: An IANA time zone. Empty means the observatory's own, from the platform settings. }
     Consent:
       type: object
       required: [status, at, source]
@@ -271,7 +271,7 @@ components:
             sender_id; telegram: bot_username.
         secrets_set: { type: array, items: { type: string }, description: "Names of the stored secrets (whatsapp access_token, email smtp_password, sms api_key, telegram bot_token). Values are never returned." }
         daily_quota: { type: integer }
-        used_today: { type: integer, description: Messages sent since local midnight (Asia/Jakarta). }
+        used_today: { type: integer, description: Messages sent since midnight in the observatory's time zone. }
         rate_per_minute: { type: integer }
         cost_per_message: { type: number, description: Per message; per segment for SMS. }
         currency: { type: string }
@@ -307,6 +307,7 @@ components:
         retention_days: { type: integer, minimum: 30, maximum: 3650, description: Delivery records and replies are deleted after this. }
         stop_keywords: { type: array, minItems: 1, items: { type: string }, description: Stored in upper case. }
         ack_keywords: { type: array, items: { type: string } }
+        observatory_timezone: { type: string, readOnly: true, description: "The observatory's time zone from the platform settings (UTC when it has none); daily quotas start anew at its midnight." }
     VariantInput:
       type: object
       required: [language]

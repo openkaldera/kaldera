@@ -53,9 +53,44 @@ func TestReleaseTime(t *testing.T) {
 	if got := releaseTime(time.Date(2026, 1, 1, 12, 30, 0, 0, time.UTC), day, "routine"); got.Hour() != 13 {
 		t.Errorf("a window within the day: %s", got)
 	}
+	for _, c := range []struct{ zone, at, want string }{
+		{"Europe/Rome", "2026-03-28T22:00:00Z", "2026-03-29T04:00:00Z"}, // 23:00, and the clocks go forward that night
+		{"Europe/Rome", "2026-10-24T21:00:00Z", "2026-10-25T05:00:00Z"}, // 23:00, and they go back
+		{"Asia/Kolkata", "2026-11-02T16:00:00Z", "2026-11-03T00:30:00Z"},
+		{"America/New_York", "2026-12-31T04:30:00Z", "2026-12-31T11:00:00Z"},
+		{"America/New_York", "2026-12-31T17:00:00Z", "2026-12-31T17:00:00Z"},
+	} {
+		from, _ := time.Parse(time.RFC3339, c.at)
+		got := releaseTime(from, QuietHours{Enabled: true, Start: "21:00", End: "06:00", Timezone: c.zone}, "routine")
+		if got.UTC().Format(time.RFC3339) != c.want {
+			t.Errorf("%s at %s: %s, want %s", c.zone, c.at, got.UTC().Format(time.RFC3339), c.want)
+		}
+	}
+	// 02:30 comes twice on the night the clocks go back: a message waits for the second at most.
+	late := QuietHours{Enabled: true, Start: "21:00", End: "02:30", Timezone: "Europe/Rome"}
+	for at, last := time.Date(2026, 10, 24, 20, 0, 0, 0, time.UTC), time.Date(2026, 10, 25, 1, 30, 0, 0, time.UTC); at.Before(last); at = at.Add(10 * time.Minute) {
+		if got := releaseTime(at, late, "routine"); got.Before(at) || got.After(last) {
+			t.Errorf("at %s: %s", at, got)
+		}
+	}
 	q.Enabled = false
 	if got := releaseTime(at(23, 0), q, "routine"); !got.Equal(at(23, 0)) {
 		t.Error("disabled quiet hours hold nothing")
+	}
+}
+
+func TestNextLocalDay(t *testing.T) {
+	for _, c := range []struct{ zone, at, day, want string }{
+		{"Asia/Jakarta", "2026-11-02T16:59:00Z", "2026-11-02", "2026-11-02T17:00:00Z"},
+		{"Asia/Tokyo", "2026-11-02T16:59:00Z", "2026-11-03", "2026-11-03T15:00:00Z"},
+		{"Europe/Rome", "2026-03-29T10:00:00Z", "2026-03-29", "2026-03-29T22:00:00Z"},
+		{"America/Santiago", "2026-09-05T20:00:00Z", "2026-09-05", "2026-09-06T04:00:00Z"}, // its midnight does not exist
+	} {
+		at, _ := time.Parse(time.RFC3339, c.at)
+		next := nextLocalDay(at, c.zone)
+		if localDay(at, c.zone) != c.day || next.UTC().Format(time.RFC3339) != c.want || localDay(next, c.zone) <= c.day {
+			t.Errorf("%s at %s: day %s, next %s", c.zone, c.at, localDay(at, c.zone), next.UTC().Format(time.RFC3339))
+		}
 	}
 }
 

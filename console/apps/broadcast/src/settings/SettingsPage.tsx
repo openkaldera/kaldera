@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Plus, ShieldOff, Trash2 } from "lucide-react";
-import { useNotify } from "@openkaldera/app-sdk";
+import { useNotify, zoneList } from "@openkaldera/app-sdk";
 import { Button, Checkbox, ConfirmDialog, Container, Dialog, EmptyState, ErrorState, Field, IconButton, Input, Loading, PageHeader, Select, tabId, Tabs, Textarea, Toggle } from "@openkaldera/ui";
 import { useAddSuppression, useRemoveSuppression, useSaveSettings, useSettings, useSuppressions } from "../api/hooks";
-import { CHANNEL_KINDS, PRIORITIES, SUPPRESSION_REASONS, TIMEZONES, type ChannelKind, type Settings, type Suppression } from "../api/schemas";
+import { CHANNEL_KINDS, PRIORITIES, SUPPRESSION_REASONS, type ChannelKind, type Settings, type Suppression } from "../api/schemas";
 import { displayAddress, validAddress } from "../model/address";
 import { overridesQuietHours } from "../model/time";
 import { usePerms } from "../shared/perms";
@@ -87,6 +87,7 @@ function Policy({ settings }: { settings: Settings }) {
   const words = (s: string) => s.split(/[,\s]+/).map((w) => w.trim().toUpperCase()).filter(Boolean);
   const next: Settings = { ...d, stop_keywords: words(stop), ack_keywords: words(ack) };
   const dirty = JSON.stringify(next) !== JSON.stringify(settings);
+  const zones = (current: string) => [{ value: "", label: t("observatoryZone", { zone: settings.observatory_timezone }) }, ...zoneList(current).map((z) => ({ value: z, label: z }))];
   const stopEmpty = words(stop).length === 0;
   const retentionBad = !(d.retention_days >= 30 && d.retention_days <= 3650);
   return (
@@ -106,7 +107,7 @@ function Policy({ settings }: { settings: Settings }) {
               <Input type="time" value={d.quiet_hours.end} disabled={!can || !d.quiet_hours.enabled} onChange={(e) => setD({ ...d, quiet_hours: { ...d.quiet_hours, end: e.target.value } })} />
             </Field>
             <Field label={t("timezone")}>
-              <Select value={d.quiet_hours.timezone} disabled={!can} onChange={(e) => setD({ ...d, quiet_hours: { ...d.quiet_hours, timezone: e.target.value } })} options={TIMEZONES.map((z) => ({ value: z, label: t(`tz_${z.replace("/", "_") as "UTC"}`) }))} />
+              <Select value={d.quiet_hours.timezone} disabled={!can} onChange={(e) => setD({ ...d, quiet_hours: { ...d.quiet_hours, timezone: e.target.value } })} options={zones(d.quiet_hours.timezone)} />
             </Field>
           </div>
           <ul className="flex flex-col gap-1.5 text-sm">
@@ -140,7 +141,7 @@ function Policy({ settings }: { settings: Settings }) {
           </fieldset>
           {!d.approval_priorities.includes("emergency") && <p className="text-xs text-warn">{t("approvalEmergencyNote")}</p>}
           <Field label={t("defaultTimezone")}>
-            <Select value={d.default_timezone} disabled={!can} onChange={(e) => setD({ ...d, default_timezone: e.target.value })} options={TIMEZONES.map((z) => ({ value: z, label: t(`tz_${z.replace("/", "_") as "UTC"}`) }))} />
+            <Select value={d.default_timezone} disabled={!can} onChange={(e) => setD({ ...d, default_timezone: e.target.value })} options={zones(d.default_timezone)} />
           </Field>
         </div>
       </Container>

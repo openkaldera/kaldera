@@ -1,26 +1,14 @@
 import { useMemo } from "react";
 import { SlidersHorizontal } from "lucide-react";
-import { LOCALES, useT } from "@openkaldera/app-sdk";
+import { LOCALES, useT, zoneList } from "@openkaldera/app-sdk";
 import type { PlatformSettings } from "@openkaldera/sdk";
 import { Field, inputClass, Select } from "@openkaldera/ui";
 import { settingsMessages } from "../../messages";
 import { SettingsSection } from "./SettingsSection";
 
-/** IANA zones the browser knows, with the current choice kept even if it does not. */
-export function zones(current: string): string[] {
-  let all: string[] = [];
-  try {
-    all = Intl.supportedValuesOf("timeZone");
-  } catch {
-    all = ["UTC"];
-  }
-  if (!all.includes("UTC")) all = ["UTC", ...all];
-  return current && !all.includes(current) ? [current, ...all] : all;
-}
-
 export function DefaultsSection({ value, onChange, disabled }: { value: PlatformSettings["defaults"]; onChange: (p: Partial<PlatformSettings["defaults"]>) => void; disabled: boolean }) {
   const t = useT(settingsMessages);
-  const list = useMemo(() => zones(value.time_zone), [value.time_zone]);
+  const list = useMemo(() => zoneList(value.time_zone), [value.time_zone]);
   return (
     <SettingsSection icon={SlidersHorizontal} title={t("sectionDefaults")} hint={t("sectionDefaultsHint")}>
       <Field label={t("language")}>

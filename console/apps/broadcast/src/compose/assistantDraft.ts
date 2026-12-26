@@ -1,5 +1,6 @@
 /** An assistant draft's fields over a new broadcast: known keys of the right type only. The audience stays the person's choice. */
-import { CHANNEL_KINDS, LANGUAGES, PRIORITIES, TIMEZONES, type BroadcastInput, type Cap, type ChannelKind, type Language, type Variant } from "../api/schemas";
+import { CHANNEL_KINDS, LANGUAGES, PRIORITIES, type BroadcastInput, type Cap, type ChannelKind, type Language, type Variant } from "../api/schemas";
+import { validZone } from "@openkaldera/app-sdk";
 import { emptyVariant } from "../model/template";
 import { emptyCap } from "./draft";
 
@@ -61,7 +62,7 @@ export function fromAssistantDraft(fields: Rec, base: BroadcastInput): Broadcast
     cap: cap(fields.cap),
     fallback_sms: bool(fields.fallback_sms),
     request_ack: bool(fields.request_ack),
-    timezone: oneOf(TIMEZONES, fields.timezone),
+    timezone: validZone(text(fields.timezone)) ?? undefined,
     scheduled_at: timeOrNull(fields.scheduled_at),
   };
   const out = { ...base };

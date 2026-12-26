@@ -41,6 +41,10 @@ a new contact, a duplicate (same phone or email) is skipped, updated or created 
   segments).
 - **Quiet hours.** Routine messages and advisories due in the quiet hours wait until they end (`held_until`); messages
   still queued when they begin wait too. Warnings and emergencies go out at any hour.
+- **Time zones.** Schedules and quiet hours take any IANA time zone and follow its daylight saving. Both use the
+  observatory's zone from the platform settings unless the sending policy names another; the daily quotas always
+  start anew at the observatory's midnight. Broadcast reads that zone from IAM every minute and keeps the last one it
+  read, so a restart while IAM is away does not move the quiet hours. An observatory without a zone counts in UTC.
 - **STOP.** A reply that is a stop keyword opts the contact out of that channel at once (`keyword_stop`), and messages
   to them still queued on that channel are cancelled. START or MULAI opts them back in (`keyword_start`).
 - **Acknowledgements.** With `request_ack`, a reply carrying an acknowledgement keyword marks the recipient
@@ -57,7 +61,7 @@ WhatsApp or Telegram message fails. The recipients are the queue.
 The dispatcher (in every replica, a pass every `BROADCAST_DISPATCH_EVERY`, and at once after a send or a retry):
 1. claims the due messages in one transaction, under the service's PostgreSQL advisory lock, so two replicas never
    claim the same message. A message whose broadcast was cancelled, or whose contact has opted out since, ends
-   cancelled. A message waits when the quiet hours hold it, the channel's daily quota is spent (until the next day in Asia/Jakarta) or the
+   cancelled. A message waits when the quiet hours hold it, the channel's daily quota is spent (until midnight in the observatory's time zone) or the
    channel's pace is ahead (each message moves the pace on by 60 s ÷ `rate_per_minute`);
 2. sends them outside the transaction, a few at a time;
 3. records each result: sent (with the provider's message id) or failed with a reason, temporary (retryable) or
@@ -133,6 +137,7 @@ person the token names.
 | `BROADCAST_PROVIDERS`, `BROADCAST_SMTP_PLAIN`, `BROADCAST_WHATSAPP_API`, `BROADCAST_SMS_URL`, `BROADCAST_SMS_ACCOUNT`, `BROADCAST_TELEGRAM_API` | Providers, above. `BROADCAST_TELEGRAM_API` replaces Telegram's API address, for tests. |
 | `BROADCAST_SECRETS_KEY_FILE`, `BROADCAST_SECRETS_DIR` | Credentials, above. |
 | `BROADCAST_PUBLIC_URL`, `BROADCAST_WEBHOOK_SECRET_FILE`, `BROADCAST_WHATSAPP_APP_SECRET_FILE`, `BROADCAST_WHATSAPP_VERIFY_TOKEN_FILE`, `BROADCAST_TELEGRAM_WEBHOOK_SECRET_FILE` | Callbacks, above. A file the secret store did not mount leaves its endpoint off. |
+| `BROADCAST_IAM_URL` | IAM, for the observatory's time zone; required in production. |
 | `BROADCAST_DISPATCH_EVERY` | How often the dispatcher looks for due messages, default `500ms`. |
 
 `broadcast migrate up|status|check` runs the migrations; `broadcast seed` writes the demo's fictional contacts

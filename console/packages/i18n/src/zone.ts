@@ -15,6 +15,17 @@ export function browserZone(): string {
   return validZone(Intl.DateTimeFormat().resolvedOptions().timeZone) ?? "UTC";
 }
 
+/** The IANA zones to choose from: what this browser knows, UTC, and the current choice even if it does not know that. */
+export function zoneList(current = ""): string[] {
+  let all: string[] = [];
+  try {
+    all = Intl.supportedValuesOf("timeZone");
+  } catch {
+    /* an old browser: UTC and the current choice */
+  }
+  return [...new Set([...(current && !all.includes(current) ? [current] : []), ...(all.includes("UTC") ? [] : ["UTC"]), ...all])];
+}
+
 const known = new Map<string, boolean>();
 /** The zone's name when this browser knows it, else null. */
 export function validZone(zone: string | null | undefined): string | null {

@@ -30,7 +30,9 @@ type Service struct {
 	Resolver SecretResolver
 	// Webhooks holds the shared secrets inbound provider callbacks are verified with.
 	Webhooks WebhookSecrets
-	Now      func() time.Time
+	// IAM is where the observatory's time zone is read. Empty: the last known one, else UTC.
+	IAM string
+	Now func() time.Time
 
 	routes   []Route
 	wakeCh   chan struct{}

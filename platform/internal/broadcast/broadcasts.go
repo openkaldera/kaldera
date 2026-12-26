@@ -368,7 +368,7 @@ func broadcastInput(t tx, b map[string]any) *Broadcast {
 	x.FallbackSMS, _ = b["fallback_sms"].(bool)
 	x.RequestAck, _ = b["request_ack"].(bool)
 	x.LanguageMode = oneOf(b["language_mode"], []string{"auto", "id", "en"}, "language_mode", "auto")
-	x.Timezone = oneOf(b["timezone"], timezones, "timezone", "Asia/Jakarta")
+	x.Timezone = firstNonEmpty(zoneField(b["timezone"], "timezone"), getSettings(t).DefaultTimezone)
 	return x
 }
 
@@ -517,7 +517,7 @@ func (s *Service) preview(t tx, w *world, b *Broadcast, now time.Time) audienceP
 		if out.Currency == "" {
 			out.Currency = ch.Currency
 		}
-		r := channelReach{QuotaRemaining: max(0, ch.DailyQuota-s.channelView(ch, now).UsedToday)}
+		r := channelReach{QuotaRemaining: max(0, ch.DailyQuota-s.channelView(ch, now, observatoryZone(t)).UsedToday)}
 		for _, c := range people {
 			switch exclusionFor(c, kind, ch.RequiresOptIn, suppressed) {
 			case "no_address":

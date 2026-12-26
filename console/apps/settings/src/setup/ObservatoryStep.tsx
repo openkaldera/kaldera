@@ -1,8 +1,7 @@
 import { useMemo } from "react";
-import { LOCALES, useT } from "@openkaldera/app-sdk";
+import { LOCALES, useT, zoneList } from "@openkaldera/app-sdk";
 import { apiErrorText } from "@openkaldera/sdk";
 import { Alert, Button, Field, inputClass, Loading, Select } from "@openkaldera/ui";
-import { zones } from "../general/sections/DefaultsSection";
 import { TextField } from "../general/sections/TextField";
 import { useSettingsDraft } from "../general/useSettingsDraft";
 import { settingsMessages } from "../messages";
@@ -11,7 +10,7 @@ export function ObservatoryStep({ onDone }: { onDone: () => void }) {
   const t = useT(settingsMessages);
   const d = useSettingsDraft();
   const zone = d.draft?.defaults.time_zone ?? "";
-  const list = useMemo(() => zones(zone), [zone]);
+  const list = useMemo(() => zoneList(zone), [zone]);
   if (!d.draft) return <Loading label={t("loading")} />;
   const { observatory, defaults } = d.draft;
   const ready = !!observatory.name.trim();

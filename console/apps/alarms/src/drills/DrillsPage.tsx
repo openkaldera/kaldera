@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { clsx } from "clsx";
 import { AlertTriangle, CalendarClock, Check, Circle, Minus, Play, Square, X, type LucideIcon } from "lucide-react";
-import { formatDateTime, formatRelative } from "@openkaldera/app-sdk";
+import { formatDateTime, formatRelative, zoneList } from "@openkaldera/app-sdk";
 import { Button, ConfirmDialog, EmptyState, ErrorState, errorSummary, Field, Flashbar, Input, Loading, Select, Toggle, useNow } from "@openkaldera/ui";
 import { useDrills, useSaveDrillSchedule, useStartDrill, useStopDrill, type DrillInput, type DrillScheduleInput } from "../api/client";
 import { SEVERITIES, SOURCES, type Drill, type DrillSchedule, type DrillStep, type Severity } from "../api/schemas";
@@ -261,7 +261,7 @@ function ScheduleDialog({ schedule: s, onClose }: { schedule: DrillSchedule; onC
     enabled: s.enabled, source: s.source, severity: s.severity, limit_minutes: s.limit_minutes, every_weeks: s.every_weeks, weekday: s.weekday, time: s.time,
     timezone: s.updated_at ? s.timezone : Intl.DateTimeFormat().resolvedOptions().timeZone || s.timezone,
   });
-  const zones = useMemo(() => [...new Set(["UTC", f.timezone, ...Intl.supportedValuesOf("timeZone")])], [f.timezone]);
+  const zones = useMemo(() => zoneList(f.timezone), [f.timezone]);
   return (
     <FormDialog open title={t("drillEditSchedule")} description={t("drillScheduleBody")} submitLabel={t("save")} pending={save.isPending} error={save.error} disabled={!validLimit(f.limit_minutes) || !f.time} onClose={onClose} onSubmit={() => save.mutate(f, { onSuccess: onClose })}>
       <Toggle checked={f.enabled} onChange={(enabled) => setF({ ...f, enabled })}>{t("drillEnabled")}</Toggle>

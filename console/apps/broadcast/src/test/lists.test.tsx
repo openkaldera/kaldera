@@ -2,10 +2,11 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import type { ReactNode } from "react";
 import { MemoryRouter, useLocation } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ShellContext, type ShellContextValue } from "@openkaldera/app-sdk";
 import { setToken } from "@openkaldera/sdk";
 import { resetBroadcastMock } from "../mock";
+import { buildBroadcastMock } from "../mock/handlers";
 import { BroadcastsPage } from "../broadcasts/BroadcastsPage";
 import { HomePage } from "../home/HomePage";
 import { OrganisationsPage } from "../organisations/OrganisationsPage";
@@ -70,6 +71,26 @@ describe("broadcast lists", () => {
     expect(await screen.findByRole("table", { name: "Suppression list" })).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Sending rules" }));
     expect((screen.getByLabelText("Opt-out words") as HTMLInputElement).value).toBe("HALT");
+  });
+
+  it("take any time zone, or follow the observatory's", async () => {
+    mount("/broadcast/settings", <SettingsPage />);
+    const zone = await screen.findByLabelText("Default time zone for scheduling");
+    const choose = (field: HTMLElement, search: string, option: string) => {
+      fireEvent.click(field);
+      fireEvent.change(screen.getByRole("combobox", { name: "Search" }), { target: { value: search } });
+      fireEvent.click(screen.getByRole("option", { name: option }));
+    };
+    expect(zone.textContent).toBe("Asia/Jakarta");
+    await waitFor(() => expect((zone as HTMLButtonElement).disabled).toBe(false));
+    choose(zone, "observatory", "The observatory's (Asia/Jakarta)");
+    expect(zone.textContent).toBe("The observatory's (Asia/Jakarta)");
+    choose(screen.getByLabelText("Time zone"), "auckland", "Pacific/Auckland");
+    fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
+    await waitFor(async () => {
+      const saved = await (await buildBroadcastMock().handle("/api/broadcast/v1/settings", {})).json();
+      expect([saved.default_timezone, saved.quiet_hours.timezone]).toEqual(["", "Pacific/Auckland"]);
+    });
   });
 
   it("name what waits on the operator and link to it", async () => {

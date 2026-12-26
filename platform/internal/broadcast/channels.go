@@ -18,7 +18,7 @@ func (s *Service) channelRoutes(mux *http.ServeMux) {
 		c.read(func(t tx) {
 			out := []channelOut{}
 			for _, k := range channelKinds {
-				out = append(out, s.channelView(mustChannel(t, k), c.Now))
+				out = append(out, s.channelView(mustChannel(t, k), c.Now, observatoryZone(t)))
 			}
 			c.Reply(200, map[string]any{"channels": out})
 		})
@@ -70,7 +70,7 @@ func (s *Service) channelRoutes(mux *http.ServeMux) {
 			}
 			ch.UpdatedAt = c.Now
 			t.Put(kChannels, ch.ID, ch)
-			out = s.channelView(ch, c.Now)
+			out = s.channelView(ch, c.Now, observatoryZone(t))
 		})
 		// Secret values are never logged: only which were replaced.
 		c.Audit("update channel", out.Name, "secrets_replaced", changed, "status", out.Status)
@@ -96,11 +96,14 @@ func (s *Service) channelRoutes(mux *http.ServeMux) {
 		c.Reply(200, res)
 	})
 	s.handle(mux, "GET /v1/settings", list, func(c *call) {
-		c.read(func(t tx) { c.Reply(200, getSettings(t)) })
+		c.read(func(t tx) { c.Reply(200, storedSettings(t)) })
 	})
 	s.handle(mux, "PUT /v1/settings", update, func(c *call) {
 		in := settingsInput(c.decode(false))
-		c.write(func(t tx) { t.Put(kSettings, "policy", in) })
+		c.write(func(t tx) {
+			t.Put(kSettings, "policy", in)
+			in.ObservatoryTimezone = observatoryZone(t)
+		})
 		c.Audit("update sending policy", nameOf("broadcast_channel", "policy"), "approval_priorities", in.ApprovalPriorities, "quiet_hours", in.QuietHours.Enabled)
 		c.Reply(200, in)
 	})
@@ -156,9 +159,9 @@ func settingsInput(b map[string]any) *Settings {
 	}
 	enabled, _ := q["enabled"].(bool)
 	out := &Settings{
-		QuietHours:         QuietHours{Enabled: enabled, Start: clock(q["start"], "quiet_hours.start"), End: clock(q["end"], "quiet_hours.end"), Timezone: oneOf(q["timezone"], timezones, "quiet_hours.timezone", "Asia/Jakarta")},
+		QuietHours:         QuietHours{Enabled: enabled, Start: clock(q["start"], "quiet_hours.start"), End: clock(q["end"], "quiet_hours.end"), Timezone: zoneField(q["timezone"], "quiet_hours.timezone")},
 		ApprovalPriorities: []string{},
-		DefaultTimezone:    oneOf(b["default_timezone"], timezones, "default_timezone", "Asia/Jakarta"),
+		DefaultTimezone:    zoneField(b["default_timezone"], "default_timezone"),
 		RetentionDays:      days,
 		StopKeywords:       stop,
 		AckKeywords:        words(b["ack_keywords"], "ack_keywords"),

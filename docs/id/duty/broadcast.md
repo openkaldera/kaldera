@@ -1,4 +1,4 @@
-<!-- Translated from ../../duty/broadcast.md version 2260409740f7 -->
+<!-- Translated from ../../duty/broadcast.md version 987bc2ac2df4 -->
 
 # Broadcast
 
@@ -45,6 +45,11 @@ dibuat lagi, dan baris yang salah dilaporkan.
 - **Jam tenang.** Pesan rutin dan imbauan yang jatuh tempo pada jam tenang menunggu sampai jam tenang berakhir
   (`held_until`); pesan yang masih dalam antrean ketika jam tenang mulai juga menunggu. Peringatan dan keadaan darurat
   dikirim kapan saja.
+- **Zona waktu.** Jadwal dan jam tenang menerima zona waktu IANA apa pun dan mengikuti waktu musim panasnya. Keduanya
+  memakai zona observatorium dari pengaturan platform, kecuali kebijakan pengiriman menyebutkan zona lain; kuota harian
+  selalu dihitung ulang mulai tengah malam di zona observatorium. Broadcast membaca zona itu dari IAM setiap menit dan
+  menyimpan yang terakhir dibaca, sehingga memulai ulang saat IAM tidak tersedia tidak menggeser jam tenang.
+  Observatorium tanpa zona waktu memakai UTC.
 - **STOP.** Balasan yang merupakan kata kunci berhenti langsung mencatat kontak itu menolak kanal tersebut
   (`keyword_stop`), dan pesan untuknya yang masih dalam antrean di kanal itu dibatalkan. START atau MULAI mencatatnya
   bersedia lagi (`keyword_start`).
@@ -63,8 +68,8 @@ Pengirim antrean (di setiap replika, satu putaran setiap `BROADCAST_DISPATCH_EVE
 atau percobaan ulang):
 1. mengklaim pesan yang jatuh tempo dalam satu transaksi, di bawah advisory lock PostgreSQL milik layanan, sehingga
    dua replika tidak pernah mengklaim pesan yang sama. Pesan yang siarannya dibatalkan, atau yang
-   kontaknya sejak itu menolak, berakhir dibatalkan. Sebuah pesan menunggu jika jam tenang menahannya, kuota harian kanal habis (sampai hari
-   berikutnya menurut Asia/Jakarta), atau laju kanal sudah terlampaui (setiap pesan memajukan laju sebesar 60 s ÷
+   kontaknya sejak itu menolak, berakhir dibatalkan. Sebuah pesan menunggu jika jam tenang menahannya, kuota harian kanal habis (sampai tengah
+   malam menurut zona waktu observatorium), atau laju kanal sudah terlampaui (setiap pesan memajukan laju sebesar 60 s ÷
    `rate_per_minute`);
 2. mengirimkannya di luar transaksi, beberapa sekaligus;
 3. mencatat setiap hasil: terkirim (dengan id pesan dari penyedia) atau gagal dengan alasan, sementara (dapat dicoba
@@ -143,6 +148,7 @@ selalu orang yang disebut oleh token.
 | `BROADCAST_PROVIDERS`, `BROADCAST_SMTP_PLAIN`, `BROADCAST_WHATSAPP_API`, `BROADCAST_SMS_URL`, `BROADCAST_SMS_ACCOUNT`, `BROADCAST_TELEGRAM_API` | Penyedia, di atas. `BROADCAST_TELEGRAM_API` mengganti alamat API Telegram, untuk pengujian. |
 | `BROADCAST_SECRETS_KEY_FILE`, `BROADCAST_SECRETS_DIR` | Kredensial, di atas. |
 | `BROADCAST_PUBLIC_URL`, `BROADCAST_WEBHOOK_SECRET_FILE`, `BROADCAST_WHATSAPP_APP_SECRET_FILE`, `BROADCAST_WHATSAPP_VERIFY_TOKEN_FILE`, `BROADCAST_TELEGRAM_WEBHOOK_SECRET_FILE` | Callback, di atas. Berkas yang tidak dipasang oleh penyimpanan rahasia membuat endpoint-nya nonaktif. |
+| `BROADCAST_IAM_URL` | IAM, untuk zona waktu observatorium; wajib di produksi. |
 | `BROADCAST_DISPATCH_EVERY` | Seberapa sering pengirim antrean mencari pesan yang jatuh tempo, bawaan `500ms`. |
 
 `broadcast migrate up|status|check` menjalankan migrasi; `broadcast seed` menulis kontak fiktif demo (alamat

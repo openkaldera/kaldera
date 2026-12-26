@@ -3916,12 +3916,10 @@
               ]
             },
             "timezone": {
-              "enum": [
-                "Asia/Jakarta",
-                "Asia/Makassar",
-                "Asia/Jayapura",
-                "UTC"
-              ],
+              "description": "An IANA time zone. Empty means the observatory's own",
+              "example": "Asia/Tokyo",
+              "from the platform settings.": null,
+              "maxLength": 64,
               "type": "string"
             },
             "title": {
@@ -4127,12 +4125,10 @@
               ]
             },
             "timezone": {
-              "enum": [
-                "Asia/Jakarta",
-                "Asia/Makassar",
-                "Asia/Jayapura",
-                "UTC"
-              ],
+              "description": "An IANA time zone. Empty means the observatory's own",
+              "example": "Asia/Tokyo",
+              "from the platform settings.": null,
+              "maxLength": 64,
               "type": "string"
             },
             "title": {

@@ -1,6 +1,6 @@
 import type { AudiencePreview, BroadcastInput, Channel, ChannelKind, Language, Settings, Template } from "../api/schemas";
 import { broadcastVariables, hasChannel } from "./template";
-import { overridesQuietHours, releaseTime } from "./time";
+import { overridesQuietHours, quietHours, releaseTime } from "./time";
 
 export type Check = {
   code:
@@ -83,7 +83,7 @@ export function sendChecks(b: BroadcastInput, ctx: { preview: AudiencePreview | 
       }
     }
   }
-  const release = releaseTime(at, ctx.settings.quiet_hours, b.priority);
+  const release = releaseTime(at, quietHours(ctx.settings), b.priority);
   if (release > at && !overridesQuietHours(b.priority)) out.push({ code: "quiet_hours_hold", level: "info", values: { until: new Date(release).toISOString() } });
   if (needsApproval(b.priority, ctx.settings)) out.push({ code: "needs_approval", level: "info" });
   const rank = { error: 0, warning: 1, info: 2 };

@@ -527,18 +527,6 @@ func messagesFor(channel string, v *Variant, values map[string]string) int {
 	return max(1, smsSegments(render(v.SMSBody, values)))
 }
 
-// Time: Indonesia keeps no daylight saving, so each zone is a fixed offset.
-
-var tzOffsetMin = map[string]int{"Asia/Jakarta": 420, "Asia/Makassar": 480, "Asia/Jayapura": 540, "UTC": 0}
-
-func tzOffset(tz string) time.Duration {
-	m, ok := tzOffsetMin[tz]
-	if !ok {
-		m = 420
-	}
-	return time.Duration(m) * time.Minute
-}
-
 func hhmm(s string) int {
 	var h, m int
 	fmt.Sscanf(s, "%d:%d", &h, &m)
@@ -554,25 +542,38 @@ func releaseTime(at time.Time, q QuietHours, priority string) time.Time {
 	if !q.Enabled || overridesQuietHours(priority) {
 		return at
 	}
-	local := at.Add(tzOffset(q.Timezone))
+	local := at.In(location(q.Timezone))
 	minute := local.Hour()*60 + local.Minute()
 	s, e := hhmm(q.Start), hhmm(q.End)
 	inside := (s <= e && minute >= s && minute < e) || (s > e && (minute >= s || minute < e))
 	if !inside {
 		return at
 	}
-	wait := (e - minute + 1440) % 1440
-	return at.Truncate(time.Minute).Add(time.Duration(wait) * time.Minute)
+	day := local.Day()
+	if minute >= e {
+		day++
+	}
+	// On the night the clocks go back, an end that comes twice may already have passed.
+	if end := time.Date(local.Year(), local.Month(), day, e/60, e%60, 0, 0, local.Location()); end.After(at) {
+		return end.UTC()
+	}
+	return at
 }
 
 // localDay is the calendar day in a zone holding t, for daily quotas.
 func localDay(t time.Time, tz string) string {
-	return t.Add(tzOffset(tz)).UTC().Format("2006-01-02")
+	return t.In(location(tz)).Format(time.DateOnly)
 }
 
-func nextLocalMidnight(t time.Time, tz string) time.Time {
-	o := tzOffset(tz)
-	return t.Add(o).UTC().Truncate(24 * time.Hour).Add(24 * time.Hour).Add(-o)
+// nextLocalDay is when the next calendar day begins in a zone.
+func nextLocalDay(t time.Time, tz string) time.Time {
+	local := t.In(location(tz))
+	next := time.Date(local.Year(), local.Month(), local.Day()+1, 0, 0, 0, 0, local.Location())
+	// Where the clocks go forward at midnight, that midnight does not exist and time.Date may answer an hour early.
+	if next.Day() == local.Day() {
+		next = next.Add(time.Hour)
+	}
+	return next.UTC()
 }
 
 // Duplicates

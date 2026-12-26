@@ -20,6 +20,8 @@
 //	BROADCAST_PUBLIC_URL                 this service as providers call it, e.g. https://platform.example.org/api/broadcast
 //	BROADCAST_WEBHOOK_SECRET_FILE        HMAC secret of simulated callbacks (/v1/webhooks/simulated)
 //	BROADCAST_WHATSAPP_APP_SECRET_FILE, BROADCAST_WHATSAPP_VERIFY_TOKEN_FILE, BROADCAST_TELEGRAM_WEBHOOK_SECRET_FILE
+//	BROADCAST_IAM_URL                    IAM, for the observatory's time zone (read every minute, the last one is kept);
+//	                                     required in production
 //	BROADCAST_DISPATCH_EVERY             how often the dispatcher looks for due messages; default 500ms
 //	TOKENS_FILE, SIGNING_PUBLIC_KEYS_FILE, AUTH_REVOCATIONS_URL
 //	AUTHZ_URL, AUTHZ_STORE, AUTHZ_TOKEN_FILE, AUTHZ_APPS_URL, AUTHZ_APPS_TOKEN_FILE
@@ -68,7 +70,11 @@ func main() {
 	az, err := authz.FromEnv()
 	must(err)
 
-	svc := &broadcast.Service{Auth: authStore, Authz: az, Resolver: broadcast.SecretResolver{Dir: server.Addr("BROADCAST_SECRETS_DIR", "/var/run/secrets/broadcast")}}
+	iam := os.Getenv("BROADCAST_IAM_URL")
+	if prod && iam == "" {
+		fail("BROADCAST_IAM_URL is required in production")
+	}
+	svc := &broadcast.Service{IAM: iam, Auth: authStore, Authz: az, Resolver: broadcast.SecretResolver{Dir: server.Addr("BROADCAST_SECRETS_DIR", "/var/run/secrets/broadcast")}}
 	if f := os.Getenv("BROADCAST_SECRETS_KEY_FILE"); f != "" {
 		key, err := os.ReadFile(f)
 		must(err)

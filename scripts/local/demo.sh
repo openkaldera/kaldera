@@ -374,7 +374,7 @@ EOF
   [[ -s $D/broadcast-secrets.key ]] || (umask 077 && openssl rand -hex 32 >"$D/broadcast-secrets.key")
   [[ -s $D/broadcast-webhook.secret ]] || (umask 077 && openssl rand -hex 24 >"$D/broadcast-webhook.secret")
   BROADCAST_DATABASE_URL=$BROADCAST_DB "$BIN/broadcast" seed >"$D/logs/broadcast-seed.log" 2>&1 || echo "broadcast seed failed: $D/logs/broadcast-seed.log"
-  start broadcast BROADCAST_ADDR=:8114 "BROADCAST_DATABASE_URL=$BROADCAST_DB" "BROADCAST_SECRETS_KEY_FILE=$D/broadcast-secrets.key" \
+  start broadcast BROADCAST_ADDR=:8114 BROADCAST_IAM_URL=http://localhost:8091 "BROADCAST_DATABASE_URL=$BROADCAST_DB" "BROADCAST_SECRETS_KEY_FILE=$D/broadcast-secrets.key" \
     "BROADCAST_WEBHOOK_SECRET_FILE=$D/broadcast-webhook.secret" "$BIN/broadcast"
   # The digital twin: polls the registry, device, QC, health, the Planner and the events service as service:twin
   # every 15 s and keeps its history in PostgreSQL. The volcano twin also reads deformation (which asks IAM, so the

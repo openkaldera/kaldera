@@ -210,12 +210,12 @@ func (s *Service) claimOne(p *pass, b *Broadcast, r *Recipient) (claimed, bool) 
 	if r.Channel == "sms" {
 		units = max(1, smsSegments(m.Body))
 	}
-	day := localDay(now, quotaZone)
+	day := localDay(now, p.settings.ObservatoryTimezone)
 	if ch.X.UsedDay != day {
 		ch.X.UsedDay, ch.X.Used = day, 0
 	}
 	if ch.X.Used+units > ch.DailyQuota {
-		r.X.Due = nextLocalMidnight(now, quotaZone)
+		r.X.Due = nextLocalDay(now, p.settings.ObservatoryTimezone)
 		return claimed{}, false
 	}
 	// The pace advances by one interval per message, catching up at most a second: the rate holds on average and
@@ -385,10 +385,16 @@ func (s *Service) fallback(p *pass, b *Broadcast, r *Recipient, at time.Time) {
 func (s *Service) RunJobs(ctx context.Context, every time.Duration) {
 	tick := time.NewTicker(every)
 	defer tick.Stop()
-	lastRetention := time.Time{}
+	lastRetention, lastZone := time.Time{}, time.Time{}
 	for {
 		if err := s.ReviewTemplates(ctx); err != nil && ctx.Err() == nil {
 			slog.Error("broadcast: template reviews", "err", err)
+		}
+		if time.Since(lastZone) > time.Minute {
+			if err := s.SyncZone(ctx); err != nil && ctx.Err() == nil {
+				slog.Warn("broadcast: the observatory's time zone was not read; keeping the last known one", "err", err)
+			}
+			lastZone = time.Now()
 		}
 		if time.Since(lastRetention) > time.Hour {
 			if n, err := s.Retain(ctx); err != nil && ctx.Err() == nil {

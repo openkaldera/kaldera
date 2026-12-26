@@ -21,7 +21,8 @@ import { CHANNEL_KINDS } from "../api/schemas";
 import { addressFor, displayAddress } from "../model/address";
 import { exclusionFor, membersOf, resolveAudience, suppressedSet } from "../model/audience";
 import { addToStats, emptyStats, entryState, outcome, unit, type Entry } from "../model/delivery";
-import { dayStart, releaseTime } from "../model/time";
+import { dayStart } from "@openkaldera/app-sdk";
+import { quietHours, releaseTime } from "../model/time";
 import { pickVariant, templateVariables } from "../model/template";
 import { seed } from "./seed";
 
@@ -111,9 +112,9 @@ export function sendTimes(db: Db, now: number): Record<ChannelKind, number[]> {
   return out;
 }
 
-export function outChannel(c: StoredChannel, used: number, now: number): Channel {
+export function outChannel(c: StoredChannel, used: number, now: number, zone: string): Channel {
   const { secrets: _s, base_used, base_day, ...rest } = c;
-  const base = base_day === dayStart(now) ? base_used : 0;
+  const base = base_day === dayStart(now, 0, zone) ? base_used : 0;
   return { ...rest, name: resourceName("broadcast_channel", c.id) ?? "", sender: senderLine(c), provider: "simulated", used_today: base + used };
 }
 
@@ -127,8 +128,9 @@ function senderLine(c: StoredChannel) {
 
 export function allChannels(db: Db, now: number): Channel[] {
   const times = sendTimes(db, now);
-  const today = dayStart(now);
-  return db.channels.map((c) => outChannel(c, times[c.id].filter((t) => t >= today).length, now));
+  const zone = db.settings.observatory_timezone;
+  const today = dayStart(now, 0, zone);
+  return db.channels.map((c) => outChannel(c, times[c.id].filter((t) => t >= today).length, now, zone));
 }
 
 export function outTemplate(t: StoredTemplate, now: number): Template {
@@ -233,7 +235,7 @@ export function launch(db: Db, b: StoredBroadcast, requestedAt: number, now: num
   const contacts = allContacts(db);
   const people = resolveAudience(b.audience, contacts, allGroups(db), allOrganisations(db));
   const suppressed = suppressedSet(db.suppressions);
-  const start = releaseTime(requestedAt, db.settings.quiet_hours, b.priority);
+  const start = releaseTime(requestedAt, quietHours(db.settings), b.priority);
   const entries: StoredBroadcast["entries"] = [];
   const excluded: Exclusion[] = [];
   const rates: StoredBroadcast["rates"] = {};

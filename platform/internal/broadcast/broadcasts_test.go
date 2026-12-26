@@ -430,6 +430,12 @@ func TestStopReplyOptsOutAtOnce(t *testing.T) {
 
 func TestDailyQuotaHoldsTheRest(t *testing.T) {
 	fx := newFixture(t)
+	if err := fx.svc.Store.Write(context.Background(), func(x tx) error {
+		x.Put(kSettings, observatoryKey, &observatory{Timezone: "Asia/Jakarta"})
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
 	fx.run(time.Hour, 10*time.Second)
 	fx.setChannel("email", 0, 600)
 	used := 0
@@ -445,7 +451,7 @@ func TestDailyQuotaHoldsTheRest(t *testing.T) {
 	if got := num(fx.broadcast(id)["totals"].(map[string]any)["sent"]); got != 2 {
 		t.Fatalf("the quota lets two through today: %d", got)
 	}
-	fx.clock = time.Date(2026, 11, 2, 23, 1, 0, 0, time.UTC) // the next day, once the quiet hours are over
+	fx.clock = time.Date(2026, 11, 2, 23, 1, 0, 0, time.UTC) // the next day at the observatory, once the quiet hours are over
 	fx.run(time.Minute, 10*time.Second)
 	if got := num(fx.broadcast(id)["totals"].(map[string]any)["sent"]); got != 5 {
 		t.Fatalf("the next day the quota is fresh: %d", got)

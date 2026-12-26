@@ -34,6 +34,8 @@ export {
   type ZoneChoice,
   zoneOf,
   zoneOffset,
+  zoneList,
+  validZone,
   zoneTicks,
   formatRelative,
   formatBytes,

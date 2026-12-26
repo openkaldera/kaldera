@@ -118,11 +118,22 @@ func newChannel(id string) *Channel {
 	return c
 }
 
-func getSettings(t tx) *Settings {
-	if s, ok := get[Settings](t, kSettings, "policy"); ok {
-		return s
+// storedSettings is the sending policy as saved, where an empty zone means the observatory's.
+func storedSettings(t tx) *Settings {
+	s, ok := get[Settings](t, kSettings, "policy")
+	if !ok {
+		s = defaultSettings()
 	}
-	return defaultSettings()
+	s.ObservatoryTimezone = observatoryZone(t)
+	return s
+}
+
+// getSettings is the sending policy to act on, with every zone filled in.
+func getSettings(t tx) *Settings {
+	s := *storedSettings(t)
+	s.QuietHours.Timezone = firstNonEmpty(s.QuietHours.Timezone, s.ObservatoryTimezone)
+	s.DefaultTimezone = firstNonEmpty(s.DefaultTimezone, s.ObservatoryTimezone)
+	return &s
 }
 
 func mustBroadcast(t tx, id string) *Broadcast {
@@ -243,7 +254,7 @@ type channelOut struct {
 	X          *struct{} `json:"x,omitempty"`
 }
 
-func (s *Service) channelView(c *Channel, now time.Time) channelOut {
+func (s *Service) channelView(c *Channel, now time.Time, zone string) channelOut {
 	set := []string{}
 	for _, f := range channelFields[c.ID] {
 		if _, ok := c.X.Secrets[f.key]; ok && f.secret {
@@ -251,15 +262,12 @@ func (s *Service) channelView(c *Channel, now time.Time) channelOut {
 		}
 	}
 	used := 0
-	if c.X.UsedDay == localDay(now, quotaZone) {
+	if c.X.UsedDay == localDay(now, zone) {
 		used = c.X.Used
 	}
 	return channelOut{Name: nameOf("broadcast_channel", c.ID), Channel: c, Sender: senderOf(c.ID, c.Config), SecretsSet: set, UsedToday: used,
 		Provider: s.provider(c.ID).Name()}
 }
-
-// quotaZone is where a channel's day starts, for its daily quota.
-const quotaZone = "Asia/Jakarta"
 
 type replyOut struct {
 	Name string `json:"name"`

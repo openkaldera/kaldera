@@ -323,7 +323,9 @@ func (sd *seeder) run() {
 		"smtp_password", 2000, 120, 0, false, 20*day, "desk@observatory.example.org")
 	channel("sms", map[string]string{"provider": "Example SMS Gateway", "sender_id": "KALDERA"}, "api_key", 150, 30, 350, false, 12*day, "+6281200001006")
 	channel("telegram", map[string]string{}, "", 1000, 60, 0, false, 0, "")
-	sd.put(kSettings, "policy", defaultSettings())
+	policy := defaultSettings()
+	policy.QuietHours.Timezone, policy.DefaultTimezone = seedZone, seedZone
+	sd.put(kSettings, "policy", policy)
 
 	for _, x := range []Suppression{
 		{ID: "sup-1", Channel: "email", Address: "old.desk@kabar-town1.example.org", Reason: "hard_bounce", Note: "550 5.1.1 user unknown", CreatedAt: sd.ago(40 * day), CreatedBy: "system"},
@@ -389,10 +391,13 @@ type seedBroadcast struct {
 	created                             time.Duration
 }
 
+// seedZone is the sample volcano's.
+const seedZone = "Asia/Jakarta"
+
 func (sd *seeder) draft(x seedBroadcast) *Broadcast {
 	b := &Broadcast{ID: x.id, Title: x.title, Priority: x.priority, Cap: x.cap, Audience: Audience{Groups: x.groups, Organisations: []string{}, Contacts: []string{}, Exclude: []string{}},
 		Channels: x.channels, FallbackSMS: x.fallback, LanguageMode: firstNonEmpty(x.mode, "auto"), Content: x.content, Variables: x.vars, RequestAck: x.ack,
-		Timezone: "Asia/Jakarta", CreatedAt: sd.ago(x.created), CreatedBy: seedOfficer, UpdatedAt: sd.ago(x.created), Phase: "draft"}
+		Timezone: seedZone, CreatedAt: sd.ago(x.created), CreatedBy: seedOfficer, UpdatedAt: sd.ago(x.created), Phase: "draft"}
 	if x.template != "" {
 		id := x.template
 		b.TemplateID, b.TemplateVersion = &id, &sd.tpl(id).Version
@@ -411,7 +416,7 @@ func (sd *seeder) approve(b *Broadcast, ago time.Duration) {
 // launchAt takes the snapshot as if the broadcast had been sent at `at` (quiet hours aside, as the history went
 // out before today's policy), then plays the simulated delivery up to now.
 func (sd *seeder) launchAt(b *Broadcast, requested, at time.Time, play bool) {
-	st := getSettings(sd.t)
+	st := storedSettings(sd.t)
 	quiet := st.QuietHours.Enabled
 	st.QuietHours.Enabled = false
 	sd.t.Put(kSettings, "policy", st)
@@ -514,7 +519,7 @@ func (sd *seeder) broadcasts() {
 
 	scheduled := sd.draft(seedBroadcast{id: "bc-drill-sat", title: "Drill day: sirens will sound", priority: "routine", channels: []string{"sms", "email"},
 		groups: []string{"g-krb3"}, template: "tpl-drill", content: drillContent, vars: drillVars, created: 3 * time.Hour})
-	at := nextLocalMidnight(now.Add(day), "Asia/Jakarta").Add(7*time.Hour + 30*time.Minute)
+	at := nextLocalDay(now.Add(day), seedZone).Add(7*time.Hour + 30*time.Minute)
 	scheduled.ScheduledAt = &at
 	sd.launchAt(scheduled, at, sd.ago(2*time.Hour), false)
 	save(scheduled)

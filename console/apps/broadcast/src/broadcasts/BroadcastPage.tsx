@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Ban, CheckCircle2, Copy, Download, FileCode2, Moon, Pencil, RotateCcw, Send, Trash2, XCircle } from "lucide-react";
-import { useNotify } from "@openkaldera/app-sdk";
+import { useNotify, zoneName } from "@openkaldera/app-sdk";
 import { Button, buttonClass, ConfirmDialog, Container, ErrorState, errorSummary, Flashbar, Loading, PageHeader, tabId, Tabs } from "@openkaldera/ui";
 import { useBroadcast, useBroadcastAction, useChannels, useDeleteBroadcast, useGroups, useOrganisations, useRecipients, useSettings } from "../api/hooks";
 import type { Broadcast, Recipient } from "../api/schemas";
@@ -261,7 +261,7 @@ function Banners({ b, onDecide }: { b: Broadcast; onDecide: (m: "approve" | "rej
         </span>
       </Flashbar>,
     );
-  if (b.status === "scheduled" && !b.held_until && b.scheduled_at) out.push(<Flashbar key="s" tone="info" title={t("scheduledBanner", { when: fmt.dateTime(b.scheduled_at), tz: t(`tz_${b.timezone.replace("/", "_") as "UTC"}`) })} />);
+  if (b.status === "scheduled" && !b.held_until && b.scheduled_at) out.push(<Flashbar key="s" tone="info" title={t("scheduledBanner", { when: fmt.dateTime(b.scheduled_at, b.timezone), tz: zoneName(b.timezone) })} />);
   if (b.cancelled_at) out.push(<Flashbar key="c" tone="warn" title={t("cancelledBanner", { who: b.cancelled_by, when: fmt.dateTime(b.cancelled_at) })} />);
   return out.length ? <div className="mb-5 flex flex-col gap-3">{out}</div> : null;
 }

@@ -2,10 +2,10 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { clsx } from "clsx";
 import { AlertTriangle, CheckCircle2, Info, Send, ShieldCheck, XCircle } from "lucide-react";
-import { useNotify } from "@openkaldera/app-sdk";
+import { useNotify, zoneList } from "@openkaldera/app-sdk";
 import { Button, ConfirmDialog, Container, ErrorState, errorSummary, Field, Input, Loading, Select } from "@openkaldera/ui";
 import { useBroadcastAction, useChannels, useSettings, useTestBroadcast } from "../api/hooks";
-import { TIMEZONES, type AudiencePreview, type Broadcast, type BroadcastInput, type ChannelKind, type Template } from "../api/schemas";
+import type { AudiencePreview, Broadcast, BroadcastInput, ChannelKind, Template } from "../api/schemas";
 import { validAddress } from "../model/address";
 import { blocking, needsApproval, sendChecks, type Check } from "../model/checks";
 import { epochToZoned, zonedToEpoch } from "../model/time";
@@ -191,7 +191,7 @@ export function ReviewStep({
                       const z = e.target.value;
                       onChange({ ...draft, timezone: z, scheduled_at: new Date(zonedToEpoch(when.date, when.time, z)).toISOString() });
                     }}
-                    options={TIMEZONES.map((z) => ({ value: z, label: t(`tz_${z.replace("/", "_") as "UTC"}`) }))}
+                    options={zoneList(tz).map((z) => ({ value: z, label: z }))}
                   />
                 </Field>
               </div>

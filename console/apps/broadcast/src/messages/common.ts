@@ -159,11 +159,6 @@ export const commonMessages = {
     consentOut: "Opted out",
     consentNone: "Not recorded",
 
-    tz_Asia_Jakarta: "WIB (Jakarta, UTC+7)",
-    tz_Asia_Makassar: "WITA (Makassar, UTC+8)",
-    tz_Asia_Jayapura: "WIT (Jayapura, UTC+9)",
-    tz_UTC: "UTC",
-
     money: "{amount}",
     free: "No charge",
     percent: "{value}%",
@@ -326,11 +321,6 @@ export const commonMessages = {
     consentIn: "Bersedia",
     consentOut: "Menolak",
     consentNone: "Belum tercatat",
-
-    tz_Asia_Jakarta: "WIB (Jakarta, UTC+7)",
-    tz_Asia_Makassar: "WITA (Makassar, UTC+8)",
-    tz_Asia_Jayapura: "WIT (Jayapura, UTC+9)",
-    tz_UTC: "UTC",
 
     money: "{amount}",
     free: "Gratis",

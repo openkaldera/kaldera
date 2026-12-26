@@ -17,7 +17,6 @@ var (
 	groupColours   = []string{"slate", "red", "orange", "amber", "green", "teal", "blue", "violet", "pink"}
 	purposes       = []string{"activity_level", "ashfall", "road_closure", "evacuation", "drill", "meeting", "general"}
 	consentSources = []string{"form", "import", "verbal", "written", "web_form", "keyword_stop", "keyword_start", "manual"}
-	timezones      = []string{"Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura", "UTC"}
 	suppressionWhy = []string{"hard_bounce", "complaint", "invalid_number", "manual"}
 	phoneLabels    = []string{"mobile", "work", "home", "other"}
 	emailLabels    = []string{"work", "personal", "other"}
@@ -209,13 +208,14 @@ type Settings struct {
 	RetentionDays      int        `json:"retention_days"`
 	StopKeywords       []string   `json:"stop_keywords"`
 	AckKeywords        []string   `json:"ack_keywords"`
+	// ObservatoryTimezone is read from the platform settings; the daily quotas count its days.
+	ObservatoryTimezone string `json:"observatory_timezone"`
 }
 
 func defaultSettings() *Settings {
 	return &Settings{
-		QuietHours:         QuietHours{Enabled: true, Start: "21:00", End: "06:00", Timezone: "Asia/Jakarta"},
+		QuietHours:         QuietHours{Enabled: true, Start: "21:00", End: "06:00"},
 		ApprovalPriorities: []string{"advisory", "warning", "emergency"},
-		DefaultTimezone:    "Asia/Jakarta",
 		RetentionDays:      365,
 		StopKeywords:       []string{"STOP", "BERHENTI", "UNSUBSCRIBE"},
 		AckKeywords:        []string{"1", "OK", "YA", "DITERIMA", "RECEIVED"},
