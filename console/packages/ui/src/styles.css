@@ -354,6 +354,9 @@ body {
   [data-flush="y"] > [data-notice] {
     margin-block: 0.5rem;
   }
+  [data-flush="lg"] > * + [data-notice] {
+    margin-top: 0.5rem;
+  }
   @media (width >= 64rem) {
     [data-flush="lg"] > [data-notice] {
       margin: min(1rem, var(--d-pad));

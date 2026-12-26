@@ -56,11 +56,13 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
         ? format(uiMessages, "serviceHint")
         : null;
   return (
-    <div role="alert" data-notice="" className="flex flex-wrap items-start gap-3 rounded-lg bg-bad-soft p-3 text-sm">
-      <AlertTriangle aria-hidden className="ms-1 mt-1.5 size-4 shrink-0 text-bad" />
-      <div className="min-w-48 flex-1 py-1">
-        <div className="break-words font-medium text-bad">{message}</div>
-        {hint && <div className="mt-1 text-fg-muted">{hint}</div>}
+    <div role="alert" data-notice="" className="flex flex-wrap items-start gap-3 rounded-lg bg-bad-soft p-3 text-sm max-sm:items-center">
+      <AlertTriangle aria-hidden className="ms-1 h-[var(--d-control)] w-4 shrink-0 text-bad" />
+      <div className="min-w-48 flex-1">
+        <div className="flex min-h-[var(--d-control)] items-center font-medium text-bad">
+          <span className="min-w-0 break-words">{message}</span>
+        </div>
+        {hint && <div className="pb-1 text-fg-muted">{hint}</div>}
         {help && <div className="mt-1 break-all text-xs text-fg-muted">{errorReference(help)}</div>}
       </div>
       {onRetry && (
