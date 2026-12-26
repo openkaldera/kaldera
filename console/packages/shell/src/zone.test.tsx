@@ -54,35 +54,33 @@ afterEach(() => {
 });
 
 describe("the console's time zone", () => {
-  it("is the volcano's on its pages, and every open time follows the choice in the preferences", async () => {
+  it("is the volcano's on its pages, and every open time follows the choice", async () => {
     mount("/gas");
     await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/6.* 05:30/));
     const bar = screen.getByRole("banner");
-    expect(within(bar).getByRole("button", { name: "Times are in WIT" })).toBeTruthy();
-    await userEvent.click(within(bar).getByRole("button", { name: /account/i }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Preferences" }));
-    const group = within(screen.getByRole("dialog", { name: "Preferences" })).getByRole("group", { name: "Show times in" });
-    expect(within(group).getByRole<HTMLInputElement>("radio", { name: /Volcano's local time.*WIT/ }).checked).toBe(true);
-    await userEvent.click(within(group).getByRole("radio", { name: /^UTC/ }));
+    await userEvent.click(within(bar).getByRole("button", { name: "Times are in WIT" }));
+    await userEvent.click(within(screen.getByRole("menu", { name: "Show times in" })).getByRole("menuitemradio", { name: /^UTC/ }));
     expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/5.* 20:30/);
     expect(within(bar).getByRole("button", { name: "Times are in UTC" })).toBeTruthy();
     expect(localStorage.getItem("kal.timezone")).toBe("utc");
   });
 
-  it("sits with the theme and the language, which apply at once, and gives focus back to the account button", async () => {
+  it("sits with the theme and the language on the preferences page, where each applies at once", async () => {
     mount("/office");
-    const account = await screen.findByRole("button", { name: /account/i });
-    await userEvent.click(account);
+    await userEvent.click(await screen.findByRole("button", { name: /account/i }));
     expect(screen.queryByRole("menuitemradio")).toBeNull();
     await userEvent.click(screen.getByRole("menuitem", { name: "Preferences" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Preferences" })).toBeTruthy();
+    expect(screen.queryByRole("menu")).toBeNull();
+    const group = within(screen.getByRole("group", { name: "Show times in" }));
+    expect(group.getByRole<HTMLInputElement>("radio", { name: /Volcano's local time/ }).checked).toBe(true);
+    await userEvent.click(group.getByRole("radio", { name: /^UTC/ }));
+    expect(within(screen.getAllByRole("banner")[0]!).getByRole("button", { name: "Times are in UTC" })).toBeTruthy();
     await userEvent.click(screen.getByRole("radio", { name: "Dark" }));
     expect(document.documentElement.classList.contains("dark")).toBe(true);
     await userEvent.click(screen.getByRole("radio", { name: "Bahasa Indonesia" }));
-    expect(screen.getByRole("dialog", { name: "Preferensi" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Preferensi" })).toBeTruthy();
     await userEvent.click(screen.getByRole("radio", { name: "English" }));
-    await userEvent.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(account);
   });
 
   it("is the office's on pages about no volcano, and can be changed from the button that shows it", async () => {

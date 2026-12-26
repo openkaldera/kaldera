@@ -49,6 +49,13 @@ export function CommandPalette({ open, onClose, registry }: { open: boolean; onC
       to: "/inbox",
       fields: [{ text: ti("inbox"), weight: 1, loose: true }, { text: "inbox notifications notifikasi history riwayat", weight: 0.5, loose: true }],
     });
+    out.push({
+      id: "shell:preferences",
+      label: t("preferences"),
+      hint: t("page"),
+      to: "/preferences",
+      fields: [{ text: t("preferences"), weight: 1, loose: true }, { text: "settings theme dark language time zone tema gelap bahasa zona waktu", weight: 0.5, loose: true }],
+    });
     for (const s of stations.data?.stations ?? []) {
       const hint = t("stationHint", { status: STATUS_LABEL[s.status]() });
       out.push({

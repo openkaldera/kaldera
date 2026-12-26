@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { defineApp, defineMessages } from "@openkaldera/app-sdk";
+import { setZoneChoice } from "@openkaldera/i18n";
 import { SessionProvider, setToken } from "@openkaldera/sdk";
 import { ConsoleApp, type ConsoleConfig } from "./Console";
 import { addressFor } from "./frame/useVolcanoContext";
@@ -73,6 +74,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  setZoneChoice("volcano");
   sessionStorage.clear();
   localStorage.clear();
   vi.unstubAllGlobals();
@@ -137,15 +139,23 @@ describe("the top bar's volcano", () => {
     expect(where).toBe("/gas?volcano=v12");
   });
 
-  it("stays in the bar on a phone, which has no assistant to make room for", async () => {
+  it("stays in the bar on a phone, beside More, which has the help and the time zones without an assistant too", async () => {
     stub(TWO);
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("max-width"), addEventListener() {}, removeEventListener() {} }));
     mount("/gas?volcano=v2");
     const name = await button("Volcano 2");
     expect(screen.getByRole("banner").contains(name)).toBe(true);
     expect(screen.getAllByRole("button", { name: /^Volcano:/ })).toHaveLength(1);
-    expect(screen.queryByRole("button", { name: "More" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Help and documentation" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Times are in/ })).toBeNull();
+    const more = screen.getByRole("button", { name: "More" });
+    await userEvent.click(more);
+    const menu = within(screen.getByRole("menu", { name: "More" }));
+    expect(menu.queryByRole("menuitem", { name: "Assistant" })).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(menu.getByRole("menuitem", { name: "Help and documentation" })));
+    await userEvent.click(within(menu.getByRole("group", { name: "Show times in" })).getByRole("menuitemradio", { name: /^UTC/ }));
+    expect(localStorage.getItem("kal.timezone")).toBe("utc");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(more);
   });
 
   it("shares the bar on a phone with one More menu, which gives the focus back", async () => {

@@ -29,13 +29,18 @@ export function useDismiss(open: boolean, close: () => void) {
 
 /**
  * Keyboard navigation inside an open menu: arrow keys, Home and End move between items (roving focus), and the
- * first item takes focus when the menu opens.
+ * chosen one of a list of choices, else the first item, takes focus when the menu opens.
  */
 export function useMenuKeys(open: boolean) {
   const menu = useRef<HTMLDivElement>(null);
   const items = () => [...(menu.current?.querySelectorAll<HTMLElement>("[role^='menuitem']") ?? [])];
   useEffect(() => {
-    if (open) requestAnimationFrame(() => (items().find((i) => i.getAttribute("aria-checked") === "true") ?? items()[0])?.focus());
+    if (!open) return;
+    requestAnimationFrame(() => {
+      const [first] = items();
+      const chosen = first?.role === "menuitemradio" && items().find((i) => i.getAttribute("aria-checked") === "true");
+      (chosen || first)?.focus();
+    });
   }, [open]);
   const onKeyDown = useCallback((e: ReactKeyboardEvent) => {
     const list = items();

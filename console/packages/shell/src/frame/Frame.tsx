@@ -22,13 +22,13 @@ import { HelpDrawer, isTyping, type ConsoleSupport } from "../help";
 import { pageTopics, resolveAppHelp } from "../help/resolveHelp";
 import { shellMessages } from "../messages";
 import { keepMessage, messageId } from "../inbox/api";
+import type { ThemeControl } from "../PreferencesPage";
 import type { AppMessage } from "../notifications";
 import { useFavorites, useRecents, useStoredChoice } from "../preferences";
 import type { AppRegistry } from "../registry";
 import { GrantedRegistry, NoAccess } from "../NoAccess";
 import { ServicesMenu } from "../ServicesMenu";
 import { TopBar } from "../topbar";
-import { ZoneMenu } from "../topbar/ZoneMenu";
 import { useNewRelease } from "../consoleVersion";
 import { UpdateBanner } from "../UpdateBanner";
 import { breadcrumbsFor, routeFor, toSideNav } from "./navigation";
@@ -188,7 +188,7 @@ export function Frame({
       <Spinner label={t("checkingAccess")} />
     </div>
   ) : (
-    <Outlet />
+    <Outlet context={{ theme, setTheme } satisfies ThemeControl} />
   );
   const value = useMemo<ShellContextValue>(
     () => ({
@@ -268,8 +268,6 @@ export function Frame({
               projects={showProjects ? projects : []}
               project={project}
               onProject={setProject}
-              theme={theme}
-              onTheme={setTheme}
               onSignOut={() => {
                 signOut();
                 navigate("/sign-in");
@@ -292,7 +290,6 @@ export function Frame({
             />
           }
           navigation={navigation}
-          status={<ZoneMenu inPage />}
           contentWidth={current?.kind === "builtin" ? (route?.contentWidth ?? current.def.contentWidth) : undefined}
           density={current?.kind === "builtin" ? (route?.density ?? current.def.density) : undefined}
           navigationOpen={navOpen}

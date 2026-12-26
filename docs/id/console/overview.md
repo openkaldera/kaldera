@@ -1,4 +1,4 @@
-<!-- Translated from ../../console/overview.md version fcb7eb57f4d3 -->
+<!-- Translated from ../../console/overview.md version bdd3f3f978bb -->
 
 # Konsol
 
@@ -53,10 +53,10 @@ mengimpor aplikasi lain.
   aktivitasnya di dalam daftar. Pilihan itu terbawa dari aplikasi ke aplikasi, diingat, dan ada di alamat (`?volcano=`),
   sehingga tautan yang dibagikan membuka gunung api pengirimnya. Jika hanya ada satu gunung api, tampilannya berupa nama
   biasa; halaman yang tidak tentang gunung api tertentu menampilkan "Semua gunung api". Di ponsel, pilihan ini tetap
-  berada di bilah atas, di samping menu Lainnya yang memuat asisten dan bantuan; pada layar yang lebih sempit dari
+  berada di bilah atas, di samping menu Lainnya yang memuat asisten, bantuan, dan zona waktu; pada layar yang lebih sempit dari
   360 px, pilihan ini pindah ke menu tersebut. Lihat [build-an-app.md](build-an-app.md#halaman-tentang-satu-gunung-api).
 - **Zona waktu:** setiap orang memilih zona waktu yang dipakai konsol, dari ikon jam di samping gunung api atau dari
-  Preferensi di menu akun, bersama tema dan bahasa: waktu setempat gunung (bawaan), UTC, atau waktu komputernya. Peramban mengingat pilihan itu, dan halaman
+  halaman Preferensi (`/preferences`, dari menu akun), bersama tema dan bahasa: waktu setempat gunung (bawaan), UTC, atau waktu komputernya. Peramban mengingat pilihan itu, dan halaman
   serta grafik yang sedang terbuka langsung mengikutinya. Halaman yang tidak tentang gunung api memakai zona observatorium
   dari Pengaturan. Kolom isian waktu menyebutkan zona yang dipakainya. Sebagian waktu tetap memakai zonanya sendiri apa
   pun pilihannya: pemberitahuan penerbangan dan hari yang dihitung layanan dalam UTC tetap UTC; giliran jaga, laporan,

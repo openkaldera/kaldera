@@ -24,6 +24,7 @@ import { Home } from "./Home";
 import { Inbox } from "./inbox/Inbox";
 import { shellMessages } from "./messages";
 import { AppRegistry, type RegisteredApp } from "./registry";
+import { PreferencesPage } from "./PreferencesPage";
 import { installChunkReload } from "./chunkReload";
 import { SignIn } from "./SignIn";
 import { StepUpHost } from "./StepUp";
@@ -136,6 +137,7 @@ export function ConsoleApp({ config }: { config: ConsoleConfig }) {
         >
           <Route index element={<Home registry={registry} />} />
           <Route path="/inbox" element={<Inbox registry={registry} />} />
+          <Route path="/preferences" element={<PreferencesPage />} />
           {registry.apps.flatMap((a) =>
             a.kind === "builtin" ? (a.def.redirects ?? []).map((r) => <Route key={`redirect:${r.from}`} path={r.from} element={<Navigate to={r.to} replace />} />) : [],
           )}

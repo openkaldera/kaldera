@@ -6,7 +6,7 @@ import { shellMessages } from "../messages";
 import { chromeButton, menuItem, menuPanel, useDismiss, useMenuKeys } from "./menu";
 
 /** The three zones to show times in, as the items of a menu. */
-function ZoneItems({ onChosen }: { onChosen: () => void }) {
+export function ZoneItems({ onChosen }: { onChosen: () => void }) {
   const t = useT(shellMessages);
   const chosen = useZoneChoice();
   return ZONE_CHOICES.map((c) => (
@@ -20,7 +20,7 @@ function ZoneItems({ onChosen }: { onChosen: () => void }) {
         setZoneChoice(c);
         onChosen();
       }}
-      className={clsx(menuItem, "justify-between")}
+      className={clsx(menuItem, "justify-between max-sm:min-h-11")}
     >
       <span className="min-w-0 truncate">{t(`zone_${c}`)}</span>{" "}
       <span className="flex shrink-0 items-center gap-1.5 text-xs text-fg-muted">
@@ -31,8 +31,8 @@ function ZoneItems({ onChosen }: { onChosen: () => void }) {
   ));
 }
 
-/** Which zone the page's times are in, and a menu to change it: in the top bar, or on small screens in the page. */
-export function ZoneMenu({ inPage = false }: { inPage?: boolean }) {
+/** Which zone the page's times are in, and a menu to change it. On phones the More menu holds the same choices. */
+export function ZoneMenu() {
   const t = useT(shellMessages);
   const zone = zoneName(useDisplayZone());
   const [open, setOpen] = useState(false);
@@ -40,7 +40,7 @@ export function ZoneMenu({ inPage = false }: { inPage?: boolean }) {
   const ref = useDismiss(open, close);
   const { menu, onKeyDown } = useMenuKeys(open);
   return (
-    <div className={clsx("relative", inPage && "ms-auto")} ref={ref}>
+    <div className="relative" ref={ref}>
       <button
         type="button"
         aria-haspopup="menu"
@@ -48,7 +48,7 @@ export function ZoneMenu({ inPage = false }: { inPage?: boolean }) {
         aria-label={t("zoneButton", { zone })}
         title={t("zoneButton", { zone })}
         onClick={() => setOpen((o) => !o)}
-        className={inPage ? "flex min-h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-xs font-medium text-fg-muted hover:bg-surface-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent" : clsx(chromeButton, "whitespace-nowrap text-xs", open && "bg-chrome-hover")}
+        className={clsx(chromeButton, "whitespace-nowrap text-xs", open && "bg-chrome-hover")}
       >
         <Clock aria-hidden className="size-3.5" />
         {zone}

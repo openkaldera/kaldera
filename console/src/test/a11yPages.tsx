@@ -1016,6 +1016,7 @@ async function check(path: string, before?: () => Promise<void>) {
 
 const PAGES = [
   "/",
+  "/preferences",
   "/overview",
   "/overview?wall=1",
   "/network",

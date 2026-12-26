@@ -8,7 +8,7 @@ import { shellMessages } from "../messages";
 import { chromeButton, menuItem, menuPanel, useDismiss, useMenuKeys } from "./menu";
 
 /** The signed-in person, as an avatar: who they are (inside the menu), their profile, preferences and access, signing out. */
-export function AccountMenu({ onPreferences, onSignOut }: { onPreferences: () => void; onSignOut: () => void }) {
+export function AccountMenu({ onSignOut }: { onSignOut: () => void }) {
   const t = useT(shellMessages);
   const me = useMe();
   const [open, setOpen] = useState(false);
@@ -43,21 +43,10 @@ export function AccountMenu({ onPreferences, onSignOut }: { onPreferences: () =>
                 {t("yourProfile")}
               </Link>
             )}
-            <button
-              type="button"
-              role="menuitem"
-              tabIndex={-1}
-              onClick={() => {
-                setOpen(false);
-                // The dialog gives focus back to what had it, and this item is gone by then.
-                ref.current?.querySelector<HTMLElement>("button[aria-haspopup]")?.focus();
-                onPreferences();
-              }}
-              className={menuItem}
-            >
+            <Link to="/preferences" onClick={() => setOpen(false)} role="menuitem" tabIndex={-1} className={menuItem}>
               <SlidersHorizontal aria-hidden className="size-4" />
               {t("preferences")}
-            </button>
+            </Link>
             <Link to="/access" onClick={() => setOpen(false)} role="menuitem" tabIndex={-1} className={menuItem}>
               <ShieldCheck aria-hidden className="size-4" />
               {t("yourAccess")}
