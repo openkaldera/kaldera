@@ -130,7 +130,7 @@ export function EventsPage() {
       />
 
       {summary.isError ? (
-        <ErrorState error={summary.error} onRetry={() => summary.refetch()} />
+        <div className="mb-[var(--d-gap)]"><ErrorState error={summary.error} onRetry={() => summary.refetch()} /></div>
       ) : summary.data ? (
         <EventsSummary data={summary.data} total={total} rangeText={rangeText} types={types.data} tz={tz} />
       ) : (

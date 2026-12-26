@@ -125,9 +125,9 @@
       },
       "profile": "list",
       "media": "application/json",
-      "cite": "/picker/events?volcano={volcano}\u0026catalogue={catalogue}\u0026type={type}",
+      "cite": "/seismic/events?volcano={volcano}\u0026catalogue={catalogue}\u0026type={type}",
       "items": "/events",
-      "item_cite": "/picker/events/{@id}",
+      "item_cite": "/seismic/events/{@id}",
       "untrusted": [
         "/events/*/note"
       ]
@@ -158,7 +158,7 @@
       ],
       "profile": "event",
       "media": "application/json",
-      "cite": "/picker/events/{id}",
+      "cite": "/seismic/events/{id}",
       "untrusted": [
         "/note"
       ]
@@ -189,7 +189,7 @@
       ],
       "profile": "list",
       "media": "application/json",
-      "cite": "/picker/events/{id}",
+      "cite": "/seismic/events/{id}",
       "items": "/revisions",
       "drop": [
         "/revisions/*/document"
@@ -252,7 +252,7 @@
       },
       "profile": "record",
       "media": "application/json",
-      "cite": "/picker/seismicity?volcano={volcano}\u0026catalogue={catalogue}"
+      "cite": "/seismic/seismicity?volcano={volcano}\u0026catalogue={catalogue}"
     },
     {
       "name": "events_get_seismicity_statistics",
@@ -307,7 +307,7 @@
       },
       "profile": "record",
       "media": "application/json",
-      "cite": "/picker/seismicity?volcano={volcano}\u0026catalogue={catalogue}"
+      "cite": "/seismic/seismicity?volcano={volcano}\u0026catalogue={catalogue}"
     },
     {
       "name": "events_list_hypocenters",
@@ -371,9 +371,9 @@
       },
       "profile": "list",
       "media": "application/json",
-      "cite": "/picker/hypocentres?catalogue={catalogue}",
+      "cite": "/seismic/hypocentres?catalogue={catalogue}",
       "items": "/rows",
-      "item_cite": "/picker/events/{@id}"
+      "item_cite": "/seismic/events/{@id}"
     },
     {
       "name": "events_list_event_types",
@@ -433,9 +433,9 @@
       },
       "profile": "list",
       "media": "application/json",
-      "cite": "/picker/catalogues",
+      "cite": "/seismic/catalogues",
       "items": "/catalogues",
-      "item_cite": "/picker/catalogues/{@id}",
+      "item_cite": "/seismic/catalogues/{@id}",
       "drop": [
         "/catalogues/*/members"
       ]
@@ -473,7 +473,7 @@
       },
       "profile": "list",
       "media": "application/json",
-      "cite": "/picker/alerts",
+      "cite": "/seismic/alerts",
       "items": "/alerts"
     },
     {
@@ -908,7 +908,7 @@
       },
       "profile": "record",
       "media": "application/json",
-      "cite": "/picker?volcano={volcano}\u0026start={start}\u0026end={end}\u0026channels={channels}",
+      "cite": "/seismic/picker?volcano={volcano}\u0026start={start}\u0026end={end}\u0026channels={channels}",
       "body": true
     },
     {
@@ -936,7 +936,7 @@
       ],
       "profile": "record",
       "media": "application/json",
-      "cite": "/picker/events/{id}"
+      "cite": "/seismic/events/{id}"
     },
     {
       "name": "similarity_list_families",
@@ -3195,7 +3195,7 @@
         ],
         "type": "object"
       },
-      "use": "/picker?volcano={volcano}\u0026event={event}\u0026start={start}\u0026end={end}\u0026type={type}"
+      "use": "/seismic/picker?volcano={volcano}\u0026event={event}\u0026start={start}\u0026end={end}\u0026type={type}"
     }
   ],
   "drafts": [

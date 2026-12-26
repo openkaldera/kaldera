@@ -237,8 +237,8 @@ func TestShowClassification(t *testing.T) {
 	var b map[string]any
 	_ = json.Unmarshal(emitted[0]["block"].(json.RawMessage), &b)
 	first := b["candidates"].([]any)[0].(map[string]any)
-	if b["kind"] != "classification" || first["use"] != "/picker?volcano=v1&event=e1&type=VTA" ||
-		first["name"].(map[string]any)["id"] != "Vulkanik dalam" || b["open"] != "/picker?volcano=v1&event=e1" {
+	if b["kind"] != "classification" || first["use"] != "/seismic/picker?volcano=v1&event=e1&type=VTA" ||
+		first["name"].(map[string]any)["id"] != "Vulkanik dalam" || b["open"] != "/seismic/picker?volcano=v1&event=e1" {
 		t.Errorf("block %v", b)
 	}
 	if got := tt.citing(nil, classes.cited()); len(got) != 1 || got[0].Handle != "c1" {

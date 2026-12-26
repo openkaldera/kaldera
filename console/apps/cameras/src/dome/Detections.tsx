@@ -101,7 +101,7 @@ export function DetectionList({ detections, rois, from, to }: { detections: Came
                 <td className="px-2 py-0.5 text-end whitespace-nowrap tabular-nums">{value(d)}</td>
                 <td className="px-2 py-0.5">
                   {d.event_id ? (
-                    <Link to={`/picker?event=${encodeURIComponent(d.event_id)}`} className="text-link hover:underline">
+                    <Link to={`/seismic/picker?event=${encodeURIComponent(d.event_id)}`} className="text-link hover:underline">
                       {d.event_type ? t("detEventTyped", { type: d.event_type }) : t("detEventLink")}
                     </Link>
                   ) : (

@@ -1109,16 +1109,16 @@ const PAGES = [
   "/gateways/gw-dev-b?tab=raw",
   "/rsam",
   "/live?sid=FDSN:XX_ST01_00_H_H_Z&sid=FDSN:XX_ST02_00_H_H_Z&window=1",
-  "/picker/events",
+  "/seismic/events",
   // The picker and an event's detail draw on canvas (zrender), which jsdom does not provide; the browser walkthrough
   // checks them (.state/shots).
-  "/picker/seismicity",
-  "/picker/events?suggestion=differs",
-  "/picker/classifier",
-  "/picker/alerts",
-  "/picker/hypocentres",
-  "/picker/hypocentres?origin=absolute",
-  "/picker/hypocentres?relocate=1",
+  "/seismic/seismicity",
+  "/seismic/events?suggestion=differs",
+  "/seismic/classifier",
+  "/seismic/alerts",
+  "/seismic/hypocentres",
+  "/seismic/hypocentres?origin=absolute",
+  "/seismic/hypocentres?relocate=1",
   "/help",
   "/help?from=picker",
   "/help?q=rockfall",
@@ -1160,21 +1160,21 @@ const PAGES = [
   "/stations/ST01?tab=remote",
   "/stations/ST04?tab=remote",
   "/stations/ST01?tab=access",
-  "/picker/catalogues",
-  "/picker/catalogues/main",
-  "/picker/catalogues/interns-2026",
-  "/picker/catalogues/interns-2026/compare",
-  "/picker/catalogues/nowhere",
-  "/picker/events?catalogue=interns-2026",
-  "/picker/seismicity?catalogue=interns-2026",
-  "/picker/classifier?catalogue=interns-2026",
-  "/picker/hypocentres?catalogue=interns-2026",
+  "/seismic/catalogues",
+  "/seismic/catalogues/main",
+  "/seismic/catalogues/interns-2026",
+  "/seismic/catalogues/interns-2026/compare",
+  "/seismic/catalogues/nowhere",
+  "/seismic/events?catalogue=interns-2026",
+  "/seismic/seismicity?catalogue=interns-2026",
+  "/seismic/classifier?catalogue=interns-2026",
+  "/seismic/hypocentres?catalogue=interns-2026",
   // external catalogue exchange
-  "/picker/catalogues/regional",
-  "/picker/catalogues/regional/import",
-  "/picker/catalogues/regional/match",
-  "/picker/catalogues/interns-2026/match",
-  "/picker/catalogues/interns-2026/import",
+  "/seismic/catalogues/regional",
+  "/seismic/catalogues/regional/import",
+  "/seismic/catalogues/regional/match",
+  "/seismic/catalogues/interns-2026/match",
+  "/seismic/catalogues/interns-2026/import",
   // end external catalogue exchange
   // broadcast
   "/broadcast",
@@ -1436,12 +1436,12 @@ export const accessibility = (locale: "en" | "id") => describe(`accessibility ($
     vi.restoreAllMocks();
   });
 
-  it.each(DOCK_PANELS)("/picker?dock=%s: the side panel open beside the charts has no axe violations", async (id) => {
+  it.each(DOCK_PANELS)("/seismic/picker?dock=%s: the side panel open beside the charts has no axe violations", async (id) => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false, refetchInterval: false } } });
     const at = Date.now() - 3600_000;
     const { container } = render(
       <QueryClientProvider client={qc}>
-        <MemoryRouter initialEntries={[`/picker?dock=${id}`]}>
+        <MemoryRouter initialEntries={[`/seismic/picker?dock=${id}`]}>
           <main>
             <h1>Picker</h1>
             <Dock
@@ -1494,11 +1494,11 @@ export const accessibility = (locale: "en" | "id") => describe(`accessibility ($
     expect(violations).toEqual([]);
   });
 
-  it.each(DOCK_PANELS)("/picker?dock=%s with no event open shows the empty state without axe violations", async (id) => {
+  it.each(DOCK_PANELS)("/seismic/picker?dock=%s with no event open shows the empty state without axe violations", async (id) => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false, refetchInterval: false } } });
     const { container } = render(
       <QueryClientProvider client={qc}>
-        <MemoryRouter initialEntries={[`/picker?dock=${id}`]}>
+        <MemoryRouter initialEntries={[`/seismic/picker?dock=${id}`]}>
           <main>
             <h1>Picker</h1>
             <Dock open={id} onToggle={() => {}} onClose={() => {}} width={360} onWidth={() => {}} workspace={{ current: null }} ctx={{ client: new WaveClient({ token: () => null, inline: true }), settings: DEFAULT_SETTINGS }} />
@@ -1853,8 +1853,8 @@ export const accessibility = (locale: "en" | "id") => describe(`accessibility ($
     }
   }, 120_000);
 
-  it("/picker/seismicity draws the size statistics with the b-value and the strain release", async () => {
-    const r = await check("/picker/seismicity?view=size", async () => {
+  it("/seismic/seismicity draws the size statistics with the b-value and the strain release", async () => {
+    const r = await check("/seismic/seismicity?view=size", async () => {
       await screen.findByText(/^b = 1[.,]02 ± 0[.,]08 (above|di atas) Mc 1[.,]3/);
       await screen.findByRole("img", { name: /^(Frequency–magnitude distribution|Distribusi frekuensi–magnitudo)/ });
       await screen.findByRole("img", { name: /^(b-value over time|Nilai b terhadap waktu)/ });
@@ -1865,8 +1865,8 @@ export const accessibility = (locale: "en" | "id") => describe(`accessibility ($
     expect(r.violations).toEqual([]);
   }, 120_000);
 
-  it("/picker/classifier draws the agreement matrix and links disagreements to events", async () => {
-    const r = await check("/picker/classifier", async () => {
+  it("/seismic/classifier draws the agreement matrix and links disagreements to events", async () => {
+    const r = await check("/seismic/classifier", async () => {
       await screen.findByRole("table", { name: /^(Confusion matrix of 30 reviewed events|Matriks kebingungan dari 30 peristiwa)/ });
       expect((await screen.findAllByRole("link", { name: /^(Open|Buka)/ })).length).toBeGreaterThan(0);
     });
@@ -1874,8 +1874,8 @@ export const accessibility = (locale: "en" | "id") => describe(`accessibility ($
     expect(r.violations).toEqual([]);
   }, 120_000);
 
-  it("/picker/hypocentres in compare mode draws absolute and relocated origins with their shifts and the velocity model", async () => {
-    const r = await check("/picker/hypocentres?origin=compare", async () => {
+  it("/seismic/hypocentres in compare mode draws absolute and relocated origins with their shifts and the velocity model", async () => {
+    const r = await check("/seismic/hypocentres?origin=compare", async () => {
       await screen.findByRole("list", { name: /^(Legend|Keterangan)$/ });
       fireEvent.click(await screen.findByRole("button", { name: /^(Absolute and relocated|Absolut dan relokasi)$/ }));
       await screen.findByRole("table", { name: /^(Absolute and relocated|Absolut dan relokasi)$/ });
@@ -1889,10 +1889,10 @@ export const accessibility = (locale: "en" | "id") => describe(`accessibility ($
     expect(r.h1s).toBe(1);
   }, 120_000);
 
-  it("/picker/hypocentres?origin=relocated before any relocation run explains that relocation is a batch", async () => {
+  it("/seismic/hypocentres?origin=relocated before any relocation run explains that relocation is a batch", async () => {
     noRelocations = true;
     try {
-      const r = await check("/picker/hypocentres?origin=relocated", async () => {
+      const r = await check("/seismic/hypocentres?origin=relocated", async () => {
         await screen.findByText(/^(No relocated origins in this range|Tidak ada origin relokasi pada rentang ini)$/);
         expect(screen.queryByRole("img", { name: /^(Map of|Peta)/ })).toBeNull();
       });
@@ -1903,8 +1903,8 @@ export const accessibility = (locale: "en" | "id") => describe(`accessibility ($
     }
   }, 120_000);
 
-  it(`/picker/events/${RELOCATED_EVENT} lists every origin with the preferred one marked`, async () => {
-    const r = await check(`/picker/events/${RELOCATED_EVENT}`, async () => {
+  it(`/seismic/events/${RELOCATED_EVENT} lists every origin with the preferred one marked`, async () => {
+    const r = await check(`/seismic/events/${RELOCATED_EVENT}`, async () => {
       const table = await screen.findByRole("table", { name: /^(Origin history|Riwayat origin) \(3 origins?\)$/ });
       expect(table.querySelectorAll("tbody tr")).toHaveLength(3);
       expect(table.textContent).toMatch(/(Preferred|Utama)/);
@@ -1967,7 +1967,7 @@ export const accessibility = (locale: "en" | "id") => describe(`accessibility ($
 
   it("switching the catalogue on the events page changes the catalogue button", async () => {
     const open = async () => fireEvent.click(await screen.findByRole("button", { name: /^(Catalogue|Katalog): / }));
-    const r = await check("/picker/events", async () => {
+    const r = await check("/seismic/events", async () => {
       await screen.findByRole("button", { name: /^(Catalogue|Katalog): Main/ });
       await open();
       // jsdom has no layout, so the popover stays unplaced and hidden from the accessibility tree.
@@ -1983,12 +1983,12 @@ export const accessibility = (locale: "en" | "id") => describe(`accessibility ($
     expect(r.violations).toEqual([]);
   }, 120_000);
 
-  it.each([0, 1])("/picker/events/<event %i>, with its waveform, cameras and files, has no axe violations", async (i) => {
+  it.each([0, 1])("/seismic/events/<event %i>, with its waveform, cameras and files, has no axe violations", async (i) => {
     // jsdom has no canvas; the seismogram needs one to draw on.
     const context: unknown = new Proxy(() => {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : k === "width" ? 10 : context), set: () => true, apply: () => context });
     const canvas = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as never);
     try {
-      const r = await check(`/picker/events/00000000-0000-4000-8000-00000000000${i}`, async () => {
+      const r = await check(`/seismic/events/00000000-0000-4000-8000-00000000000${i}`, async () => {
         await screen.findByRole("button", { name: /rim-from-the-post/ });
         await screen.findAllByText(/ST01 · Crater camera, visible/);
       });
@@ -1999,8 +1999,8 @@ export const accessibility = (locale: "en" | "id") => describe(`accessibility ($
     }
   });
 
-  it("/picker/events with events selected and the copy dialog open has no axe violations", async () => {
-    const r = await check("/picker/events", async () => {
+  it("/seismic/events with events selected and the copy dialog open has no axe violations", async () => {
+    const r = await check("/seismic/events", async () => {
       fireEvent.click(await screen.findByRole("checkbox", { name: /^(Select every event on this page|Pilih semua peristiwa di halaman ini)$/ }));
       fireEvent.click(await screen.findByRole("button", { name: /^(Copy 3 events to catalogue|Salin 3 peristiwa ke katalog)/ }));
       const dialog = await screen.findByRole("dialog");
@@ -2010,8 +2010,8 @@ export const accessibility = (locale: "en" | "id") => describe(`accessibility ($
     expect(r.violations).toEqual([]);
   }, 120_000);
 
-  it(`/picker/events/${COPIED_EVENT} shows where the copy came from and offers to propose it`, async () => {
-    const r = await check(`/picker/events/${COPIED_EVENT}`, async () => {
+  it(`/seismic/events/${COPIED_EVENT} shows where the copy came from and offers to propose it`, async () => {
+    const r = await check(`/seismic/events/${COPIED_EVENT}`, async () => {
       await screen.findByText(/^(Copied from Main \(official\)|Disalin dari Main \(resmi\))$/);
       await screen.findByRole("link", { name: /^(Open the original|Buka aslinya)/ });
       fireEvent.click(await screen.findByRole("button", { name: /^(Propose to main|Usulkan ke main)$/ }));
@@ -2022,8 +2022,8 @@ export const accessibility = (locale: "en" | "id") => describe(`accessibility ($
     expect(r.h1s).toBe(1);
   }, 120_000);
 
-  it("/picker/catalogues/interns-2026 edits members with a group picker and copies from main", async () => {
-    const r = await check("/picker/catalogues/interns-2026", async () => {
+  it("/seismic/catalogues/interns-2026 edits members with a group picker and copies from main", async () => {
+    const r = await check("/seismic/catalogues/interns-2026", async () => {
       fireEvent.click(await screen.findByRole("button", { name: /^(Add member|Tambah anggota)$/ }));
       expect(screen.getAllByRole("combobox", { name: /^(Role|Peran)$/ })).toHaveLength(4);
       expect(screen.getAllByLabelText(/^(Until|Sampai) \(/)).toHaveLength(4);
@@ -2035,8 +2035,8 @@ export const accessibility = (locale: "en" | "id") => describe(`accessibility ($
   }, 120_000);
 
   // external catalogue exchange
-  it("/picker/catalogues/regional/import previews a plan with its counts, map, time axis and table", async () => {
-    const r = await check("/picker/catalogues/regional/import", async () => {
+  it("/seismic/catalogues/regional/import previews a plan with its counts, map, time axis and table", async () => {
+    const r = await check("/seismic/catalogues/regional/import", async () => {
       fireEvent.change(await screen.findByLabelText(/^(QuakeML file|Berkas QuakeML)$/), { target: { files: [new File(["<q/>"], "events.xml")] } });
       await screen.findByText(/^events\.xml/);
       fireEvent.change(await screen.findByRole("combobox", { name: /^(Event type|Jenis peristiwa)$/ }), { target: { value: "VTA" } });
@@ -2050,8 +2050,8 @@ export const accessibility = (locale: "en" | "id") => describe(`accessibility ($
   }, 120_000);
   // end external catalogue exchange
 
-  it("/picker/catalogues/interns-2026/compare draws the counts, the type matrix and the pick differences", async () => {
-    const r = await check("/picker/catalogues/interns-2026/compare", async () => {
+  it("/seismic/catalogues/interns-2026/compare draws the counts, the type matrix and the pick differences", async () => {
+    const r = await check("/seismic/catalogues/interns-2026/compare", async () => {
       await screen.findByRole("table", { name: /^(Type confusion matrix of 2 matched events|Matriks kebingungan jenis dari 2 peristiwa cocok)$/ });
       await screen.findByRole("img", { name: /^(Distribution of P pick time differences|Sebaran selisih waktu pilihan P)/ });
       expect((await screen.findAllByRole("link", { name: /^(Open in|Buka di)/ })).length).toBeGreaterThan(2);

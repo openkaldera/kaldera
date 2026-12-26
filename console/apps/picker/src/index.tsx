@@ -21,6 +21,7 @@ const SeismicityPage = lazy(() => import("./seismicity/SeismicityPage").then((m)
 /** Seismic event analysis: picking on the helicorder and seismogram, the catalogue, and seismicity. */
 export const app = defineApp({
   id: "picker",
+  basePath: "/seismic",
   messages: pickerMessages,
   category: "applications",
   layer: "applications",
@@ -39,7 +40,7 @@ export const app = defineApp({
   keywords: ["picker", "picking", "events", "catalogue", "catalog", "helicorder", "seismogram", "seismicity", "energy", "VT", "MP", "rockfall", "gempa", "peristiwa", "kegempaan", "guguran", "alert", "alerts", "peringatan", "swarm", "hypocentre", "hypocenter", "3D", "topography", "topografi", "location", "depth", "hiposenter", "kedalaman", "classifier", "suggestion", "b-value", "magnitude of completeness", "Md", "Benioff", "pengklasifikasi", "saran", "training", "research", "intern", "compare", "pelatihan", "riset", "magang", "Wood-Anderson", "ML", "focal mechanism", "beachball", "first motion", "polarity", "cross-correlation", "filter bank", "ZRT", "mekanisme fokus", "polaritas", "korelasi silang"],
   volcano: true,
   routes: [
-    { path: "", element: <PerVolcano><PickerPage /></PerVolcano>, layout: "workspace", density: "compact" },
+    { path: "picker", element: <PerVolcano><PickerPage /></PerVolcano>, layout: "workspace", density: "compact" },
     { path: "events", element: <EventsPage /> },
     { path: "events/:id", element: <EventPage /> },
     { path: "seismicity", element: <SeismicityPage />, layout: "workspace", density: "compact" },
@@ -82,7 +83,7 @@ export const app = defineApp({
     shortcuts: PICKER_SHORTCUTS,
   },
   navigation: [
-    { text: "navPicker", path: "", end: true },
+    { text: "navPicker", path: "picker" },
     { text: "navEvents", path: "events" },
     { text: "navSeismicity", path: "seismicity" },
     { text: "navHypocentres", path: "hypocentres" },
@@ -90,4 +91,5 @@ export const app = defineApp({
     { text: "navAlerts", path: "alerts" },
     { text: "navCatalogues", path: "catalogues" },
   ],
+  redirects: [{ from: "/seismic", to: "/seismic/picker" }],
 });

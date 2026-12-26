@@ -80,8 +80,8 @@ describe("sources", () => {
   it("alerts: firing only, severity, the alerts page, readable values", () => {
     const items = fromAlerts([alert(), alert({ id: "a2", state: "resolved" }), alert({ id: "a3", severity: "critical", measure: "energy_j", value: 5.5e9, threshold: 5e9 })], tx);
     expect(items.map((x) => [x.id, x.severity, x.href])).toEqual([
-      ["alert:a1", "warning", "/picker/alerts"],
-      ["alert:a3", "critical", "/picker/alerts"],
+      ["alert:a1", "warning", "/seismic/alerts"],
+      ["alert:a3", "critical", "/seismic/alerts"],
     ]);
     expect(items[1]!.detail).toMatch(/^5.5 GJ\/5 GJ in 60 min.* at volcano1$/);
   });

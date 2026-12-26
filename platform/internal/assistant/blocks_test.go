@@ -253,7 +253,7 @@ func TestViewBlocksInATurn(t *testing.T) {
 	}
 	tb := blocks[0].Data["block"].(map[string]any)
 	rows := blocks[0].Data["rows"].(map[string]any)
-	if tb["kind"] != "table" || tb["hash"] == "" || len(rows["data"].([]any)) == 0 || tb["open"] != "/picker/events?volcano=v1" {
+	if tb["kind"] != "table" || tb["hash"] == "" || len(rows["data"].([]any)) == 0 || tb["open"] != "/seismic/events?volcano=v1" {
 		t.Errorf("table block %v rows %v", tb, rows["total"])
 	}
 	ch := blocks[1].Data["block"].(map[string]any)

@@ -46,7 +46,7 @@ export function Evidence({ s, tz, volcano, types, canRefresh, refreshing, onRefr
           <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0" />
           <span>
             <strong className="font-semibold">{t("awaitingTitle", { count: s.seismicity.awaiting_review })}</strong> {t("awaitingBody")}{" "}
-            <a href="/picker/events?status=preliminary&mode=automatic" className="font-medium underline underline-offset-2">{t("awaitingLink")}</a>
+            <a href="/seismic/events?status=preliminary&mode=automatic" className="font-medium underline underline-offset-2">{t("awaitingLink")}</a>
           </span>
         </p>
       )}

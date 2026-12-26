@@ -40,7 +40,7 @@ export function AlertsPanel({ ctx }: { ctx: DockContext }) {
             ))}
           </ul>
         )}
-        <Link to="alerts" className="text-xs font-medium text-link underline-offset-2 hover:underline">
+        <Link to="../alerts" relative="path" className="text-xs font-medium text-link underline-offset-2 hover:underline">
           {t("sbAlertsOpen")}
         </Link>
       </div>

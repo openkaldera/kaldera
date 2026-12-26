@@ -339,6 +339,28 @@ body {
  *   progress     regions that are busy but still usable (aria-busy)
  * Pointer is never used on non-interactive content, so it stays a reliable signal.
  */
+/* An error box straight inside something without padding (a card, an edge-to-edge page) keeps clear of its edges. */
+@layer components {
+  /* Keeps the margin inside, instead of collapsing through the edge. */
+  [data-flush]:has(> [data-notice]) {
+    display: flow-root;
+  }
+  [data-flush=""] > [data-notice] {
+    margin: min(1rem, var(--d-pad));
+  }
+  [data-flush=""] > header + [data-notice] {
+    margin-top: 0.25rem;
+  }
+  [data-flush="y"] > [data-notice] {
+    margin-block: 0.5rem;
+  }
+  @media (width >= 64rem) {
+    [data-flush="lg"] > [data-notice] {
+      margin: min(1rem, var(--d-pad));
+    }
+  }
+}
+
 @layer base {
   /* A scroller is the containing block of what it holds: otherwise a hidden label in a wide table (sr-only is
    * absolutely positioned) escapes the clipping and widens the page on phones. */

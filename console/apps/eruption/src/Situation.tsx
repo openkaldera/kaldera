@@ -121,7 +121,7 @@ export function Proposal({ alert, actions, more, canDeclare, busy, clock, volcan
       {actions && <div className="mt-2 flex flex-wrap gap-2">
         {canDeclare && <Button variant="primary" className="max-sm:h-11" onClick={onDeclare}>{t("declare")}</Button>}
         {canDeclare && <Button className="max-sm:h-11" loading={busy} onClick={onDismiss}>{t("notEruption")}</Button>}
-        <Link to={volcanoLink("/picker/alerts", volcano)} className={`${buttonClass("ghost")} max-sm:h-11`}>{t("openAlerts")}</Link>
+        <Link to={volcanoLink("/seismic/alerts", volcano)} className={`${buttonClass("ghost")} max-sm:h-11`}>{t("openAlerts")}</Link>
       </div>}
     </Flashbar>
   );

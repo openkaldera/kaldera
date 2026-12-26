@@ -1,4 +1,4 @@
-<!-- Translated from ../../analysis/assistant.md version 3e554dc5773e -->
+<!-- Translated from ../../analysis/assistant.md version eb3d4dd67753 -->
 
 # Asisten AI
 
@@ -150,7 +150,7 @@ Fixture ditulis dalam YAML:
 
 ```yaml
 question: How many VTA events were there at v1?
-context: { app: picker, route: /picker }
+context: { app: picker, route: /seismic/picker }
 person: analyst                     # analyst (bawaan), owner, atau viewer
 provider: claude                    # claude (aturan egress eksternal, bawaan) atau local
 egress: { stations: pseudonymise }  # menimpa pengaturan egress

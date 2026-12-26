@@ -91,6 +91,7 @@ export function AppLayout({
           {/* relative: absolutely positioned content (sr-only labels) must not stretch the document past the window. */}
           <main id="main" tabIndex={-1} className="relative min-w-0 flex-1 overflow-y-auto bg-canvas focus:outline-none">
             <div
+              data-flush={bleed ? "lg" : undefined}
               data-density={density === "compact" ? "compact" : undefined}
               className={clsx(
                 "mx-auto",

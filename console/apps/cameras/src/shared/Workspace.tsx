@@ -30,7 +30,7 @@ export function Workspace({
         {!kiosk && <ViewSwitch current={view} hrefs={hrefs} />}
         {actions && <div className="ms-auto flex flex-wrap items-center gap-2">{actions}</div>}
       </header>
-      <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+      <div data-flush="lg" className="flex min-h-0 flex-1 flex-col">{children}</div>
     </div>
   );
 }

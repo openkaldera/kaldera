@@ -5,8 +5,8 @@
 #     volcano 404, a missing token 401;
 #   - events GET /v1/events?ids=: only those events, at any time, at most 50;
 #   - the assistant offers classification_evidence and show_classification to an analyst.
-# Screenshots for the verifier (scripts/e2e/capture.sh): /picker?event=<id>&type=<code> (the preselected type and its
-# notice), /picker?volcano=<id>&start=…&end=…&spec=1, and a conversation with a classification card.
+# Screenshots for the verifier (scripts/e2e/capture.sh): /seismic/picker?event=<id>&type=<code> (the preselected type and its
+# notice), /seismic/picker?volcano=<id>&start=…&end=…&spec=1, and a conversation with a classification card.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 BASE=${CONSOLE_URL:-http://localhost:5173}

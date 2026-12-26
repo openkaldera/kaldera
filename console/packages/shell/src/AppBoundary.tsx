@@ -24,7 +24,7 @@ export class AppBoundary extends Component<{ appName: string; children: ReactNod
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <div role="alert" data-app-crash="" className="rounded-xl bg-bad-soft p-6">
+      <div role="alert" data-notice="" data-app-crash="" className="rounded-xl bg-bad-soft p-6">
         <div className="flex items-start gap-3">
           <AlertTriangle aria-hidden className="mt-0.5 size-5 shrink-0 text-bad" />
           <div className="min-w-0 flex-1">

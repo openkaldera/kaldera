@@ -99,7 +99,7 @@ Dependencies point one way: `ui` ← `sdk` ← `registry`; `app-sdk` stands alon
 | Event streams | `/event-streams` | Data services |
 | Storage | `/storage` | Data services |
 | Eruption | `/eruption` | Applications |
-| Seismic events | `/picker` | Applications |
+| Seismic events | `/seismic` (picker, events, seismicity, hypocentres, classifier, alerts, catalogues) | Applications |
 | Activity assessment | `/assessment` | Applications |
 | Amplitude & spectra | `/rsam` | Applications |
 | Tenant apps | `/apps` | Applications |

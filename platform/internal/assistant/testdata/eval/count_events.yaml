@@ -1,5 +1,5 @@
 question: How many VTA events were there at v1, and which came first?
-context: { app: picker, route: /picker }
+context: { app: picker, route: /seismic/picker }
 tools:
   events_list_events: { file: events_list_events.json }
 model:

@@ -45,7 +45,7 @@ export function EventPopover({ event, at, types, timeZone, onOpen, onClose }: { 
       </p>
       <div className="flex items-center gap-2 border-t border-line px-3 py-2">
         <Button size="sm" variant="primary" data-autofocus onClick={() => onOpen(event.id)}>{t("eventOpen")}</Button>
-        <Link to={`events/${event.id}`} className="text-sm font-medium text-link underline-offset-2 hover:underline">{t("eventCatalogue")}</Link>
+        <Link to={`../events/${event.id}`} relative="path" className="text-sm font-medium text-link underline-offset-2 hover:underline">{t("eventCatalogue")}</Link>
         <Button size="sm" variant="ghost" className="ms-auto" onClick={onClose}>{t("eventClose")}</Button>
       </div>
     </Popover>

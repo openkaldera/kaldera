@@ -69,7 +69,7 @@ describe("overview", () => {
     expect(screen.getByText("Watch")).toBeTruthy();
     const table = await screen.findByRole("table");
     const link = within(table).getAllByRole("link")[0]!;
-    expect(link.getAttribute("href")).toBe("/picker/events/ev-0");
+    expect(link.getAttribute("href")).toBe("/seismic/events/ev-0");
     expect(within(table).getAllByText("Explosion").length).toBeGreaterThan(0);
   });
 

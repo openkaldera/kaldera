@@ -53,7 +53,7 @@ export function AlertsIndicator({ volcano, href }: { volcano: string | null; hre
             })}
           </ul>
         )}
-        <Link to={href} className="text-sm font-medium text-link underline-offset-2 hover:underline">
+        <Link to={href} relative="path" className="text-sm font-medium text-link underline-offset-2 hover:underline">
           {t("sbAlertsOpen")}
         </Link>
       </Popover>

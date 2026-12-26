@@ -139,7 +139,7 @@ A fixture is YAML:
 
 ```yaml
 question: How many VTA events were there at v1?
-context: { app: picker, route: /picker }
+context: { app: picker, route: /seismic/picker }
 person: analyst                     # analyst (default), owner or viewer
 provider: claude                    # claude (external egress rules, default) or local
 egress: { stations: pseudonymise }  # settings egress overrides

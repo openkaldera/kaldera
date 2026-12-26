@@ -65,7 +65,7 @@ function Where() {
   search = useLocation().search;
   return null;
 }
-function open(path = "/picker/hypocentres") {
+function open(path = "/seismic/hypocentres") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, refetchInterval: false } } });
   return render(
     <QueryClientProvider client={qc}>
@@ -94,7 +94,7 @@ describe("3D view of the hypocentres", () => {
   }, 40_000);
 
   it("draws once, not again at every render, while events are pointed at and chosen", async () => {
-    const r = open("/picker/hypocentres?show=3d");
+    const r = open("/seismic/hypocentres?show=3d");
     await waitFor(() => expect((last("setMarks")?.[0] as unknown[])?.length).toBe(3), slow);
     const stage = drawing.stages.at(-1)!;
     const [stages, marks] = [drawing.stages.length, stage.calls.setMarks!.length];
@@ -116,7 +116,7 @@ describe("3D view of the hypocentres", () => {
 
   it("says so when there is no elevation model, and draws no ground", async () => {
     terrain = null;
-    open("/picker/hypocentres?show=3d");
+    open("/seismic/hypocentres?show=3d");
     await screen.findByText(/^No elevation model for this area/, {}, slow);
     expect(last("setGround")).toEqual([null, 2.9]);
     expect(screen.queryByText("Contour lines")).toBeNull();
@@ -124,7 +124,7 @@ describe("3D view of the hypocentres", () => {
 
   it("points to the map when the browser has no WebGL or loses it", async () => {
     drawing.webgl = false;
-    open("/picker/hypocentres?show=3d");
+    open("/seismic/hypocentres?show=3d");
     const alert = await screen.findByText("This browser cannot draw the 3D view", {}, slow);
     drawing.webgl = true;
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));

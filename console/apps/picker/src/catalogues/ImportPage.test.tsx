@@ -74,9 +74,9 @@ function setup(id = "regional") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={[`/picker/catalogues/${id}/import`]}>
+      <MemoryRouter initialEntries={[`/seismic/catalogues/${id}/import`]}>
         <Routes>
-          <Route path="/picker/catalogues/:id/import" element={<ImportPage />} />
+          <Route path="/seismic/catalogues/:id/import" element={<ImportPage />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,

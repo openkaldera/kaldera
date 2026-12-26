@@ -114,14 +114,14 @@ func TestTurnOverTheToolLayer(t *testing.T) {
 	fx.svc.Executor = &Tools{Catalogue: fx.svc.Catalogue, Services: d.urls}
 	ana := fx.token(analyst)
 	id := fx.conversation(ana)
-	code, evs, body := fx.ask(ana, id, map[string]any{"text": "how many VTA events?", "context": map[string]any{"app": "picker", "route": "/picker", "stations": []string{"XX_ST01"}, "filter": map[string]any{"kind": "bandpass", "low_hz": 1, "high_hz": 10}}})
+	code, evs, body := fx.ask(ana, id, map[string]any{"text": "how many VTA events?", "context": map[string]any{"app": "picker", "route": "/seismic/picker", "stations": []string{"XX_ST01"}, "filter": map[string]any{"kind": "bandpass", "low_hz": 1, "high_hz": 10}}})
 	if code != 200 {
 		t.Fatal(code, string(body))
 	}
 	fin := last(evs, "turn.finished").Data
 	cites, _ := fin["citations"].([]any)
-	if fin["stop"] != "end_turn" || len(cites) != 2 || cites[0].(map[string]any)["href"] != "/picker/events?volcano=v1&type=VTA" ||
-		cites[1].(map[string]any)["href"] != "/picker/events/ev00" {
+	if fin["stop"] != "end_turn" || len(cites) != 2 || cites[0].(map[string]any)["href"] != "/seismic/events?volcano=v1&type=VTA" ||
+		cites[1].(map[string]any)["href"] != "/seismic/events/ev00" {
 		t.Fatalf("turn.finished %v", fin)
 	}
 	sent := fx.replay.Requests()[1].Messages
@@ -152,7 +152,7 @@ func TestTurnOverTheToolLayer(t *testing.T) {
 		useTools(small, ToolUse{ID: "call-2", Name: "events_list_events", Input: json.RawMessage(`{"volcano":"v1"}`)}),
 		say("ST01 picked first [c1].", small),
 	})
-	_, evs, _ = fx.ask(ana, id, map[string]any{"text": "Which station picked ST01 events first?", "context": map[string]any{"app": "picker", "route": "/picker"}})
+	_, evs, _ = fx.ask(ana, id, map[string]any{"text": "Which station picked ST01 events first?", "context": map[string]any{"app": "picker", "route": "/seismic/picker"}})
 	reqs := fx.replay.Requests()
 	if len(reqs) != 4 {
 		t.Fatalf("%d model calls", len(reqs))

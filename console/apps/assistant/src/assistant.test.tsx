@@ -82,7 +82,7 @@ const PICKER_CTX: AssistantPageContext = {
   display: { volcano: "Volcano 1", event: "02:14:07" },
 };
 
-const page = { app: "picker", appName: "Picker", route: "/picker" };
+const page = { app: "picker", appName: "Picker", route: "/seismic/picker" };
 
 async function ask(text: string) {
   const box = await screen.findByRole("textbox", { name: "Question" });
@@ -137,7 +137,7 @@ describe("assistant panel", () => {
     expect(post.headers.get("Accept")).toBe("text/event-stream");
     expect(post.body).toEqual({
       text: "What happened overnight?",
-      context: { app: "picker", route: "/picker", volcano: "volcano1", catalogue: "main", event: "ev-0214", selection: PICKER_CTX.selection, channels: PICKER_CTX.channels, filter: PICKER_CTX.filter, view: PICKER_CTX.view },
+      context: { app: "picker", route: "/seismic/picker", volcano: "volcano1", catalogue: "main", event: "ev-0214", selection: PICKER_CTX.selection, channels: PICKER_CTX.channels, filter: PICKER_CTX.filter, view: PICKER_CTX.view },
     });
     expect(calls.find((c) => c.url === "/api/assistant/v1/conversations" && c.method === "POST")!.body).toEqual({ title: "What happened overnight?", app: "picker" });
     await act(async () => finish());
@@ -150,9 +150,9 @@ describe("assistant panel", () => {
     const card = screen.getByRole("region", { name: "Suggested type" });
     expect(within(card).getByText("Shallow volcano-tectonic")).toBeTruthy();
     expect(within(card).getByText("Confidence medium")).toBeTruthy();
-    expect(within(card).getByRole("link", { name: "Use Shallow volcano-tectonic in the picker" }).getAttribute("href")).toBe("/picker?volcano=volcano1&event=ev-0214&type=VTB");
-    expect(within(card).getByRole("link", { name: "Use MP in the picker" }).getAttribute("href")).toBe("/picker?volcano=volcano1&event=ev-0214&type=MP");
-    expect(within(card).getByRole("link", { name: "Open in picker" }).getAttribute("href")).toBe("/picker?volcano=volcano1&event=ev-0214");
+    expect(within(card).getByRole("link", { name: "Use Shallow volcano-tectonic in the picker" }).getAttribute("href")).toBe("/seismic/picker?volcano=volcano1&event=ev-0214&type=VTB");
+    expect(within(card).getByRole("link", { name: "Use MP in the picker" }).getAttribute("href")).toBe("/seismic/picker?volcano=volcano1&event=ev-0214&type=MP");
+    expect(within(card).getByRole("link", { name: "Open in picker" }).getAttribute("href")).toBe("/seismic/picker?volcano=volcano1&event=ev-0214");
     expect(within(card).getByRole("list", { name: "Caveats" })).toBeTruthy();
     expect(screen.getByText("Read 1 source")).toBeTruthy();
     await waitFor(() => expect(document.querySelector("[aria-live='polite']")!.textContent).toContain("Answer finished."));
@@ -298,7 +298,7 @@ describe("assistant panel", () => {
 
   it("never links a citation outside the console", async () => {
     const { consoleRoute } = await import("./chat/Answer");
-    expect(consoleRoute("/picker?event=1")).toBe("/picker?event=1");
+    expect(consoleRoute("/seismic/picker?event=1")).toBe("/seismic/picker?event=1");
     expect(consoleRoute("//evil.example/x")).toBeNull();
     expect(consoleRoute("javascript:alert(1)")).toBeNull();
     expect(consoleRoute("https://example.org")).toBeNull();

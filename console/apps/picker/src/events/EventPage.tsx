@@ -128,7 +128,7 @@ export function EventPage() {
             {!e.deleted_at && e.catalogue !== MAIN && <ProposeButton e={e} disabledReason={perms.reason("events.events.propose")} />}
             <QuakemlButton url={eventQuakemlUrl(e.id)} filename={`${e.volcano}-${e.time.slice(0, 19).replace(/[:]/g, "")}-${e.id.slice(0, 8)}.quakeml.xml`} variant="ghost" />
             {!e.deleted_at && (
-              <Link to={`../..?event=${encodeURIComponent(e.id)}${e.catalogue === MAIN ? "" : `&catalogue=${encodeURIComponent(e.catalogue)}`}`} relative="path" className={linkButtonClass("primary")}>
+              <Link to={`../../picker?event=${encodeURIComponent(e.id)}${e.catalogue === MAIN ? "" : `&catalogue=${encodeURIComponent(e.catalogue)}`}`} relative="path" className={linkButtonClass("primary")}>
                 {t("openInPicker")}
               </Link>
             )}
@@ -146,7 +146,7 @@ export function EventPage() {
         <StatTile label={t("firstStation")} value={e.first_station ? labelOf(e.first_station) : "–"} hint={e.picks.length ? `${e.picks.length} ${t("phases").toLowerCase()}` : undefined} />
       </div>
 
-      <MagnitudeBasisNotice event={e} pickerLink={`../..?event=${encodeURIComponent(e.id)}${e.catalogue === MAIN ? "" : `&catalogue=${encodeURIComponent(e.catalogue)}`}&dock=magnitude`} />
+      <MagnitudeBasisNotice event={e} pickerLink={`../../picker?event=${encodeURIComponent(e.id)}${e.catalogue === MAIN ? "" : `&catalogue=${encodeURIComponent(e.catalogue)}`}&dock=magnitude`} />
 
       {(e.magnitudes.length > 1 || e.classification) && (
         <div className="mb-4 flex flex-col gap-3">

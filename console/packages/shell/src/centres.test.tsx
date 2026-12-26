@@ -103,7 +103,7 @@ describe("notification centre", () => {
     expect(rows[0]).toMatch(/^Critical.*Pyroclastic density current.*Activity alert/);
     expect(rows[1]).toMatch(/^Fault.*link LINK-A.*radio down/);
     expect(rows[2]).toMatch(/^Warning.*ST04.*Offline/);
-    expect(within(list).getByRole("link", { name: /Pyroclastic/ }).getAttribute("href")).toBe("/picker/alerts");
+    expect(within(list).getByRole("link", { name: /Pyroclastic/ }).getAttribute("href")).toBe("/seismic/alerts");
 
     fireEvent.click(within(panel).getByRole("button", { name: /Alerts 1/ }));
     expect(within(list).getAllByRole("listitem")).toHaveLength(1);

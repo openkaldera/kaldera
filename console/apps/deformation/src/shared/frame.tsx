@@ -102,7 +102,7 @@ export function DfmWorkspace({ title, about, actions, toolbar, busy, children }:
           {toolbar}
         </div>
       )}
-      <div ref={body} className="relative min-h-0 lg:flex-1">
+      <div ref={body} data-flush="lg" className="relative min-h-0 lg:flex-1">
         {busy && (
           <div role="progressbar" aria-label={t("loading")} className="absolute inset-x-0 top-0 z-10 h-0.5 overflow-hidden bg-accent-soft">
             <div className="h-full w-1/3 animate-pulse bg-accent" />

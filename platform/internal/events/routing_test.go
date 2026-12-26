@@ -120,7 +120,7 @@ func TestMessages(t *testing.T) {
 		Threshold: 15, Value: 17, Peak: 21, StartedAt: time.Date(2026, 11, 28, 3, 0, 0, 0, time.UTC)}
 	subj, text := Message("id", a, "firing", "", 0, loc, "https://console.lan/", "Volcano 1")
 	if subj != "PERINGATAN · Volcano 1: VT swarm (aktif)" || !strings.Contains(text, "17 kejadian VTA, VTB dalam 1 h (ambang 15)") ||
-		!strings.Contains(text, "Sejak 2026-11-28 10:00 WIB") || !strings.Contains(text, "https://console.lan/picker/alerts?alert=a1") {
+		!strings.Contains(text, "Sejak 2026-11-28 10:00 WIB") || !strings.Contains(text, "https://console.lan/seismic/alerts?alert=a1") {
 		t.Fatalf("id: %q\n%s", subj, text)
 	}
 	a.Measure, a.Value, a.Threshold, a.Peak, a.WindowS = "energy_j", 6.2e9, 5e9, 6.2e9, 86400

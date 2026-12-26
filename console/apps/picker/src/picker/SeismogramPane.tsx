@@ -5,7 +5,7 @@
 import { useRef, type ReactNode } from "react";
 import { Columns3, Maximize2, Minus, Move, PanelRightOpen, Plus, RotateCcw, ScanSearch, SkipBack, Spline, ZoomIn, ZoomOut } from "lucide-react";
 import { useT } from "@openkaldera/app-sdk";
-import { Button, Checkbox, FigureButton, IconButton, SegmentedControl, shortcutTip } from "@openkaldera/ui";
+import { Button, Checkbox, FigureButton, SegmentedControl, shortcutTip } from "@openkaldera/ui";
 import type { SegmentedOption } from "@openkaldera/ui";
 import { SeismogramView, type Seismogram, type SeismoMode, type WaveClient } from "@openkaldera/wavecharts";
 import { pickerMessages } from "../messages";

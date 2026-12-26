@@ -36,17 +36,17 @@ deny: [token, secret, password, api_key, key, phone, email, msisdn, contacts, re
 
 read:
   # Catalogue
-  - { op: events.listEvents, profile: list, items: /events, cite: "/picker/events?volcano={volcano}&catalogue={catalogue}&type={type}", item_cite: "/picker/events/{@id}", untrusted: [/events/*/note] }
-  - { op: events.getEvent, profile: event, cite: "/picker/events/{id}", untrusted: [/note] }
-  - { op: events.listEventRevisions, profile: list, items: /revisions, cite: "/picker/events/{id}", drop: [/revisions/*/document] }
-  - { op: events.getSeismicity, profile: record, cite: "/picker/seismicity?volcano={volcano}&catalogue={catalogue}" }
-  - { op: events.getSeismicityStatistics, profile: record, cite: "/picker/seismicity?volcano={volcano}&catalogue={catalogue}" }
-  - { op: events.listHypocenters, profile: list, items: /rows, cite: "/picker/hypocentres?catalogue={catalogue}", item_cite: "/picker/events/{@id}" }
+  - { op: events.listEvents, profile: list, items: /events, cite: "/seismic/events?volcano={volcano}&catalogue={catalogue}&type={type}", item_cite: "/seismic/events/{@id}", untrusted: [/events/*/note] }
+  - { op: events.getEvent, profile: event, cite: "/seismic/events/{id}", untrusted: [/note] }
+  - { op: events.listEventRevisions, profile: list, items: /revisions, cite: "/seismic/events/{id}", drop: [/revisions/*/document] }
+  - { op: events.getSeismicity, profile: record, cite: "/seismic/seismicity?volcano={volcano}&catalogue={catalogue}" }
+  - { op: events.getSeismicityStatistics, profile: record, cite: "/seismic/seismicity?volcano={volcano}&catalogue={catalogue}" }
+  - { op: events.listHypocenters, profile: list, items: /rows, cite: "/seismic/hypocentres?catalogue={catalogue}", item_cite: "/seismic/events/{@id}" }
   - { op: events.listEventTypes, profile: list, items: /types, cite: "/help/events", item_cite: "/help/events/{@code}" }
   - { op: events.listVolcanoes, profile: list, items: /volcanoes, cite: "/settings/volcanoes", item_cite: "/network/volcanoes/{@id}" }
-  - { op: events.listCatalogues, profile: list, items: /catalogues, cite: "/picker/catalogues", item_cite: "/picker/catalogues/{@id}", drop: [/catalogues/*/members] }
+  - { op: events.listCatalogues, profile: list, items: /catalogues, cite: "/seismic/catalogues", item_cite: "/seismic/catalogues/{@id}", drop: [/catalogues/*/members] }
   # Alerts and levels
-  - { op: events.listAlerts, profile: list, items: /alerts, cite: "/picker/alerts" }
+  - { op: events.listAlerts, profile: list, items: /alerts, cite: "/seismic/alerts" }
   - { op: events.listAssessments, profile: list, items: /assessments, cite: "/assessment/reports", item_cite: "/assessment/reports/{@id}", untrusted: [/assessments/*/summary_en, /assessments/*/summary_id, /assessments/*/interpretation_en, /assessments/*/interpretation_id, /assessments/*/recommendations_en, /assessments/*/recommendations_id] }
   - { op: events.getAssessment, profile: text, cite: "/assessment/reports/{id}", untrusted: [/summary_en, /summary_id, /interpretation_en, /interpretation_id, /recommendations_en, /recommendations_id] }
   - { op: events.getActivityLevels, profile: record, cite: "/assessment" }
@@ -60,9 +60,9 @@ read:
   - { op: fdsnws.getSeries, profile: series, cite: "/rsam?sid={sid}&start={start}&end={end}", clamp: { max_points: 500 } }
   - { op: fdsnws.getEnvelopeChart, profile: envelope, cite: "/live?sid={sid}&start={start}&end={end}" }
   - { op: fdsnws.listStreams, profile: list, items: /streams, cite: "/stream-health", item_cite: "/stream-health?sid={@sid}" }
-  - { op: classifier.measure, profile: record, cite: "/picker?volcano={volcano}&start={start}&end={end}&channels={channels}" }
+  - { op: classifier.measure, profile: record, cite: "/seismic/picker?volcano={volcano}&start={start}&end={end}&channels={channels}" }
   # Similarity
-  - { op: similarity.getEvent, profile: record, cite: "/picker/events/{id}" }
+  - { op: similarity.getEvent, profile: record, cite: "/seismic/events/{id}" }
   - { op: similarity.listFamilies, profile: list, items: /families, cite: "/similarity", item_cite: "/similarity/families/{@id}" }
   - { op: similarity.getFamily, profile: record, cite: "/similarity/families/{id}", untrusted: [/note] }
   - { op: similarity.getFamilyRate, profile: series, cite: "/similarity/families/{id}" }
@@ -124,7 +124,7 @@ views:
   - { name: show_chart, block: ChartBlock, description: "Show up to 8 series from a tool result of this turn, or from an allowlisted query, as a chart, with a text summary." }
   - { name: show_event_list, block: EventListBlock, description: "Show catalogue events from a tool result of this turn, or from an allowlisted query, as a list." }
   - { name: show_map, block: MapBlock, description: "Show stations, events, hotspots or points on a map; positions are queried again in the person's browser." }
-  - { name: show_classification, block: ClassificationBlock, use: "/picker?volcano={volcano}&event={event}&start={start}&end={end}&type={type}", description: "Suggest event types for the picker's event or window, after classification_evidence: the site's codes ranked with a likelihood, an overall confidence, and evidence bullets each citing handles. The analyst decides and saves; this never sets the type." }
+  - { name: show_classification, block: ClassificationBlock, use: "/seismic/picker?volcano={volcano}&event={event}&start={start}&end={end}&type={type}", description: "Suggest event types for the picker's event or window, after classification_evidence: the site's codes ranked with a likelihood, an overall confidence, and evidence bullets each citing handles. The analyst decides and saves; this never sets the type." }
 
 drafts:
   - { kind: vona, by: person, create: aviation.createNotice, update: aviation.updateNotice, open: "/aviation/compose?assistantDraft={draft}", saved: "/aviation/compose/{id}" }

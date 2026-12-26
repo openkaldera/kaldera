@@ -170,7 +170,7 @@ func claudeRequest() Request {
 		Messages: []Message{
 			{Role: "user", Content: []Content{{Type: "text", Text: "earlier question"}}},
 			{Role: "assistant", Content: []Content{{Type: "text", Text: "earlier answer", Cache: true}}},
-			{Role: "user", Content: []Content{{Type: "text", Text: `{"page_context":{"app":"picker","route":"/picker"}}`},
+			{Role: "user", Content: []Content{{Type: "text", Text: `{"page_context":{"app":"picker","route":"/seismic/picker"}}`},
 				{Type: "image", MediaType: "image/png", Data: "iVBORw0KGgo="}, {Type: "text", Text: "how many events?"}}},
 		}}
 }

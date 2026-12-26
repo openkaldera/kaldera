@@ -28,7 +28,7 @@ export function stubFetch(override?: (url: string) => Response | null): Call[] {
 
 export const viewBlock = (id: string) => VIEWS.turns[0]!.blocks.find((b) => b.id === id) as unknown as ViewBlock;
 
-const shell = { catalog: { apps: [{ id: "rsam", name: "RSAM", basePath: "/rsam" }, { id: "picker", name: "Picker", basePath: "/picker" }], external: [] } } as unknown as ShellContextValue;
+const shell = { catalog: { apps: [{ id: "rsam", name: "RSAM", basePath: "/rsam" }, { id: "picker", name: "Picker", basePath: "/seismic" }], external: [] } } as unknown as ShellContextValue;
 
 export function renderBlock(block: Block | ViewBlock, opts: { conversation?: string | null; qc?: QueryClient; rows?: Parameters<typeof BlockView>[0]["rows"] } = {}) {
   const qc = opts.qc ?? new QueryClient({ defaultOptions: { queries: { retry: false } } });

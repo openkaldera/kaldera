@@ -150,7 +150,7 @@ func TestTurnWithToolsStreamsAndStores(t *testing.T) {
 	})
 	ana := fx.token(analyst)
 	id := fx.conversation(ana)
-	code, evs, body := fx.ask(ana, id, map[string]any{"text": "how many events?", "context": map[string]any{"app": "picker", "route": "/picker", "event": nil}})
+	code, evs, body := fx.ask(ana, id, map[string]any{"text": "how many events?", "context": map[string]any{"app": "picker", "route": "/seismic/picker", "event": nil}})
 	if code != 200 {
 		t.Fatal(code, string(body))
 	}

@@ -15,10 +15,10 @@ describe("table block", () => {
     const table = await screen.findByRole("table", { name: "Events by type" });
     expect(within(table).getByRole("button", { name: /Largest \(M\)/ })).toBeTruthy();
     expect(within(table).getByText("17")).toBeTruthy();
-    expect(within(table).getByRole("link", { name: "/picker/events?type=MP" }).getAttribute("href")).toBe("/picker/events?type=MP");
+    expect(within(table).getByRole("link", { name: "/seismic/events?type=MP" }).getAttribute("href")).toBe("/seismic/events?type=MP");
     expect(within(table).queryByRole("link", { name: "https://example.org/rf" })).toBeNull();
     expect(within(table).getByText("https://example.org/rf")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Open in Picker" }).getAttribute("href")).toBe("/picker/events?volcano=volcano1");
+    expect(screen.getByRole("link", { name: "Open in Picker" }).getAttribute("href")).toBe("/seismic/events?volcano=volcano1");
     expect(screen.getByText("17 MP, 4 VTB, 2 RF")).toBeTruthy();
   });
 
@@ -33,7 +33,7 @@ describe("table block", () => {
     const text = (writeText.mock.calls[0] as unknown as [string])[0];
     const lines = text.split("\n");
     expect(lines[0]).toBe("Type\tCount\tLargest (M)\tLast\tOpen");
-    expect(lines[1]).toMatch(/^MP\t17\t1\.8\t2026-12-20T05:20:00\.000Z\t\/picker\/events\?type=MP$/);
+    expect(lines[1]).toMatch(/^MP\t17\t1\.8\t2026-12-20T05:20:00\.000Z\t\/seismic\/events\?type=MP$/);
     expect(lines).toHaveLength(4);
   });
 

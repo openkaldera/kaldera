@@ -9,11 +9,12 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Tone } from "./badges";
 import { inputClass } from "./Field";
+import { unpadded } from "./unpadded";
 
 const TONE_TEXT: Record<Tone, string> = { ok: "text-ok", warn: "text-warn", bad: "text-bad", info: "text-info", neutral: "text-fg" };
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={clsx("min-w-0 rounded-xl bg-surface", className)}>{children}</section>;
+  return <section data-flush={unpadded(className)} className={clsx("min-w-0 rounded-xl bg-surface", className)}>{children}</section>;
 }
 
 export function CardHeader({
@@ -90,7 +91,7 @@ export function Container({
           {actions && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-[min(0.5rem,var(--d-gap-s))]">{actions}</div>}
         </header>
       )}
-      <div className={flush ? "" : clsx("px-[var(--d-pad)] pb-[var(--d-pad)]", title || actions ? "pt-1" : "pt-[var(--d-pad)]")}>{children}</div>
+      <div data-flush={flush ? "" : undefined} className={flush ? "" : clsx("px-[var(--d-pad)] pb-[var(--d-pad)]", title || actions ? "pt-1" : "pt-[var(--d-pad)]")}>{children}</div>
     </section>
   );
 }

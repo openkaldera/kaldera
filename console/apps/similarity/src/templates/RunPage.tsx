@@ -306,7 +306,7 @@ function DetectionTable({ dets, onFocus }: { dets: Detection[]; onFocus: (d: Det
               </td>
               <td className="px-2 py-0.5">
                 {d.event_id ? (
-                  <Link to={`/picker?event=${encodeURIComponent(d.event_id)}`} className="font-mono text-xs text-link hover:underline">
+                  <Link to={`/seismic/picker?event=${encodeURIComponent(d.event_id)}`} className="font-mono text-xs text-link hover:underline">
                     {d.event_id}
                   </Link>
                 ) : (

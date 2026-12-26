@@ -5,8 +5,8 @@ const words = { event: (v: string) => `event ${v}`, channels: (n: number) => `${
 
 describe("page context", () => {
   it("adds the app and route, drops the chip's names and caps the channels", () => {
-    const ctx = toPageContext({ app: "picker", appName: "Picker", route: "/picker" }, { volcano: "volcano1", channels: Array.from({ length: 30 }, (_, i) => `C${i}`), display: { volcano: "Volcano 1" } });
-    expect(ctx).toMatchObject({ app: "picker", route: "/picker", volcano: "volcano1" });
+    const ctx = toPageContext({ app: "picker", appName: "Picker", route: "/seismic/picker" }, { volcano: "volcano1", channels: Array.from({ length: 30 }, (_, i) => `C${i}`), display: { volcano: "Volcano 1" } });
+    expect(ctx).toMatchObject({ app: "picker", route: "/seismic/picker", volcano: "volcano1" });
     expect(ctx).not.toHaveProperty("display");
     expect(ctx!.channels).toHaveLength(24);
     expect(toPageContext(null, { volcano: "volcano1" })).toBeUndefined();

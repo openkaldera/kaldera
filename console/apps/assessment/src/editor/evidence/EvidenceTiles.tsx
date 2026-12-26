@@ -42,7 +42,7 @@ export function EvidenceTiles({ s, typeName }: { s: Snapshot; typeName: (code: s
         <Trend now={s.totals.energy_j} before={s.previous.energy_j} /> <span>{t("vsPrevious", { n: formatEnergy(s.previous.energy_j) })}</span>
       </Tile>
       <Tile label={t("tileLargest")} value={big ? formatMagnitude(big.magnitude, big.magnitude_type) : "–"}>
-        {big ? <a href={`/picker/events/${big.id}`} className="text-link hover:underline">{typeName(big.type)}</a> : t("tileLargestNone")}
+        {big ? <a href={`/seismic/events/${big.id}`} className="text-link hover:underline">{typeName(big.type)}</a> : t("tileLargestNone")}
       </Tile>
       <Tile label={t("tileDepth")} value={formatKm(h.depth_median_km)}>
         {h.located ? t("tileDepthRange", { located: h.located, min: formatKm(h.depth_min_km), max: formatKm(h.depth_max_km) }) : t("tileDepthNone")}

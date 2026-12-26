@@ -35,6 +35,6 @@ export function fromAlerts(alerts: ActivityAlert[], tx: Texts): FeedItem[] {
         volcano: a.volcano,
       }),
       at: Date.parse(a.started_at),
-      href: "/picker/alerts",
+      href: "/seismic/alerts",
     }));
 }

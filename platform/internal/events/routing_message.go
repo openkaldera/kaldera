@@ -71,7 +71,7 @@ func Message(lang string, a Alert, transition, actor string, escalateAfter int, 
 	since := fmt.Sprintf(w["since"], a.StartedAt.In(loc).Format("2006-01-02 15:04 MST"))
 	lines := []string{subject, value, since + " · " + fmt.Sprintf(w["peak"], formatValue(a.Measure, a.Peak))}
 	if consoleURL != "" {
-		lines = append(lines, strings.TrimRight(consoleURL, "/")+"/picker/alerts?alert="+a.ID)
+		lines = append(lines, strings.TrimRight(consoleURL, "/")+"/seismic/alerts?alert="+a.ID)
 	}
 	return subject, strings.Join(lines, "\n")
 }

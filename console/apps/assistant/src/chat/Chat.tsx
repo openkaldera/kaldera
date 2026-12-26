@@ -285,8 +285,11 @@ export function Chat({
     const kind = e instanceof ApiError ? problemKind(e) : null;
     if (kind === "forbidden") return <EmptyState headingLevel={compact ? 3 : 2} icon={Sparkles} title={t("noAccess")} description={t("noAccessHint")} />;
     if (kind === "off") return <Off compact={compact} />;
-    if (kind === "iam") return <ErrorState error={new Error(t("problemIam"))} onRetry={() => status.refetch()} />;
-    return <ErrorState error={e} onRetry={() => status.refetch()} />;
+    return (
+      <div className="p-4">
+        <ErrorState error={kind === "iam" ? new Error(t("problemIam")) : e} onRetry={() => status.refetch()} />
+      </div>
+    );
   }
   if (status.data.mode === "off") return <Off compact={compact} />;
 

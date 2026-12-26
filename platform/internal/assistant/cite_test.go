@@ -16,11 +16,11 @@ func TestFillCite(t *testing.T) {
 		want string
 		ok   bool
 	}{
-		{"/picker/events?volcano={volcano}&catalogue={catalogue}&type={type}", "/picker/events?volcano=v+1&type=VTA%2CLF", true},
-		{"/picker/events/{id}", "/picker/events/e%2F1", true},
+		{"/seismic/events?volcano={volcano}&catalogue={catalogue}&type={type}", "/seismic/events?volcano=v+1&type=VTA%2CLF", true},
+		{"/seismic/events/{id}", "/seismic/events/e%2F1", true},
 		{"/alarms/a/{missing}", "", false},
 		{"/stream-health?sid={@sid}", "/stream-health?sid=FDSN%3AXX_ST01__H_H_Z", true},
-		{"/picker/events/{@id}?n={n}", "/picker/events/it1?n=3", true},
+		{"/seismic/events/{@id}?n={n}", "/seismic/events/it1?n=3", true},
 		{"/services", "/services", true},
 		{"/x?a={missing}", "/x", true},
 		{"", "", false},
@@ -63,8 +63,8 @@ func TestCitationsResolveToConsoleRoutes(t *testing.T) {
 	}
 	_, cites := tt.finish("143 events [c1]; the first was ev00 [c2] and alarms are standing [c27]. [c99]")
 	want := []Citation{
-		{"c1", "Events of a volcano in a window, newest first (volcano v1, type VTA)", "/picker/events?volcano=v1&type=VTA"},
-		{"c2", "ev00 · VTA · 2026-12-18T00:00:00Z", "/picker/events/ev00"},
+		{"c1", "Events of a volcano in a window, newest first (volcano v1, type VTA)", "/seismic/events?volcano=v1&type=VTA"},
+		{"c2", "ev00 · VTA · 2026-12-18T00:00:00Z", "/seismic/events/ev00"},
 		{"c27", strings.TrimSuffix(mustCatalogue(t).Tools[slices.IndexFunc(mustCatalogue(t).Tools, func(x Tool) bool { return x.Name == "alarms_get_summary" })].Description, "."), "/alarms"},
 	}
 	if !slices.Equal(cites, want) {

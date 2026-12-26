@@ -133,10 +133,10 @@ describe("the bar of a workspace", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("keeps the controls between the title and the actions where all fit", () => {
-    expect(show(1000)).not.toHaveClass("order-last");
+    expect(show(1000).className).not.toMatch(/(^| )order-last/);
   });
 
   it("puts the controls on a row of their own where they do not, so no action is left alone", () => {
-    expect(show(350)).toHaveClass("order-last", "w-full");
+    expect(show(350).className).toMatch(/(^| )order-last w-full/);
   });
 });

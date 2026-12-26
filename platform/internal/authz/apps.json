@@ -616,6 +616,7 @@
         "asl.calibrations.run",
         "asl.sources.read",
         "events.catalogues.get",
+        "events.eruptions.read",
         "events.settings.update",
         "fdsnws.streams.read",
         "lahar.status.read",

@@ -68,7 +68,7 @@ export function DetectionsTable({ rows, arrays }: { rows: Detection[]; arrays: M
               <td className={`${cell} text-end`} data-label={t("colAsr")}>{d.asr === null ? "—" : formatNumber(d.asr, { notation: "compact", maximumFractionDigits: 1 })}</td>
               <td className={cell} data-label={t("colEvent")}>
                 {d.event_id ? (
-                  <a className="text-accent underline-offset-2 hover:underline" href={`/picker/events/${encodeURIComponent(d.event_id)}`}>
+                  <a className="text-accent underline-offset-2 hover:underline" href={`/seismic/events/${encodeURIComponent(d.event_id)}`}>
                     {t(`catalogue_${d.catalogue === "merged" ? "merged" : d.catalogue === "matched" ? "matched" : "created"}`)}
                   </a>
                 ) : d.catalogue === "failed" ? (

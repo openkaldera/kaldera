@@ -135,7 +135,7 @@ export function Workspace({
           </section>
         )}
         <div className="flex min-w-0 flex-col gap-[var(--d-gap-s)] lg:min-h-0 lg:flex-1 lg:gap-0">
-          <div className="relative flex min-w-0 flex-col lg:min-h-0 lg:flex-1 lg:overflow-y-auto">{children}</div>
+          <div data-flush="lg" className="relative flex min-w-0 flex-col lg:min-h-0 lg:flex-1 lg:overflow-y-auto">{children}</div>
           {bottom && (
             <section aria-label={bottom.label} className="shrink-0 rounded-xl bg-surface lg:rounded-none lg:border-t lg:border-line">
               <h2>
@@ -199,7 +199,7 @@ export function FillHeight({ fallback, min = 0, className, children }: { fallbac
   }, [large]);
   return (
     // The content never sizes the box on large screens (basis 0, its own overflow), so measuring cannot loop.
-    <div ref={box} style={large ? { minHeight: min } : undefined} className={clsx("relative min-w-0 lg:flex-[1_1_0px] lg:overflow-y-auto lg:overflow-x-hidden", className)}>
+    <div ref={box} data-flush="y" style={large ? { minHeight: min } : undefined} className={clsx("relative min-w-0 lg:flex-[1_1_0px] lg:overflow-y-auto lg:overflow-x-hidden", className)}>
       {children(large && height > 0 ? height : fallback)}
     </div>
   );

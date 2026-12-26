@@ -154,7 +154,7 @@ if [[ ${E2E_ASSISTANT_TURN:-} == 1 ]]; then
   json '"\n".join(t["name"] for t in d["tools"] if t["stage"] in ("read", "view"))' >"$W/readable"
   Q="How many events are in the main catalogue over the last 7 days? Use the tools, and cite where the number comes from."
   curl -s -N -X POST -H "Authorization: Bearer $ANALYST" -H 'Content-Type: application/json' "$API/conversations/$CONV/turns" \
-    --data "$(python3 -c 'import json,sys; print(json.dumps({"text": sys.argv[1], "context": {"app": "picker", "route": "/picker"}}))' "$Q")" >"$W/stream" ||
+    --data "$(python3 -c 'import json,sys; print(json.dumps({"text": sys.argv[1], "context": {"app": "picker", "route": "/seismic/picker"}}))' "$Q")" >"$W/stream" ||
     fail "the turn"
   python3 - "$W/stream" "$W/readable" <<'PY' || fail "the turn"
 import json, sys

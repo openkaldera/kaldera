@@ -401,7 +401,7 @@ export function PickerPage() {
 
       <StatusBar hint={sg.mode === "pick" ? t("pickHint") : selection ? t("panHint") : t("selectHint")} cursorRef={cursorRef}>
         <CatalogueSwitcher current={current} placement="above" />
-        <AlertsIndicator volcano={volcano?.id ?? null} href="alerts" />
+        <AlertsIndicator volcano={volcano?.id ?? null} href="../alerts" />
         <ZoneSwitcher current={zone} options={zones} onChange={setZoneChoice} />
       </StatusBar>
 

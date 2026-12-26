@@ -13,7 +13,7 @@ describe("event list block", () => {
     renderBlock(viewBlock("v3"));
     const list = await screen.findByRole("list", { name: "Largest events" });
     const links = within(list).getAllByRole("link");
-    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/picker/events/ev-0214", "/picker/events/ev-0213"]);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/seismic/events/ev-0214", "/seismic/events/ev-0213"]);
     expect(links[0]!.textContent).toContain("VTB");
     expect(links[0]!.textContent).toContain("ML 2.4");
     expect(links[0]!.textContent).toContain("3.2 km deep");

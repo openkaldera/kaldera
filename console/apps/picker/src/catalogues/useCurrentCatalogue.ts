@@ -7,9 +7,9 @@ import { PARAM, readStored, resolveCatalogue, switchedSearch, writeStored } from
 
 export type Who = { subject: string };
 
-/** The picker app's base path, also outside the console frame. */
+/** The app's base path, also outside the console frame. */
 export function useAppBase(): string {
-  return useContext(ShellContext)?.app?.basePath ?? "/picker";
+  return useContext(ShellContext)?.app?.basePath ?? "/seismic";
 }
 
 export function useWho(): Who {

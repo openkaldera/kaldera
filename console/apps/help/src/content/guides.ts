@@ -7,7 +7,7 @@ export const GUIDES: Guide[] = [
     area: "picking",
     title: { en: "Pick a new event", id: "Memilih peristiwa baru" },
     summary: { en: "From a mark on the helicorder to a saved, classified event with P and S picks.", id: "Dari tanda di helikorder hingga peristiwa tersimpan dan terklasifikasi dengan pilihan P dan S." },
-    where: { label: { en: "Picker", id: "Pemilih" }, path: "/picker" },
+    where: { label: { en: "Picker", id: "Pemilih" }, path: "/seismic/picker" },
     steps: [
       { en: "Click the helicorder where the event is: a window opens in the seismogram on the right.", id: "Klik helikorder di tempat peristiwa: jendela terbuka di seismogram sebelah kanan." },
       { en: "Switch the seismogram to Pick and drag across the event, from the first arrival to the end of the coda.", id: "Ubah seismogram ke Pilih dan seret melintasi peristiwa, dari kedatangan pertama hingga akhir coda." },
@@ -25,7 +25,7 @@ export const GUIDES: Guide[] = [
     area: "picking",
     title: { en: "Review automatic detections", id: "Meninjau deteksi otomatis" },
     summary: { en: "Turn AUTO events from the detector into classified events, or reject them.", id: "Mengubah peristiwa AUTO dari detektor menjadi peristiwa terklasifikasi, atau menolaknya." },
-    where: { label: { en: "Events", id: "Peristiwa" }, path: "/picker/events?mode=automatic&status=preliminary" },
+    where: { label: { en: "Events", id: "Peristiwa" }, path: "/seismic/events?mode=automatic&status=preliminary" },
     steps: [
       { en: "Open Events and filter Mode: automatic, Status: preliminary. The 'awaiting review' tile counts them.", id: "Buka Peristiwa dan saring Mode: otomatis, Status: awal. Ubin 'menunggu tinjauan' menghitungnya." },
       { en: "Click a row, then Open in the picker. The detector's window and P picks are loaded.", id: "Klik satu baris, lalu Buka di pemilih. Jendela dan pilihan P detektor dimuat." },
@@ -38,7 +38,7 @@ export const GUIDES: Guide[] = [
     area: "monitoring",
     title: { en: "Read the helicorder", id: "Membaca helikorder" },
     summary: { en: "Hours of one channel on one screen: rows, gain, events as boxes, scrolling back in time.", id: "Berjam-jam satu kanal di satu layar: baris, penguatan, peristiwa sebagai kotak, menggulir ke masa lalu." },
-    where: { label: { en: "Picker", id: "Pemilih" }, path: "/picker" },
+    where: { label: { en: "Picker", id: "Pemilih" }, path: "/seismic/picker" },
     steps: [
       { en: "Each row is one interval (30 minutes by default) in the volcano's time zone; the newest row is at the bottom.", id: "Setiap baris adalah satu selang (30 menit secara bawaan) dalam zona waktu gunung; baris terbaru di bawah." },
       { en: "The gain is set from the background noise of the newest rows, as on a paper drum: a loud hour earlier clips instead of shrinking everything.", id: "Penguatan diatur dari derau latar baris terbaru, seperti drum kertas: jam yang keras sebelumnya terpotong, bukan mengecilkan semuanya." },
@@ -51,7 +51,7 @@ export const GUIDES: Guide[] = [
     area: "monitoring",
     title: { en: "Alerts and who is notified", id: "Peringatan dan siapa yang diberi tahu" },
     summary: { en: "Rules on counts and energy fire alerts; routes send them to Telegram, e-mail, chat or a webhook.", id: "Aturan atas jumlah dan energi memicu peringatan; rute mengirimkannya ke Telegram, surel, obrolan, atau webhook." },
-    where: { label: { en: "Alerts", id: "Peringatan" }, path: "/picker/alerts" },
+    where: { label: { en: "Alerts", id: "Peringatan" }, path: "/seismic/alerts" },
     steps: [
       { en: "The Alerts page shows each rule as a gauge: its current value against its threshold.", id: "Halaman Peringatan menampilkan setiap aturan sebagai pengukur: nilai saat ini terhadap ambangnya." },
       { en: "A firing alert lists who was notified, when, and any delivery that failed.", id: "Peringatan aktif mencantumkan siapa yang diberi tahu, kapan, dan pengiriman yang gagal." },
@@ -64,7 +64,7 @@ export const GUIDES: Guide[] = [
     area: "picking",
     title: { en: "Where events are: hypocentres", id: "Lokasi peristiwa: hiposenter" },
     summary: { en: "Read the epicentre map, the depth sections and depth over time, with their uncertainties.", id: "Membaca peta episenter, penampang kedalaman, dan kedalaman terhadap waktu, beserta ketidakpastiannya." },
-    where: { label: { en: "Hypocentres", id: "Hiposenter" }, path: "/picker/hypocentres" },
+    where: { label: { en: "Hypocentres", id: "Hiposenter" }, path: "/seismic/hypocentres" },
     steps: [
       { en: "The locator places every event with at least four phases on three stations; more picks, and S picks, give better depths.", id: "Lokator menempatkan setiap peristiwa dengan minimal empat fase di tiga stasiun; lebih banyak pilihan, dan pilihan S, memberi kedalaman lebih baik." },
       { en: "Each point carries its uncertainty: a large ellipse or depth bar means the picks do not pin it down.", id: "Setiap titik membawa ketidakpastiannya: elips atau batang kedalaman besar berarti pilihan tidak cukup mengunci." },
@@ -77,7 +77,7 @@ export const GUIDES: Guide[] = [
     area: "picking",
     title: { en: "Absolute and relative location", id: "Lokasi absolut dan relatif" },
     summary: { en: "Why an event can have several origins, what relocation changes, and why depths depend on the velocity model.", id: "Mengapa satu peristiwa dapat memiliki beberapa origin, apa yang diubah relokasi, dan mengapa kedalaman bergantung pada model kecepatan." },
-    where: { label: { en: "Hypocentres", id: "Hiposenter" }, path: "/picker/hypocentres?origin=compare" },
+    where: { label: { en: "Hypocentres", id: "Hiposenter" }, path: "/seismic/hypocentres?origin=compare" },
     steps: [
       { en: "Absolute location places each event on its own, from its pick times and a velocity model of the ground: a uniform half-space, or layers whose speed rises with depth. Its error grows with errors in the model.", id: "Lokasi absolut menempatkan setiap peristiwa sendiri, dari waktu pilihan dan model kecepatan bawah permukaan: ruang-setengah seragam, atau lapisan yang kecepatannya naik terhadap kedalaman. Galatnya ikut membesar bila modelnya keliru." },
       { en: "Relative relocation moves events against their neighbours, using the time differences between nearby events at the same stations, sharpened by waveform cross-correlation. Errors shared along the paths cancel, so clusters shrink into the structures that made them.", id: "Relokasi relatif menggeser peristiwa terhadap tetangganya, memakai selisih waktu antarperistiwa berdekatan di stasiun yang sama, dipertajam korelasi silang bentuk gelombang. Galat yang sama di sepanjang lintasan saling meniadakan, sehingga kelompok menyusut menjadi struktur pembentuknya." },
@@ -95,7 +95,7 @@ export const GUIDES: Guide[] = [
     area: "data",
     title: { en: "Export the catalogue as QuakeML", id: "Mengekspor katalog sebagai QuakeML" },
     summary: { en: "Standard QuakeML 1.2 for the national centre or other software, with picks, magnitudes and origins.", id: "QuakeML 1.2 standar untuk pusat nasional atau perangkat lunak lain, dengan pilihan, magnitudo, dan origin." },
-    where: { label: { en: "Events", id: "Peristiwa" }, path: "/picker/events" },
+    where: { label: { en: "Events", id: "Peristiwa" }, path: "/seismic/events" },
     steps: [
       { en: "Set the range and filters on the Events page.", id: "Atur rentang dan saringan di halaman Peristiwa." },
       { en: "Use the QuakeML button: the file has the events the filters show, with their picks, amplitudes, magnitudes and locations.", id: "Gunakan tombol QuakeML: berkas berisi peristiwa sesuai saringan, dengan pilihan, amplitudo, magnitudo, dan lokasinya." },
@@ -144,7 +144,7 @@ export const GUIDES: Guide[] = [
     area: "picking",
     title: { en: "Pick in a training or research catalogue", id: "Memilih di katalog pelatihan atau riset" },
     summary: { en: "A place of your own to pick: nothing you save there changes the official catalogue.", id: "Tempat sendiri untuk memilih: apa pun yang Anda simpan di sana tidak mengubah katalog resmi." },
-    where: { label: { en: "Catalogues", id: "Katalog" }, path: "/picker/catalogues" },
+    where: { label: { en: "Catalogues", id: "Katalog" }, path: "/seismic/catalogues" },
     steps: [
       { en: "Open Catalogues. Each card shows its kind (official, research or training), its volcanoes, how many events it holds and your role in it.", id: "Buka Katalog. Setiap kartu menunjukkan jenisnya (resmi, riset, atau pelatihan), gunung apinya, jumlah peristiwanya, dan peran Anda di dalamnya." },
       { en: "Choose Work here, or use the catalogue button: bottom right in the picker, beside the title on the other picker pages. It turns yellow and names the catalogue whenever it is not main.", id: "Pilih Bekerja di sini, atau gunakan tombol katalog: kanan bawah di picker, di samping judul pada halaman pemilih lainnya. Tombol berwarna kuning dan menyebut katalog bila bukan main." },

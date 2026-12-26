@@ -285,7 +285,7 @@ function Members({ f, volcano }: { f: Family; volcano: string }) {
                 <td className="px-2 py-0.5 text-end tabular-nums">{num(m.depth_km, 1)}</td>
                 <td className="px-2 py-0.5 text-xs">{m.stations.join(", ")}</td>
                 <td className="px-2 py-0.5">
-                  <Link to={`/picker?event=${encodeURIComponent(m.id)}&volcano=${encodeURIComponent(volcano)}`} className="font-mono text-xs text-link hover:underline">
+                  <Link to={`/seismic/picker?event=${encodeURIComponent(m.id)}&volcano=${encodeURIComponent(volcano)}`} className="font-mono text-xs text-link hover:underline">
                     {m.id}
                   </Link>
                 </td>

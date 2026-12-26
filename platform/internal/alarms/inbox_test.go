@@ -59,7 +59,7 @@ func TestInboxKeepsWhatEnded(t *testing.T) {
 
 func TestInboxMessagesAreOnesOwn(t *testing.T) {
 	fx := newFixture(t)
-	msg := map[string]any{"id": "m-0000-0001", "type": "error", "title": "Save failed", "app": "picker", "href": "/picker"}
+	msg := map[string]any{"id": "m-0000-0001", "type": "error", "title": "Save failed", "app": "picker", "href": "/seismic/picker"}
 	fx.must(201, "POST", "/v1/inbox/messages", viewerTok, msg)
 	fx.must(201, "POST", "/v1/inbox/messages", viewerTok, msg) // sent twice, kept once
 	fx.must(409, "POST", "/v1/inbox/messages", analystTok, msg)

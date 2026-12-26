@@ -40,7 +40,7 @@ export function EventListView({ rows, label }: { rows: Row[]; label: string }) {
         return (
           <li key={id || i}>
             {id ? (
-              <Link to={`/picker/events/${encodeURIComponent(id)}`} className={clsx(row, "hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent")}>
+              <Link to={`/seismic/events/${encodeURIComponent(id)}`} className={clsx(row, "hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent")}>
                 {body}
               </Link>
             ) : (
