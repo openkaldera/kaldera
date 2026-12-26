@@ -339,7 +339,7 @@ func routes(az *authz.Authorizer, store *auth.Store, beats health.Heartbeats, re
 		h := health.Heartbeat{Service: name, Instance: body.Instance, Release: body.Release, Commit: body.Commit,
 			Inputs: body.Inputs, StartedAt: body.StartedAt, HeardAt: time.Now().UTC()}
 		if err := beats.Put(r.Context(), h); err != nil {
-			slog.Warn("heartbeat not kept", "service", name, "err", err)
+			slog.Warn("heartbeat not kept", "from", name, "err", err)
 			apierr.Error(w, "heartbeat not kept", http.StatusServiceUnavailable)
 			return
 		}

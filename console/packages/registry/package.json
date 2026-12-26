@@ -7,6 +7,7 @@
   "description": "Registry domain kit: network document, hooks, write API, record dialogs and topology view.",
   "exports": {
     ".": "./src/index.ts",
+    "./schema": "./src/schema.ts",
     "./volcanoes": "./src/volcanoes.ts"
   },
   "peerDependencies": {

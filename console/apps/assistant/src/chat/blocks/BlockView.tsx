@@ -1,13 +1,14 @@
 import { useContext, useId, useState } from "react";
-import { BarChart3, Download, ExternalLink, History, ListOrdered, Loader2, MapPinned, Table2 } from "lucide-react";
+import { BarChart3, Columns2, Download, ExternalLink, History, ListOrdered, Loader2, MapPinned, PinOff, Table2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Link } from "react-router";
 import { formatNumber, ShellContext, useT } from "@openkaldera/app-sdk";
 import { ApiError } from "@openkaldera/sdk";
-import { Button, CopyButton, FigureButton } from "@openkaldera/ui";
+import { Button, CopyButton, FigureButton, IconButton } from "@openkaldera/ui";
 import type { Block, BlockDataNow, BlockRows, ChartBlock, Column, EventListBlock, MapBlock, TableBlock } from "../../contract_gen";
 import { downloadBlockCsv, useBlockData } from "../../api";
 import { assistantMessages } from "../../messages";
+import { PinContext } from "../../pins";
 import { consoleRoute } from "../Answer";
 import { autoSummary, ChartView, markersText } from "./ChartView";
 import { EventListView } from "./EventListView";
@@ -61,6 +62,7 @@ function problemKey(e: unknown) {
 export function BlockView({ block, conversation, rows }: { block: ViewBlock; conversation: string | null; rows?: BlockRows }) {
   const t = useT(assistantMessages);
   const id = useId();
+  const pins = useContext(PinContext);
   const q = useBlockData(conversation, block.id);
   const [stored, setStored] = useState(false);
   const [asTable, setAsTable] = useState(false);
@@ -144,6 +146,7 @@ export function BlockView({ block, conversation, rows }: { block: ViewBlock; con
           {title !== kind && <span className="ms-2 text-xs text-fg-muted">{kind}</span>}
         </div>
         <div role="group" data-figure-actions aria-label={t("blockActions", { title })} className="flex flex-wrap items-center gap-1">
+          {pins && (pins.pinned.has(block.id) ? <IconButton icon={PinOff} label={t("unpin", { title })} onClick={() => pins.toggle(block)} /> : shown && <IconButton icon={Columns2} label={t("pin", { title })} onClick={() => pins.toggle(block)} />)}
           {toggle && !asTable && <FigureButton title={title} />}
           {toggle && shown && (
             <Button size="sm" variant="ghost" aria-pressed={asTable} aria-label={t("showTableLabel", { title })} onClick={() => setAsTable((v) => !v)}>
@@ -198,5 +201,21 @@ export function BlockView({ block, conversation, rows }: { block: ViewBlock; con
         </p>
       )}
     </section>
+  );
+}
+
+/** Where a pinned view was in the answer. */
+export function PinnedLine({ block, onUnpin }: { block: ViewBlock; onUnpin: () => void }) {
+  const t = useT(assistantMessages);
+  const Icon = ICON[block.kind];
+  const title = block.title || t(`kind_${block.kind}`);
+  return (
+    <p className="flex items-center gap-2 rounded-lg border border-dashed border-line px-3 py-1.5 text-sm text-fg-muted">
+      <Icon aria-hidden className="size-4 shrink-0" />
+      <span className="min-w-0 flex-1 truncate">{t("pinnedLine", { title })}</span>
+      <Button size="sm" variant="ghost" aria-label={t("unpin", { title })} onClick={onUnpin}>
+        {t("unpinShort")}
+      </Button>
+    </p>
   );
 }

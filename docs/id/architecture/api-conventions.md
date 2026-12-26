@@ -1,4 +1,4 @@
-<!-- Translated from ../../architecture/api-conventions.md version 5655f14b8745 -->
+<!-- Translated from ../../architecture/api-conventions.md version b3282a4eb555 -->
 
 # Konvensi API
 
@@ -46,6 +46,32 @@ build.
 
 Ada tiga pengecualian. Layanan web FDSN menjawab dengan teks biasa, sesuai spesifikasinya. API lokal agen di stasiun
 memiliki bentuk pendek yang memberi tahu program apakah perlu mencoba lagi. `/readyz` menjawab pemeriksaan klaster.
+
+## Log
+
+Setiap layanan, agen stasiun, dan simulator menulis satu objek JSON per baris ke stderr, dengan nama yang sama: ✓
+
+```json
+{"time":"2026-12-26T13:00:00.25Z","level":"warn","service":"gas","msg":"upload failed","request_id":"5f0c","error":"status 401"}
+```
+
+| Kolom | Isinya |
+|---|---|
+| `time` | RFC 3339 dalam UTC, dengan pecahan detik |
+| `level` | `debug`, `info`, `warn`, atau `error` |
+| `service` | Program yang menulis baris itu |
+| `msg` | Apa yang terjadi, selalu dengan kata-kata yang sama. Hal yang berubah-ubah ditulis di kolom tersendiri. |
+| `request_id` | `X-Request-Id` permintaan, pada baris tentang sebuah permintaan |
+| `error` | Mengapa gagal. `stack` memuat jejak tumpukan, jika ada. |
+
+- Kolom lain memakai `snake_case` dan mengikuti [Satuan](#satuan).
+- Di Go, ini dilakukan oleh `server.SetupLogging` (platform) atau `logging.Setup` (`shared/logging`), dan di Python oleh
+  `kaldera.service.process.setup_logging`. Jangan menyiapkan logger dengan cara lain. ✓
+- `LOG_LEVEL` mengatur tingkat terendah yang ditulis, bawaannya `info`. `LOG_FORMAT=text` menghasilkan baris yang mudah
+  dibaca saat mengembangkan.
+- Jangan pernah mencatat kata sandi, token, atau kunci.
+- Aplikasi Log juga menampilkan baris dari perangkat lunak lain. Baris tanpa tingkat yang dikenali ditampilkan sebagai
+  "Tanpa tingkat".
 
 ## Dua orang mengubah hal yang sama
 

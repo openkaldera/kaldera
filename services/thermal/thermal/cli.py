@@ -19,7 +19,7 @@ Environment:
                             the platform) and the platform it reads
   LEADER_LEASE, POD_NAME    leader election among replicas: only the leader processes frames, records alarms and
                             fetches; every replica serves the API
-  SHUTDOWN_DRAIN_DELAY      seconds unready before stopping (default 5); LOG_FORMAT=json, LOG_LEVEL
+  SHUTDOWN_DRAIN_DELAY      seconds unready before stopping (default 5); LOG_FORMAT=text, LOG_LEVEL
   KALDERA_ENV=production    refuses development credentials
 """
 
@@ -30,7 +30,6 @@ import json
 import logging
 import os
 import signal
-import sys
 import threading
 import time
 from collections.abc import Callable
@@ -40,7 +39,7 @@ from typing import Any
 
 from kaldera.service.authz import Authorizer
 from kaldera.service.http import Readiness, serve
-from kaldera.service.process import env, refuse_dev_credentials, setup_logging
+from kaldera.service.process import env, refuse_dev_credentials, refuse_start, setup_logging
 
 from .objstore import MemoryObjects, Objects, S3Objects
 from .settings import CAMERA, KINDS, VOLCANO, Invalid, validate
@@ -56,7 +55,7 @@ def open_store() -> Store:
         return MemoryStore()
     url = env("THERMAL_DATABASE_URL")
     if not url:
-        sys.exit("thermal: THERMAL_DATABASE_URL is required (or THERMAL_STORE=memory)")
+        refuse_start("thermal", "THERMAL_DATABASE_URL is required (or THERMAL_STORE=memory)")
     from .migrate import MIGRATIONS
 
     MIGRATIONS.prepare(url, auto=env("THERMAL_MIGRATE", "auto") == "auto")
@@ -70,13 +69,13 @@ def open_objects() -> Objects:
     try:
         return S3Objects.from_env("thermal")
     except Exception as e:  # missing or refused configuration
-        sys.exit(f"thermal: {e}")
+        refuse_start("thermal", str(e))
 
 
 def client() -> Any:  # noqa: ANN401 (kaldera.Client)
     """The SDK client as the service's own principal."""
     if not env("KALDERA_TOKEN"):
-        sys.exit("thermal: KALDERA_TOKEN is required")
+        refuse_start("thermal", "KALDERA_TOKEN is required")
     from kaldera import Client
 
     return Client()
@@ -130,7 +129,7 @@ def cmd_serve(_: argparse.Namespace) -> None:
     if env("THERMAL_FIRMS_FETCH") == "on":
         key_file = env("THERMAL_FIRMS_KEY_FILE")
         if not key_file:
-            sys.exit("thermal: THERMAL_FIRMS_FETCH=on needs THERMAL_FIRMS_KEY_FILE")
+            refuse_start("thermal", "THERMAL_FIRMS_FETCH=on needs THERMAL_FIRMS_KEY_FILE")
         key = Path(key_file).read_text().strip()
         fetcher = Fetcher(
             store,
@@ -249,7 +248,7 @@ def cmd_samples(a: argparse.Namespace) -> None:
 
 def main() -> None:
     """Parse the command and run it."""
-    setup_logging()
+    setup_logging("thermal")
     p = argparse.ArgumentParser(prog="thermal")
     sub = p.add_subparsers(dest="cmd")
     sub.add_parser("serve")

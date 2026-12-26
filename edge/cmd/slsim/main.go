@@ -22,6 +22,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/openkaldera/kaldera/shared/logging"
+
 	"github.com/openkaldera/kaldera/edge/internal/scream"
 	"github.com/openkaldera/kaldera/edge/internal/seedlink"
 	"github.com/openkaldera/kaldera/shared/durable"
@@ -42,7 +44,7 @@ type State struct {
 }
 
 func main() {
-	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, nil)))
+	logging.Setup("slsim")
 	listen := flag.String("listen", "127.0.0.1:18000", "listen address")
 	streamsArg := flag.String("streams", "XX.SL01.00.HHZ", "comma-separated NET.STA.LOC.CHA")
 	rate := flag.Int("rate", 100, "samples per second")

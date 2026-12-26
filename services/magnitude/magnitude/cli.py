@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import argparse
 import json
-import logging
 import os
 from datetime import datetime
 
 from kaldera import Client
 from kaldera.lease import from_env
 from kaldera.runtime import serve_health
+from kaldera.service.process import setup_logging
 
 from . import __doc__ as package_doc
 from .follower import App
@@ -19,7 +19,7 @@ from .measure import measure
 
 def main() -> None:
     """Measure one event, or follow the catalogue."""
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    setup_logging("magnitude")
     p = argparse.ArgumentParser(description=(package_doc or "magnitude").split("\n")[0])
     p.add_argument("--event", help="measure this event, print the measurements, and exit")
     p.add_argument("--replay", nargs=2, metavar=("START", "END"), help="measure every event in the range and exit")

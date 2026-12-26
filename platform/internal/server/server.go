@@ -13,7 +13,7 @@
 //
 // Environment:
 //
-//	LOG_FORMAT             text (default) or json
+//	LOG_FORMAT             json (default) or text
 //	LOG_LEVEL              debug, info (default), warn, error
 //	SHUTDOWN_DRAIN_DELAY   default 0s; set to a few seconds behind a load balancer
 //	SHUTDOWN_TIMEOUT       default 20s
@@ -40,6 +40,8 @@ import (
 	"sync/atomic"
 	"syscall"
 	"time"
+
+	"github.com/openkaldera/kaldera/shared/logging"
 
 	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/audittrail"
@@ -137,7 +139,7 @@ func RunWith(o Options, mux *http.ServeMux) error {
 			<-sent
 		}()
 	} else if o.Name != "iam" && Production() {
-		slog.Warn("AUDIT_URL is not set: changes are logged but do not reach the audit trail", "service", o.Name)
+		slog.Warn("AUDIT_URL is not set: changes are logged but do not reach the audit trail")
 	}
 
 	srv := &http.Server{
@@ -153,7 +155,7 @@ func RunWith(o Options, mux *http.ServeMux) error {
 
 	errCh := make(chan error, 2)
 	go func() {
-		slog.Info("listening", "service", o.Name, "addr", o.Addr, "release", build.Release, "commit", build.Commit)
+		slog.Info("listening", "addr", o.Addr, "release", build.Release, "commit", build.Commit)
 		errCh <- srv.ListenAndServe()
 	}()
 	var tlsSrv *http.Server
@@ -170,7 +172,7 @@ func RunWith(o Options, mux *http.ServeMux) error {
 			ErrorLog:          srv.ErrorLog,
 		}
 		go func() {
-			slog.Info("listening with mutual TLS", "service", o.Name, "addr", o.TLSAddr)
+			slog.Info("listening with mutual TLS", "addr", o.TLSAddr)
 			errCh <- tlsSrv.ListenAndServeTLS("", "") // certificates come from the TLS config
 		}()
 	}
@@ -191,7 +193,7 @@ func RunWith(o Options, mux *http.ServeMux) error {
 	}
 
 	draining.Store(true)
-	slog.Info("shutting down", "service", o.Name, "drain_delay", o.DrainDelay, "timeout", o.ShutdownTimeout)
+	slog.Info("shutting down", "drain_delay", o.DrainDelay, "timeout", o.ShutdownTimeout)
 	if o.DrainDelay > 0 {
 		time.Sleep(o.DrainDelay)
 	}
@@ -263,7 +265,7 @@ func middleware(service string, trail audittrail.Sink, next http.Handler) http.H
 				if p == http.ErrAbortHandler {
 					panic(p)
 				}
-				slog.Error("panic in handler", "service", service, "request_id", id, "method", r.Method, "path", r.URL.Path,
+				slog.Error("panic in handler", "request_id", id, "method", r.Method, "path", r.URL.Path,
 					"panic", fmt.Sprint(p), "stack", string(debug.Stack()))
 				if !rec.wrote {
 					apierr.Write(rec, apierr.Internal, "internal error")
@@ -274,7 +276,7 @@ func middleware(service string, trail audittrail.Sink, next http.Handler) http.H
 			if rec.status >= 500 {
 				level = slog.LevelError
 			}
-			slog.Log(r.Context(), level, "request", "service", service, "request_id", id, "method", r.Method,
+			slog.Log(r.Context(), level, "request", "request_id", id, "method", r.Method,
 				"path", r.URL.Path, "status", rec.status, "duration_ms", time.Since(start).Milliseconds())
 		}()
 		if !decodeBody(rec, r) {
@@ -396,21 +398,8 @@ func newRequestID() string {
 	return hex.EncodeToString(b[:])
 }
 
-// SetupLogging installs the default logger from LOG_FORMAT and LOG_LEVEL.
-func SetupLogging(service string) {
-	var level slog.Level
-	if err := level.UnmarshalText([]byte(Addr("LOG_LEVEL", "info"))); err != nil {
-		level = slog.LevelInfo
-	}
-	opts := &slog.HandlerOptions{Level: level}
-	var h slog.Handler
-	if strings.EqualFold(os.Getenv("LOG_FORMAT"), "json") {
-		h = slog.NewJSONHandler(os.Stderr, opts)
-	} else {
-		h = slog.NewTextHandler(os.Stderr, opts)
-	}
-	slog.SetDefault(slog.New(h).With("service", service))
-}
+// SetupLogging gives the service the platform's log format.
+func SetupLogging(service string) { logging.Setup(service) }
 
 // Production reports whether KALDERA_ENV is "production".
 func Production() bool { return strings.EqualFold(os.Getenv("KALDERA_ENV"), "production") }

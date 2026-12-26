@@ -8,7 +8,7 @@
 // Environment:
 //
 //	STATE_DIRECTORY   where it remembers what it has already told; systemd sets it. Without it, only in memory
-//	LOG_FORMAT=json   JSON log lines
+//	LOG_FORMAT=text   log lines to read by eye instead of JSON
 //	any name the configuration refers to as ${NAME}
 package main
 
@@ -26,15 +26,15 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/openkaldera/kaldera/shared/logging"
+
 	"github.com/openkaldera/kaldera/platform/internal/watchdog"
 )
 
 func main() {
 	path := flag.String("config", "/etc/kaldera/watchdog.json", "configuration file")
 	flag.Parse()
-	if os.Getenv("LOG_FORMAT") == "json" {
-		slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, nil)))
-	}
+	logging.Setup("watchdog")
 	cfg, err := watchdog.Load(*path)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)

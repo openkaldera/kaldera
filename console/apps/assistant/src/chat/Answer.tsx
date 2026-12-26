@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { Fragment, useContext, useState } from "react";
 import clsx from "clsx";
 import { CircleCheck, CircleX, Loader2, ThumbsDown, ThumbsUp } from "lucide-react";
 import { Link } from "react-router";
@@ -8,7 +8,8 @@ import type { Citation } from "../contract_gen";
 import type { FeedbackReason } from "../api";
 import type { LiveTool, LiveTurn, Segment } from "../live";
 import { assistantMessages } from "../messages";
-import { BlockView, isViewBlock } from "./blocks/BlockView";
+import { PinContext } from "../pins";
+import { BlockView, isViewBlock, PinnedLine, type ViewBlock } from "./blocks/BlockView";
 import { ClassificationCard } from "./blocks/ClassificationCard";
 import { DraftCard } from "./DraftCard";
 
@@ -53,6 +54,7 @@ export function CitedText({ text, citations, live }: { text: string; citations: 
 }
 
 export function Segments({ segments, citations, conversation = null }: { segments: Segment[]; citations: Citation[]; conversation?: string | null }) {
+  const pins = useContext(PinContext);
   return (
     <div className="flex flex-col gap-2">
       {segments.map((s, i) =>
@@ -60,6 +62,8 @@ export function Segments({ segments, citations, conversation = null }: { segment
           <CitedText key={i} text={s.text} citations={citations} live={s.live} />
         ) : s.block.kind === "text" ? (
           <CitedText key={s.block.id || i} text={s.block.text} citations={citations} />
+        ) : isViewBlock(s.block) && pins?.pinned.has(s.block.id) ? (
+          <PinnedLine key={s.block.id || i} block={s.block} onUnpin={() => pins.toggle(s.block as ViewBlock)} />
         ) : isViewBlock(s.block) ? (
           <BlockView key={s.block.id || i} block={s.block} conversation={conversation} rows={s.rows} />
         ) : s.block.kind === "draft" ? (
@@ -81,10 +85,22 @@ export function ToolsLine({ tools, running }: { tools: LiveTool[]; running: bool
   const read = tools.filter((x) => x.ok !== false).length;
   if (running && now) {
     return (
-      <p className="flex items-center gap-1.5 text-xs text-fg-muted">
-        <Loader2 aria-hidden className="size-3.5 animate-spin motion-reduce:animate-none" />
-        {t("toolRunning", { label: now.label || now.tool })}
-      </p>
+      <ul className="flex flex-col gap-1 text-xs text-fg-muted">
+        {tools
+          .filter((x) => x.done)
+          .slice(-3)
+          .map((x) => (
+            <li key={x.call} className="flex items-center gap-1.5 text-fg-subtle">
+              {x.ok === false ? <CircleX aria-hidden className="size-3.5 text-bad" /> : <CircleCheck aria-hidden className="size-3.5 text-ok" />}
+              {x.label || x.tool}
+              {x.ok === false && <span className="sr-only">{t("toolFailed")}</span>}
+            </li>
+          ))}
+        <li className="flex items-center gap-1.5">
+          <Loader2 aria-hidden className="size-3.5 animate-spin motion-reduce:animate-none" />
+          {t("toolRunning", { label: now.label || now.tool })}
+        </li>
+      </ul>
     );
   }
   return (
@@ -112,11 +128,11 @@ export function Sources({ citations }: { citations: Citation[] }) {
   const shown = citations.map((c, i) => ({ c, n: i + 1, to: consoleRoute(c.href) })).filter((x) => x.to);
   if (shown.length === 0) return null;
   return (
-    <nav aria-label={t("sources")} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-fg-muted">
+    <nav aria-label={t("sources")} className="flex flex-wrap items-center gap-1.5 text-xs text-fg-muted">
       <span className="font-medium">{t("sources")}:</span>
       {shown.map(({ c, n, to }) => (
-        <Link key={c.handle} to={to!} className="text-link hover:underline focus-visible:outline-2 focus-visible:outline-accent">
-          {n} {c.label}
+        <Link key={c.handle} to={to!} className="flex items-center gap-1.5 rounded-full border border-line px-2 py-0.5 text-fg hover:border-fg-subtle hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent">
+          <span className="font-semibold text-accent">{n}</span> {c.label}
         </Link>
       ))}
     </nav>

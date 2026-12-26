@@ -24,12 +24,14 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/openkaldera/kaldera/shared/logging"
+
 	"github.com/openkaldera/kaldera/edge/internal/gateway"
 	"github.com/openkaldera/kaldera/shared/devicetls"
 )
 
 func main() {
-	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, nil)))
+	logging.Setup("gateway")
 	path := flag.String("config", "gateway.json", "configuration file")
 	flag.Parse()
 

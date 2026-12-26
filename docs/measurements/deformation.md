@@ -190,8 +190,8 @@ listed in `services/deformation/deformation/cli.py`.
 
 ## Operating it
 
-- **Health.** `/healthz` (process) and `/readyz` (database and IAM, 503 while stopping). Logs are JSON with
-  `LOG_FORMAT=json`; each request logs its id, path, status and duration; each pass logs what it solved, re-processed
+- **Health.** `/healthz` (process) and `/readyz` (database and IAM, 503 while stopping). Logs are JSON lines
+  ([api-conventions.md](../architecture/api-conventions.md#logs)); each request logs its id, path, status and duration; each pass logs what it solved, re-processed
   and failed, and every failed day its reason.
 - **A day again.** Delete its row from `solutions` (and `gnss_jobs`); the next pass solves it with the best products.
   `app.py pipeline` runs one pass by hand.

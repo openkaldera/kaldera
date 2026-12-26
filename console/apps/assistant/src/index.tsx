@@ -40,8 +40,8 @@ export const app = defineApp({
   keywords: ["assistant", "ai", "ask", "chat", "question", "summary", "asisten", "tanya", "ringkasan"],
   density: "compact",
   routes: [
-    { path: "", element: <ConversationsPage /> },
-    { path: "c/:id", element: <ConversationsPage />, title: "conversationsTitle" },
+    { path: "", element: <ConversationsPage />, layout: "workspace", contentWidth: "full", navigation: false, volcano: true },
+    { path: "c/:id", element: <ConversationsPage />, title: "conversationsTitle", layout: "workspace", contentWidth: "full", navigation: false, volcano: true },
     { path: "usage", element: <UsagePage /> },
     { path: "settings", element: <SettingsPage />, density: "comfortable", contentWidth: "form" },
   ],
@@ -51,11 +51,14 @@ export const app = defineApp({
     topics: [
       { title: "helpContextTitle", body: "helpContextBody" },
       { title: "helpSourcesTitle", body: "helpSourcesBody" },
+      { title: "helpPinTitle", body: "helpPinBody" },
     ],
     shortcuts: [
       { keys: ["⌘", "I"], action: "scToggle" },
       { keys: ["Enter"], action: "scSend" },
       { keys: ["Shift", "Enter"], action: "scNewline" },
+      { keys: ["@"], action: "scMention" },
+      { keys: ["↑"], action: "scRecall" },
       { keys: ["Esc"], action: "scClose" },
     ],
   },

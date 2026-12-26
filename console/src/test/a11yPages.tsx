@@ -389,7 +389,7 @@ function eventsApi(path: string, url: string): Response | null {
     if (inCatalogue && inCatalogue !== "main")
       return json({ events: [0, 1, 2].map((i) => ({ ...event(i), id: `c${event(i).id.slice(1)}`, type: "VTA", catalogue: inCatalogue, picks: [{ ...event(i).picks[0]!, time: new Date(Date.parse(event(i).picks[0]!.time) + 60 * (i + 1)).toISOString() }], derived_from: { catalogue: "main", event: event(i).id, version: 1 } })), next: "" });
     if (status.includes("reviewed")) return json({ events: Array.from({ length: 30 }, (_, i) => reviewed(i)), next: "" });
-    return json({ events: [0, 1, 2].map(event), next: "" });
+    return json({ events: [0, 1, 2].map(event), next: "", total: 23 });
   }
   if (p === "/seismicity/statistics") {
     const bins = Array.from({ length: 25 }, (_, i) => Math.round((0.4 + i * 0.1) * 10) / 10);

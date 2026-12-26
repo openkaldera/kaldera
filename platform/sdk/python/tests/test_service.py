@@ -5,7 +5,10 @@ from __future__ import annotations
 import base64
 import http.client
 import json
+import logging
+import os
 import re
+import subprocess
 import sys
 import types
 from collections.abc import Callable, Iterator
@@ -23,7 +26,7 @@ from kaldera.service.http import ApiError, Readiness, Reply, Request, Routes, en
 from kaldera.service.ids import new_id
 from kaldera.service.migrate import MigrationError, Migrations
 from kaldera.service.postgres import PgPool
-from kaldera.service.process import refuse_dev_credentials
+from kaldera.service.process import JsonFormatter, refuse_dev_credentials
 from kaldera.service.testing import said
 
 Call = Callable[..., tuple[int, Any, "str | None"]]
@@ -242,13 +245,17 @@ def test_size_zero_opens_one_per_use(opened: list[Conn]) -> None:
     assert len(opened) == 2 and all(c.closed for c in opened)
 
 
-def test_production_refuses_development_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_production_refuses_development_credentials(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
     monkeypatch.setenv("KALDERA_TOKEN", "real")
     monkeypatch.setenv("DEMO_DATABASE_URL", "postgres://demo:demo-dev@db/demo")
     refuse_dev_credentials("demo")
     monkeypatch.setenv("KALDERA_ENV", "production")
-    with pytest.raises(SystemExit, match="demo: development credentials"):
+    with pytest.raises(SystemExit) as stop:
         refuse_dev_credentials("demo")
+    assert stop.value.code == 1
+    assert ("demo", logging.ERROR, "development credentials refused in production") in caplog.record_tuples
     monkeypatch.setenv("DEMO_DATABASE_URL", "postgres://demo:s3cret@db/demo")
     refuse_dev_credentials("demo")
 
@@ -343,3 +350,44 @@ def test_ids_are_long_and_easy_to_read() -> None:
     ids = {new_id("det") for _ in range(1000)}
     assert len(ids) == 1000
     assert all(re.fullmatch(r"det-[a-km-np-z2-9]{16}", i) for i in ids)
+
+
+def test_log_lines_follow_the_convention() -> None:
+    log = logging.getLogger("gas.http")
+    try:
+        raise ValueError("bad value")
+    except ValueError:
+        extra = {"request_id": "r1", "service": "other"}
+        rec = log.makeRecord(log.name, logging.CRITICAL, "f", 1, "failed %s", ("twice",), sys.exc_info(), extra=extra)
+    rec.created = 1798290000.25
+    line = JsonFormatter("gas").format(rec)
+    got = json.loads(line)
+    assert "\n" not in line
+    assert got.pop("stack").startswith("Traceback")
+    assert got == {
+        "time": "2026-12-26T13:00:00.250Z",
+        "level": "error",
+        "service": "gas",
+        "logger": "gas.http",
+        "msg": "failed twice",
+        "request_id": "r1",
+        "error": "ValueError: bad value",
+    }
+
+
+def test_setup_logging_is_json_unless_text_is_asked_for() -> None:
+    code = (
+        "import logging, warnings; from kaldera.service.process import setup_logging; setup_logging('gas');"
+        "logging.warning('low'); warnings.warn('old'); raise SystemError('boom')"
+    )
+
+    def run(**extra: str) -> list[str]:
+        done = subprocess.run([sys.executable, "-c", code], env={**os.environ, **extra}, capture_output=True, text=True)
+        assert done.returncode == 1
+        return done.stderr.splitlines()
+
+    lines = [json.loads(x) for x in run(LOG_FORMAT="", LOG_LEVEL="nonsense")]
+    assert [x["level"] for x in lines] == ["warn", "warn", "error"]
+    assert {x["service"] for x in lines} == {"gas"}
+    assert lines[2]["error"] == "SystemError: boom"
+    assert run(LOG_FORMAT="text")[0].endswith("WARNING root: low")

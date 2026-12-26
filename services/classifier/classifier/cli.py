@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import logging
 import os
 from datetime import datetime, timezone
 from typing import Any
@@ -12,6 +11,7 @@ from typing import Any
 from kaldera import Client
 from kaldera.lease import from_env
 from kaldera.service.authz import Authorizer
+from kaldera.service.process import setup_logging
 
 from . import __doc__ as package_doc
 from . import model as models
@@ -77,7 +77,7 @@ def evaluate(client: Client, a: argparse.Namespace) -> None:
 
 def main() -> None:
     """Classify one event, a range, train, evaluate, or follow the catalogue."""
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    setup_logging("classifier")
     p = argparse.ArgumentParser(description=(package_doc or "classifier").split("\n")[0])
     p.add_argument("--event", help="classify this event, print the measures and suggestion, write nothing, and exit")
     p.add_argument("--replay", nargs=2, metavar=("START", "END"), help="classify every event in the range and exit")

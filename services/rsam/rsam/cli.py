@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import argparse
 import json
-import logging
 import os
 
 from kaldera import Client
 from kaldera.lease import from_env
+from kaldera.service.process import setup_logging
 from kaldera.settings import VolcanoSettings
 from obspy import UTCDateTime
 
@@ -19,7 +19,7 @@ from .live import live
 
 def main() -> None:
     """Run once over a window, or live."""
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    setup_logging("rsam")
     p = argparse.ArgumentParser(description=(package_doc or "rsam").split("\n")[0])
     p.add_argument("--once", action="store_true")
     p.add_argument("--start")

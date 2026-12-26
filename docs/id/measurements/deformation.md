@@ -1,4 +1,4 @@
-<!-- Translated from ../../measurements/deformation.md version 22e3371a0749 -->
+<!-- Translated from ../../measurements/deformation.md version ee3afaa50e6d -->
 
 # Deformasi
 
@@ -203,8 +203,8 @@ gunung api pertama). Semua pengaturan lain adalah variabel lingkungan, yang dida
 
 ## Mengoperasikannya
 
-- **Kesehatan.** `/healthz` (proses) dan `/readyz` (basis data dan IAM, 503 saat sedang berhenti). Log berbentuk JSON
-  dengan `LOG_FORMAT=json`; setiap permintaan mencatat id, path, status, dan durasinya; setiap putaran mencatat apa yang
+- **Kesehatan.** `/healthz` (proses) dan `/readyz` (basis data dan IAM, 503 saat sedang berhenti). Log berupa baris JSON
+  ([api-conventions.md](../architecture/api-conventions.md#log)); setiap permintaan mencatat id, path, status, dan durasinya; setiap putaran mencatat apa yang
   dihitung, diolah ulang, dan gagal, serta alasan untuk setiap hari yang gagal.
 - **Mengulang satu hari.** Hapus barisnya dari `solutions` (dan `gnss_jobs`); putaran berikutnya menghitungnya dengan
   produk terbaik. `app.py pipeline` menjalankan satu putaran secara manual.

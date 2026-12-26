@@ -309,6 +309,7 @@ describe("assistant pages", () => {
   it("lists conversations, opens one, renames and deletes it", async () => {
     mount(<ConversationsPage />, "/assistant/c/cv-overnight", "/assistant/c/:id");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Show conversations" }));
     const list = await screen.findByRole("list", { name: "Conversations" });
     expect(within(list).getAllByRole("link")).toHaveLength(2);
     expect(within(list).getByRole("link", { name: /What happened overnight/ }).getAttribute("aria-current")).toBe("page");

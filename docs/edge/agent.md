@@ -135,8 +135,8 @@ What it sends:
   chosen level (info or debug) and above. A program's stdout line with no level counts as info. The agent stops at
   the end time by its own clock, even if the platform is unreachable then.
 
-A program that wants its lines filtered by level should write JSON (`{"level":"warn","msg":"..."}`) or logfmt
-(`level=warn msg=...`). The local file `programs/<name>/log` keeps everything, as before.
+A program that wants its lines filtered by level should write JSON (`{"level":"warn","msg":"..."}`), with the field
+names in [api-conventions.md](../architecture/api-conventions.md#logs). Logfmt (`level=warn msg=...`) is read too. The local file `programs/<name>/log` keeps everything, as before.
 
 Before a line leaves the station the agent replaces with `[REDACTED]`:
 - `Bearer <token>`;

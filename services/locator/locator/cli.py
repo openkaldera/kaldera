@@ -15,6 +15,7 @@ from kaldera.client import parse_sid
 from kaldera.lease import from_env
 from kaldera.runtime import follow_catalogue
 from kaldera.service.authz import Authorizer
+from kaldera.service.process import setup_logging
 
 from . import __doc__ as package_doc
 from . import api
@@ -185,7 +186,7 @@ def trial_locator(app: App) -> api.LocateFn:
 
 def main() -> None:
     """Follow the catalogue, or run one of the batch commands."""
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    setup_logging("locator")
     p = argparse.ArgumentParser(description=(package_doc or "locator").split("\n")[0])
     p.add_argument("--event", help="locate this event, print the origin, and exit (nothing is written)")
     sub = p.add_subparsers(dest="command")

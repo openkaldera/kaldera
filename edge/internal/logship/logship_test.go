@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/openkaldera/kaldera/shared/logging"
+
 	"github.com/openkaldera/kaldera/contracts/go/wire"
 )
 
@@ -287,7 +289,7 @@ func TestHandler(t *testing.T) {
 	k := &sink{}
 	s := newShipper(t, c, k, Options{})
 	var out bytes.Buffer
-	log := slog.New(s.Handler(slog.NewTextHandler(&out, &slog.HandlerOptions{Level: slog.LevelInfo}))).With("station", "ST01")
+	log := slog.New(s.Handler(logging.JSON(&out, slog.LevelInfo))).With("station", "ST01")
 	log.Info("quiet")
 	log.Warn("upload failed", "err", "status 401", "token", deviceToken)
 	log.Debug("hidden")
@@ -297,7 +299,7 @@ func TestHandler(t *testing.T) {
 	if strings.Count(out.String(), "\n") != 2 || strings.Contains(out.String(), "now sent") || !strings.Contains(out.String(), deviceToken) {
 		t.Fatalf("stderr changed:\n%s", out.String())
 	}
-	if len(k.lines) != 2 || k.lines[0].Line != `level=WARN msg="upload failed" station=ST01 err="status 401" token=[REDACTED]` ||
+	if len(k.lines) != 2 || !strings.HasSuffix(k.lines[0].Line, `"level":"warn","msg":"upload failed","station":"ST01","error":"status 401","token":"[REDACTED]"}`) ||
 		k.lines[0].Level != Warn || k.lines[1].Level != Debug || k.lines[1].Service != "agent" {
 		t.Fatalf("%+v", k.lines)
 	}

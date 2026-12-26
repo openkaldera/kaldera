@@ -250,7 +250,7 @@ export function Frame({
   }
 
   const navigation =
-    !blocked && current?.kind === "builtin" && current.def.navigation && current.def.navigation.length > 0 ? (
+    !blocked && route?.navigation !== false && current?.kind === "builtin" && current.def.navigation && current.def.navigation.length > 0 ? (
       <SideNavigation header={{ text: current.summary.name, href: current.summary.basePath }} items={toSideNav(current.def, current.summary.basePath, current.def.navigation)} />
     ) : undefined;
 

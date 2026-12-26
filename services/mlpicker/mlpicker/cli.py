@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import argparse
 import json
-import logging
 import os
 import time
 
 from kaldera import Client
 from kaldera.lease import from_env
 from kaldera.runtime import follow_seedlink, replay_records, serve_health
+from kaldera.service.process import setup_logging
 from kaldera.settings import VolcanoSettings
 from obspy import Trace
 
@@ -22,7 +22,7 @@ from .volcanoes import VolcanoPickers
 
 def main() -> None:
     """Follow SeedLink, or replay a window."""
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    setup_logging("mlpicker")
     p = argparse.ArgumentParser(description=(package_doc or "mlpicker").split("\n")[0])
     p.add_argument("--replay", nargs=2, metavar=("START", "END"))
     a = p.parse_args()

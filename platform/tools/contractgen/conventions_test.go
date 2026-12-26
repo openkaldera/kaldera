@@ -179,6 +179,38 @@ func TestServicesUseTheSharedErrorsAndIdentifiers(t *testing.T) {
 	}
 }
 
+func TestProgramsLogAlike(t *testing.T) {
+	own := regexp.MustCompile(`\bslog\.New(Text|JSON)Handler\(`)
+	setup := regexp.MustCompile(`\b(server\.SetupLogging|logging\.Setup)\("[a-z]+"\)`)
+	for _, dir := range []string{"../..", "../../../edge", "../../../shared"} {
+		walk(t, dir, ".go", func(path, src string) {
+			if strings.HasSuffix(path, "_test.go") || strings.HasSuffix(path, "shared/logging/logging.go") {
+				return
+			}
+			if own.MatchString(src) {
+				t.Errorf("%s: set up the log with shared/logging", path)
+			}
+			if strings.Contains(path, "/cmd/") && strings.HasSuffix(path, "/main.go") && strings.Contains(src, "slog.") && !setup.MatchString(src) {
+				t.Errorf("%s: logs without server.SetupLogging or logging.Setup", path)
+			}
+		})
+	}
+	ownPython := regexp.MustCompile(`\blogging\.(basicConfig|StreamHandler|Formatter)\(`)
+	for _, dir := range []string{"../../../services", "../../sdk/python/kaldera"} {
+		walk(t, dir, ".py", func(path, src string) {
+			if strings.Contains(path, "/tests/") || strings.HasSuffix(path, "kaldera/service/process.py") {
+				return
+			}
+			if ownPython.MatchString(src) {
+				t.Errorf("%s: set up the log with kaldera.service.process.setup_logging", path)
+			}
+			if name := filepath.Base(filepath.Dir(path)); filepath.Base(path) == "cli.py" && !strings.Contains(src, `setup_logging("`+name+`")`) {
+				t.Errorf("%s: logs without setup_logging(%q)", path, name)
+			}
+		})
+	}
+}
+
 func walk(t *testing.T, dir, ext string, f func(path, src string)) {
 	t.Helper()
 	n := 0

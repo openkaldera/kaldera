@@ -290,7 +290,7 @@ for f in access device agent; do
   grep -qF -f "$W/secret-id" "$W/$f.log" && fail "the AppRole secret is in $f.log"
 done
 ok "no API key, join key or AppRole secret in the services' or the agent's logs"
-grep -E 'remote access: (joined|left|connection)' "$W/agent.log" | sed -E 's/^.*msg="([^"]*)".*$/\1/' | sort | uniq -c
+grep -E 'remote access: (joined|left|connection)' "$W/agent.log" | sed -E 's/^.*"msg":"([^"]*)".*$/\1/' | sort | uniq -c
 
 echo
 echo "e2e-station-access ok"

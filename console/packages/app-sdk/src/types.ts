@@ -42,6 +42,8 @@ export type AppRoute = {
   title?: string;
   /** "workspace": edge to edge, without breadcrumbs or padding; the page must give its own way back. */
   layout?: "workspace";
+  /** false leaves out the app's side navigation, for a page whose own pane links to the app's other pages. */
+  navigation?: false;
   /** Overrides the app's contentWidth for this page: "form" for a settings form or editor in a full-width app. */
   contentWidth?: ContentWidth;
   /** Overrides the app's density for this page: "comfortable" for a form or settings page in a compact app. */

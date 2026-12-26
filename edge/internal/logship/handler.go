@@ -4,19 +4,15 @@ import (
 	"bytes"
 	"context"
 	"log/slog"
+
+	"github.com/openkaldera/kaldera/shared/logging"
 )
 
-// Handler sends the agent's own records to the shipper as logfmt lines, besides handing them to base unchanged.
+// Handler sends the agent's own records to the shipper as JSON lines, besides handing them to base unchanged.
 // Records below base's level are still built when the shipper wants them, during full logs at debug.
 func (s *Shipper) Handler(base slog.Handler) slog.Handler {
 	w := &agentLines{s: s}
-	ship := slog.NewTextHandler(w, &slog.HandlerOptions{Level: slog.LevelDebug, ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
-		if len(groups) == 0 && a.Key == slog.TimeKey {
-			return slog.Attr{}
-		}
-		return a
-	}})
-	return &tee{base: base, ship: ship, s: s}
+	return &tee{base: base, ship: logging.JSON(w, slog.LevelDebug), s: s}
 }
 
 type tee struct {
@@ -24,20 +20,8 @@ type tee struct {
 	s          *Shipper
 }
 
-func levelName(l slog.Level) string {
-	switch {
-	case l >= slog.LevelError:
-		return Error
-	case l >= slog.LevelWarn:
-		return Warn
-	case l >= slog.LevelInfo:
-		return Info
-	}
-	return Debug
-}
-
 func (t *tee) Enabled(ctx context.Context, l slog.Level) bool {
-	return t.base.Enabled(ctx, l) || t.s.Wants(levelName(l))
+	return t.base.Enabled(ctx, l) || t.s.Wants(logging.Level(l))
 }
 
 func (t *tee) Handle(ctx context.Context, r slog.Record) error {
@@ -45,7 +29,7 @@ func (t *tee) Handle(ctx context.Context, r slog.Record) error {
 	if t.base.Enabled(ctx, r.Level) {
 		err = t.base.Handle(ctx, r)
 	}
-	if t.s.Wants(levelName(r.Level)) {
+	if t.s.Wants(logging.Level(r.Level)) {
 		_ = t.ship.Handle(ctx, r)
 	}
 	return err
@@ -59,7 +43,7 @@ func (t *tee) WithGroup(name string) slog.Handler {
 	return &tee{base: t.base.WithGroup(name), ship: t.ship.WithGroup(name), s: t.s}
 }
 
-// agentLines receives one formatted record per Write from the text handler.
+// agentLines receives one formatted record per Write from the JSON handler.
 type agentLines struct{ s *Shipper }
 
 func (a *agentLines) Write(b []byte) (int, error) {

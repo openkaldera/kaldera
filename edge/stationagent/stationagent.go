@@ -82,6 +82,7 @@ import (
 	"github.com/openkaldera/kaldera/edge/internal/remoteaccess"
 	"github.com/openkaldera/kaldera/edge/internal/update"
 	"github.com/openkaldera/kaldera/edge/internal/uplink"
+	"github.com/openkaldera/kaldera/shared/logging"
 	"github.com/openkaldera/kaldera/shared/release"
 )
 
@@ -94,7 +95,7 @@ var Flavor = release.Standard
 
 // Main runs the agent until SIGINT or SIGTERM and exits the process.
 func Main() {
-	stderr := slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo})
+	stderr := logging.Stderr().WithAttrs([]slog.Attr{slog.String("service", "agent")})
 	slog.SetDefault(slog.New(stderr))
 
 	if err := release.CheckAgent(Flavor, Version, update.Platform()); err != nil {

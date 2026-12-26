@@ -15,7 +15,7 @@ Environment:
                               final products when they come from elsewhere; DEFORMATION_PRODUCTS_CACHE local cache
   DEFORMATION_PRIDE_BIN, DEFORMATION_PRIDE_TABLES, DEFORMATION_PRIDE_WORK, DEFORMATION_ANTEX_DIR  PRIDE PPP-AR
   KALDERA_TOKEN, KALDERA_DATA_URL, KALDERA_REGISTRY_URL  the service's own token and the platform it reads
-  SHUTDOWN_DRAIN_DELAY        seconds unready before stopping (default 5); LOG_FORMAT=json, LOG_LEVEL
+  SHUTDOWN_DRAIN_DELAY        seconds unready before stopping (default 5); LOG_FORMAT=text, LOG_LEVEL
   KALDERA_ENV=production      refuses development credentials
   mirror: DEFORMATION_MIRROR_DIR, and DEFORMATION_UPSTREAM_RAPID_URL, _FINAL_URL, _ANTEX_URL (the archives)
 """
@@ -36,7 +36,7 @@ from typing import Any
 
 from kaldera.service.authz import Authorizer
 from kaldera.service.http import Readiness, serve
-from kaldera.service.process import env, refuse_dev_credentials, setup_logging
+from kaldera.service.process import env, refuse_dev_credentials, refuse_start, setup_logging
 
 from .compute import Engine
 from .fleet import Fleet
@@ -55,7 +55,7 @@ def open_store() -> Store:
         return MemoryStore()
     url = env("DEFORMATION_DATABASE_URL")
     if not url:
-        sys.exit("deformation: DEFORMATION_DATABASE_URL is required (or DEFORMATION_STORE=memory)")
+        refuse_start("deformation", "DEFORMATION_DATABASE_URL is required (or DEFORMATION_STORE=memory)")
     from .migrate import MIGRATIONS
 
     MIGRATIONS.prepare(url, auto=env("DEFORMATION_MIGRATE", "auto") == "auto")
@@ -221,7 +221,7 @@ def cmd_tilt_day(a: argparse.Namespace) -> None:
     """One tiltmeter's daily mean from the data API, printed (nothing stored)."""
     client = platform_client()
     if client is None:
-        sys.exit("KALDERA_TOKEN is required")
+        refuse_start("deformation", "KALDERA_TOKEN is required")
     store = open_store()
     nets = [e.net for e in fleet_for(store, client, pipelines=False).all()]
     net, t = next(((n, x) for n in nets for x in n.tilt if x.station == a.station), (None, None))
@@ -251,7 +251,7 @@ def cmd_mirror(a: argparse.Namespace) -> None:
 
 def main() -> None:
     """Parse the command and run it."""
-    setup_logging()
+    setup_logging("deformation")
     p = argparse.ArgumentParser(prog="deformation")
     sub = p.add_subparsers(dest="cmd")
     sub.add_parser("serve")

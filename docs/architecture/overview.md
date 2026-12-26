@@ -54,7 +54,7 @@ Every Go service is built on `platform/internal/server`, which gives them the sa
   restarting them all; `/readyz` runs the service's dependency checks and turns 503 as soon as shutdown starts.
 - Timeouts: header 5 s, read, write and idle 2 min, headers up to 64 kB.
 - Every request gets an `X-Request-Id` (the caller's if it is sane), a panic becomes a 500 with its stack logged, and
-  `LOG_FORMAT=json` and `LOG_LEVEL` set the logs.
+  logs are JSON lines ([api-conventions.md](api-conventions.md#logs)); `LOG_LEVEL` sets how much is written.
 - With `KALDERA_ENV=production` a service refuses to start with a committed development credential (dev tokens,
   database URLs and passwords).
 - Request bodies may be gzip ([agent.md](../edge/agent.md)).

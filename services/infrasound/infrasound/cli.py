@@ -13,7 +13,7 @@ Environment:
                               service's own token (service:infrasound: viewer of the platform, analyst in main) and
                               the platform it reads and posts to
   LEADER_LEASE, POD_NAME      leader election among replicas (kaldera.lease): only the leader processes
-  SHUTDOWN_DRAIN_DELAY        seconds unready before stopping (default 5); LOG_FORMAT=json, LOG_LEVEL
+  SHUTDOWN_DRAIN_DELAY        seconds unready before stopping (default 5); LOG_FORMAT=text, LOG_LEVEL
   KALDERA_ENV=production      refuses development credentials
 """
 
@@ -24,7 +24,6 @@ import json
 import logging
 import os
 import signal
-import sys
 import threading
 import time
 from collections.abc import Callable
@@ -34,7 +33,7 @@ from typing import Any
 
 from kaldera.service.authz import Authorizer
 from kaldera.service.http import Readiness, serve
-from kaldera.service.process import env, refuse_dev_credentials, setup_logging
+from kaldera.service.process import env, refuse_dev_credentials, refuse_start, setup_logging
 
 from .settings import MemorySettings, PgSettings, SettingsStore, configs, seed
 from .store import MemoryStore, PgStore, Store
@@ -47,7 +46,7 @@ def refuse_dev_settings() -> None:
     """In production, refuse development credentials and the simulated source."""
     refuse_dev_credentials("infrasound")
     if env("KALDERA_ENV") == "production" and env("INFRASOUND_SOURCE") == "simulation":
-        sys.exit("infrasound: the simulation is refused in production")
+        refuse_start("infrasound", "the simulation is refused in production")
 
 
 def open_stores() -> tuple[Store, SettingsStore]:
@@ -56,7 +55,7 @@ def open_stores() -> tuple[Store, SettingsStore]:
         return MemoryStore(), MemorySettings()
     url = env("INFRASOUND_DATABASE_URL")
     if not url:
-        sys.exit("infrasound: INFRASOUND_DATABASE_URL is required (or INFRASOUND_STORE=memory)")
+        refuse_start("infrasound", "INFRASOUND_DATABASE_URL is required (or INFRASOUND_STORE=memory)")
     from .migrate import MIGRATIONS
 
     MIGRATIONS.prepare(url, auto=env("INFRASOUND_MIGRATE", "auto") == "auto")
@@ -91,7 +90,7 @@ def seed_all(store: Store, settings: SettingsStore) -> None:
 def client() -> Any:  # noqa: ANN401 (kaldera.Client)
     """The SDK client as the service's own principal."""
     if not env("KALDERA_TOKEN"):
-        sys.exit("infrasound: KALDERA_TOKEN is required")
+        refuse_start("infrasound", "KALDERA_TOKEN is required")
     from kaldera import Client
 
     return Client()
@@ -256,7 +255,7 @@ def cmd_seed(_: argparse.Namespace) -> None:
 
 def main() -> None:
     """Parse the command and run it."""
-    setup_logging()
+    setup_logging("infrasound")
     p = argparse.ArgumentParser(prog="infrasound")
     sub = p.add_subparsers(dest="cmd")
     sub.add_parser("serve")

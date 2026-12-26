@@ -42,6 +42,31 @@ Tests in `platform/tools/contractgen` check the rules marked ✓, so a change th
 There are three exceptions. The FDSN web services answer in plain text, as their specification asks. The agent's local
 API on a station has a short form that tells a program whether to try again. `/readyz` answers the cluster's probes.
 
+## Logs
+
+Every service, the station agent and the simulators write one JSON object per line to stderr, with the same names: ✓
+
+```json
+{"time":"2026-12-26T13:00:00.25Z","level":"warn","service":"gas","msg":"upload failed","request_id":"5f0c","error":"status 401"}
+```
+
+| Field | What it holds |
+|---|---|
+| `time` | RFC 3339 in UTC, with fractions of a second |
+| `level` | `debug`, `info`, `warn` or `error` |
+| `service` | The program that wrote the line |
+| `msg` | What happened, in the same words every time. What varies goes in fields of its own. |
+| `request_id` | The request's `X-Request-Id`, on lines about a request |
+| `error` | Why it failed. `stack` holds the stack trace, if there is one. |
+
+- Any other field is `snake_case` and follows [Units](#units).
+- `server.SetupLogging` (platform) or `logging.Setup` (`shared/logging`) does this in Go, and
+  `kaldera.service.process.setup_logging` in Python. Do not set up a logger any other way. ✓
+- `LOG_LEVEL` sets the lowest level written, `info` by default. `LOG_FORMAT=text` gives lines to read by eye while
+  developing.
+- Never log a password, a token or a key.
+- The Logs app shows lines from other software too. Those without a level it knows are listed as "No level".
+
 ## Two people changing the same thing
 
 A record that people edit has a version. A change names the version it was made from, and a stale one is refused instead

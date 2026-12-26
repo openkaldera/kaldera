@@ -19,9 +19,12 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/openkaldera/kaldera/shared/logging"
 )
 
 func main() {
+	logging.Setup("camsim")
 	listen := flag.String("listen", "127.0.0.1:15680", "address for the snapshot URL")
 	label := flag.String("label", "CAM", "name burned into the frame")
 	clips := flag.String("clips", "", "directory for recorded clips; empty records none")
@@ -31,7 +34,7 @@ func main() {
 
 	_, noFFmpeg := exec.LookPath("ffmpeg")
 	if noFFmpeg != nil && (*clips != "" || *liveURL != "") {
-		slog.Warn("camsim: ffmpeg not found; recording no clips and publishing no live stream")
+		slog.Warn("ffmpeg not found; recording no clips and publishing no live stream")
 	}
 	if *clips != "" && noFFmpeg == nil {
 		go record(*clips, *label, *clipEvery)
@@ -53,10 +56,10 @@ func main() {
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write(b)
 	})
-	slog.Info("camsim listening", "addr", *listen)
+	slog.Info("listening", "addr", *listen)
 	srv := &http.Server{Addr: *listen, ReadHeaderTimeout: 5 * time.Second}
 	if err := srv.ListenAndServe(); err != nil {
-		slog.Error("camsim", "err", err)
+		slog.Error("not listening", "err", err)
 		os.Exit(1)
 	}
 }
@@ -99,14 +102,14 @@ func encode(img image.Image) ([]byte, error) {
 // record writes beside the final name and renames, so a collector never sees half a clip.
 func record(dir, label string, every time.Duration) {
 	if err := os.MkdirAll(dir, 0o750); err != nil {
-		slog.Error("camsim: clips directory", "err", err)
+		slog.Error("clips directory", "err", err)
 		return
 	}
 	for {
 		start := time.Now().Truncate(every)
 		time.Sleep(time.Until(start.Add(every)))
 		if err := clip(dir, label, start, every); err != nil {
-			slog.Warn("camsim: clip failed", "err", err)
+			slog.Warn("clip failed", "err", err)
 		}
 	}
 }

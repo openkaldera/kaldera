@@ -1,4 +1,4 @@
-<!-- Translated from ../../edge/agent.md version 47ba5882f2a7 -->
+<!-- Translated from ../../edge/agent.md version a267924dae87 -->
 
 # Agen stasiun
 
@@ -144,8 +144,8 @@ Yang dikirimnya:
   (info atau debug) dan di atasnya. Baris stdout program tanpa tingkat dianggap info. Agen berhenti pada waktu akhir
   menurut jamnya sendiri, meskipun saat itu platform tidak terjangkau.
 
-Program yang ingin barisnya disaring menurut tingkat sebaiknya menulis JSON (`{"level":"warn","msg":"..."}`) atau logfmt
-(`level=warn msg=...`). Berkas lokal `programs/<name>/log` menyimpan semuanya, seperti sebelumnya.
+Program yang ingin barisnya disaring menurut tingkat sebaiknya menulis JSON (`{"level":"warn","msg":"..."}`), dengan
+nama kolom di [api-conventions.md](../architecture/api-conventions.md#log). Logfmt (`level=warn msg=...`) juga dibaca. Berkas lokal `programs/<name>/log` menyimpan semuanya, seperti sebelumnya.
 
 Sebelum sebuah baris meninggalkan stasiun, agen mengganti yang berikut ini dengan `[REDACTED]`:
 - `Bearer <token>`;

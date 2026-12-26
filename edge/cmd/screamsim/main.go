@@ -36,6 +36,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/openkaldera/kaldera/shared/logging"
+
 	"github.com/openkaldera/kaldera/contracts/go/wire"
 	"github.com/openkaldera/kaldera/edge/internal/capture"
 	"github.com/openkaldera/kaldera/edge/internal/gateway"
@@ -76,7 +78,7 @@ func (st *simState) block(s simStream, first int64) []int32 {
 }
 
 func main() {
-	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, nil)))
+	logging.Setup("screamsim")
 	if len(os.Args) < 2 {
 		fmt.Fprintln(os.Stderr, "usage: screamsim serve|verify [flags]")
 		os.Exit(2)

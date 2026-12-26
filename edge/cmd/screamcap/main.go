@@ -47,13 +47,15 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/openkaldera/kaldera/shared/logging"
+
 	"github.com/openkaldera/kaldera/edge/internal/capture"
 	"github.com/openkaldera/kaldera/edge/internal/scream"
 	"github.com/openkaldera/kaldera/shared/gcf"
 )
 
 func main() {
-	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, nil)))
+	logging.Setup("screamcap")
 	if len(os.Args) < 2 {
 		fmt.Fprintln(os.Stderr, "usage: screamcap record|inspect|gcf|map [flags]")
 		os.Exit(2)

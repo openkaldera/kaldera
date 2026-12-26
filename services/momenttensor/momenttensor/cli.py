@@ -11,7 +11,7 @@ Environment:
                               viewer and measurer of the platform) and the platform it reads and posts to
   LEADER_LEASE, POD_NAME      leader election among replicas (kaldera.lease): only the leader follows the
                               catalogue for automatic runs; every replica works the queue
-  SHUTDOWN_DRAIN_DELAY        seconds unready before stopping (default 5); LOG_FORMAT=json, LOG_LEVEL
+  SHUTDOWN_DRAIN_DELAY        seconds unready before stopping (default 5); LOG_FORMAT=text, LOG_LEVEL
   KALDERA_ENV=production      refuses development credentials
 """
 
@@ -22,14 +22,13 @@ import json
 import logging
 import os
 import signal
-import sys
 import threading
 import time
 from typing import Any
 
 from kaldera.service.authz import Authorizer
 from kaldera.service.http import Readiness, serve
-from kaldera.service.process import env, refuse_dev_credentials, setup_logging
+from kaldera.service.process import env, refuse_dev_credentials, refuse_start, setup_logging
 
 from .settings import Tuning, tunings
 from .store import MemoryStore, PgStore, Store
@@ -43,7 +42,7 @@ def open_store() -> Store:
         return MemoryStore()
     url = env("MOMENTTENSOR_DATABASE_URL")
     if not url:
-        sys.exit("momenttensor: MOMENTTENSOR_DATABASE_URL is required (or MOMENTTENSOR_STORE=memory)")
+        refuse_start("momenttensor", "MOMENTTENSOR_DATABASE_URL is required (or MOMENTTENSOR_STORE=memory)")
     from .migrate import MIGRATIONS
 
     MIGRATIONS.prepare(url, auto=env("MOMENTTENSOR_MIGRATE", "auto") == "auto")
@@ -53,7 +52,7 @@ def open_store() -> Store:
 def client() -> Any:  # noqa: ANN401 (kaldera.Client)
     """The SDK client as the service's own principal."""
     if not env("KALDERA_TOKEN"):
-        sys.exit("momenttensor: KALDERA_TOKEN is required")
+        refuse_start("momenttensor", "KALDERA_TOKEN is required")
     from kaldera import Client
 
     return Client()
@@ -164,7 +163,7 @@ def cmd_bench(a: argparse.Namespace) -> None:
 
 def main() -> None:
     """Parse the command and run it."""
-    setup_logging()
+    setup_logging("momenttensor")
     p = argparse.ArgumentParser(prog="momenttensor")
     sub = p.add_subparsers(dest="cmd")
     sub.add_parser("serve")

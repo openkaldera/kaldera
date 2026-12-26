@@ -12,7 +12,7 @@ Environment:
                        the service's own token (service:asl) and the platform it reads from and publishes DR to
   LEADER_LEASE, POD_NAME  leader election among replicas (kaldera.lease): only the leader computes; any replica
                        serves the API and runs calibrations
-  SHUTDOWN_DRAIN_DELAY seconds unready before stopping (default 5); LOG_FORMAT=json, LOG_LEVEL
+  SHUTDOWN_DRAIN_DELAY seconds unready before stopping (default 5); LOG_FORMAT=text, LOG_LEVEL
   KALDERA_ENV=production  refuses development credentials
 """
 
@@ -32,7 +32,7 @@ from typing import Any
 
 from kaldera.service.authz import Authorizer
 from kaldera.service.http import Readiness, serve
-from kaldera.service.process import env, refuse_dev_credentials, setup_logging
+from kaldera.service.process import env, refuse_dev_credentials, refuse_start, setup_logging
 
 from .settings import Tuning, tunings
 from .store import MemoryStore, PgStore, Store
@@ -47,7 +47,7 @@ def open_store() -> Store:
         return MemoryStore()
     url = env("ASL_DATABASE_URL")
     if not url:
-        sys.exit("asl: ASL_DATABASE_URL is required (or ASL_STORE=memory)")
+        refuse_start("asl", "ASL_DATABASE_URL is required (or ASL_STORE=memory)")
     from .migrate import MIGRATIONS
 
     MIGRATIONS.prepare(url, auto=env("ASL_MIGRATE", "auto") == "auto")
@@ -57,7 +57,7 @@ def open_store() -> Store:
 def client() -> Any:  # noqa: ANN401 (kaldera.Client)
     """The SDK client as the service's own principal."""
     if not env("KALDERA_TOKEN"):
-        sys.exit("asl: KALDERA_TOKEN is required")
+        refuse_start("asl", "KALDERA_TOKEN is required")
     from kaldera import Client
 
     return Client(producer=env("KALDERA_PRODUCER", "asl"))
@@ -204,7 +204,7 @@ def cmd_bench(a: argparse.Namespace) -> None:
 
 def main() -> None:
     """Parse the command and run it."""
-    setup_logging()
+    setup_logging("asl")
     p = argparse.ArgumentParser(prog="asl")
     sub = p.add_subparsers(dest="cmd")
     sub.add_parser("serve")

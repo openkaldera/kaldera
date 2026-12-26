@@ -1,4 +1,4 @@
-<!-- Translated from ../../architecture/overview.md version d0dca61723eb -->
+<!-- Translated from ../../architecture/overview.md version b98aa67fe32b -->
 
 # Layanan dan aliran data
 
@@ -58,7 +58,8 @@ Setiap layanan Go dibangun di atas `platform/internal/server`, yang memberikan p
   begitu proses penghentian dimulai.
 - Batas waktu: header 5 s, baca, tulis, dan idle 2 menit, header hingga 64 kB.
 - Setiap permintaan mendapat `X-Request-Id` (milik pemanggil jika nilainya wajar), panic menjadi 500 dan stack-nya dicatat
-  di log, serta `LOG_FORMAT=json` dan `LOG_LEVEL` mengatur log.
+  di log. Log berupa baris JSON ([api-conventions.md](api-conventions.md#log)); `LOG_LEVEL` mengatur seberapa banyak
+  yang ditulis.
 - Dengan `KALDERA_ENV=production`, layanan menolak berjalan jika memakai kredensial pengembangan yang tersimpan di
   repositori (token dev, URL basis data, dan kata sandi).
 - Isi permintaan boleh berupa gzip ([agent.md](../edge/agent.md)).
