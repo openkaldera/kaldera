@@ -43,7 +43,7 @@ func (s *Service) broadcastRoutes(mux *http.ServeMux) {
 			b = broadcastInput(t, body)
 			b.ID, b.Phase = api.NewID("bc"), "draft"
 			b.CreatedAt, b.CreatedBy, b.UpdatedAt = c.Now, c.Actor, c.Now
-			putBroadcast(t, b)
+			addBroadcast(t, b)
 		})
 		c.Audit("create broadcast", nameOf("broadcast", b.ID), "priority", b.Priority)
 		c.Reply(201, broadcastView(b, c.Now))

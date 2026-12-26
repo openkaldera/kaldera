@@ -106,7 +106,7 @@ call "$ANALYST" POST /notices "{\"volcano\":\"$VOLCANO\",\"status_indicator\":\"
 expect 201 "draft with a cloud and no eruption"
 BAD=$(json 'd["id"]'); DRAFTS+=("$BAD")
 call "$ANALYST" POST "/notices/$BAD/submit"; expect 409 "cloud without eruption"
-[[ $(json 'd["error"]') == *"cloud_kind (cloudNeedsEruption)"* ]] || fail "rule message"
+[[ $(json 'd["detail"]') == *"cloud_kind (cloudNeedsEruption)"* ]] || fail "rule message"
 call "$ANALYST" POST /notices '{"volcano":"x","current_code":"purple"}'; expect 400 "bad colour code"
 pass "an ash-cloud height without an eruption cannot be submitted (409), and a bad element is refused (400)"
 

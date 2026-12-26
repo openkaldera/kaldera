@@ -94,26 +94,29 @@ components:
     From: { name: from, in: query, schema: { type: string, format: date-time } }
     To: { name: to, in: query, schema: { type: string, format: date-time } }
   responses:
-    BadRequest: { description: "Invalid body, field or parameter.", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    Forbidden: { description: Not allowed., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    NotFound: { description: No such resource., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    Conflict: { description: Refused by a rule (see the description)., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    BadRequest: { description: "Invalid body, field or parameter.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Forbidden: { description: Not allowed., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    NotFound: { description: No such resource., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Conflict: { description: Refused by a rule (see the description)., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
     Duplicate:
       description: The resource exists already; details.existing_id names it.
-      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+      content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } }
     NoContent: { description: Done. }
     Report: { description: The report with its data and history., content: { application/json: { schema: { $ref: "#/components/schemas/Report" } } } }
   schemas:
     Error:
       type: object
-      description: Every refusal. docs/operations/errors.md lists the codes, why each happens and what to do.
-      required: [error, code, request_id]
+      description: Every refusal, as RFC 9457 Problem Details. docs/operations/errors.md lists the codes, why each happens and what to do.
+      required: [type, title, status, detail, code, request_id]
       properties:
-        error: { type: string, description: "What is wrong, for people." }
+        type: { type: string, format: uri, description: "The kind of error as a URI: https://openkaldera.org/errors/ and the code." }
+        title: { type: string, description: "The kind of error in a few words." }
+        status: { type: integer, description: "The response's HTTP status." }
+        detail: { type: string, description: "What is wrong, for people." }
         code: { type: string, description: "The kind of error, always with the same status.", example: invalid_field }
         request_id: { type: string, description: "The request in the logs; also in X-Request-Id." }
         field: { type: string, description: "The field or parameter at fault, when it is one." }
-        details: { type: object, additionalProperties: true, description: "Facts for a program, such as existing_id." }
+        details: { type: object, description: "More facts for a program, for some codes.", additionalProperties: true }
     ResourceName: { type: string, description: "A resource's full name, //obslog.openkaldera.org/<collection>/<id>." }
     NullableTime: { oneOf: [{ type: string, format: date-time }, { type: "null" }] }
     NullableNumber: { oneOf: [{ type: number }, { type: "null" }] }

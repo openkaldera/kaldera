@@ -56,14 +56,23 @@ components:
     Start: { name: start, in: query, schema: { type: string }, description: "A date or RFC 3339 time; default the lookback window (at least 30 days) before end." }
     End: { name: end, in: query, schema: { type: string }, description: A date or RFC 3339 time; default today. }
   responses:
-    BadRequest: { description: Invalid body, field or parameter., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    NotFound: { description: No such resource., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    SourceFailed: { description: The input series could not be read from the platform., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    BadRequest: { description: Invalid body, field or parameter., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    NotFound: { description: No such resource., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    SourceFailed: { description: The input series could not be read from the platform., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   schemas:
     Error:
       type: object
-      required: [error]
-      properties: { error: { type: string } }
+      description: Every refusal, as RFC 9457 Problem Details. docs/operations/errors.md lists the codes, why each happens and what to do.
+      required: [type, title, status, detail, code, request_id]
+      properties:
+        type: { type: string, format: uri, description: "The kind of error as a URI: https://openkaldera.org/errors/ and the code." }
+        title: { type: string, description: "The kind of error in a few words." }
+        status: { type: integer, description: "The response's HTTP status." }
+        detail: { type: string, description: "What is wrong, for people." }
+        code: { type: string, description: "The kind of error, always with the same status.", example: invalid_field }
+        request_id: { type: string, description: "The request in the logs; also in X-Request-Id." }
+        field: { type: string, description: "The field or parameter at fault, when it is one." }
+        details: { type: object, description: "More facts for a program, for some codes.", additionalProperties: true }
     Input:
       type: object
       required: [kind]

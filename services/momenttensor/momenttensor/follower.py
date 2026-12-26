@@ -9,9 +9,10 @@ from datetime import datetime, timezone
 from typing import Any
 
 from kaldera import PlatformError
+from kaldera.service.ids import new_id
 
 from .settings import Tuning
-from .store import Run, Store, new_id
+from .store import Run, Store
 
 LOG = logging.getLogger("momenttensor.follower")
 ACTOR = "service:momenttensor"
@@ -62,7 +63,7 @@ class Follower:
             return False
         now = datetime.now(timezone.utc)
         r = Run(
-            new_id(),
+            new_id("mtr"),
             ev["id"],
             "main",
             str(ev["volcano"]),

@@ -51,19 +51,19 @@ export function obslogApi(path: string, data = obslogData()): Response | null {
   const shiftOne = /^\/shifts\/([^/]+)$/.exec(r);
   if (shiftOne) {
     const s = (data.shift_details as Record<string, unknown>)[decodeURIComponent(shiftOne[1]!)];
-    return s ? json(s) : json({ error: "not found" }, 404);
+    return s ? json(s) : json({ detail: "not found" }, 404);
   }
   const entryOne = /^\/entries\/([^/]+)$/.exec(r);
   if (entryOne) {
     const e = data.entries.find((x) => x.id === decodeURIComponent(entryOne[1]!));
-    return e ? json(e) : json({ error: "not found" }, 404);
+    return e ? json(e) : json({ detail: "not found" }, 404);
   }
   const del = /^\/reports\/([^/]+)\/deliveries$/.exec(r);
   if (del) return json({ publication: null, recipients: [] });
   const one = /^\/reports\/([^/]+)$/.exec(r);
   if (one) {
     const x = data.reports.find((y) => y.id === decodeURIComponent(one[1]!));
-    return x ? json(x) : json({ error: "not found" }, 404);
+    return x ? json(x) : json({ detail: "not found" }, 404);
   }
-  return json({ error: "not found" }, 404);
+  return json({ detail: "not found" }, 404);
 }

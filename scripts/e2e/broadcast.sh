@@ -135,7 +135,7 @@ expect 201 "template"
 T=$(json 'd["id"]'); TEMPLATES+=("$T")
 call "$ADMIN" POST "/templates/$T/submit"; expect 200 "submit template"
 call "$ADMIN" POST "/templates/$T/approve" '{}'; expect 403 "approving one's own template"
-[[ $(json 'd["error"]') == *"two-person rule"* ]] || fail "two-person message"
+[[ $(json 'd["detail"]') == *"two-person rule"* ]] || fail "two-person message"
 call "$ANALYST" POST "/templates/$T/approve" '{}'; expect 403 "an analyst approves"
 CODE=$(curl -s -o "$W/body" -w '%{http_code}' -X POST -H "Authorization: Bearer $OPERATOR_TOKEN" "$API/templates/$T/approve" -d '{"comment":"ok"}')
 expect 200 "another reviewer approves"
@@ -148,7 +148,7 @@ call "$ADMIN" POST /broadcasts "$ADV"; expect 201 "advisory draft"
 B=$(json 'd["id"]')
 call "$ADMIN" POST "/broadcasts/$B/send"; expect 409 "send before approval"
 call "$ADMIN" POST "/broadcasts/$B/submit"; expect 409 "a variable missing"
-[[ $(json 'd["error"]') == *"missing_variable(area)"* ]] || fail "send-check message"
+[[ $(json 'd["detail"]') == *"missing_variable(area)"* ]] || fail "send-check message"
 pass "the send checks name what fails (409 missing_variable); an advisory cannot be sent unapproved (409)"
 call "$ADMIN" PUT "/broadcasts/$B" "${ADV/\"variables\":\{\}/\"variables\":{\"area\":\"Village 1\"}}"; expect 200 "fill the variable"
 call "$ADMIN" POST "/broadcasts/$B/submit"; expect 200 "submit"

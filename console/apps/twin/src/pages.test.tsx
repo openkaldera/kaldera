@@ -35,7 +35,7 @@ function stub(allowed: string[]) {
       }
       if (u.pathname === "/api/planner/v1/tasks") return json({ tasks: [] });
       if (u.pathname === "/api/planner/v1/maintenance") return json({ schedules: [] });
-      return json({ error: "not found" }, 404);
+      return json({ detail: "not found" }, 404);
     }),
   );
   return { created };

@@ -88,7 +88,7 @@ describe("noise views", () => {
         const u = new URL(input, "http://x");
         if (u.pathname === "/api/qc/v1/qc/noise") return json(overview);
         if (u.pathname === "/api/qc/v1/qc/noise/ppsd") return json({ ...ppsd, sid: u.searchParams.get("sid") });
-        return json({ error: "not found" }, 404);
+        return json({ detail: "not found" }, 404);
       }),
     );
   });

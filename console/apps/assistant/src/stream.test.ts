@@ -46,7 +46,7 @@ describe("streamTurn", () => {
   });
 
   it("throws the refusal with its status and code, and never asks for a step-up", async () => {
-    const f = vi.fn(async () => new Response(JSON.stringify({ error: "recent second factor required", code: "mfa_required" }), { status: 403 }));
+    const f = vi.fn(async () => new Response(JSON.stringify({ detail: "recent second factor required", code: "mfa_required" }), { status: 403 }));
     const err = await streamTurn("c1", { text: "hi" }, () => {}, new AbortController().signal, f as unknown as typeof fetch).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ApiError);
     expect((err as ApiError).status).toBe(403);

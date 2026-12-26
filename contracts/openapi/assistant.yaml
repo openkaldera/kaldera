@@ -50,18 +50,27 @@ components:
     Draft: { name: draft, in: path, required: true, schema: { type: string } }
     Scope: { name: scope, in: path, required: true, description: "The settings scope; \"default\".", schema: { type: string } }
   responses:
-    BadRequest: { description: Invalid request., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    Forbidden: { description: The caller lacks the permission., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    NotFound: { description: "Not found, or not the caller's.", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    Conflict: { description: "Changed since the version given, or a turn is already running.", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    TooMany: { description: A daily allowance or the site's cost cap is reached., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    Unavailable: { description: The assistant is off., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    Upstream: { description: A service the block reads did not answer., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    BadRequest: { description: Invalid request., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Forbidden: { description: The caller lacks the permission., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    NotFound: { description: "Not found, or not the caller's.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Conflict: { description: "Changed since the version given, or a turn is already running.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    TooMany: { description: A daily allowance or the site's cost cap is reached., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Unavailable: { description: The assistant is off., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Upstream: { description: A service the block reads did not answer., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   schemas:
     Error:
       type: object
-      required: [error]
-      properties: { error: { type: string }, code: { type: string, description: "A stable reason, such as assistant_off, allowance_reached, site_capped, turn_running or not_implemented." } }
+      description: Every refusal, as RFC 9457 Problem Details. docs/operations/errors.md lists the codes, why each happens and what to do.
+      required: [type, title, status, detail, code, request_id]
+      properties:
+        type: { type: string, format: uri, description: "The kind of error as a URI: https://openkaldera.org/errors/ and the code." }
+        title: { type: string, description: "The kind of error in a few words." }
+        status: { type: integer, description: "The response's HTTP status." }
+        detail: { type: string, description: "What is wrong, for people." }
+        code: { type: string, description: "The kind of error, always with the same status.", example: invalid_field }
+        request_id: { type: string, description: "The request in the logs; also in X-Request-Id." }
+        field: { type: string, description: "The field or parameter at fault, when it is one." }
+        details: { type: object, description: "More facts for a program, for some codes.", additionalProperties: true }
     Status:
       type: object
       required: [mode, images, allowance]
@@ -624,7 +633,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-        "422": { description: The owning app refused the draft., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "422": { description: The owning app refused the draft., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "502": { $ref: "#/components/responses/Upstream" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /v1/usage:

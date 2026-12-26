@@ -235,8 +235,9 @@ function HistoryDialog({
   );
 }
 
-type Newer = { entry: SettingsEntry; take: () => void; keep: () => void };
-const NewerContext = createContext<Newer | null>(null);
+/** A version someone else saved while an editor had unsaved changes: take it, or keep the changes on top of it. */
+export type NewerSettings = { entry: Pick<SettingsEntry, "version" | "updated_by">; take: () => void; keep: () => void };
+const NewerContext = createContext<NewerSettings | null>(null);
 
 /**
  * Holds the entry an editor started from. When someone else saves a newer version, an editor without changes starts
@@ -268,6 +269,7 @@ export function SettingsSaveBar({
   onSave,
   onReset,
   reach,
+  newer: given,
 }: {
   changes: number;
   saving: boolean;
@@ -277,13 +279,15 @@ export function SettingsSaveBar({
   onReset: () => void;
   /** "page" when the draft outlives a change of view, such as picking another volcano. */
   reach?: "view" | "page";
+  /** For a draft kept outside SettingsDraft, which otherwise says this itself. */
+  newer?: NewerSettings | null;
 }) {
   const t = useT(sdkMessages);
   const [note, setNote] = useState("");
   const dirty = changes > 0;
   useUnsaved(dirty, reach);
   const outer = useContext(NewerContext);
-  const newer = reach === "page" ? null : outer;
+  const newer = reach === "page" ? (given ?? null) : outer;
   const blocked = !can ? reason : newer ? t("settingsNewerFirst") : dirty ? undefined : t("settingsNothingToSave");
   return (
     <div className="sticky bottom-0 z-10 -mx-1 mt-4 flex flex-wrap items-end gap-3 rounded-lg border border-line bg-surface px-4 py-3 shadow-card">

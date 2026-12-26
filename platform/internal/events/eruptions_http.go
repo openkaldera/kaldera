@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 )
 
@@ -29,7 +30,7 @@ func (a *API) person(w http.ResponseWriter, r *http.Request, perm string) (auth.
 		return t, false
 	}
 	if !strings.HasPrefix(t.Principal, "user:") || t.Actor != "" {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "only a person can write the eruption record"})
+		apierr.Error(w, "only a person can write the eruption record", http.StatusForbidden)
 		return t, false
 	}
 	return t, true

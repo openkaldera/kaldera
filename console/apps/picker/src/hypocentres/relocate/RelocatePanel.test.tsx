@@ -53,7 +53,7 @@ beforeEach(() => {
         current = { ...done, status: "accepted", accepted: { written: 1, skipped: [] } };
         return json(current);
       }
-      return json({ error: "not found" }, 404);
+      return json({ detail: "not found" }, 404);
     }),
   );
 });

@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 )
@@ -167,12 +168,12 @@ func (s *Service) visible(w http.ResponseWriter, r *http.Request) ([]Feed, []boo
 	}
 	doc, err := s.Places.Doc(r.Context(), bearer(r))
 	if err != nil {
-		http.Error(w, "the registry could not be reached", http.StatusBadGateway)
+		apierr.Error(w, "the registry could not be reached", http.StatusBadGateway)
 		return nil, nil, false
 	}
 	feeds, err := s.Store.List(r.Context())
 	if err != nil {
-		http.Error(w, "feeds unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "feeds unavailable", http.StatusServiceUnavailable)
 		return nil, nil, false
 	}
 	var reqs []authz.Request
@@ -182,7 +183,7 @@ func (s *Service) visible(w http.ResponseWriter, r *http.Request) ([]Feed, []boo
 	}
 	allowed, err := s.Authz.BatchCheckToken(r.Context(), tok, reqs)
 	if err != nil {
-		http.Error(w, "authorization unavailable", http.StatusServiceUnavailable)
+		apierr.Write(w, apierr.AuthorizationUnavailable, "authorization unavailable")
 		return nil, nil, false
 	}
 	var out []Feed
@@ -205,12 +206,12 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) {
 	}
 	st, err := s.Store.Settings(r.Context())
 	if err != nil {
-		http.Error(w, "settings unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "settings unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	all, err := s.Store.List(r.Context())
 	if err != nil {
-		http.Error(w, "feeds unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "feeds unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	warm := warmSet(all, st.WarmPerSite)
@@ -250,7 +251,7 @@ func (s *Service) put(w http.ResponseWriter, r *http.Request) {
 	var in Input
 	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
-		http.Error(w, "invalid JSON body", http.StatusBadRequest)
+		apierr.Error(w, "invalid JSON body", http.StatusBadRequest)
 		return
 	}
 	in.Label = strings.TrimSpace(in.Label)
@@ -258,12 +259,12 @@ func (s *Service) put(w http.ResponseWriter, r *http.Request) {
 	in.SubSourceURL = strings.TrimSpace(in.SubSourceURL)
 	in.StillSID = strings.TrimSpace(in.StillSID)
 	if err := Check(id, in); err != nil {
-		http.Error(w, strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": "), http.StatusBadRequest)
+		apierr.Error(w, strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": "), http.StatusBadRequest)
 		return
 	}
 	old, err := s.Store.Get(r.Context(), id)
 	if err != nil && !errors.Is(err, ErrNotFound) {
-		http.Error(w, "feeds unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "feeds unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	// A new feed, or one moved to another site, is created in its site; an existing one is managed on itself.
@@ -279,18 +280,18 @@ func (s *Service) put(w http.ResponseWriter, r *http.Request) {
 	}
 	doc, err := s.Places.Doc(r.Context(), bearer(r))
 	if err != nil {
-		http.Error(w, "the registry could not be reached", http.StatusBadGateway)
+		apierr.Error(w, "the registry could not be reached", http.StatusBadGateway)
 		return
 	}
 	site, ok := siteOf(doc, in.SiteID)
 	if !ok || site.Retired() {
-		http.Error(w, "no such place, or it is retired", http.StatusBadRequest)
+		apierr.Error(w, "no such place, or it is retired", http.StatusBadRequest)
 		return
 	}
 	if in.AssetID != "" {
 		a, ok := assetOf(doc, in.AssetID)
 		if !ok || a.Kind != "camera" || a.SiteID != in.SiteID {
-			http.Error(w, "the asset must be a camera installed at that place", http.StatusBadRequest)
+			apierr.Error(w, "the asset must be a camera installed at that place", http.StatusBadRequest)
 			return
 		}
 	}
@@ -300,7 +301,7 @@ func (s *Service) put(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.Warm && !old.Warm || in.Warm && old.SiteID != in.SiteID {
 		if msg, ok := s.warmRoom(r.Context(), id, in.SiteID); !ok {
-			http.Error(w, msg, http.StatusConflict)
+			apierr.Error(w, msg, http.StatusConflict)
 			return
 		}
 	}
@@ -311,13 +312,13 @@ func (s *Service) put(w http.ResponseWriter, r *http.Request) {
 		f.Password = nil
 		if *in.Password != "" {
 			if f.Password, err = s.Sealer.Seal(*in.Password); err != nil {
-				http.Error(w, "the password could not be stored", http.StatusInternalServerError)
+				apierr.Error(w, "the password could not be stored", http.StatusInternalServerError)
 				return
 			}
 		}
 	}
 	if err := s.Store.Put(r.Context(), f); err != nil {
-		http.Error(w, "the feed could not be saved", http.StatusInternalServerError)
+		apierr.Error(w, "the feed could not be saved", http.StatusInternalServerError)
 		return
 	}
 	s.relate(r.Context(), f, false)
@@ -333,20 +334,20 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	f, err := s.Store.Get(r.Context(), id)
 	if errors.Is(err, ErrNotFound) {
-		http.Error(w, "no such feed", http.StatusNotFound)
+		apierr.Error(w, "no such feed", http.StatusNotFound)
 		return
 	} else if err != nil {
-		http.Error(w, "feeds unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "feeds unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	if !s.permit(w, r, tok, authz.Request{Permission: "live.feeds.manage", Resource: feedName(id)}) {
 		return
 	}
 	if err := s.Store.Delete(r.Context(), id); errors.Is(err, ErrNotFound) {
-		http.Error(w, "no such feed", http.StatusNotFound)
+		apierr.Error(w, "no such feed", http.StatusNotFound)
 		return
 	} else if err != nil {
-		http.Error(w, "the feed could not be removed", http.StatusInternalServerError)
+		apierr.Error(w, "the feed could not be removed", http.StatusInternalServerError)
 		return
 	}
 	s.relate(r.Context(), f, true)
@@ -375,18 +376,18 @@ type hookRequest struct {
 
 func (s *Service) hook(w http.ResponseWriter, r *http.Request) {
 	if s.HookKey == "" || subtle.ConstantTimeCompare([]byte(r.URL.Query().Get("key")), []byte(s.HookKey)) != 1 {
-		http.Error(w, "forbidden", http.StatusForbidden)
+		apierr.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
 	var q hookRequest
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&q); err != nil {
-		http.Error(w, "bad request", http.StatusBadRequest)
+		apierr.Error(w, "bad request", http.StatusBadRequest)
 		return
 	}
 	allow, why := s.decide(r.Context(), q)
 	if !allow {
 		slog.Info("live: refused", "action", q.Action, "path", q.Path, "protocol", q.Protocol, "ip", q.IP, "why", why)
-		http.Error(w, why, http.StatusUnauthorized)
+		apierr.Error(w, why, http.StatusUnauthorized)
 		return
 	}
 	w.WriteHeader(http.StatusOK)

@@ -19,7 +19,7 @@ export function aslApi(url: string, now = Date.now()): Response | null {
   if (!path.startsWith("/api/asl/v1/")) return null;
   const rest = path.slice("/api/asl/v1".length);
   const body = REC[rest];
-  if (body === undefined) return json({ error: `${rest} not found` }, 404);
+  if (body === undefined) return json({ detail: `${rest} not found` }, 404);
   return json(shift(body, Math.floor((now - Date.parse(REC.recorded_at)) / 60_000) * 60_000));
 }
 

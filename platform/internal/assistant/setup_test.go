@@ -14,6 +14,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/openkaldera/kaldera/platform/internal/apierr/apierrtest"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/openkaldera/kaldera/platform/internal/auth"
@@ -139,6 +141,7 @@ func (fx *fixture) do(method, path, tok string, body any) (int, []byte) {
 	}
 	defer res.Body.Close()
 	b, _ := io.ReadAll(res.Body)
+	apierrtest.Check(fx.t, res, b)
 	return res.StatusCode, b
 }
 
@@ -270,7 +273,7 @@ func newFakeIAM(t *testing.T) *fakeIAM {
 		refuse := f.refuse
 		f.mu.Unlock()
 		if refuse != "" {
-			writeJSON(w, http.StatusForbidden, map[string]string{"error": "no", "code": refuse})
+			writeJSON(w, http.StatusForbidden, map[string]string{"detail": "no", "code": refuse})
 			return
 		}
 		if b.TTLSeconds < 60 || b.TTLSeconds > 900 {

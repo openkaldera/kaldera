@@ -59,7 +59,7 @@ beforeEach(() => {
       if (u.pathname === "/api/iam/v1/me/permissions")
         return json({ results: u.searchParams.getAll("resource").flatMap((resource) => u.searchParams.getAll("permission").map((permission) => ({ resource, permission, allowed: true }))) });
       if (u.pathname === "/api/device/v1/stations/status") return json({ stations: [], checked_at: new Date().toISOString() });
-      return new Response(JSON.stringify({ error: "not found" }), { status: 404 });
+      return new Response(JSON.stringify({ detail: "not found" }), { status: 404 });
     }),
   );
 });

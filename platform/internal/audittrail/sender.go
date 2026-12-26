@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/openkaldera/kaldera/shared/problem"
 )
 
 const (
@@ -149,12 +151,12 @@ func (s *Sender) send(ctx context.Context, batch []Entry) (string, error) {
 		return "", err
 	}
 	defer res.Body.Close()
-	msg, _ := io.ReadAll(io.LimitReader(res.Body, 512))
+	msg, _ := io.ReadAll(io.LimitReader(res.Body, 4096))
 	switch {
 	case res.StatusCode < 300:
 		return "", nil
 	case res.StatusCode == http.StatusBadRequest || res.StatusCode == http.StatusRequestEntityTooLarge:
-		return fmt.Sprintf("IAM refused it: %s", strings.TrimSpace(string(msg))), nil
+		return fmt.Sprintf("IAM refused it: %s", problem.Text(msg)), nil
 	}
-	return "", fmt.Errorf("IAM answered %d: %s", res.StatusCode, strings.TrimSpace(string(msg)))
+	return "", fmt.Errorf("IAM answered %d: %s", res.StatusCode, problem.Text(msg))
 }

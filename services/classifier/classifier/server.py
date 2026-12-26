@@ -17,7 +17,8 @@ from typing import Any
 from kaldera import Client, PlatformError, version
 from kaldera.runtime import report_to_health
 from kaldera.service.authz import Authorizer, Denied
-from kaldera.service.http import finite
+from kaldera.service.http import finite, request_id
+from kaldera.service.problems import Problem, content_type, denied
 
 from .follower import App
 from .measures import Invalid, measure, parse
@@ -53,13 +54,15 @@ def make_handler(
         server_version = "classifier"
         sys_version = ""
 
-        def _send(self, status: int, body: bytes, json_body: bool, versioned: bool) -> None:
+        def _send(self, status: int, body: bytes, media: str, versioned: bool, rid: str = "") -> None:
             self.send_response(status)
             if versioned:
                 for k, v in version.headers().items():
                     self.send_header(k, v)
-            if json_body:
-                self.send_header("Content-Type", "application/json")
+            if rid:
+                self.send_header("X-Request-Id", rid)
+            if media:
+                self.send_header("Content-Type", media)
                 self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
@@ -69,28 +72,28 @@ def make_handler(
         def do_GET(self) -> None:
             path = urllib.parse.urlsplit(self.path).path
             if path == "/healthz":
-                self._send(200, b"", False, False)
+                self._send(200, b"", "", False)
             elif path == "/readyz":
-                self._send(200 if ready() else 503, b"", False, True)
+                self._send(200 if ready() else 503, b"", "", True)
             elif path == "/version":
-                self._send(200, json.dumps(version.info()).encode(), True, True)
+                self._send(200, json.dumps(version.info()).encode(), "application/json", True)
             elif path in {p for _, p in ROUTES}:
-                self._json(405, {"error": "method not allowed"})
+                self._json(405, Problem(405, "method not allowed"))
             else:
-                self._send(404, b"", False, False)
+                self._send(404, b"", "", False)
 
         def do_POST(self) -> None:
             t0 = time.monotonic()
             path = urllib.parse.urlsplit(self.path).path.rstrip("/")
             perm = ROUTES.get(("POST", path))
             if perm is None:
-                self._json(404, {"error": "not found"})
+                self._json(404, Problem(404, "not found", "route_not_found"))
                 return
             try:
                 status, body = self._measure(perm)
             except Exception:
                 LOG.exception("request failed", extra={"path": path})
-                status, body = 500, {"error": "internal error"}
+                status, body = 500, Problem(500, "internal error")
             with contextlib.suppress(BrokenPipeError, ConnectionResetError):
                 self._json(status, body)
             LOG.info("POST %s %d %.0f ms", path, status, (time.monotonic() - t0) * 1000)
@@ -100,22 +103,25 @@ def make_handler(
             try:
                 authz.require(header, perm)
             except Denied as d:
-                return d.status, {"error": d.message}
+                return d.status, denied(d)
             n = int(self.headers.get("Content-Length") or 0)
             if n > MAX_BODY:
-                return 413, {"error": "request body too large"}
+                return 413, Problem(413, "request body too large")
             try:
                 body = json.loads(self.rfile.read(n) if n else b"")
             except (ValueError, UnicodeDecodeError):
-                return 400, {"error": "invalid JSON body"}
+                return 400, Problem(400, "invalid JSON body", "invalid_body")
             token = (header or "").strip()[7:].strip()
             try:
                 return 200, measure(parse(body), settings_for, reader(token), app.models)
             except Invalid as e:
-                return e.status, {"error": e.message}
+                return e.status, Problem(e.status, e.message)
 
         def _json(self, status: int, body: Any) -> None:  # noqa: ANN401
-            self._send(status, json.dumps(finite(body), allow_nan=False).encode(), True, True)
+            rid = request_id(self.headers.get("X-Request-Id"))
+            if isinstance(body, Problem):
+                body["request_id"] = rid
+            self._send(status, json.dumps(finite(body), allow_nan=False).encode(), content_type(body), True, rid)
 
         def do_PUT(self) -> None:
             self._not_allowed()
@@ -129,7 +135,11 @@ def make_handler(
         def _not_allowed(self) -> None:
             path = urllib.parse.urlsplit(self.path).path.rstrip("/")
             known = path in {p for _, p in ROUTES}
-            self._json(405 if known else 404, {"error": "method not allowed" if known else "not found"})
+            self._json(
+                *(405, Problem(405, "method not allowed"))
+                if known
+                else (404, Problem(404, "not found", "route_not_found"))
+            )
 
         def log_message(self, *args: object) -> None:
             pass

@@ -22,6 +22,7 @@ from typing import Any
 from .. import version
 from . import audit
 from .authz import Authorizer, Caller, Denied
+from .problems import Problem, content_type, denied
 
 __all__ = [
     "ApiError",
@@ -35,6 +36,7 @@ __all__ = [
     "json_object",
     "make_handler",
     "parse_time",
+    "request_id",
     "serve",
 ]
 
@@ -44,12 +46,15 @@ _WITH_BODY = ("POST", "PATCH", "PUT")
 
 
 class ApiError(Exception):
-    """An answer other than success: its HTTP status and the message clients see."""
+    """An answer other than success: its HTTP status and the message clients see. code, of contracts/errors.yaml,
+    replaces the status's shared one, and field names the field at fault."""
 
-    def __init__(self, status: int, message: str) -> None:
+    def __init__(self, status: int, message: str, code: str = "", field: str = "") -> None:
         super().__init__(message)
         self.status = status
         self.message = message
+        self.code = code
+        self.field = field
 
 
 def _no_auth(permission: str, _resource: str) -> Caller:
@@ -87,6 +92,11 @@ class Reply:
 
 
 Handler = Callable[[Request], Any]
+
+
+def request_id(given: str | None) -> str:
+    """The caller's request ID when it is safe to log, else a new one."""
+    return given if given and _SAFE_ID.match(given) else secrets.token_hex(8)
 
 
 def finite(v: Any) -> Any:  # noqa: ANN401
@@ -207,6 +217,8 @@ def make_handler(
         sys_version = ""
 
         def _send(self, status: int, body: Any, rid: str) -> None:  # noqa: ANN401
+            if isinstance(body, Problem):
+                body["request_id"] = rid
             data = b"" if body is None else api.encode(body)
             zipped = len(data) > 8192 and "gzip" in (self.headers.get("Accept-Encoding") or "")
             if zipped:
@@ -220,7 +232,7 @@ def make_handler(
             if zipped:
                 self.send_header("Content-Encoding", "gzip")
             if body is not None:
-                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Type", content_type(body))
             self.send_header("Content-Length", str(len(data)))
             if self.close_connection:
                 self.send_header("Connection", "close")
@@ -230,8 +242,7 @@ def make_handler(
 
         def _handle(self, method: str) -> None:
             t0 = time.monotonic()
-            given = self.headers.get("X-Request-Id", "")
-            rid = given if _SAFE_ID.match(given) else secrets.token_hex(8)
+            rid = request_id(self.headers.get("X-Request-Id"))
             url = urllib.parse.urlsplit(self.path)
             path = url.path.rstrip("/") or "/"
             status = 500
@@ -240,7 +251,7 @@ def make_handler(
             except Exception:
                 log.exception("request failed", extra={"request_id": rid, "path": path})
                 self.close_connection = True
-                status, body = 500, {"error": "internal error"}
+                status, body = 500, Problem(500, "internal error")
             with contextlib.suppress(BrokenPipeError, ConnectionResetError):
                 self._send(status, body, rid)
             if path not in ("/healthz", "/readyz", "/version"):
@@ -255,12 +266,12 @@ def make_handler(
                     },
                 )
 
-        def _refuse(self, status: int, message: str) -> tuple[int, Any]:
+        def _refuse(self, status: int, message: str, code: str = "") -> tuple[int, Any]:
             """An answer given before the body was read. The connection then closes, or the unread body would be taken
             for the next request."""
             if self.headers.get("Content-Length", "0") != "0" or self.headers.get("Transfer-Encoding"):
                 self.close_connection = True
-            return status, {"error": message}
+            return status, Problem(status, message, code)
 
         def _dispatch(self, method: str, path: str, query: str) -> tuple[int, Any]:
             if path == "/healthz" and method == "GET":
@@ -272,7 +283,7 @@ def make_handler(
                 return (200 if ok else 503), {"ready": ok, "checks": checks}
             m = api.match(method, path)
             if m is None:
-                return self._refuse(404, "not found")
+                return self._refuse(404, "not found", "route_not_found")
             if isinstance(m, str):
                 return self._refuse(405, "method not allowed")
             perm, handler, params = m
@@ -299,7 +310,7 @@ def make_handler(
                     try:
                         body = json.loads(raw)
                     except (ValueError, UnicodeDecodeError):
-                        return 400, {"error": "invalid JSON body"}
+                        return 400, Problem(400, "invalid JSON body", "invalid_body")
                 elif method != "POST" or "{" in path:
                     body = {}
 
@@ -316,8 +327,10 @@ def make_handler(
             try:
                 api.refresh()
                 out = handler(req)
-            except (ApiError, Denied) as e:
-                return e.status, {"error": e.message}
+            except ApiError as e:
+                return e.status, Problem(e.status, e.message, e.code, e.field)
+            except Denied as e:
+                return e.status, denied(e)
             status, answer = (out.status, out.body) if isinstance(out, Reply) else (req.status, out)
             if not req.unchanged:
                 audit.record(api.service, acting, method, path, status, api.audited[handler])

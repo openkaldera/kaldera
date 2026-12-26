@@ -49,5 +49,5 @@ export function signInReducer(state: SignInState, e: SignInEvent): SignInState {
 
 /** The ticket is gone (expired, or too many wrong codes): the person starts again with the password. */
 export function ticketGone(e: unknown): boolean {
-  return e instanceof ApiError && e.status === 401 && e.code !== "mfa_invalid";
+  return e instanceof ApiError && e.status === 401 && e.code !== "iam.mfa_invalid";
 }

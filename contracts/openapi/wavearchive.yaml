@@ -19,23 +19,37 @@ components:
   responses:
     Unauthorized:
       description: No valid bearer token.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Error" }
     Forbidden:
       description: The caller's principal lacks viewer on the platform.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Error" }
   schemas:
     Error:
       type: object
-      required: [error]
+      description: Every refusal, as RFC 9457 Problem Details. docs/operations/errors.md lists the codes, why each happens and what to do.
+      required: [type, title, status, detail, code, request_id]
       properties:
-        error: { type: string }
+        type: { type: string, format: uri, description: "The kind of error as a URI: https://openkaldera.org/errors/ and the code." }
+        title: { type: string, description: "The kind of error in a few words." }
+        status: { type: integer, description: "The response's HTTP status." }
+        detail: { type: string, description: "What is wrong, for people." }
+        code: { type: string, description: "The kind of error, always with the same status.", example: invalid_field }
+        request_id: { type: string, description: "The request in the logs; also in X-Request-Id." }
+        field: { type: string, description: "The field or parameter at fault, when it is one." }
+        details: { type: object, description: "More facts for a program, for some codes.", additionalProperties: true }
     ArchiveStats:
       type: object
-      description: Counters since start. The field names are Go's (no JSON tags).
+      description: Counters since start.
       properties:
-        Added: { type: integer }
-        Duplicates: { type: integer }
-        Conflicts: { type: integer }
-        Truncated: { type: integer, description: "SDS only: torn tails repaired on open" }
-        Objects: { type: integer, description: "S3 only: objects written" }
+        added: { type: integer }
+        duplicates: { type: integer }
+        conflicts: { type: integer }
+        truncated: { type: integer, description: "SDS only: torn tails repaired on open" }
+        objects: { type: integer, description: "S3 only: objects written" }
     Watermark:
       type: object
       properties:
@@ -96,5 +110,5 @@ paths:
         "503":
           description: The archive could not be measured.
           content:
-            text/plain:
-              schema: { type: string }
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }

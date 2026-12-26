@@ -16,6 +16,8 @@ import (
 
 	"github.com/openkaldera/kaldera/contracts/go/resname"
 	"github.com/openkaldera/kaldera/contracts/go/wire"
+	"github.com/openkaldera/kaldera/platform/internal/api"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 )
 
@@ -52,7 +54,7 @@ func (s *Service) stationRoutes(mux *http.ServeMux) {
 
 func (s *Service) stationsReady(w http.ResponseWriter) bool {
 	if s.Stations == nil {
-		http.Error(w, "station remote access is not configured on this platform", http.StatusServiceUnavailable)
+		apierr.Error(w, "station remote access is not configured on this platform", http.StatusServiceUnavailable)
 		return false
 	}
 	return true
@@ -105,7 +107,7 @@ func (s *Service) createSession(w http.ResponseWriter, r *http.Request) {
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&in); err != nil {
-		http.Error(w, "invalid JSON body", http.StatusBadRequest)
+		apierr.Error(w, "invalid JSON body", http.StatusBadRequest)
 		return
 	}
 	var err error
@@ -123,7 +125,7 @@ func (s *Service) createSession(w http.ResponseWriter, r *http.Request) {
 		in.DurationMinutes, err = CheckStationMinutes(in.DurationMinutes)
 	}
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		apierr.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	if !s.permit(w, r, tok, "access.stationSessions.create", stationName(in.Station)) || !auth.RequireRecentMFA(w, tok) {
@@ -133,20 +135,20 @@ func (s *Service) createSession(w http.ResponseWriter, r *http.Request) {
 	status, found, err := st.Device.Station(ctx, in.Station)
 	if err != nil {
 		slog.Error("access: device service unavailable", "station", in.Station, "err", err)
-		http.Error(w, "the device service could not be reached; try again shortly", http.StatusBadGateway)
+		apierr.Error(w, "the device service could not be reached; try again shortly", http.StatusBadGateway)
 		return
 	}
 	if !found {
-		http.Error(w, "no such station", http.StatusNotFound)
+		apierr.Error(w, "no such station", http.StatusNotFound)
 		return
 	}
 	now := s.now()
 	yes := true
 	if active, err := st.Store.ListSessions(ctx, SessionFilter{Station: in.Station, Active: &yes, Limit: 1}, now); err != nil {
-		http.Error(w, "sessions unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "sessions unavailable", http.StatusServiceUnavailable)
 		return
 	} else if len(active) > 0 {
-		http.Error(w, fmt.Sprintf("the station already has an active session (%s); end it first", active[0].ID), http.StatusConflict)
+		apierr.Error(w, fmt.Sprintf("the station already has an active session (%s); end it first", active[0].ID), http.StatusConflict)
 		return
 	}
 
@@ -154,7 +156,7 @@ func (s *Service) createSession(w http.ResponseWriter, r *http.Request) {
 	if st.MaxSession > 0 && length > st.MaxSession {
 		length = st.MaxSession
 	}
-	grantID := newID()
+	grantID := api.NewID("ag")
 	keyID := tok.Subject + " " + grantID
 	signed, err := s.Bao.SignStation(ctx, SignRequest{
 		PublicKey:       strings.TrimSpace(string(ssh.MarshalAuthorizedKey(pub))),
@@ -166,13 +168,13 @@ func (s *Service) createSession(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		slog.Error("access: station certificate not signed", "grant", grantID, "subject", tok.Subject, "err", err)
-		http.Error(w, "OpenBao did not sign the certificate; try again shortly", http.StatusBadGateway)
+		apierr.Error(w, "OpenBao did not sign the certificate; try again shortly", http.StatusBadGateway)
 		return
 	}
 	cert, err := checkCert(signed, pub, keyID, StationPrincipal, MaxStationMinutes*time.Minute, now)
 	if err != nil {
 		slog.Error("access: OpenBao returned an unexpected certificate; not issued", "grant", grantID, "err", err)
-		http.Error(w, "the signed certificate did not match the request; it was not issued", http.StatusBadGateway)
+		apierr.Error(w, "the signed certificate did not match the request; it was not issued", http.StatusBadGateway)
 		return
 	}
 	until := time.Unix(int64(cert.ValidBefore), 0).UTC()
@@ -186,26 +188,26 @@ func (s *Service) createSession(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := s.Store.Create(ctx, g); err != nil {
 		slog.Error("access: grant not recorded; certificate withheld", "grant", grantID, "serial", g.Serial, "err", err)
-		http.Error(w, "the grant could not be recorded, so the certificate was not issued", http.StatusInternalServerError)
+		apierr.Error(w, "the grant could not be recorded, so the certificate was not issued", http.StatusInternalServerError)
 		return
 	}
 	hostname := StationHostname(in.Station)
-	ss := Session{ID: newSessionID(), Station: in.Station, GrantID: g.ID, Subject: tok.Subject, Reason: in.Reason,
+	ss := Session{ID: api.NewID("ss"), Station: in.Station, GrantID: g.ID, Subject: tok.Subject, Reason: in.Reason,
 		Hostname: hostname, CreatedAt: now, Until: until, JoinKeyIDs: []string{}}
 	if err := st.Store.CreateSession(ctx, ss, now); err != nil {
 		s.revokeQuietly(ctx, g.ID, tok.Subject, tok.Actor)
 		if errors.Is(err, ErrActiveSession) {
-			http.Error(w, "the station already has an active session; end it first", http.StatusConflict)
+			apierr.Error(w, "the station already has an active session; end it first", http.StatusConflict)
 			return
 		}
 		slog.Error("access: session not recorded", "station", in.Station, "err", err)
-		http.Error(w, "the session could not be recorded", http.StatusInternalServerError)
+		apierr.Error(w, "the session could not be recorded", http.StatusInternalServerError)
 		return
 	}
 	if err := st.Device.SetRemoteAccess(ctx, in.Station, &wire.RemoteAccessRequest{SessionID: ss.ID, Until: until}); err != nil {
 		slog.Error("access: the station's desired state was not set; session ended", "session", ss.ID, "err", err)
 		s.endSession(context.WithoutCancel(ctx), ss.ID, "access-service", "")
-		http.Error(w, "the request could not be passed to the station; nothing was opened", http.StatusBadGateway)
+		apierr.Error(w, "the request could not be passed to the station; nothing was opened", http.StatusBadGateway)
 		return
 	}
 	slog.Info("access: station session opened", "audit", true, "name", sessionName(ss.ID), "grant", grantName(g.ID),
@@ -222,8 +224,6 @@ func (s *Service) createSession(w http.ResponseWriter, r *http.Request) {
 		ExpiresAt:      until,
 	})
 }
-
-func newSessionID() string { return "ss-" + strings.TrimPrefix(newID(), "ag-") }
 
 // listSessions lists one station's sessions to those who may open them, and every station's to the platform's owners.
 func (s *Service) listSessions(w http.ResponseWriter, r *http.Request) {
@@ -243,7 +243,7 @@ func (s *Service) listSessions(w http.ResponseWriter, r *http.Request) {
 	if v := q.Get("active"); v != "" {
 		b, err := strconv.ParseBool(v)
 		if err != nil {
-			http.Error(w, "active must be true or false", http.StatusBadRequest)
+			apierr.Error(w, "active must be true or false", http.StatusBadRequest)
 			return
 		}
 		f.Active = &b
@@ -252,7 +252,7 @@ func (s *Service) listSessions(w http.ResponseWriter, r *http.Request) {
 	ss, err := s.Stations.Store.ListSessions(r.Context(), f, now)
 	if err != nil {
 		slog.Error("access: list sessions", "err", err)
-		http.Error(w, "sessions unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "sessions unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	for i := range ss {
@@ -270,10 +270,10 @@ func (s *Service) joinSession(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	ss, err := st.Store.GetSession(ctx, r.PathValue("id"))
 	if errors.Is(err, ErrNotFound) {
-		http.Error(w, "no such session", http.StatusNotFound)
+		apierr.Error(w, "no such session", http.StatusNotFound)
 		return
 	} else if err != nil {
-		http.Error(w, "sessions unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "sessions unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	if !s.permit(w, r, tok, "access.stationSessions.join", stationName(ss.Station)) {
@@ -281,13 +281,13 @@ func (s *Service) joinSession(w http.ResponseWriter, r *http.Request) {
 	}
 	now := s.now()
 	if !ss.Active(now) {
-		http.Error(w, "the session has ended or expired", http.StatusConflict)
+		apierr.Error(w, "the session has ended or expired", http.StatusConflict)
 		return
 	}
 	key, err := st.Headscale.CreateJoinKey(ctx, ss.Until)
 	if err != nil {
 		slog.Error("access: join key not minted", "session", ss.ID, "station", ss.Station, "err", err)
-		http.Error(w, "the private network could not issue a key; try again shortly", http.StatusBadGateway)
+		apierr.Error(w, "the private network could not issue a key; try again shortly", http.StatusBadGateway)
 		return
 	}
 	if ss, err = st.Store.AddJoinKey(ctx, ss.ID, key.ID, now); err != nil {
@@ -295,11 +295,11 @@ func (s *Service) joinSession(w http.ResponseWriter, r *http.Request) {
 			slog.Warn("access: expire an unrecorded join key", "session", ss.ID, "key_id", key.ID, "err", xerr)
 		}
 		if errors.Is(err, ErrSessionOver) {
-			http.Error(w, "the session has ended or expired", http.StatusConflict)
+			apierr.Error(w, "the session has ended or expired", http.StatusConflict)
 			return
 		}
 		slog.Error("access: join not recorded; key withheld", "session", ss.ID, "err", err)
-		http.Error(w, "the join could not be recorded", http.StatusServiceUnavailable)
+		apierr.Error(w, "the join could not be recorded", http.StatusServiceUnavailable)
 		return
 	}
 	slog.Info("access: station joining", "audit", true, "name", sessionName(ss.ID), "station", ss.Station, "key_id", key.ID,
@@ -316,10 +316,10 @@ func (s *Service) endSessionHandler(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	ss, err := s.Stations.Store.GetSession(ctx, r.PathValue("id"))
 	if errors.Is(err, ErrNotFound) {
-		http.Error(w, "no such session", http.StatusNotFound)
+		apierr.Error(w, "no such session", http.StatusNotFound)
 		return
 	} else if err != nil {
-		http.Error(w, "sessions unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "sessions unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	if !s.permit(w, r, tok, "access.stationSessions.create", stationName(ss.Station)) {
@@ -327,12 +327,12 @@ func (s *Service) endSessionHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	now := s.now()
 	if ss.EndedAt == nil && !now.Before(ss.Until) {
-		http.Error(w, "the session has already expired", http.StatusConflict)
+		apierr.Error(w, "the session has already expired", http.StatusConflict)
 		return
 	}
 	if ss, err = s.endSession(context.WithoutCancel(ctx), ss.ID, tok.Subject, tok.Actor); err != nil {
 		slog.Error("access: end session", "session", ss.ID, "err", err)
-		http.Error(w, "the session could not be ended", http.StatusInternalServerError)
+		apierr.Error(w, "the session could not be ended", http.StatusInternalServerError)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"session": ss.withState(s.now())})

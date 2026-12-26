@@ -80,12 +80,12 @@ func (p *HTTPPager) do(ctx context.Context, method, path string, in []byte) ([]b
 	defer res.Body.Close()
 	body, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
 	if res.StatusCode >= 300 {
-		var e struct{ Error, Code string }
+		var e struct{ Detail, Code string }
 		_ = json.Unmarshal(body, &e)
 		if e.Code == apierr.BroadcastNoMatchingContact.String() {
 			return nil, errNoContact
 		}
-		return nil, fmt.Errorf("broadcast: %d %s", res.StatusCode, e.Error)
+		return nil, fmt.Errorf("broadcast: %d %s", res.StatusCode, e.Detail)
 	}
 	return body, nil
 }

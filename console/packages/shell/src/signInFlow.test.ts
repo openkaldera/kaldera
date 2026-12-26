@@ -64,9 +64,9 @@ describe("sign-in steps", () => {
 
 describe("ticketGone", () => {
   it("is a 401 other than a wrong code", () => {
-    expect(ticketGone(new ApiError(401, "x", "ticket_expired"))).toBe(true);
+    expect(ticketGone(new ApiError(401, "x", "iam.ticket_expired"))).toBe(true);
     expect(ticketGone(new ApiError(401, "too many"))).toBe(true);
-    expect(ticketGone(new ApiError(401, "x", "mfa_invalid"))).toBe(false);
+    expect(ticketGone(new ApiError(401, "x", "iam.mfa_invalid"))).toBe(false);
     expect(ticketGone(new ApiError(429, "x"))).toBe(false);
     expect(ticketGone(new Error("x"))).toBe(false);
   });

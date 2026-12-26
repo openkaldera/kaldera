@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -103,8 +104,9 @@ func TestAuthorizationUnavailable(t *testing.T) {
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
 	for _, path := range []string{dataselectQuery, "/fdsnws/station/1/query", "/v1/streams"} {
-		if code, _ := get(t, srv.URL+path, "reader-all-000"); code != http.StatusServiceUnavailable {
-			t.Errorf("%s: %d", path, code)
+		code, body := get(t, srv.URL+path, "reader-all-000")
+		if code != http.StatusServiceUnavailable || strings.HasPrefix(path, "/fdsnws/") != strings.HasPrefix(string(body), "Error 503: Service Unavailable\n") {
+			t.Errorf("%s: %d %s", path, code, body)
 		}
 	}
 }

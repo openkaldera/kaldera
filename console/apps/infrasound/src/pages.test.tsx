@@ -25,9 +25,9 @@ function stub(allowed: string[], put?: (body: { version: number; doc: unknown })
       if (init?.method && init.method !== "GET") {
         const body = init.body ? JSON.parse(String(init.body)) : null;
         writes.push({ method: init.method, path: u.pathname, body });
-        return put ? put(body) : json({ error: "not in this test" }, 409);
+        return put ? put(body) : json({ detail: "not in this test" }, 409);
       }
-      return infrasoundApi(u.pathname + u.search) ?? json({ error: "not found" }, 404);
+      return infrasoundApi(u.pathname + u.search) ?? json({ detail: "not found" }, 404);
     }),
   );
   return { writes };
@@ -114,7 +114,7 @@ describe("settings", () => {
   });
 
   it("reports a conflict when someone saved first", async () => {
-    stub(REVIEWER, () => json({ error: "version 3 is not current (4 is)" }, 409));
+    stub(REVIEWER, () => json({ detail: "version 3 is not current (4 is)" }, 409));
     const notify = mount(<SettingsPage />);
     fireEvent.click(await screen.findByRole("tab", { name: "Processing and alarm" }, { timeout: 8000 }));
     const w = (await screen.findByLabelText("Window (s)", undefined, { timeout: 8000 })) as HTMLInputElement;

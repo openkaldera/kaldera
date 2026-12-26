@@ -82,14 +82,14 @@ def enrol(base, acct, ticket=None, token=None):
     body = {"ticket": ticket} if ticket else None
     status, setup = call(base, "/v1/me/mfa/totp/options", body, token)
     if status != 200:
-        fail("authenticator set-up refused: %s %s" % (status, setup.get("error", "")))
+        fail("authenticator set-up refused: %s %s" % (status, setup.get("detail", "")))
     acct.data = {"secret": setup["secret"], "last_step": 0}
     body = {"challenge_id": setup["challenge_id"], "code": acct.next_code()}
     if ticket:
         body["ticket"] = ticket
     status, out = call(base, "/v1/me/mfa/totp", body, token)
     if status != 201:
-        fail("authenticator set-up refused: %s %s" % (status, out.get("error", "")))
+        fail("authenticator set-up refused: %s %s" % (status, out.get("detail", "")))
     acct.data["recovery_codes"] = out.get("recovery_codes", [])
     acct.save()
     return out.get("grant")
@@ -105,7 +105,7 @@ def verify(base, acct, ticket=None, token=None):
         status, out = call(base, "/v1/auth/mfa/verify", body, token)
         if status == 200:
             return out
-    fail("second factor refused: %s %s" % (status, out.get("error", "")))
+    fail("second factor refused: %s %s" % (status, out.get("detail", "")))
 
 
 def main(argv):

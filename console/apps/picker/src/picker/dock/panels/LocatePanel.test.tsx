@@ -51,7 +51,7 @@ beforeEach(() => {
       if (u.pathname === "/api/fdsnws/v1/inventory")
         return json({ networks: [{ code: "XX", stations: [["STA", 0.01], ["STB", -0.01], ["STC", 0.02]].map(([code, d]) => ({ code, latitude: -7.54 + (d as number), longitude: 100.44 + (d as number), elevation_m: 1500 })) }] });
       if (u.pathname === "/api/locator/v1/events/e1/locate") {
-        if (locateStatus !== 200) return json({ error: "busy" }, locateStatus);
+        if (locateStatus !== 200) return json({ detail: "busy" }, locateStatus);
         return json({
           event_id: "e1", based_on_version: 4, volcano: "volcano1",
           origin: origin("nonlinloc-faster-v1", "automatic", body.depth_km ?? 2.6, { id: "", depth_type: body.depth_km === null ? "from location" : "operator assigned", depth_uncertainty_km: body.depth_km === null ? 0.3 : null }),
@@ -63,7 +63,7 @@ beforeEach(() => {
         const o = { ...body.origin, id: "o9", created_at: iso(T0), arrivals: body.arrivals };
         return json({ ...event, version: 5, origin: o, origins: [auto, o] });
       }
-      return json({ error: "not found" }, 404);
+      return json({ detail: "not found" }, 404);
     }),
   );
 });

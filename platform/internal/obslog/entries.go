@@ -135,7 +135,7 @@ func (s *Service) logRoutes(mux *http.ServeMux) {
 			e.PostID, e.Volcano = p.ID, p.Volcano
 			loc, _ := zone(p.Volcano)
 			c.attach(t, e, p, loc)
-			t.Put(kEntries, e.ID, e)
+			t.Add(kEntries, e.ID, e)
 		})
 		c.Audit("create entry", nameOf("observation_entry", e.ID), "shift", e.ShiftID)
 		c.Reply(201, entryOut(*e))

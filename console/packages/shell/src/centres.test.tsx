@@ -56,7 +56,7 @@ function respond(url: string): Response {
   // The live catalogue stream: open, heartbeats only.
   if (path === "/api/events/v1/events/stream")
     return new Response(new ReadableStream<Uint8Array>({ start: (c) => c.enqueue(new TextEncoder().encode(": connected\n\n")) }), { status: 200, headers: { "Content-Type": "text/event-stream" } });
-  return new Response(JSON.stringify({ error: "not found" }), { status: 404, headers: { "Content-Type": "application/json" } });
+  return new Response(JSON.stringify({ detail: "not found" }), { status: 404, headers: { "Content-Type": "application/json" } });
 }
 
 function mount(path = "/tremor") {

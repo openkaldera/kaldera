@@ -77,7 +77,7 @@ func TestHTTPPagerUsesBroadcastPages(t *testing.T) {
 		json.NewDecoder(r.Body).Decode(&got)
 		if got["emails"].([]any)[0] == "nobody@example.org" {
 			w.WriteHeader(409)
-			io.WriteString(w, `{"error":"nobody","code":"broadcast.no_matching_contact"}`)
+			io.WriteString(w, `{"detail":"nobody","code":"broadcast.no_matching_contact"}`)
 			return
 		}
 		w.WriteHeader(201)

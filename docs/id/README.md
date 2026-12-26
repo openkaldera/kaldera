@@ -1,4 +1,4 @@
-<!-- Translated from ../README.md version 19fa8b8eb90e -->
+<!-- Translated from ../README.md version 3458aeeb699c -->
 
 # Dokumentasi pengembang Kaldera
 
@@ -29,6 +29,7 @@ Mulailah dari [Menjalankan platform secara lokal](getting-started/running.md), l
 |---|---|
 | [overview.md](architecture/overview.md) | Setiap layanan dan port-nya, hal yang sama di semua layanan Go, dan cara data mengalir. |
 | [platform-model.md](architecture/platform-model.md) | Model platform: lapisan, bidang, amplop sumber daya, sumber daya inti, dan standar. |
+| [api-conventions.md](architecture/api-conventions.md) | Hal yang sama di setiap API: pengenal, kesalahan, versi, waktu, satuan, dan standar bidangnya. |
 | [fault-isolation.md](architecture/fault-isolation.md) | Cara menelusuri gangguan ke sebuah lapisan, dan tim yang bertanggung jawab atas setiap lapisan. |
 | [auth.md](architecture/auth.md) | Principal, token Ed25519, sertifikat perangkat, peran dan izin OpenFGA, akses aplikasi. |
 | [settings.md](architecture/settings.md) | Pengaturan yang disimpan di basis data: dokumen pengaturan, penyetelan per gunung api, pengaturan platform. |

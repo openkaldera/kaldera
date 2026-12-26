@@ -103,7 +103,7 @@ describe("compose from an assistant draft", () => {
     expect(await screen.findByText("That assistant draft is not for this form", {}, { timeout: 8000 })).toBeTruthy();
     expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("");
     cleanup();
-    draft = { body: { error: "gone" }, status: 404 };
+    draft = { body: { detail: "gone" }, status: 404 };
     renderAt("/broadcast/compose?assistantDraft=d-1");
     expect(await screen.findByText("The assistant's draft could not be loaded", {}, { timeout: 8000 })).toBeTruthy();
     expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("");

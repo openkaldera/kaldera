@@ -58,7 +58,7 @@ func TestObservatoryZone(t *testing.T) {
 	for _, c := range []struct {
 		answer string
 		status int
-	}{{`{}`, 200}, {`oops`, 200}, {`{"error":"no"}`, 503}, {`{"settings":{"defaults":{"time_zone":"Mars/Olympus"}}}`, 200}} {
+	}{{`{}`, 200}, {`oops`, 200}, {`{"detail":"no"}`, 503}, {`{"settings":{"defaults":{"time_zone":"Mars/Olympus"}}}`, 200}} {
 		answer, status = c.answer, c.status
 		if err := fx.svc.SyncZone(context.Background()); err == nil {
 			t.Errorf("%s (%d) was taken", c.answer, c.status)

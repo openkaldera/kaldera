@@ -18,7 +18,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+
 	"github.com/openkaldera/kaldera/contracts/go/resname"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 )
 
 const (
@@ -477,7 +479,7 @@ func (r *RunResult) check(run RelocationRun) error {
 func failRun(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, errRunState), errors.Is(err, errRunsOpen):
-		writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
+		apierr.Error(w, err.Error(), http.StatusConflict)
 	default:
 		fail(w, err)
 	}

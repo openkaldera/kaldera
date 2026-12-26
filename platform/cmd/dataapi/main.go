@@ -33,6 +33,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 	"github.com/openkaldera/kaldera/platform/internal/clickhouse"
@@ -138,11 +139,11 @@ func (a *api) exportObservations(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	station, channel := q.Get("station"), q.Get("channel")
 	if station == "" || channel == "" {
-		http.Error(w, "station and channel are required", http.StatusBadRequest)
+		apierr.Error(w, "station and channel are required", http.StatusBadRequest)
 		return
 	}
 	if f := q.Get("format"); f != "" && f != "csv" {
-		http.Error(w, "format must be csv", http.StatusBadRequest)
+		apierr.Error(w, "format must be csv", http.StatusBadRequest)
 		return
 	}
 	if !a.canReadStation(w, r, station) {
@@ -153,7 +154,7 @@ func (a *api) exportObservations(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if to.Sub(from) > 366*24*time.Hour {
-		http.Error(w, "an export may span at most 366 days", http.StatusRequestEntityTooLarge)
+		apierr.Error(w, "an export may span at most 366 days", http.StatusRequestEntityTooLarge)
 		return
 	}
 	const sql = `
@@ -176,7 +177,7 @@ ORDER BY seq`
 	if err != nil {
 		slog.Error("export observations", "err", err)
 		if !out.started {
-			http.Error(w, "export failed", http.StatusBadGateway)
+			apierr.Error(w, "export failed", http.StatusBadGateway)
 		}
 	}
 }
@@ -200,7 +201,7 @@ func (a *api) observations(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	station, channel := q.Get("station"), q.Get("channel")
 	if station == "" || channel == "" {
-		http.Error(w, "station and channel are required", http.StatusBadRequest)
+		apierr.Error(w, "station and channel are required", http.StatusBadRequest)
 		return
 	}
 	if !a.canReadStation(w, r, station) {
@@ -212,7 +213,7 @@ func (a *api) observations(w http.ResponseWriter, r *http.Request) {
 	}
 	limit, err := parseLimit(q.Get("limit"))
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		apierr.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
@@ -232,7 +233,7 @@ LIMIT {limit:UInt32}`
 	})
 	if err != nil {
 		slog.Error("query observations", "err", err)
-		http.Error(w, "query failed", http.StatusBadGateway)
+		apierr.Error(w, "query failed", http.StatusBadGateway)
 		return
 	}
 
@@ -240,7 +241,7 @@ LIMIT {limit:UInt32}`
 	for _, line := range splitLines(raw) {
 		var row observationRow
 		if err := json.Unmarshal(line, &row); err != nil {
-			http.Error(w, "decode row", http.StatusInternalServerError)
+			apierr.Error(w, "decode row", http.StatusInternalServerError)
 			return
 		}
 		items = append(items, observationOut{
@@ -263,7 +264,7 @@ func (a *api) gaps(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, ok := a.reg.Channel(station, channel); !ok {
-		http.Error(w, "unknown station or channel", http.StatusNotFound)
+		apierr.Error(w, "unknown station or channel", http.StatusNotFound)
 		return
 	}
 
@@ -274,14 +275,14 @@ WHERE station_id = {station:String} AND channel_id = {channel:String}`
 	raw, err := a.ch.Query(r.Context(), sql, map[string]string{"station": station, "channel": channel})
 	if err != nil {
 		slog.Error("query gaps", "err", err)
-		http.Error(w, "query failed", http.StatusBadGateway)
+		apierr.Error(w, "query failed", http.StatusBadGateway)
 		return
 	}
 	var row gapsRow
 	lines := splitLines(raw)
 	if len(lines) == 1 {
 		if err := json.Unmarshal(lines[0], &row); err != nil {
-			http.Error(w, "decode row", http.StatusInternalServerError)
+			apierr.Error(w, "decode row", http.StatusInternalServerError)
 			return
 		}
 	}
@@ -303,7 +304,7 @@ WHERE station_id = {station:String} AND channel_id = {channel:String}`
 func (a *api) canReadStation(w http.ResponseWriter, r *http.Request, station string) bool {
 	_, readable, ok := a.access.Require(w, r, a.auth, "dataapi.observations.read")
 	if ok && !readable.Has(station) {
-		http.Error(w, "forbidden", http.StatusForbidden)
+		apierr.Error(w, "forbidden", http.StatusForbidden)
 		return false
 	}
 	return ok
@@ -315,18 +316,18 @@ func timeRange(w http.ResponseWriter, fromS, toS string) (time.Time, time.Time, 
 	var err error
 	if fromS != "" {
 		if from, err = time.Parse(time.RFC3339Nano, fromS); err != nil {
-			http.Error(w, "from must be RFC3339", http.StatusBadRequest)
+			apierr.Error(w, "from must be RFC3339", http.StatusBadRequest)
 			return time.Time{}, time.Time{}, false
 		}
 	}
 	if toS != "" {
 		if to, err = time.Parse(time.RFC3339Nano, toS); err != nil {
-			http.Error(w, "to must be RFC3339", http.StatusBadRequest)
+			apierr.Error(w, "to must be RFC3339", http.StatusBadRequest)
 			return time.Time{}, time.Time{}, false
 		}
 	}
 	if !from.Before(to) {
-		http.Error(w, "from must be before to", http.StatusBadRequest)
+		apierr.Error(w, "from must be before to", http.StatusBadRequest)
 		return time.Time{}, time.Time{}, false
 	}
 	return from.UTC(), to.UTC(), true

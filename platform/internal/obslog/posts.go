@@ -69,7 +69,7 @@ func (s *Service) postRoutes(mux *http.ServeMux) {
 		p := parsePost(b, &Post{Active: true, CreatedAt: c.Now})
 		p.ID = api.NewID("post")
 		p.UpdatedAt, p.UpdatedBy = c.Now, c.Actor
-		c.write(func(t tx) { t.Put(kPosts, p.ID, p) })
+		c.write(func(t tx) { t.Add(kPosts, p.ID, p) })
 		c.Audit("create post", nameOf("observation_post", p.ID))
 		c.Reply(201, postOut{Post: p})
 	})

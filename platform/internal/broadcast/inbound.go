@@ -125,7 +125,7 @@ func (s *Service) receive(p *pass, in inbound, rec *Recipient) bool {
 		contact.Consent[in.channel] = Consent{Status: status, At: in.at, Source: source}
 		putContact(t, contact)
 		h := History{ID: api.NewID("h"), ContactID: contact.ID, At: in.at, Kind: "consent", Fields: []string{}, Channel: &ch, Status: status, Source: source}
-		t.Put(kHistory, h.ID, &h)
+		t.Add(kHistory, h.ID, &h)
 		slog.Info("broadcast: consent by keyword", "audit", true, "name", nameOf("contact", contact.ID), "channel", in.channel, "status", status)
 	case "ack":
 		if rec != nil && b != nil && b.RequestAck && rec.AcknowledgedAt == nil {
@@ -138,7 +138,7 @@ func (s *Service) receive(p *pass, in inbound, rec *Recipient) bool {
 	if b != nil {
 		b.X.Replies++
 	}
-	t.Put(kReplies, reply.ID, reply)
+	t.Add(kReplies, reply.ID, reply)
 	return true
 }
 

@@ -5,7 +5,7 @@ import { uiMessages } from "./messages";
 type CauseKey = Extract<keyof (typeof errorMessages)["en"], `cause_${string}`>;
 
 /** Codes whose message says it all: an explanation would only repeat it. */
-const PLAIN = new Set(["invalid_request", "invalid_field", "field_required", "not_found"]);
+const PLAIN = new Set(["invalid_request", "invalid_field", "field_required", "not_found", "conflict", "unprocessable"]);
 
 export type ErrorHelp = { code: string; requestId: string; cause: string; fix: string };
 

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/openkaldera/kaldera/contracts/go/wire"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/shared/mseed3"
 )
 
@@ -50,16 +51,16 @@ func (s *service) putClips(w http.ResponseWriter, r *http.Request) {
 	}
 	st, ok := s.reg.Get(id)
 	if !ok {
-		http.Error(w, "unknown station", http.StatusNotFound)
+		apierr.Error(w, "unknown station", http.StatusNotFound)
 		return
 	}
 	var in []wire.ClipRequest
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256<<10)).Decode(&in); err != nil {
-		http.Error(w, "bad clip requests: "+err.Error(), http.StatusBadRequest)
+		apierr.Error(w, "bad clip requests: "+err.Error(), http.StatusBadRequest)
 		return
 	}
 	if err := checkClips(in); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		apierr.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	for i := range in {
@@ -71,7 +72,7 @@ func (s *service) putClips(w http.ResponseWriter, r *http.Request) {
 	out, err := s.store.PutClips(r.Context(), id, in, s.defaultDesired(st))
 	if err != nil {
 		slog.Error("persist desired clips", "station", id, "err", err)
-		http.Error(w, "could not store the desired state", http.StatusServiceUnavailable)
+		apierr.Error(w, "could not store the desired state", http.StatusServiceUnavailable)
 		return
 	}
 	slog.Debug("desired clips set", "station", id, "clips", len(in), "by", tok.Principal)

@@ -5,7 +5,7 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { UserRound } from "lucide-react";
 import { z } from "zod";
-import { apiFetch, ApiError, getToken } from "./api";
+import { apiFetch, refusal, getToken } from "./api";
 import { initialsOf } from "./initials";
 
 const IAM = "/api/iam";
@@ -79,16 +79,7 @@ export function useSetMyAvatar() {
       headers: { Authorization: `Bearer ${getToken() ?? ""}`, "Content-Type": file.type || "application/octet-stream" },
       body: file,
     });
-    if (!res.ok) {
-      const body = await res.text();
-      let message = body;
-      try {
-        message = (JSON.parse(body) as { error?: string }).error ?? body;
-      } catch {
-        // plain text
-      }
-      throw new ApiError(res.status, message);
-    }
+    if (!res.ok) throw refusal(res, await res.text());
   });
 }
 

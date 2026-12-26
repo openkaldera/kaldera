@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/dataaccess"
 	"github.com/openkaldera/kaldera/platform/internal/inventory"
 	"github.com/openkaldera/kaldera/shared/mseed3"
@@ -267,5 +268,5 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 }
 
 func jsonError(w http.ResponseWriter, code int, msg string) {
-	writeJSON(w, code, map[string]string{"error": msg})
+	apierr.Error(w, msg, code)
 }

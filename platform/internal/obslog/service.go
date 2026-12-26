@@ -56,7 +56,7 @@ func (c *call) write(fn func(t tx)) { docstore.Run(c.Ctx(), c.s.Store.Write, fn)
 // history adds a step to a report's append-only trail.
 func (c *call) history(t tx, reportID, action, comment string) {
 	id := api.NewID("h")
-	t.Put(kHistory, id, &historyDoc{ID: id, ReportID: reportID, At: c.Now, By: c.Actor, Action: action, Comment: comment, Seq: time.Now().UnixNano()})
+	t.Add(kHistory, id, &historyDoc{ID: id, ReportID: reportID, At: c.Now, By: c.Actor, Action: action, Comment: comment, Seq: time.Now().UnixNano()})
 }
 
 // Routes registers every operation of the contract.

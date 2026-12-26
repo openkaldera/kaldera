@@ -3,6 +3,7 @@ package main
 import (
 	"net/http"
 
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 	"github.com/openkaldera/kaldera/platform/internal/dataaccess"
@@ -49,7 +50,7 @@ func (a *access) may(w http.ResponseWriter, r *http.Request, permission, id stri
 		return false
 	}
 	if !can(id) {
-		http.Error(w, "forbidden", http.StatusForbidden)
+		apierr.Error(w, "forbidden", http.StatusForbidden)
 		return false
 	}
 	return true

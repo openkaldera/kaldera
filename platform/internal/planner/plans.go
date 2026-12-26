@@ -217,7 +217,7 @@ func (s *Service) createPlan(c *call) {
 			}
 		}
 		c.applyPlan(t, p, b, true)
-		putPlan(t, p)
+		addPlan(t, p)
 		c.feed(t, FeedEntry{Kind: "created", ObjectType: "plan", ObjectID: p.ID, PlanID: p.ID, Title: p.Title})
 		if tpl != nil {
 			byKey := map[string]string{}

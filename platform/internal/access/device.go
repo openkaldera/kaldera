@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/openkaldera/kaldera/contracts/go/wire"
+	"github.com/openkaldera/kaldera/shared/problem"
 )
 
 // StationStatus is what station sessions need from a row of the device service's GET /v1/stations/status.
@@ -56,7 +57,7 @@ func (c *DeviceClient) do(ctx context.Context, method, path string, in, out any)
 		return fmt.Errorf("device service: %w", err)
 	}
 	if resp.StatusCode/100 != 2 {
-		return fmt.Errorf("device service: %s %s: %d %s", method, path, resp.StatusCode, strings.TrimSpace(string(raw)))
+		return fmt.Errorf("device service: %s %s: %d %s", method, path, resp.StatusCode, problem.Text(raw))
 	}
 	if out == nil {
 		return nil

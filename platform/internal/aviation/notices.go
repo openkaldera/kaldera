@@ -362,7 +362,7 @@ func createNotice(c *call) {
 		base.Contacts, base.SVO, base.CloudUnit, base.SourceElevUnit = s.Contacts, s.SVO, s.CloudUnit, s.ElevUnit
 		n = &Notice{ID: api.NewID("vona"), Status: "draft", Fields: parseFields(b, base), ObservationIDs: observationIDs(t, b, []string{}),
 			CreatedAt: c.Now, CreatedBy: c.Actor, UpdatedAt: c.Now}
-		putNotice(t, n)
+		addNotice(t, n)
 		c.history(t, n.ID, "created", "")
 	})
 	c.Audit("create notice", nameOf("vona", n.ID), "volcano", n.Volcano)
@@ -614,7 +614,7 @@ func correctNotice(c *call) {
 		if n.ObservationIDs == nil {
 			n.ObservationIDs = []string{}
 		}
-		putNotice(t, n)
+		addNotice(t, n)
 		c.history(t, n.ID, "corrected", str(old.Number))
 		created = true
 	})

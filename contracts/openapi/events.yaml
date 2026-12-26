@@ -103,71 +103,79 @@ components:
       description: The record's version, quoted, for If-Match.
       schema: { type: string }
   responses:
+    FdsnRefused:
+      description: FDSN plain-text error (no valid bearer token, or the authorization service cannot be reached).
+      content:
+        text/plain:
+          schema: { type: string }
     BadRequest:
       description: The request breaks a rule. The message says which rule.
       content:
-        application/json:
+        application/problem+json:
           schema: { $ref: "#/components/schemas/Error" }
     Unauthorized:
       description: No valid bearer token.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Error" }
     Forbidden:
       description: >-
         The caller lacks the permission for this request, the change needs reviewing rights, or the catalogue is
         archived.
       content:
-        application/json:
+        application/problem+json:
           schema: { $ref: "#/components/schemas/Error" }
     Unavailable:
       description: The authorization service cannot be reached.
       content:
-        application/json:
+        application/problem+json:
           schema: { $ref: "#/components/schemas/Error" }
     NotFound:
       description: The record does not exist, or is in a catalogue the caller cannot read.
       content:
-        application/json:
+        application/problem+json:
           schema: { $ref: "#/components/schemas/Error" }
     Conflict:
       description: The change conflicts with the current state (the record moved on, or the type is in use or exists).
       content:
-        application/json:
+        application/problem+json:
           schema: { $ref: "#/components/schemas/Error" }
     EventPreconditionFailed:
       description: If-Match is stale. The body carries the current event and the ETag header its version.
       headers:
         ETag: { $ref: "#/components/headers/ETag" }
       content:
-        application/json:
+        application/problem+json:
           schema:
-            type: object
-            required: [error, current]
-            properties:
-              error: { type: string }
-              current: { $ref: "#/components/schemas/Event" }
+            allOf:
+              - { $ref: "#/components/schemas/Error" }
+              - type: object
+                properties:
+                  details: { type: object, properties: { current: { $ref: "#/components/schemas/Event" } } }
     AssessmentPreconditionFailed:
       description: If-Match is stale. The body carries the current assessment and the ETag header its version.
       headers:
         ETag: { $ref: "#/components/headers/ETag" }
       content:
-        application/json:
+        application/problem+json:
           schema:
-            type: object
-            required: [error, current]
-            properties:
-              error: { type: string }
-              current: { $ref: "#/components/schemas/Assessment" }
+            allOf:
+              - { $ref: "#/components/schemas/Error" }
+              - type: object
+                properties:
+                  details: { type: object, properties: { current: { $ref: "#/components/schemas/Assessment" } } }
     EruptionPreconditionFailed:
       description: If-Match is stale. The body carries the current eruption and the ETag header its version.
       headers:
         ETag: { $ref: "#/components/headers/ETag" }
       content:
-        application/json:
+        application/problem+json:
           schema:
-            type: object
-            required: [error, current]
-            properties:
-              error: { type: string }
-              current: { $ref: "#/components/schemas/Eruption" }
+            allOf:
+              - { $ref: "#/components/schemas/Error" }
+              - type: object
+                properties:
+                  details: { type: object, properties: { current: { $ref: "#/components/schemas/Eruption" } } }
     EruptionResponse:
       description: The eruption.
       headers:
@@ -249,9 +257,17 @@ components:
               escalate_after_s: { type: integer, minimum: 0, maximum: 604800 }
     Error:
       type: object
-      required: [error]
+      description: Every refusal, as RFC 9457 Problem Details. docs/operations/errors.md lists the codes, why each happens and what to do.
+      required: [type, title, status, detail, code, request_id]
       properties:
-        error: { type: string }
+        type: { type: string, format: uri, description: "The kind of error as a URI: https://openkaldera.org/errors/ and the code." }
+        title: { type: string, description: "The kind of error in a few words." }
+        status: { type: integer, description: "The response's HTTP status." }
+        detail: { type: string, description: "What is wrong, for people." }
+        code: { type: string, description: "The kind of error, always with the same status.", example: invalid_field }
+        request_id: { type: string, description: "The request in the logs; also in X-Request-Id." }
+        field: { type: string, description: "The field or parameter at fault, when it is one." }
+        details: { type: object, description: "More facts for a program, for some codes.", additionalProperties: true }
     EvaluationMode:
       type: string
       enum: [manual, automatic]
@@ -2016,12 +2032,12 @@ paths:
             application/xml: { schema: { type: string } }
             text/plain: { schema: { type: string } }
         "204": { description: No event matches. }
-        "400": { description: A bad parameter or an unknown catalog or event. }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { description: Reading the catalog is not allowed. }
+        "400": { description: A bad parameter or an unknown catalog or event., content: { text/plain: { schema: { type: string } } } }
+        "401": { $ref: "#/components/responses/FdsnRefused" }
+        "403": { description: Reading the catalog is not allowed., content: { text/plain: { schema: { type: string } } } }
         "404": { description: No event matches, with nodata=404. }
-        "413": { description: More than 20 000 events in the window. }
-        "503": { $ref: "#/components/responses/Unavailable" }
+        "413": { description: More than 20 000 events in the window., content: { text/plain: { schema: { type: string } } } }
+        "503": { $ref: "#/components/responses/FdsnRefused" }
   /fdsnws/event/1/catalogs:
     get:
       operationId: fdsnEventCatalogs
@@ -2029,7 +2045,7 @@ paths:
       x-permission: events.catalogues.get
       responses:
         "200": { description: "XML list of catalog ids.", content: { application/xml: { schema: { type: string } } } }
-        "401": { $ref: "#/components/responses/Unauthorized" }
+        "401": { $ref: "#/components/responses/FdsnRefused" }
   /fdsnws/event/1/contributors:
     get:
       operationId: fdsnEventContributors
@@ -2037,7 +2053,7 @@ paths:
       x-permission: events.catalogues.get
       responses:
         "200": { description: "XML list of contributors.", content: { application/xml: { schema: { type: string } } } }
-        "401": { $ref: "#/components/responses/Unauthorized" }
+        "401": { $ref: "#/components/responses/FdsnRefused" }
   /fdsnws/event/1/version:
     get:
       operationId: fdsnEventVersion
@@ -2321,12 +2337,13 @@ paths:
         "409":
           description: Already proposed.
           content:
-            application/json:
+            application/problem+json:
               schema:
-                type: object
-                properties:
-                  error: { type: string }
-                  existing_id: { type: string, format: uuid }
+                allOf:
+                  - { $ref: "#/components/schemas/Error" }
+                  - type: object
+                    properties:
+                      details: { type: object, properties: { existing_id: { type: string, format: uuid } } }
   /v1/events/{id}/restore:
     post:
       operationId: restoreEvent
@@ -2666,9 +2683,9 @@ paths:
         "200": { description: The event already holds this file., content: { application/json: { schema: { $ref: "#/components/schemas/EventFile" } } } }
         "201": { description: The file as stored., content: { application/json: { schema: { $ref: "#/components/schemas/EventFile" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
-        "409": { description: The event holds as many files as it can., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-        "413": { description: The file is larger than 25 MB., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-        "415": { description: The type is not accepted or the content does not match it., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: The event holds as many files as it can., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "413": { description: The file is larger than 25 MB., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "415": { description: The type is not accepted or the content does not match it., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "503": { $ref: "#/components/responses/Unavailable" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -3199,8 +3216,8 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object } } } }
-        "400": { description: Not an export of this kind, or the document does not validate. }
-        "409": { description: The routing changed meanwhile. }
+        "400": { description: Not an export of this kind, or the document does not validate., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: The routing changed meanwhile., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/alert-routing/settings/{scope}:
     parameters: [{ name: scope, in: path, required: true, schema: { type: string, enum: [routing] } }]
     get:
@@ -3209,7 +3226,7 @@ paths:
       summary: The current routing document
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, properties: { scope: { type: string }, version: { type: integer }, doc: { $ref: "#/components/schemas/RoutingDocument" }, updated_by: { type: string }, updated_at: { type: string, format: date-time }, note: { type: string } } } } } }
-        "404": { description: No routing yet. }
+        "404": { description: No routing yet., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
     put:
       operationId: putRoutingSettings
       x-permission: events.routing.update
@@ -3217,8 +3234,8 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [version, doc], properties: { version: { type: integer }, doc: { $ref: "#/components/schemas/RoutingDocument" }, note: { type: string } } } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, properties: { scope: { type: string }, version: { type: integer }, doc: { $ref: "#/components/schemas/RoutingDocument" }, updated_by: { type: string }, updated_at: { type: string, format: date-time }, note: { type: string } } } } } }
-        "400": { description: The document does not validate. }
-        "409": { description: Someone saved another version first. }
+        "400": { description: The document does not validate., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: Someone saved another version first., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/alert-routing/settings/{scope}/history:
     parameters: [{ name: scope, in: path, required: true, schema: { type: string, enum: [routing] } }]
     get:
@@ -3236,7 +3253,7 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [to, version], properties: { to: { type: integer }, version: { type: integer } } } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, properties: { scope: { type: string }, version: { type: integer }, doc: { $ref: "#/components/schemas/RoutingDocument" }, updated_by: { type: string }, updated_at: { type: string, format: date-time }, note: { type: string } } } } } }
-        "409": { description: Someone saved another version first. }
+        "409": { description: Someone saved another version first., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/alert-routing/test:
     post:
       operationId: testAlertChannel
@@ -3343,13 +3360,13 @@ paths:
         "409":
           description: A report for this period already exists.
           content:
-            application/json:
+            application/problem+json:
               schema:
-                type: object
-                required: [error, existing_id]
-                properties:
-                  error: { type: string }
-                  existing_id: { type: string }
+                allOf:
+                  - { $ref: "#/components/schemas/Error" }
+                  - type: object
+                    properties:
+                      details: { type: object, properties: { existing_id: { type: string } } }
   /v1/assessments/{id}:
     get:
       operationId: getAssessment
@@ -3635,8 +3652,8 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, properties: { applied: { type: boolean }, scopes: { type: array, items: { type: object, properties: { scope: { type: string }, status: { type: string, enum: [added, changed, unchanged] }, version: { type: integer }, changes: { type: array, items: { type: object, properties: { path: { type: string }, old: {}, new: {} } } } } } } } } } } }
-        "400": { description: Not an export of this kind, or a document does not validate. }
-        "409": { description: A scope changed meanwhile. }
+        "400": { description: Not an export of this kind, or a document does not validate., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: A scope changed meanwhile., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/settings/{scope}:
     parameters: [{ name: scope, in: path, required: true, schema: { type: string } }]
     get:
@@ -3645,7 +3662,7 @@ paths:
       summary: One scope's current document
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, properties: { scope: { type: string }, version: { type: integer }, doc: { type: object }, updated_by: { type: string }, updated_at: { type: string, format: date-time }, note: { type: string } } } } } }
-        "404": { description: No such scope. }
+        "404": { description: No such scope., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
     put:
       operationId: putSettings
       x-permission: events.settings.update
@@ -3653,8 +3670,8 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [version], properties: { version: { type: integer }, doc: { type: object, nullable: true }, note: { type: string } } } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, properties: { scope: { type: string }, version: { type: integer }, doc: { type: object }, updated_by: { type: string }, updated_at: { type: string, format: date-time }, note: { type: string } } } } } }
-        "400": { description: The document does not validate. }
-        "409": { description: Someone saved another version first. }
+        "400": { description: The document does not validate., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: Someone saved another version first., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/settings/{scope}/history:
     parameters: [{ name: scope, in: path, required: true, schema: { type: string } }]
     get:
@@ -3672,7 +3689,7 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [to, version], properties: { to: { type: integer }, version: { type: integer } } } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, properties: { scope: { type: string }, version: { type: integer }, doc: { type: object }, updated_by: { type: string }, updated_at: { type: string, format: date-time }, note: { type: string } } } } } }
-        "409": { description: Someone saved another version first. }
+        "409": { description: Someone saved another version first., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/hazard-zones:
     get:
       operationId: listHazardZones
@@ -3696,8 +3713,8 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, properties: { applied: { type: boolean }, scopes: { type: array, items: { type: object, properties: { scope: { type: string }, status: { type: string, enum: [added, changed, unchanged] }, version: { type: integer }, changes: { type: array, items: { type: object, properties: { path: { type: string }, old: {}, new: {} } } } } } } } } } } }
-        "400": { description: Not an export of this kind, or a document does not validate. }
-        "409": { description: A scope changed meanwhile. }
+        "400": { description: Not an export of this kind, or a document does not validate., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: A scope changed meanwhile., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/hazard-zones/{scope}:
     parameters: [{ name: scope, in: path, required: true, schema: { type: string } }]
     get:
@@ -3706,7 +3723,7 @@ paths:
       summary: One scope's current document
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, properties: { scope: { type: string }, version: { type: integer }, doc: { $ref: "#/components/schemas/HazardMap" }, updated_by: { type: string }, updated_at: { type: string, format: date-time }, note: { type: string } } } } } }
-        "404": { description: No such scope. }
+        "404": { description: No such scope., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
     put:
       operationId: putHazardZones
       x-permission: events.settings.update
@@ -3714,8 +3731,8 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [version], properties: { version: { type: integer }, doc: { nullable: true, allOf: [{ $ref: "#/components/schemas/HazardMap" }] }, note: { type: string } } } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, properties: { scope: { type: string }, version: { type: integer }, doc: { $ref: "#/components/schemas/HazardMap" }, updated_by: { type: string }, updated_at: { type: string, format: date-time }, note: { type: string } } } } } }
-        "400": { description: The document does not validate. }
-        "409": { description: Someone saved another version first. }
+        "400": { description: The document does not validate., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: Someone saved another version first., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/hazard-zones/{scope}/history:
     parameters: [{ name: scope, in: path, required: true, schema: { type: string } }]
     get:
@@ -3733,4 +3750,4 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [to, version], properties: { to: { type: integer }, version: { type: integer } } } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, properties: { scope: { type: string }, version: { type: integer }, doc: { $ref: "#/components/schemas/HazardMap" }, updated_by: { type: string }, updated_at: { type: string, format: date-time }, note: { type: string } } } } } }
-        "409": { description: Someone saved another version first. }
+        "409": { description: Someone saved another version first., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }

@@ -42,6 +42,7 @@ import (
 
 	kafka "github.com/segmentio/kafka-go"
 
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 	"github.com/openkaldera/kaldera/platform/internal/dataaccess"
@@ -178,7 +179,7 @@ func main() {
 			live(w, r.WithContext(rctx))
 		default:
 			w.Header().Set("Retry-After", "10")
-			http.Error(w, "too many live feeds; try again shortly", http.StatusServiceUnavailable)
+			apierr.Error(w, "too many live feeds; try again shortly", http.StatusServiceUnavailable)
 		}
 	})
 	err = server.RunWith(server.Options{Name: "seedlink", Addr: server.Addr("SEEDLINK_HTTP", ":8089"), Stop: ctx,

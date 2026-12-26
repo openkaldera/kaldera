@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/openkaldera/kaldera/platform/internal/apierr/apierrtest"
+
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 	"github.com/openkaldera/kaldera/platform/internal/authz/authztest"
@@ -80,6 +82,7 @@ func do(t *testing.T, srv *httptest.Server, method, path, token string, body io.
 	}
 	defer res.Body.Close()
 	out, _ := io.ReadAll(res.Body)
+	apierrtest.Check(t, res, out)
 	return res.StatusCode, out, res.Header
 }
 

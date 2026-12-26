@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/openkaldera/kaldera/platform/internal/api"
 )
 
 // The picker's question "what event type is this?": classification_evidence gathers what the platform knows about an
@@ -919,7 +921,7 @@ func (p *classPlacer) check(c Call) (map[string]any, error) {
 		}
 		caveats = append(caveats, cv)
 	}
-	b := map[string]any{"kind": "classification", "id": newID("b"), "volcano": ev.Volcano, "event": nil, "candidates": candidates,
+	b := map[string]any{"kind": "classification", "id": api.NewID("b"), "volcano": ev.Volcano, "event": nil, "candidates": candidates,
 		"confidence": in.Confidence, "evidence": evidence, "caveats": caveats, "method": in.Method}
 	if ev.Event != "" {
 		b["event"] = ev.Event

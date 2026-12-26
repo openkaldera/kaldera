@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { AboutSection } from "./AboutSection";
 import { isTyping, loadRunbooks, Markdown, parseBlocks, summarise } from ".";
 
@@ -93,7 +94,7 @@ describe("the ? shortcut", () => {
 });
 
 describe("about", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => (cleanup(), vi.unstubAllGlobals()));
 
   it("shows the release the console's nginx serves at /version, not one fixed at build time", async () => {
     const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ release: "1.4.1", commit: "0123456789abcdef", inputs: "sha256:aa" })));
@@ -102,6 +103,19 @@ describe("about", () => {
     expect(await screen.findByText("Kaldera 1.4.1")).toBeTruthy();
     expect(screen.getByText("0123456789ab")).toBeTruthy();
     expect(fetch.mock.calls[0][0]).toBe("/version");
+  });
+
+  it("links to every service's version for those who may open it", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}")));
+    const onNavigate = vi.fn();
+    const about = (versions?: string) => <MemoryRouter><AboutSection region={{ id: "id-obs", name: "Main City" } as never} versions={versions} onNavigate={onNavigate} /></MemoryRouter>;
+    const { rerender } = render(about("/services/versions"));
+    const link = screen.getByRole("link", { name: "Versions of every service" });
+    expect(link.getAttribute("href")).toBe("/services/versions");
+    fireEvent.click(link);
+    expect(onNavigate).toHaveBeenCalledOnce();
+    rerender(about());
+    expect(screen.queryByRole("link", { name: "Versions of every service" })).toBeNull();
   });
 
   it("is a development build when nothing serves the release", async () => {

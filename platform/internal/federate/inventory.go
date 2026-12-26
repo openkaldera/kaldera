@@ -12,6 +12,7 @@ import (
 
 	"github.com/openkaldera/kaldera/platform/internal/fdsnws"
 	"github.com/openkaldera/kaldera/platform/internal/inventory"
+	"github.com/openkaldera/kaldera/shared/problem"
 )
 
 // Region inventories. The national region merges every observatory region's stream registry into its own,
@@ -33,8 +34,8 @@ func FetchStationXML(ctx context.Context, client *http.Client, baseURL, token st
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
-		return nil, nil, fmt.Errorf("station: %d %s", resp.StatusCode, strings.TrimSpace(string(msg)))
+		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		return nil, nil, fmt.Errorf("station: %d %s", resp.StatusCode, problem.Text(msg))
 	}
 	return fdsnws.ImportStationXML(resp.Body, baseURL)
 }
@@ -54,8 +55,8 @@ func FetchInventory(ctx context.Context, client *http.Client, baseURL, token str
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
-		return nil, fmt.Errorf("inventory: %d %s", resp.StatusCode, strings.TrimSpace(string(msg)))
+		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		return nil, fmt.Errorf("inventory: %d %s", resp.StatusCode, problem.Text(msg))
 	}
 	var inv inventory.Inventory
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 64<<20)).Decode(&inv); err != nil {

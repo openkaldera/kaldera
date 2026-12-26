@@ -14,7 +14,7 @@ registerMockApi(
       items.update((all) => [...all, item]);
       return reply(201, item);
     })
-    .get("/items/{id}", ({ params }) => items.get().find((i) => i.id === params.id) ?? reply(404, { error: "no such item" }))
+    .get("/items/{id}", ({ params }) => items.get().find((i) => i.id === params.id) ?? reply(404, { detail: "no such item" }))
     .delete("/items/{id}", ({ params }) => (items.update((all) => all.filter((i) => i.id !== params.id)), reply(204))),
 );
 

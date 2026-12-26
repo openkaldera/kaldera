@@ -54,11 +54,11 @@ func newOwners(t *testing.T) *owners {
 				o.mu.Unlock()
 				switch {
 				case r.Header.Get("Authorization") != "Bearer "+delegated:
-					writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+					writeJSON(w, http.StatusUnauthorized, map[string]string{"detail": "unauthorized"})
 				case status != 0:
-					writeJSON(w, status, map[string]string{"error": "the app says no"})
+					writeJSON(w, status, map[string]string{"detail": "the app says no"})
 				case r.Method == "PUT" && contract == "events" && r.Header.Get("If-Match") != `"1"`:
-					writeJSON(w, http.StatusPreconditionFailed, map[string]string{"error": "stale"})
+					writeJSON(w, http.StatusPreconditionFailed, map[string]string{"detail": "stale"})
 				default:
 					if contract == "events" && r.Method == "POST" {
 						w.Header().Set("ETag", `"1"`)
@@ -76,7 +76,7 @@ func newOwners(t *testing.T) *owners {
 				o.mu.Lock()
 				o.seen = append(o.seen, "NEVER "+r.Method+" "+r.URL.Path)
 				o.mu.Unlock()
-				writeJSON(w, http.StatusForbidden, map[string]string{"error": "step-up", "code": "mfa_required"})
+				writeJSON(w, http.StatusForbidden, map[string]string{"detail": "step-up", "code": "mfa_required"})
 			})
 		}
 		srv := httptest.NewServer(mux)
@@ -460,7 +460,7 @@ func TestSaveDraftNeedsDelegation(t *testing.T) {
 	ana := fx.token(analyst)
 	conv, draft := proposeAndGet(t, fx, ana)
 	fx.iam.mu.Lock()
-	fx.iam.refuse = "app_refused"
+	fx.iam.refuse = "iam.app_refused"
 	fx.iam.mu.Unlock()
 	fx.json("POST", "/v1/conversations/"+conv+"/drafts/"+draft+"/save", ana, nil, 403, nil)
 	if len(o.requests()) != 0 {

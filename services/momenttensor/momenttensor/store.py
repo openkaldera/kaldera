@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import secrets
 import threading
 from copy import deepcopy
 from dataclasses import dataclass, field
@@ -12,11 +11,6 @@ from typing import Any, Protocol
 from kaldera.service.postgres import PgPool
 
 STALE = timedelta(minutes=15)  # a running run not touched for this long has lost its worker
-
-
-def new_id() -> str:
-    """A run id."""
-    return "mtr_" + secrets.token_hex(8)
 
 
 def _now() -> datetime:

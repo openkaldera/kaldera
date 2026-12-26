@@ -11,11 +11,12 @@ from typing import Any
 from kaldera import PlatformError
 from kaldera.service.authz import Denied
 from kaldera.service.http import ApiError, Request, Routes
+from kaldera.service.ids import new_id
 
 from .invert import KINDS
 from .runner import rfc3339
 from .settings import Tuning
-from .store import Fit, Run, Store, new_id
+from .store import Fit, Run, Store
 
 READ = "momenttensor.runs.read"
 CREATE = "momenttensor.runs.create"
@@ -170,7 +171,7 @@ class Api(Routes):
                 raise ApiError(400, str(e)) from e
         now = self.now()
         r = Run(
-            new_id(),
+            new_id("mtr"),
             ev["id"],
             cat,
             volcano,

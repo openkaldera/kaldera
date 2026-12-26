@@ -104,7 +104,7 @@ func newEvalPlatform(t *testing.T, cat *Catalogue, tools map[string]evalResponse
 			p.calls = append(p.calls, name)
 			p.mu.Unlock()
 			if r.Header.Get("Authorization") != "Bearer "+delegated {
-				http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
+				http.Error(w, `{"detail":"unauthorized"}`, http.StatusUnauthorized)
 				return
 			}
 			w.Header().Set("Content-Type", "application/json")

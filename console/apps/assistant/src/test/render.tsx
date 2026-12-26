@@ -20,7 +20,7 @@ export function stubFetch(override?: (url: string) => Response | null): Call[] {
     vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.pathname + input.search : input.url;
       calls.push({ url, method: (init.method ?? "GET").toUpperCase(), headers: new Headers(init.headers) });
-      return override?.(url) ?? assistantApi(url) ?? new Response(JSON.stringify({ error: "not found" }), { status: 404 });
+      return override?.(url) ?? assistantApi(url) ?? new Response(JSON.stringify({ detail: "not found" }), { status: 404 });
     }),
   );
   return calls;

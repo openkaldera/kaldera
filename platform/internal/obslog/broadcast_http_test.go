@@ -14,7 +14,7 @@ func TestBroadcastRefusalsGoByCode(t *testing.T) {
 	code := ""
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusConflict)
-		_, _ = io.WriteString(w, `{"error":"approve approval approved","code":"`+code+`","request_id":"r"}`)
+		_, _ = io.WriteString(w, `{"detail":"approve approval approved","code":"`+code+`","request_id":"r"}`)
 	}))
 	defer srv.Close()
 	b := &HTTPBroadcast{URL: srv.URL, Token: "t"}

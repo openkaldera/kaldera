@@ -71,13 +71,13 @@ func TestHandleAnswersPanics(t *testing.T) {
 		code int
 		body string
 	}{
-		"field":     {func(*Call) { Object{}.Text("name", 5, true) }, 400, `{"error":"name is required","code":"field_required","request_id":"","field":"name"}`},
-		"bad":       {func(*Call) { Bad("%d is too many", 9) }, 400, `{"error":"9 is too many","code":"invalid_request","request_id":""}`},
-		"not found": {func(*Call) { NotFound("alarm", "100%d") }, 404, `{"error":"alarm 100%d not found","code":"not_found","request_id":""}`},
+		"field":     {func(*Call) { Object{}.Text("name", 5, true) }, 400, `{"type":"https://openkaldera.org/errors/field_required","title":"Field required","status":400,"detail":"name is required","code":"field_required","request_id":"","field":"name"}`},
+		"bad":       {func(*Call) { Bad("%d is too many", 9) }, 400, `{"type":"https://openkaldera.org/errors/invalid_request","title":"Invalid request","status":400,"detail":"9 is too many","code":"invalid_request","request_id":""}`},
+		"not found": {func(*Call) { NotFound("alarm", "100%d") }, 404, `{"type":"https://openkaldera.org/errors/not_found","title":"Not found","status":404,"detail":"alarm 100%d not found","code":"not_found","request_id":""}`},
 		"storage": {func(*Call) { docstore.Fail(errors.New("password=secret")) }, 503,
-			`{"error":"the test service's storage is unavailable","code":"storage_unavailable","request_id":""}`},
+			`{"type":"https://openkaldera.org/errors/storage_unavailable","title":"Storage unavailable","status":503,"detail":"the test service's storage is unavailable","code":"storage_unavailable","request_id":""}`},
 		"details": {func(*Call) { RefuseWith(apierr.AlreadyExists, map[string]any{"existing_id": "a"}, "taken") }, 409,
-			`{"error":"taken","code":"already_exists","request_id":"","details":{"existing_id":"a"}}`},
+			`{"type":"https://openkaldera.org/errors/already_exists","title":"Already exists","status":409,"detail":"taken","code":"already_exists","request_id":"","details":{"existing_id":"a"}}`},
 	} {
 		after := false
 		w := do(s, "tok-ana-000000000000001", "", func(x *Call) { x.After(func() { after = true }); c.fn(x) })
@@ -155,7 +155,7 @@ func TestNewID(t *testing.T) {
 	seen := map[string]bool{}
 	for range 1000 {
 		id := NewID("al")
-		if !regexp.MustCompile(`^al-[a-km-np-z2-9]{10}$`).MatchString(id) || seen[id] {
+		if !regexp.MustCompile(`^al-[a-km-np-z2-9]{16}$`).MatchString(id) || seen[id] {
 			t.Fatal(id)
 		}
 		seen[id] = true

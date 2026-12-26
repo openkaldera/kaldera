@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/openkaldera/kaldera/contracts/go/resname"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 )
@@ -52,13 +53,13 @@ func (s *Service) permit(w http.ResponseWriter, r *http.Request, t auth.Token, p
 	ok, err := s.Authz.CheckToken(r.Context(), t, permission, resource)
 	switch {
 	case errors.Is(err, authz.ErrUnavailable):
-		http.Error(w, "authorization unavailable", http.StatusServiceUnavailable)
+		apierr.Write(w, apierr.AuthorizationUnavailable, "authorization unavailable")
 		return false
 	case err != nil:
 		slog.Error("fleet: bad check", "permission", permission, "resource", resource, "err", err)
 	}
 	if !ok || err != nil {
-		http.Error(w, "forbidden", http.StatusForbidden)
+		apierr.Error(w, "forbidden", http.StatusForbidden)
 		return false
 	}
 	return true

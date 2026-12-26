@@ -27,11 +27,11 @@ function stub(draft: unknown, status = 200) {
       if (u.pathname === "/api/iam/v1/tokens:exchange") return json({ token: "assistant-token", expires_at: new Date(Date.now() + 900_000).toISOString() });
       if (init?.method && init.method !== "GET") {
         writes.push({ method: init.method, path: u.pathname, body: init.body ? JSON.parse(String(init.body)) : null });
-        return json({ error: "not in this test" }, 409);
+        return json({ detail: "not in this test" }, 409);
       }
       if (u.pathname === "/api/assistant/v1/drafts/d-1") return json(draft, status);
       if (u.pathname === "/api/registry/v1/network") return json((demo as Record<string, unknown>)["/api/registry/v1/network"]);
-      return aviationApi(u.pathname + u.search) ?? json({ error: "not found" }, 404);
+      return aviationApi(u.pathname + u.search) ?? json({ detail: "not found" }, 404);
     }),
   );
   return { writes };
@@ -93,7 +93,7 @@ describe("compose from an assistant draft", () => {
     expect(await screen.findByText("That assistant draft is not for this form", {}, { timeout: 8000 })).toBeTruthy();
     expect(screen.queryByDisplayValue("ASH EMISSION OBSERVED")).toBeNull();
     cleanup();
-    stub({ error: "gone" }, 404);
+    stub({ detail: "gone" }, 404);
     mount("/aviation/compose?assistantDraft=d-1");
     expect(await screen.findByText("The assistant's draft could not be loaded", {}, { timeout: 8000 })).toBeTruthy();
     expect(screen.queryByDisplayValue("ASH EMISSION OBSERVED")).toBeNull();

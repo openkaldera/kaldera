@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import { LifeBuoy } from "lucide-react";
 import type { Region } from "@openkaldera/app-sdk";
 import { useT } from "@openkaldera/i18n";
@@ -22,8 +23,8 @@ function useConsoleVersion(): ConsoleVersion {
   return v;
 }
 
-/** The product and the release this installation runs, the region, and whom to ask. */
-export function AboutSection({ region, support }: { region: Region; support?: ConsoleSupport }) {
+/** The product and the release this installation runs, the region, and whom to ask. `versions` is the page with every service's, for those who may open it. */
+export function AboutSection({ region, support, versions, onNavigate }: { region: Region; support?: ConsoleSupport; versions?: string; onNavigate?: () => void }) {
   const t = useT(helpMessages);
   const served = useConsoleVersion();
   const version = isDevRelease(served.release) ? undefined : served.release;
@@ -34,6 +35,11 @@ export function AboutSection({ region, support }: { region: Region; support?: Co
       <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-fg">
         <Logo size={20} decorative />
         {version ? t("productVersion", { version }) : t("productDev")}
+        {versions && (
+          <Link to={versions} onClick={onNavigate} className="ms-auto font-normal text-link underline">
+            {t("versions")}
+          </Link>
+        )}
       </p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         {commit && (

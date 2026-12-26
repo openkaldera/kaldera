@@ -122,6 +122,8 @@ def http_get(token: Callable[[], str], timeout: float = 30.0) -> Get:
     import urllib.error
     import urllib.request
 
+    from kaldera import problem
+
     def get(url: str) -> Any:  # noqa: ANN401
         req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token()}", "Accept": "application/json"})
         try:
@@ -130,7 +132,7 @@ def http_get(token: Callable[[], str], timeout: float = 30.0) -> Get:
                     return {}
                 return json.loads(resp.read())
         except urllib.error.HTTPError as e:
-            msg = e.read().decode("utf-8", "replace")[:200]
+            msg = problem.read(e.read())[0][:200]
             raise OSError(f"{e.code} {msg}") from None
 
     return get

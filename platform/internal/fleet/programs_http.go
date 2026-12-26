@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/openkaldera/kaldera/contracts/go/resname"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 )
 
@@ -32,13 +33,13 @@ func (s *Service) listPrograms(w http.ResponseWriter, r *http.Request) {
 	}
 	rels, err := s.Store.ProgramReleases(r.Context())
 	if err != nil {
-		http.Error(w, "releases unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "releases unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	rows, err := s.Device.Stations(r.Context())
 	if err != nil {
 		slog.Warn("fleet: device service", "err", err)
-		http.Error(w, "the device service could not be reached", http.StatusBadGateway)
+		apierr.Error(w, "the device service could not be reached", http.StatusBadGateway)
 		return
 	}
 	byName := map[string]*Program{}
@@ -77,7 +78,7 @@ func (s *Service) uploadProgram(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
 	rels, err := s.Store.ProgramReleases(r.Context())
 	if err != nil {
-		http.Error(w, "releases unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "releases unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	// The first release creates the program, in the platform.
@@ -91,17 +92,17 @@ func (s *Service) uploadProgram(w http.ResponseWriter, r *http.Request) {
 	version, platform := r.Header.Get("X-Release-Version"), r.Header.Get("X-Release-Platform")
 	sig := strings.TrimSpace(r.Header.Get("X-Release-Signature"))
 	if sig == "" {
-		http.Error(w, "X-Release-Signature is required", http.StatusBadRequest)
+		apierr.Error(w, "X-Release-Signature is required", http.StatusBadRequest)
 		return
 	}
 	_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(transferTimeout))
 	up, err := ReadProgramUpload(s.Keys, name, version, platform, sig, r.Body)
 	if errors.Is(err, ErrSignature) {
-		http.Error(w, "the signature does not verify with a trusted release key", http.StatusUnprocessableEntity)
+		apierr.Error(w, "the signature does not verify with a trusted release key", http.StatusUnprocessableEntity)
 		return
 	}
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		apierr.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	defer up.Close()
@@ -110,12 +111,12 @@ func (s *Service) uploadProgram(w http.ResponseWriter, r *http.Request) {
 	s.relate(r.Context(), programReleaseTuples(rel), nil)
 	got, added, err := s.Store.AddProgramRelease(r.Context(), rel)
 	if err != nil {
-		http.Error(w, "the release could not be stored", http.StatusInternalServerError)
+		apierr.Error(w, "the release could not be stored", http.StatusInternalServerError)
 		return
 	}
 	if !added {
 		if got.SHA256 != rel.SHA256 {
-			http.Error(w, "a different bundle is stored as "+name+" "+version+" for "+platform, http.StatusConflict)
+			apierr.Error(w, "a different bundle is stored as "+name+" "+version+" for "+platform, http.StatusConflict)
 			return
 		}
 		writeJSON(w, http.StatusOK, got)
@@ -130,7 +131,7 @@ func (s *Service) uploadProgram(w http.ResponseWriter, r *http.Request) {
 		if derr := s.Store.DeleteProgramRelease(context.WithoutCancel(r.Context()), name, version, platform); derr != nil {
 			slog.Error("fleet: remove the release record of a bundle that was not stored", "err", derr)
 		}
-		http.Error(w, "the bundle could not be stored", http.StatusInternalServerError)
+		apierr.Error(w, "the bundle could not be stored", http.StatusInternalServerError)
 		return
 	}
 	slog.Info("fleet: program release uploaded", "name", rel.Name, "sha256", rel.SHA256, "by", tok.Principal)
@@ -145,11 +146,11 @@ func (s *Service) downloadProgram(w http.ResponseWriter, r *http.Request) {
 	name, version, platform := r.PathValue("name"), r.PathValue("version"), r.PathValue("platform")
 	rel, err := s.Store.ProgramRelease(r.Context(), name, version, platform)
 	if errors.Is(err, ErrNotFound) {
-		http.Error(w, "no such release", http.StatusNotFound)
+		apierr.Error(w, "no such release", http.StatusNotFound)
 		return
 	}
 	if err != nil {
-		http.Error(w, "releases unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "releases unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	if !s.permit(w, r, tok, "fleet.releases.download", programReleaseName(name, version, platform)) {
@@ -157,11 +158,11 @@ func (s *Service) downloadProgram(w http.ResponseWriter, r *http.Request) {
 	}
 	rc, err := s.Blobs.Open(r.Context(), ProgramBlobKey(name, version, platform))
 	if errors.Is(err, ErrNotFound) {
-		http.Error(w, "no such release", http.StatusNotFound)
+		apierr.Error(w, "no such release", http.StatusNotFound)
 		return
 	}
 	if err != nil {
-		http.Error(w, "the bundle could not be read", http.StatusServiceUnavailable)
+		apierr.Error(w, "the bundle could not be read", http.StatusServiceUnavailable)
 		return
 	}
 	defer rc.Close()
@@ -184,10 +185,10 @@ func (s *Service) deleteProgramRelease(w http.ResponseWriter, r *http.Request) {
 	}
 	name, version, platform := r.PathValue("name"), r.PathValue("version"), r.PathValue("platform")
 	if _, err := s.Store.ProgramRelease(r.Context(), name, version, platform); errors.Is(err, ErrNotFound) {
-		http.Error(w, "no such release", http.StatusNotFound)
+		apierr.Error(w, "no such release", http.StatusNotFound)
 		return
 	} else if err != nil {
-		http.Error(w, "releases unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "releases unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	if !s.permit(w, r, tok, "fleet.releases.delete", programReleaseName(name, version, platform)) {
@@ -220,16 +221,16 @@ func (s *Service) deleteProgramRelease(w http.ResponseWriter, r *http.Request) {
 	})
 	switch {
 	case errors.Is(err, ErrNotFound):
-		http.Error(w, "no such release", http.StatusNotFound)
+		apierr.Error(w, "no such release", http.StatusNotFound)
 		return
 	case errors.Is(err, ErrConflict):
-		http.Error(w, strings.TrimPrefix(err.Error(), ErrConflict.Error()+": "), http.StatusConflict)
+		apierr.Error(w, strings.TrimPrefix(err.Error(), ErrConflict.Error()+": "), http.StatusConflict)
 		return
 	case errors.Is(err, errDevice):
-		http.Error(w, err.Error(), http.StatusBadGateway)
+		apierr.Error(w, err.Error(), http.StatusBadGateway)
 		return
 	case err != nil:
-		http.Error(w, "the release could not be removed", http.StatusInternalServerError)
+		apierr.Error(w, "the release could not be removed", http.StatusInternalServerError)
 		return
 	}
 	s.relate(r.Context(), nil, []authz.Tuple{parentTuple(programName(name), programReleaseName(name, version, platform))})

@@ -16,6 +16,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/openkaldera/kaldera/contracts/go/resname"
+	"github.com/openkaldera/kaldera/platform/internal/api"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 )
 
@@ -234,7 +236,7 @@ func (d *drafter) propose(ctx context.Context, c Call) Result {
 	d.tries++
 	d.mu.Unlock()
 
-	row := DraftRow{ID: newID("d"), Conversation: d.turn.Conversation, Turn: d.turn.ID, Owner: d.turn.Owner, Kind: kind.Kind,
+	row := DraftRow{ID: api.NewID("d"), Conversation: d.turn.Conversation, Turn: d.turn.ID, Owner: d.turn.Owner, Kind: kind.Kind,
 		Title: in.Title, Fields: fields, CreatedAt: d.s.now()}
 	if kind.Create != nil {
 		row.Op = kind.Create.Op
@@ -317,22 +319,22 @@ func (c *call) saveDraft() {
 		bad("this draft opens in its app only; it is never saved from the assistant")
 	}
 	if d.SavedAs != "" {
-		fail(http.StatusConflict, "already_saved", "this draft is already saved")
+		fail(apierr.AssistantAlreadySaved, "this draft is already saved")
 	}
 	var fields map[string]any
 	if err := json.Unmarshal(d.Fields, &fields); err != nil || checkValue(kind.fieldSchema(), any(fields), "") != nil {
-		fail(http.StatusUnprocessableEntity, "draft_invalid", "this draft no longer fits its app's form; open it in the app instead")
+		fail(apierr.AssistantDraftInvalid, "this draft no longer fits its app's form; open it in the app instead")
 	}
 	tools, _ := c.s.Executor.(*Tools)
 	if tools == nil || c.s.Delegator == nil || !tools.Serves(opContract(kind.Create.Op)) {
-		fail(http.StatusServiceUnavailable, "draft_unavailable", "drafts cannot be saved from the assistant at this deployment")
+		fail(apierr.AssistantDraftUnavailable, "drafts cannot be saved from the assistant at this deployment")
 	}
 	claimed, err := c.s.Store.ClaimDraft(c.ctx(), d.ID, c.now, c.now.Add(saveClaim))
 	if err != nil {
 		storeFailed(err)
 	}
 	if !claimed {
-		fail(http.StatusConflict, "already_saved", "this draft is being saved or is already saved")
+		fail(apierr.AssistantAlreadySaved, "this draft is being saved or is already saved")
 	}
 	savedAs := ""
 	defer func() {
@@ -352,7 +354,7 @@ func (c *call) saveDraft() {
 	}
 	if json.Unmarshal(created.body, &made) != nil || made.ID == "" {
 		slog.Warn("assistant: the owning service answered a create without an id", "op", kind.Create.Op, "status", created.status)
-		fail(http.StatusBadGateway, "draft_unavailable", "the app did not say what it saved")
+		fail(apierr.UpstreamFailed, "the app did not say what it saved")
 	}
 	savedAs = made.ID
 	if err := c.s.Store.SavedDraft(context.WithoutCancel(c.ctx()), d.ID, savedAs, c.now); err != nil {
@@ -365,7 +367,7 @@ func (c *call) saveDraft() {
 	}
 	c.audit("draft.save", conversationName(conv.ID), "draft", d.ID, "kind", d.Kind, "ops", ops, "saved_as", savedAs, "text_saved", textErr == nil)
 	if textErr != nil {
-		fail(textErr.status, "text_refused", "the draft was saved in its app without its text: "+textErr.msg)
+		fail(apierr.AssistantTextRefused, "the draft was saved in its app without its text: "+textErr.msg)
 	}
 	d.SavedAs, d.SavedAt = savedAs, &c.now
 	c.reply(http.StatusOK, c.draftOut(d))
@@ -421,7 +423,7 @@ func (c *call) callOwner(t *Tools, token string, r *CatalogRoute, id string, bod
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, r.Method, t.Services[opContract(r.Op)]+path, bytes.NewReader(marshal(body)))
 	if err != nil {
-		fail(http.StatusServiceUnavailable, "draft_unavailable", "the app is unavailable right now")
+		fail(apierr.AssistantDraftUnavailable, "the app is unavailable right now")
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Content-Type", "application/json")
@@ -436,29 +438,27 @@ func (c *call) callOwner(t *Tools, token string, r *CatalogRoute, id string, bod
 	res, err := client.Do(req)
 	if err != nil {
 		slog.Warn("assistant: a draft's app could not be reached", "op", r.Op, "err", err)
-		fail(http.StatusServiceUnavailable, "draft_unavailable", "the app is unavailable right now")
+		fail(apierr.AssistantDraftUnavailable, "the app is unavailable right now")
 	}
 	defer res.Body.Close()
 	b, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
 	if res.StatusCode >= 200 && res.StatusCode < 300 {
 		return ownerAnswer{status: res.StatusCode, body: b, etag: res.Header.Get("ETag")}
 	}
-	var e struct {
-		Error string `json:"error"`
-	}
+	var e apierr.Problem
 	_ = json.Unmarshal(b, &e)
-	msg, _ := cutRunes(strings.TrimSpace(e.Error), 300)
+	msg, _ := cutRunes(strings.TrimSpace(e.Detail), 300)
 	slog.Info("assistant: a draft's app refused it", "op", r.Op, "status", res.StatusCode)
 	switch res.StatusCode {
 	case http.StatusBadRequest, http.StatusUnprocessableEntity:
-		fail(http.StatusUnprocessableEntity, "draft_refused", cmpOr(msg, "the app refused the draft"))
+		fail(apierr.AssistantDraftRefused, cmpOr(msg, "the app refused the draft"))
 	case http.StatusUnauthorized:
-		fail(http.StatusServiceUnavailable, "draft_unavailable", "the app did not accept the assistant's token")
+		fail(apierr.AssistantDraftUnavailable, "the app did not accept the assistant's token")
 	case http.StatusForbidden:
-		fail(http.StatusForbidden, "owning_forbidden", "you may not create this in its app")
+		fail(apierr.AssistantOwningForbidden, "you may not create this in its app")
 	case http.StatusNotFound, http.StatusConflict, http.StatusPreconditionFailed:
-		fail(http.StatusConflict, "draft_conflict", cmpOr(msg, "the app has a conflicting record"))
+		fail(apierr.AssistantDraftConflict, cmpOr(msg, "the app has a conflicting record"))
 	}
-	fail(http.StatusServiceUnavailable, "draft_unavailable", "the app is unavailable right now")
+	fail(apierr.AssistantDraftUnavailable, "the app is unavailable right now")
 	return ownerAnswer{}
 }

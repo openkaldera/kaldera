@@ -28,7 +28,7 @@ function stub(allowed: string[], over: (path: string, method: string) => Respons
       if (u.pathname === "/api/iam/v1/me/permissions")
         return json({ results: u.searchParams.getAll("resource").flatMap((resource) => u.searchParams.getAll("permission").map((permission) => ({ resource, permission, allowed: allowed.includes(permission) }))) });
       if (method !== "GET") writes.push({ method, path: u.pathname, body: init?.body ? JSON.parse(String(init.body)) : null });
-      return over(u.pathname, method) ?? forecastApi(u.pathname + u.search, method) ?? contextApi(u.pathname + u.search) ?? json({ error: "not found" }, 404);
+      return over(u.pathname, method) ?? forecastApi(u.pathname + u.search, method) ?? contextApi(u.pathname + u.search) ?? json({ detail: "not found" }, 404);
     }),
   );
   return { writes };

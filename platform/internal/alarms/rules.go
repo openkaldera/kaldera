@@ -59,7 +59,7 @@ func (s *Service) ruleRoutes(mux *http.ServeMux) {
 		c.write(func(t tx) {
 			r = ruleInput(t, b, nil)
 			r.ID, r.UpdatedAt, r.UpdatedBy = api.NewID("ru"), c.Now, c.Actor
-			t.Put(kRules, r.ID, &r)
+			t.Add(kRules, r.ID, &r)
 		})
 		out := ruleView(r)
 		c.Audit("rule created", out.Name)

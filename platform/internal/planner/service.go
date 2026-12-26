@@ -99,7 +99,7 @@ func (c *call) feed(t tx, e FeedEntry) {
 	e.ID = api.NewID("f")
 	e.At = c.Now
 	e.By = c.Actor
-	t.Put(kFeed, e.ID, &e)
+	t.Add(kFeed, e.ID, &e)
 }
 
 func asBody(v any) map[string]any {
@@ -136,7 +136,7 @@ func (c *call) notify(t tx, to []string, n Notification) {
 		seen[email] = true
 		x := n
 		x.ID, x.To, x.At, x.By, x.Read = api.NewID("n"), email, c.Now, c.Actor, false
-		t.Put(kNotifications, x.ID, &x)
+		t.Add(kNotifications, x.ID, &x)
 		var old []*Notification
 		t.List(kNotifications, docstore.Query{Where: map[string]string{"recipient": email}}, &old)
 		if len(old) > 500 {

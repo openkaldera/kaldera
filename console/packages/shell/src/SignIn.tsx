@@ -74,7 +74,7 @@ export function SignIn() {
     ? login.error instanceof ApiError && login.error.status === 401
       ? t("wrongPassword")
       : login.error instanceof ApiError && login.error.status === 403
-        ? login.error.code === "temporary_password_expired"
+        ? login.error.code === "iam.temporary_password_expired"
           ? t("temporaryExpired")
           : /expired/i.test(login.error.message)
           ? t("accountExpired")

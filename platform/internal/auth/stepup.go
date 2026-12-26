@@ -47,8 +47,8 @@ func RequireRecentMFA(w http.ResponseWriter, t Token) bool {
 func WriteStepUp(w http.ResponseWriter) {
 	age := strconv.Itoa(int(StepUpMaxAge.Seconds()))
 	w.Header().Set("WWW-Authenticate", `Bearer error="insufficient_user_authentication", max_age=`+age)
-	apierr.WriteReply(w, apierr.MFARequired, apierr.Reply{
-		Error:   "confirm it is you with your passkey or authenticator app",
+	apierr.WriteProblem(w, apierr.MFARequired, apierr.Problem{
+		Detail:  "confirm it is you with your passkey or authenticator app",
 		Details: map[string]any{"max_age": int(StepUpMaxAge.Seconds())},
 	})
 }

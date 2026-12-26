@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 from conftest import Served
+from kaldera.service.testing import said
 
 A, V, R = "analyst@example.org", "viewer@example.org", "reviewer@example.org"
 WIN = "from=2026-02-01T00:00:00Z&to=2026-06-01T00:00:00Z"
@@ -21,16 +22,16 @@ def test_health_and_readiness(served: Served) -> None:
 def test_authentication_and_authorization_fail_closed(served: Served) -> None:
     c = served.client
     assert c.call("GET", "/v1/stations", who=None)[0] == 401
-    assert c.call("GET", "/v1/stations", who="stranger@example.org") == (401, {"error": "invalid or expired token"})
-    assert c.call("GET", "/v1/stations", who="nobody@example.org") == (
+    assert said(c.call("GET", "/v1/stations", who="stranger@example.org")) == (401, "invalid or expired token")
+    assert said(c.call("GET", "/v1/stations", who="nobody@example.org")) == (
         403,
-        {"error": "not allowed: needs deformation.solutions.read"},
+        "not allowed: needs deformation.solutions.read",
     )
     assert c.call("POST", "/v1/events", who=V, body={})[0] == 403
     assert c.call("POST", "/v1/models/x/prefer", who=A)[0] == 403
     served.iam.down = True
     try:
-        assert c.call("GET", "/v1/stations") == (503, {"error": "authorization unavailable"})
+        assert said(c.call("GET", "/v1/stations")) == (503, "authorization unavailable")
         assert c.call("GET", "/readyz", who=None)[0] == 503
     finally:
         served.iam.down = False
@@ -62,18 +63,18 @@ def test_solutions_and_their_rules(served: Served) -> None:
     first = next(i for i, o in enumerate(s["outlier"]) if not o)
     assert s["e"][first] == 0 and s["n"][first] == 0
     assert c.call("GET", "/v1/solutions")[0] == 400
-    assert c.call("GET", "/v1/solutions?station=XX99") == (404, {"error": "no station XX99"})
+    assert said(c.call("GET", "/v1/solutions?station=XX99")) == (404, "no station XX99")
     assert c.call("GET", "/v1/solutions?station=ST01&reference=NOPE")[0] == 400
-    assert c.call("GET", "/v1/solutions?station=ST01&from=yesterday")[1] == {
-        "error": "from and to must be RFC 3339 dates"
-    }
-    assert c.call("GET", "/v1/solutions?station=ST01&from=2026-05-01T00:00:00Z&to=2026-04-01T00:00:00Z")[1] == {
-        "error": "from must be before to"
-    }
+    assert said(c.call("GET", "/v1/solutions?station=ST01&from=yesterday"))[1] == "from and to must be RFC 3339 dates"
+    assert (
+        said(c.call("GET", "/v1/solutions?station=ST01&from=2026-05-01T00:00:00Z&to=2026-04-01T00:00:00Z"))[1]
+        == "from must be before to"
+    )
     assert c.call("GET", "/v1/solutions?station=ST01&from=2020-01-01T00:00:00Z&to=2026-01-01T00:00:00Z")[0] == 400
-    assert c.call("GET", "/v1/solutions?station=ST01&remove=trend,wobble")[1] == {
-        "error": "remove takes trend, seasonal and steps, not wobble"
-    }
+    assert (
+        said(c.call("GET", "/v1/solutions?station=ST01&remove=trend,wobble"))[1]
+        == "remove takes trend, seasonal and steps, not wobble"
+    )
     status, flat = c.call("GET", f"/v1/solutions?station=ST01&{WIN}&remove=steps,trend")
     assert status == 200 and flat["removed"] == ["trend", "steps"]
     status, g = c.call("GET", f"/v1/solutions?station=ST01&{WIN}&reference=IGS20")
@@ -125,9 +126,10 @@ def test_velocities(served: Served) -> None:
     assert {"station": "REF1", "reason": "reference_station"} in v["skipped"]
     st1 = next(x for x in v["velocities"] if x["station"] == "ST01")
     assert st1["n_epochs"] >= 18 and 0 < st1["coverage"] <= 1 and st1["se"] > 0
-    assert c.call("GET", "/v1/velocities?from=2026-05-10T00:00:00Z&to=2026-06-01T00:00:00Z")[1] == {
-        "error": "a velocity needs a window of at least 30 days"
-    }
+    assert (
+        said(c.call("GET", "/v1/velocities?from=2026-05-10T00:00:00Z&to=2026-06-01T00:00:00Z"))[1]
+        == "a velocity needs a window of at least 30 days"
+    )
     assert c.call("GET", f"/v1/velocities?{WIN}&seasonal=maybe")[0] == 400
     status, g = c.call("GET", f"/v1/velocities?{WIN}&reference=IGS20&seasonal=true")
     assert status == 200 and g["seasonal"] is True and len(g["velocities"]) == 7
@@ -174,23 +176,26 @@ def test_edm_lines_and_measurements(served: Served) -> None:
     assert status == 200 and ms["line_id"] == "cha-rf1"
     last = ms["measurements"][-1]["distance_m"]
     assert c.call("GET", "/v1/edm/lines/nope/measurements")[0] == 404
-    assert _record(c, "cha-rf1", measured_at="2026-05-31T03:00:00Z")[1] == {
-        "error": "distance_m must be a positive number of metres"
-    }
-    assert _record(c, "cha-rf1", distance_m=last)[1] == {"error": "measured_at must be an RFC 3339 time"}
-    assert _record(c, "cha-rf1", measured_at="2026-06-03T00:00:00Z", distance_m=last)[1] == {
-        "error": "measured_at cannot be in the future"
-    }
+    assert (
+        said(_record(c, "cha-rf1", measured_at="2026-05-31T03:00:00Z"))[1]
+        == "distance_m must be a positive number of metres"
+    )
+    assert said(_record(c, "cha-rf1", distance_m=last))[1] == "measured_at must be an RFC 3339 time"
+    assert (
+        said(_record(c, "cha-rf1", measured_at="2026-06-03T00:00:00Z", distance_m=last))[1]
+        == "measured_at cannot be in the future"
+    )
     assert _record(c, "cha-rf1", measured_at="2026-05-31T03:00:00Z", distance_m=last, sigma_mm=99)[0] == 400
     assert _record(c, "cha-rf1", measured_at="2026-05-31T03:00:00Z", distance_m=last, pressure_hpa=100)[0] == 400
     status, err = _record(c, "cha-rf1", measured_at="2026-05-31T03:00:00Z", distance_m=last + 0.6)
-    assert status == 422 and "more than 0.5 m" in err["error"]
+    assert status == 422 and "more than 0.5 m" in err["detail"]
     status, m = _record(c, "cha-rf1", measured_at="2026-05-31T03:00:20Z", distance_m=last - 0.004, notes="clear sky")
     assert status == 201 and m["recorded_by"] == A and m["campaign"] == "2026-05" and m["sigma_mm"] == 3
     assert m["name"] == f"//deformation.openkaldera.org/edmLines/cha-rf1/measurements/{m['id']}"
-    assert _record(c, "cha-rf1", measured_at="2026-05-31T03:00:50Z", distance_m=last)[1] == {
-        "error": "the line already has a measurement at that minute"
-    }
+    assert (
+        said(_record(c, "cha-rf1", measured_at="2026-05-31T03:00:50Z", distance_m=last))[1]
+        == "the line already has a measurement at that minute"
+    )
     assert _record(c, "nope", measured_at="2026-05-31T03:00:00Z", distance_m=1.0)[0] == 404
     assert c.call("DELETE", f"/v1/edm/lines/cha-rf1/measurements/{m['id']}", who=V)[0] == 403
     assert c.call("DELETE", f"/v1/edm/lines/cha-rf1/measurements/{m['id']}", who=A) == (204, None)
@@ -207,23 +212,25 @@ def test_events_crud_and_rules(served: Served) -> None:
     assert all(not e["stations"] or "ST04" in e["stations"] for e in st4) and len(st4) == 4
     win = c.call("GET", "/v1/events?from=2026-03-01T00:00:00Z&to=2026-06-01T00:00:00Z")[1]["events"]
     assert all(e["at"] >= "2026-03" for e in win)
-    assert c.call("POST", "/v1/events", who=A, body={"kind": "other", "at": "2026-05-01T00:00:00Z"})[1] == {
-        "error": "title is required, at most 120 characters"
-    }
+    assert (
+        said(c.call("POST", "/v1/events", who=A, body={"kind": "other", "at": "2026-05-01T00:00:00Z"}))[1]
+        == "title is required, at most 120 characters"
+    )
     assert (
         c.call("POST", "/v1/events", who=A, body={"kind": "volcano", "at": "2026-05-01T00:00:00Z", "title": "x"})[0]
         == 400
     )
-    assert c.call("POST", "/v1/events", who=A, body={"kind": "other", "at": "2026-07-01T00:00:00Z", "title": "x"})[
-        1
-    ] == {"error": "at cannot be in the future"}
+    assert (
+        said(c.call("POST", "/v1/events", who=A, body={"kind": "other", "at": "2026-07-01T00:00:00Z", "title": "x"}))[1]
+        == "at cannot be in the future"
+    )
     bad = c.call(
         "POST",
         "/v1/events",
         who=A,
         body={"kind": "other", "at": "2026-05-01T00:00:00Z", "title": "x", "stations": ["ZZ"]},
     )
-    assert bad == (400, {"error": "unknown stations: ZZ"})
+    assert said(bad) == (400, "unknown stations: ZZ")
     quake = next(e for e in evs["events"] if e["id"].startswith("ev-quake-regional-"))
     status, clash = c.call(
         "POST",
@@ -237,7 +244,7 @@ def test_events_crud_and_rules(served: Served) -> None:
             "step": True,
         },
     )
-    assert status == 409 and "already places an offset" in clash["error"]
+    assert status == 409 and "already places an offset" in clash["detail"]
     status, ev = c.call(
         "POST", "/v1/events", who=A, body={"kind": "maintenance", "at": "2026-05-20T08:00:00Z", "title": "Visit"}
     )
@@ -279,13 +286,15 @@ def test_models(served: Served) -> None:
         status == 201 and run["created_by"] == A and run["preferred"] is False and 1 <= run["source"]["depth_km"] <= 6
     )
     assert run["source"]["dv_m3_per_yr"] > 0 and run["fit"]["variance_reduction"] > 0.5
-    assert c.call("POST", "/v1/models", who=A, body={**body, "depth_min_km": 5, "depth_max_km": 5.2})[1] == {
-        "error": "depth bounds must lie within 0.2–20 km and span at least 0.5 km"
-    }
+    assert (
+        said(c.call("POST", "/v1/models", who=A, body={**body, "depth_min_km": 5, "depth_max_km": 5.2}))[1]
+        == "depth bounds must lie within 0.2–20 km and span at least 0.5 km"
+    )
     assert c.call("POST", "/v1/models", who=A, body={**body, "from": "2026-05-20T00:00:00Z"})[0] == 400
-    assert c.call("POST", "/v1/models", who=A, body={**body, "stations": ["ST01", "ST02"]})[1] == {
-        "error": "a Mogi fit needs velocities at three stations or more in the window"
-    }
+    assert (
+        said(c.call("POST", "/v1/models", who=A, body={**body, "stations": ["ST01", "ST02"]}))[1]
+        == "a Mogi fit needs velocities at three stations or more in the window"
+    )
     assert c.call("POST", "/v1/models", who=A, body={**body, "stations": ["ZZ"]})[0] == 400
     status, got = c.call("GET", f"/v1/models/{run['id']}")
     assert status == 200 and got["source"] == run["source"]
@@ -293,9 +302,10 @@ def test_models(served: Served) -> None:
     status, patched = c.call("PATCH", f"/v1/models/{run['id']}", who=A, body={"title": "Checked", "notes": "ok"})
     assert status == 200 and patched["title"] == "Checked" and patched["source"] == run["source"]
     assert c.call("PATCH", f"/v1/models/{run['id']}", who=A, body={"title": " "})[0] == 400
-    assert c.call("DELETE", f"/v1/models/{p['id']}", who=A)[1] == {
-        "error": "the preferred model cannot be deleted: prefer another run first"
-    }
+    assert (
+        said(c.call("DELETE", f"/v1/models/{p['id']}", who=A))[1]
+        == "the preferred model cannot be deleted: prefer another run first"
+    )
     status, pref = c.call("POST", f"/v1/models/{run['id']}/prefer", who=R)
     assert status == 200 and pref["preferred"] is True
     ms = c.call("GET", "/v1/models")[1]["models"]
@@ -313,9 +323,10 @@ def test_summary(served: Served) -> None:
     assert s["uplift"]["station"] and s["extension"]["baseline"] and s["tilt"]["station"] == "ST01" and s["edm"]
     kinds = [x["kind"] for x in s["changes"]]
     assert "station_late" in kinds and "event" in kinds
-    assert c.call("GET", "/v1/summary?from=2026-05-10T00:00:00Z&to=2026-06-01T00:00:00Z")[1] == {
-        "error": "the summary needs a window of at least 30 days"
-    }
+    assert (
+        said(c.call("GET", "/v1/summary?from=2026-05-10T00:00:00Z&to=2026-06-01T00:00:00Z"))[1]
+        == "the summary needs a window of at least 30 days"
+    )
     deflating = c.call("GET", "/v1/summary?from=2023-10-01T00:00:00Z&to=2024-06-01T00:00:00Z")[1]
     assert deflating["state"] == "deflating", deflating
 

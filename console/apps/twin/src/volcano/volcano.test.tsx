@@ -27,7 +27,7 @@ function stub(allowed: string[]) {
       calls.push({ method: init?.method ?? "GET", path: u.pathname, body: init?.body ? JSON.parse(String(init.body)) : undefined });
       if (u.pathname === "/api/iam/v1/me/permissions")
         return json({ results: u.searchParams.getAll("resource").flatMap((resource) => u.searchParams.getAll("permission").map((permission) => ({ resource, permission, allowed: allowed.includes(permission) }))) });
-      return twinVolcanoApi(u.pathname + u.search, init) ?? json({ error: "not found" }, 404);
+      return twinVolcanoApi(u.pathname + u.search, init) ?? json({ detail: "not found" }, 404);
     }),
   );
   return calls;

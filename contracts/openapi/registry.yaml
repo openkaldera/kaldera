@@ -48,26 +48,32 @@ components:
     BadRequest:
       description: The request breaks a rule. The message says which rule.
       content:
-        application/json:
+        application/problem+json:
           schema: { $ref: "#/components/schemas/Error" }
     Unauthorized:
       description: No valid bearer token.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Error" }
     Forbidden:
       description: The caller lacks the permission for this request.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Error" }
     NotFound:
       description: The object does not exist, or the caller may not see it.
       content:
-        application/json:
+        application/problem+json:
           schema: { $ref: "#/components/schemas/Error" }
     Unprocessable:
       description: The upload is not accepted for its kind (type, size, or content does not match).
       content:
-        application/json:
+        application/problem+json:
           schema: { $ref: "#/components/schemas/Error" }
     Conflict:
       description: The document changed since the version the request started from; reload and try again.
       content:
-        application/json:
+        application/problem+json:
           schema: { $ref: "#/components/schemas/Error" }
   schemas:
     InventoryVersion:
@@ -82,9 +88,17 @@ components:
         note: { type: string }
     Error:
       type: object
-      required: [error]
+      description: Every refusal, as RFC 9457 Problem Details. docs/operations/errors.md lists the codes, why each happens and what to do.
+      required: [type, title, status, detail, code, request_id]
       properties:
-        error: { type: string }
+        type: { type: string, format: uri, description: "The kind of error as a URI: https://openkaldera.org/errors/ and the code." }
+        title: { type: string, description: "The kind of error in a few words." }
+        status: { type: integer, description: "The response's HTTP status." }
+        detail: { type: string, description: "What is wrong, for people." }
+        code: { type: string, description: "The kind of error, always with the same status.", example: invalid_field }
+        request_id: { type: string, description: "The request in the logs; also in X-Request-Id." }
+        field: { type: string, description: "The field or parameter at fault, when it is one." }
+        details: { type: object, description: "More facts for a program, for some codes.", additionalProperties: true }
     Classification:
       type: string
       enum: [public, internal, restricted]

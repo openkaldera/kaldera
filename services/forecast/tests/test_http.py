@@ -76,9 +76,9 @@ def test_validation(served: Served) -> None:
         st, out = c.call("POST", "/v1/ffm/preview", body=body)
         assert st == want, (body, out)
     st, out = c.call("POST", "/v1/ffm/preview", body={**BODY, "input": {"kind": "rsam", "station": "XX.DOWN"}})
-    assert st == 502 and "could not be read" in out["error"]
+    assert st == 502 and "could not be read" in out["detail"]
     st, out = c.call("POST", "/v1/ffm/fits", who="reviewer@example.org", body=BODY)
-    assert st == 400 and "label" in out["error"]
+    assert st == 400 and "label" in out["detail"]
 
 
 def test_dvv_series_ccf_and_recompute(served: Served) -> None:

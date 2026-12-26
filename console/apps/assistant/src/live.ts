@@ -89,20 +89,20 @@ function problemOf(e: unknown): NonNullable<LiveTurn["problem"]> {
 
 export function problemKind(e: ApiError): TurnProblem {
   switch (e.code) {
-    case "assistant_off":
+    case "assistant.off":
       return "off";
-    case "allowance_reached":
+    case "assistant.allowance_reached":
       return "limit";
-    case "site_capped":
+    case "assistant.site_capped":
       return "siteCapped";
-    case "turn_running":
+    case "assistant.turn_running":
       return "running";
     case "not_implemented":
       return "notImplemented";
-    case "iam_unavailable":
+    case "assistant.iam_unavailable":
       return "iam";
-    case "assistant_token_required":
-    case "app_refused":
+    case "assistant.token_required":
+    case "iam.app_refused":
       return "forbidden";
   }
   if (e.status === 503) return "off";

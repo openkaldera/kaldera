@@ -19,10 +19,10 @@ function stub(volcanoes: string[]) {
       if (u.pathname === "/api/deformation/v1/stations") {
         asked.push(u.searchParams.get("volcano") ?? "");
         const id = u.searchParams.get("volcano") || volcanoes[0]!;
-        if (!volcanoes.includes(id)) return json({ error: `no network for volcano ${id}` }, 404);
+        if (!volcanoes.includes(id)) return json({ detail: `no network for volcano ${id}` }, 404);
         return json({ volcano: { id, lon: 100, lat: -7, elevation_m: 2900 }, volcanoes, stations: [station(`${id}-ref`, "reference"), station(`${id}-1`, "monitoring")] });
       }
-      return json({ error: "not found" }, 404);
+      return json({ detail: "not found" }, 404);
     }),
   );
   return asked;

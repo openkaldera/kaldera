@@ -14,11 +14,11 @@ func TestHTTPSourcesSeismicityQuery(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		if r.URL.Path != "/v1/seismicity" || r.Header.Get("Authorization") != "Bearer svc-token" || q.Get("volcano") != "volcano1" {
-			http.Error(w, `{"error":"unexpected request"}`, http.StatusBadRequest)
+			http.Error(w, `{"detail":"unexpected request"}`, http.StatusBadRequest)
 			return
 		}
 		if b := q.Get("bin"); b != "day" && b != "hour" {
-			http.Error(w, `{"error":"bin must be day or hour"}`, http.StatusBadRequest)
+			http.Error(w, `{"detail":"bin must be day or hour"}`, http.StatusBadRequest)
 			return
 		}
 		_, _ = w.Write([]byte(`{"bins":["2026-11-20T00:00:00+07:00"],"types":["VTA"],"counts":{"VTA":[3]}}`))
@@ -64,7 +64,7 @@ func TestHTTPSourcesNoContentIsNoData(t *testing.T) {
 func TestHTTPSourcesTiltNamesTheVolcano(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("volcano") != "othervolcano" {
-			http.Error(w, `{"error":"no network for volcano"}`, http.StatusNotFound)
+			http.Error(w, `{"detail":"no network for volcano"}`, http.StatusNotFound)
 			return
 		}
 		if r.URL.Path == "/v1/tilt/stations" {

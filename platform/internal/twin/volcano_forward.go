@@ -417,7 +417,7 @@ func (s *Service) createRun(c *volcanoCall) (int, any, error) {
 	if in.Notes != nil {
 		r.Notes = *in.Notes
 	}
-	if err := s.Store.PutForwardRun(c.ctx(), r); err != nil {
+	if err := s.Store.AddForwardRun(c.ctx(), r); err != nil {
 		return 0, nil, err
 	}
 	c.audit("forward run saved", r.Name, "volcano", r.Volcano, "kind", src.Kind)

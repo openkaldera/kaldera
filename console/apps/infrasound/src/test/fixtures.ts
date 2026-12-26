@@ -116,7 +116,7 @@ export function infrasoundApi(url: string, now = Date.now()): Response | null {
   const q = (k: string, d: number) => (u.searchParams.get(k) ? Date.parse(u.searchParams.get(k)!) : d);
   if (rest === "/arrays") return json(arrays(now));
   const w = rest.match(/^\/arrays\/([^/]+)\/windows$/);
-  if (w) return decodeURIComponent(w[1]!) === "IS-A" ? json(windows(q("from", now - 3_600_000), q("to", now))) : json({ error: "no such array" }, 404);
+  if (w) return decodeURIComponent(w[1]!) === "IS-A" ? json(windows(q("from", now - 3_600_000), q("to", now))) : json({ detail: "no such array" }, 404);
   if (rest === "/detections") {
     const from = q("from", now - 86_400_000);
     const to = q("to", now);

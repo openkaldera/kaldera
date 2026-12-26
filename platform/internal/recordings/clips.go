@@ -2,8 +2,6 @@ package recordings
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -12,6 +10,7 @@ import (
 	"time"
 
 	"github.com/openkaldera/kaldera/contracts/go/wire"
+	"github.com/openkaldera/kaldera/platform/internal/api"
 )
 
 const (
@@ -31,12 +30,6 @@ const (
 )
 
 var severityRank = map[string]int{"": 0, "low": 1, "medium": 2, "high": 3, "critical": 4}
-
-func newID(prefix string) string {
-	b := make([]byte, 6)
-	_, _ = rand.Read(b)
-	return prefix + "-" + hex.EncodeToString(b)
-}
 
 // matches reports whether a rule asks for clips around h. An alarm without a volcano (a river, a station) matches a
 // rule that names its source.
@@ -121,7 +114,7 @@ func (e *Engine) Trigger(ctx context.Context) (int, error) {
 				continue
 			}
 			for _, sid := range r.SIDs {
-				c := Clip{ID: newID("clip"), SID: sid, From: h.At.Add(-time.Duration(r.PreSeconds) * time.Second).UTC(),
+				c := Clip{ID: api.NewID("clip"), SID: sid, From: h.At.Add(-time.Duration(r.PreSeconds) * time.Second).UTC(),
 					To: h.At.Add(h.Duration + time.Duration(r.PostSeconds)*time.Second).UTC(), Reason: reason, Ref: h.Ref,
 					Title: h.Title, Keep: r.Keep, RequestedBy: "rule:" + r.ID, RequestedAt: now, State: ClipQueued, UpdatedAt: now}
 				if c.To.Sub(c.From) > MaxClipWindow {

@@ -78,22 +78,25 @@ components:
     Email: { name: email, in: path, required: true, schema: { type: string, format: email } }
     Plan: { name: plan, in: path, required: true, schema: { type: string } }
   responses:
-    BadRequest: { description: "Invalid body, field or parameter.", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    Forbidden: { description: Not allowed., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    NotFound: { description: No such resource., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    Conflict: { description: Refused by a rule (see the description)., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    BadRequest: { description: "Invalid body, field or parameter.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Forbidden: { description: Not allowed., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    NotFound: { description: No such resource., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Conflict: { description: Refused by a rule (see the description)., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
     NoContent: { description: Done. }
   schemas:
     Error:
       type: object
-      description: Every refusal. docs/operations/errors.md lists the codes, why each happens and what to do.
-      required: [error, code, request_id]
+      description: Every refusal, as RFC 9457 Problem Details. docs/operations/errors.md lists the codes, why each happens and what to do.
+      required: [type, title, status, detail, code, request_id]
       properties:
-        error: { type: string, description: "What is wrong, for people." }
+        type: { type: string, format: uri, description: "The kind of error as a URI: https://openkaldera.org/errors/ and the code." }
+        title: { type: string, description: "The kind of error in a few words." }
+        status: { type: integer, description: "The response's HTTP status." }
+        detail: { type: string, description: "What is wrong, for people." }
         code: { type: string, description: "The kind of error, always with the same status.", example: invalid_field }
         request_id: { type: string, description: "The request in the logs; also in X-Request-Id." }
         field: { type: string, description: "The field or parameter at fault, when it is one." }
-        details: { type: object, additionalProperties: true, description: "Facts for a program, such as existing_id." }
+        details: { type: object, description: "More facts for a program, for some codes.", additionalProperties: true }
     ResourceName:
       type: string
       description: A resource's full name, //planner.openkaldera.org/<collection>/<id>.
@@ -530,9 +533,9 @@ paths:
       responses:
         "201": { description: Created., content: { application/json: { schema: { $ref: "#/components/schemas/Task" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
-        "404": { description: The plan, schedule, parent, a dependency or the task template does not exist. }
+        "404": { description: The plan, schedule, parent, a dependency or the task template does not exist., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "409": { $ref: "#/components/responses/Conflict" }
-        "503": { description: The registry cannot be reached to check stations, places and equipment. }
+        "503": { description: The registry cannot be reached to check stations, places and equipment., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/tasks/bulk:
     post:
       operationId: bulkUpdateTasks
@@ -636,7 +639,7 @@ paths:
       responses:
         "201": { description: Created., content: { application/json: { schema: { $ref: "#/components/schemas/Plan" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
-        "404": { description: No such template. }
+        "404": { description: No such template., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/plans/{id}:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     get:
@@ -668,19 +671,19 @@ paths:
     post: { operationId: submitPlan, x-permission: planner.plans.update, summary: "draft → proposed", requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/PlanActionInput" } } } }, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Plan" } } } }, "404": { $ref: "#/components/responses/NotFound" }, "409": { $ref: "#/components/responses/Conflict" } } }
   /v1/plans/{id}/approve:
     parameters: [{ $ref: "#/components/parameters/Id" }]
-    post: { operationId: approvePlan, x-permission: planner.plans.approve, summary: "proposed → approved; sets the baseline", requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/PlanActionInput" } } } }, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Plan" } } } }, "403": { description: The caller submitted the plan. }, "404": { $ref: "#/components/responses/NotFound" }, "409": { $ref: "#/components/responses/Conflict" } } }
+    post: { operationId: approvePlan, x-permission: planner.plans.approve, summary: "proposed → approved; sets the baseline", requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/PlanActionInput" } } } }, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Plan" } } } }, "403": { description: The caller submitted the plan., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }, "404": { $ref: "#/components/responses/NotFound" }, "409": { $ref: "#/components/responses/Conflict" } } }
   /v1/plans/{id}/reject:
     parameters: [{ $ref: "#/components/parameters/Id" }]
-    post: { operationId: rejectPlan, x-permission: planner.plans.approve, summary: "proposed → draft, with a reason", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PlanActionInput" } } } }, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Plan" } } } }, "400": { description: No reason given. }, "404": { $ref: "#/components/responses/NotFound" }, "409": { $ref: "#/components/responses/Conflict" } } }
+    post: { operationId: rejectPlan, x-permission: planner.plans.approve, summary: "proposed → draft, with a reason", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PlanActionInput" } } } }, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Plan" } } } }, "400": { description: No reason given., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }, "404": { $ref: "#/components/responses/NotFound" }, "409": { $ref: "#/components/responses/Conflict" } } }
   /v1/plans/{id}/start:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     post: { operationId: startPlan, x-permission: planner.plans.update, summary: "approved → in_progress", requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/PlanActionInput" } } } }, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Plan" } } } }, "404": { $ref: "#/components/responses/NotFound" }, "409": { $ref: "#/components/responses/Conflict" } } }
   /v1/plans/{id}/complete:
     parameters: [{ $ref: "#/components/parameters/Id" }]
-    post: { operationId: completePlan, x-permission: planner.plans.update, summary: "in_progress → done", requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/PlanActionInput" } } } }, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Plan" } } } }, "404": { $ref: "#/components/responses/NotFound" }, "409": { description: Open tasks and no force, or not in progress. } } }
+    post: { operationId: completePlan, x-permission: planner.plans.update, summary: "in_progress → done", requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/PlanActionInput" } } } }, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Plan" } } } }, "404": { $ref: "#/components/responses/NotFound" }, "409": { description: Open tasks and no force, or not in progress., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } } } }
   /v1/plans/{id}/cancel:
     parameters: [{ $ref: "#/components/parameters/Id" }]
-    post: { operationId: cancelPlan, x-permission: planner.plans.update, summary: "any open status → cancelled, with a reason", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PlanActionInput" } } } }, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Plan" } } } }, "400": { description: No reason given. }, "404": { $ref: "#/components/responses/NotFound" }, "409": { $ref: "#/components/responses/Conflict" } } }
+    post: { operationId: cancelPlan, x-permission: planner.plans.update, summary: "any open status → cancelled, with a reason", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PlanActionInput" } } } }, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Plan" } } } }, "400": { description: No reason given., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }, "404": { $ref: "#/components/responses/NotFound" }, "409": { $ref: "#/components/responses/Conflict" } } }
   /v1/plans/{id}/reopen:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     post: { operationId: reopenPlan, x-permission: planner.plans.update, summary: "cancelled → draft; clears the approval", requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/PlanActionInput" } } } }, responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Plan" } } } }, "404": { $ref: "#/components/responses/NotFound" }, "409": { $ref: "#/components/responses/Conflict" } } }
@@ -708,8 +711,8 @@ paths:
       responses:
         "201": { description: Created., content: { application/json: { schema: { $ref: "#/components/schemas/Schedule" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
-        "409": { description: The place already has a schedule with this title. }
-        "503": { description: The registry cannot be reached to check the place and equipment. }
+        "409": { description: The place already has a schedule with this title., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "503": { description: The registry cannot be reached to check the place and equipment., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/maintenance/{id}:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     get:
@@ -763,7 +766,7 @@ paths:
       responses:
         "201": { description: The new task., content: { application/json: { schema: { $ref: "#/components/schemas/Task" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: The schedule already has an open task. }
+        "409": { description: The schedule already has an open task., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/people:
     get:
       operationId: listPeople
@@ -822,7 +825,7 @@ paths:
       x-permission: planner.me.manage
       responses:
         "204": { $ref: "#/components/responses/NoContent" }
-        "404": { description: No such view of the caller's. }
+        "404": { description: No such view of the caller's., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/notifications:
     get:
       operationId: listNotifications
@@ -853,7 +856,7 @@ paths:
       responses:
         "201": { description: Created., content: { application/json: { schema: { $ref: "#/components/schemas/TaskTemplate" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
-        "409": { description: A template with that name exists. }
+        "409": { description: A template with that name exists., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/task-templates/{id}:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     delete:
@@ -909,7 +912,7 @@ paths:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Doc" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: Someone saved another version since the one the edit started from. }
+        "409": { description: Someone saved another version since the one the edit started from., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
     delete:
       operationId: deleteDoc
       x-permission: planner.plans.update

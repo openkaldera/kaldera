@@ -4,7 +4,6 @@ package access
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -22,6 +21,8 @@ import (
 	"golang.org/x/crypto/ssh"
 
 	"github.com/openkaldera/kaldera/contracts/go/resname"
+	"github.com/openkaldera/kaldera/platform/internal/api"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 )
@@ -105,12 +106,12 @@ func (s *Service) person(w http.ResponseWriter, t auth.Token) bool {
 		if age := s.now().Sub(t.IssuedAt); age > fresh || age < -time.Minute {
 			mins := int(fresh / time.Minute)
 			w.Header().Set("WWW-Authenticate", fmt.Sprintf(`Bearer realm="kaldera", error="insufficient_user_authentication", max_age=%d`, int(fresh/time.Second)))
-			http.Error(w, fmt.Sprintf("sign in again: remote access needs a sign-in from the last %d minutes", mins), http.StatusUnauthorized)
+			apierr.Error(w, fmt.Sprintf("sign in again: remote access needs a sign-in from the last %d minutes", mins), http.StatusUnauthorized)
 			return false
 		}
 		return true
 	}
-	http.Error(w, "remote access is granted to a person signed in, not to a service token", http.StatusForbidden)
+	apierr.Error(w, "remote access is granted to a person signed in, not to a service token", http.StatusForbidden)
 	return false
 }
 
@@ -140,7 +141,7 @@ func (s *Service) grant(w http.ResponseWriter, r *http.Request) {
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&in); err != nil {
-		http.Error(w, "invalid JSON body", http.StatusBadRequest)
+		apierr.Error(w, "invalid JSON body", http.StatusBadRequest)
 		return
 	}
 	if in.Target == "" {
@@ -148,7 +149,7 @@ func (s *Service) grant(w http.ResponseWriter, r *http.Request) {
 	}
 	target, ok := s.target(in.Target)
 	if !ok {
-		http.Error(w, "no such target", http.StatusBadRequest)
+		apierr.Error(w, "no such target", http.StatusBadRequest)
 		return
 	}
 	if !s.permit(w, r, tok, "access.certificates.create", target.Name) || !auth.RequireRecentMFA(w, tok) {
@@ -162,17 +163,17 @@ func (s *Service) grant(w http.ResponseWriter, r *http.Request) {
 		in.DurationMinutes, err = CheckMinutes(in.DurationMinutes)
 	}
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		apierr.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
 	hostCA, err := s.Bao.HostCA(r.Context())
 	if err != nil {
 		slog.Error("access: host CA unavailable", "err", err)
-		http.Error(w, "OpenBao could not be reached; try again shortly", http.StatusBadGateway)
+		apierr.Error(w, "OpenBao could not be reached; try again shortly", http.StatusBadGateway)
 		return
 	}
-	id := newID()
+	id := api.NewID("ag")
 	keyID := tok.Subject + " " + id
 	req := SignRequest{
 		PublicKey:       strings.TrimSpace(string(ssh.MarshalAuthorizedKey(pub))),
@@ -185,14 +186,14 @@ func (s *Service) grant(w http.ResponseWriter, r *http.Request) {
 	signed, err := s.Bao.Sign(r.Context(), req)
 	if err != nil {
 		slog.Error("access: signing failed", "grant", id, "subject", tok.Subject, "err", err)
-		http.Error(w, "OpenBao did not sign the certificate; try again shortly", http.StatusBadGateway)
+		apierr.Error(w, "OpenBao did not sign the certificate; try again shortly", http.StatusBadGateway)
 		return
 	}
 	now := s.now()
 	cert, err := checkCert(signed, pub, keyID, Principal, MaxMinutes*time.Minute, now)
 	if err != nil {
 		slog.Error("access: OpenBao returned an unexpected certificate; not issued", "grant", id, "err", err)
-		http.Error(w, "the signed certificate did not match the request; it was not issued", http.StatusBadGateway)
+		apierr.Error(w, "the signed certificate did not match the request; it was not issued", http.StatusBadGateway)
 		return
 	}
 	g := Grant{
@@ -202,7 +203,7 @@ func (s *Service) grant(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := s.Store.Create(r.Context(), g); err != nil {
 		slog.Error("access: grant not recorded; certificate withheld", "grant", id, "serial", g.Serial, "err", err)
-		http.Error(w, "the grant could not be recorded, so the certificate was not issued", http.StatusInternalServerError)
+		apierr.Error(w, "the grant could not be recorded, so the certificate was not issued", http.StatusInternalServerError)
 		return
 	}
 	slog.Info("access: certificate granted", "audit", true, "name", grantName(g.ID), "principal", tok.Principal, "target", target.Name,
@@ -252,12 +253,6 @@ func checkCert(line string, pub ssh.PublicKey, keyID, principal string, maxValid
 	return c, nil
 }
 
-func newID() string {
-	b := make([]byte, 8)
-	_, _ = rand.Read(b)
-	return "ag-" + hex.EncodeToString(b)
-}
-
 func (s *Service) list(w http.ResponseWriter, r *http.Request) {
 	if _, ok := s.Authz.Require(w, r, s.Auth, "access.grants.list", resname.Platform); !ok {
 		return
@@ -267,7 +262,7 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) {
 	if v := q.Get("active"); v != "" {
 		b, err := strconv.ParseBool(v)
 		if err != nil {
-			http.Error(w, "active must be true or false", http.StatusBadRequest)
+			apierr.Error(w, "active must be true or false", http.StatusBadRequest)
 			return
 		}
 		f.Active = &b
@@ -275,7 +270,7 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) {
 	if v := q.Get("since"); v != "" {
 		t, err := time.Parse(time.RFC3339, v)
 		if err != nil {
-			http.Error(w, "since must be an RFC 3339 time", http.StatusBadRequest)
+			apierr.Error(w, "since must be an RFC 3339 time", http.StatusBadRequest)
 			return
 		}
 		f.Since = t
@@ -283,7 +278,7 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) {
 	if v := q.Get("limit"); v != "" {
 		n, err := strconv.Atoi(v)
 		if err != nil || n < 1 || n > 1000 {
-			http.Error(w, "limit must be 1 to 1000", http.StatusBadRequest)
+			apierr.Error(w, "limit must be 1 to 1000", http.StatusBadRequest)
 			return
 		}
 		f.Limit = n
@@ -291,7 +286,7 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) {
 	gs, err := s.Store.List(r.Context(), f, s.now())
 	if err != nil {
 		slog.Error("access: list grants", "err", err)
-		http.Error(w, "grants unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "grants unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"grants": gs})
@@ -305,10 +300,10 @@ func (s *Service) revoke(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	g, err := s.Store.Get(r.Context(), id)
 	if errors.Is(err, ErrNotFound) {
-		http.Error(w, "no such grant", http.StatusNotFound)
+		apierr.Error(w, "no such grant", http.StatusNotFound)
 		return
 	} else if err != nil {
-		http.Error(w, "grants unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "grants unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	if !s.permit(w, r, tok, "access.grants.revoke", grantTargetName(g.Target)) {
@@ -316,13 +311,13 @@ func (s *Service) revoke(w http.ResponseWriter, r *http.Request) {
 	}
 	now := s.now()
 	if g.RevokedAt == nil && !now.Before(g.ExpiresAt) {
-		http.Error(w, "the certificate has already expired", http.StatusConflict)
+		apierr.Error(w, "the certificate has already expired", http.StatusConflict)
 		return
 	}
 	if g.RevokedAt == nil {
 		if g, err = s.Store.Revoke(r.Context(), id, tok.Subject, now); err != nil {
 			slog.Error("access: revoke", "grant", id, "err", err)
-			http.Error(w, "the grant could not be revoked", http.StatusInternalServerError)
+			apierr.Error(w, "the grant could not be revoked", http.StatusInternalServerError)
 			return
 		}
 		s.krlMu.Lock()
@@ -367,7 +362,7 @@ func (s *Service) revokedKeys(w http.ResponseWriter, r *http.Request) {
 	body, etag, err := s.KRL(r.Context())
 	if err != nil {
 		slog.Error("access: revocation list", "err", err)
-		http.Error(w, "revocation list unavailable; keep the last one", http.StatusServiceUnavailable)
+		apierr.Error(w, "revocation list unavailable; keep the last one", http.StatusServiceUnavailable)
 		return
 	}
 	h := w.Header()
@@ -392,7 +387,7 @@ func (s *Service) targets(w http.ResponseWriter, r *http.Request) {
 	}
 	ids, err := s.Authz.ListObjectsToken(r.Context(), tok, "access.targets.list")
 	if err != nil {
-		http.Error(w, "authorization unavailable", http.StatusServiceUnavailable)
+		apierr.Write(w, apierr.AuthorizationUnavailable, "authorization unavailable")
 		return
 	}
 	mine := []Target{}

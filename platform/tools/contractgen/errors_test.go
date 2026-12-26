@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
+
 	"gopkg.in/yaml.v3"
 )
 
@@ -52,9 +54,14 @@ func TestEveryErrorCodeIsUsed(t *testing.T) {
 		byName[goErrorName(c)] = c
 	}
 	use := regexp.MustCompile(`apierr\.([A-Z]\w+)`)
-	refused := regexp.MustCompile(`(?:Refuse|RefuseWith|Write|WriteReply)\((?:w, |rec, |c\.W, |u\.ResponseWriter, )?apierr\.([A-Z]\w+)`)
+	refused := regexp.MustCompile(`(?:Refuse|RefuseWith|Write|WriteProblem)\((?:w, |rec, |c\.W, |u\.ResponseWriter, )?apierr\.([A-Z]\w+)`)
 	used := map[string]bool{}
-	err := filepath.WalkDir("../../internal", func(path string, d os.DirEntry, err error) error {
+	for _, c := range apierr.All {
+		if apierr.ForStatus(c.Status()) == c {
+			used[c.String()] = true
+		}
+	}
+	look := func(path string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return err
 		}
@@ -73,9 +80,11 @@ func TestEveryErrorCodeIsUsed(t *testing.T) {
 			}
 		}
 		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
+	}
+	for _, dir := range []string{"../../internal", "../../cmd"} {
+		if err := filepath.WalkDir(dir, look); err != nil {
+			t.Fatal(err)
+		}
 	}
 	for c := range codes {
 		if !used[c] {
@@ -84,28 +93,77 @@ func TestEveryErrorCodeIsUsed(t *testing.T) {
 	}
 }
 
-func TestSpecsShareTheErrorSchema(t *testing.T) {
+type specResponse struct {
+	Ref     string               `yaml:"$ref"`
+	Content map[string]yaml.Node `yaml:"content"`
+}
+
+// Every service refuses with the one Error schema, as application/problem+json. The FDSN web services answer in plain
+// text, as their specification asks, and the edge agent's local API tells its programs whether to retry.
+func TestSpecsShareTheErrorShape(t *testing.T) {
+	files, err := filepath.Glob("../../../contracts/openapi/*.yaml")
+	if err != nil || len(files) < 30 {
+		t.Fatalf("%d specs, %v", len(files), err)
+	}
 	var first string
-	for _, s := range sortedKeys(docEN.services) {
+	for _, file := range files {
+		name := filepath.Base(file)
+		if name == "agent.yaml" {
+			continue
+		}
 		var spec struct {
 			Components struct {
-				Schemas map[string]yaml.Node `yaml:"schemas"`
+				Schemas   map[string]yaml.Node    `yaml:"schemas"`
+				Responses map[string]specResponse `yaml:"responses"`
 			} `yaml:"components"`
+			Paths map[string]yaml.Node `yaml:"paths"`
 		}
-		b, err := os.ReadFile("../../../contracts/openapi/" + s + ".yaml")
+		b, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if err := yaml.Unmarshal(b, &spec); err != nil {
-			t.Fatal(err)
+			t.Fatalf("%s: %v", name, err)
 		}
 		n := spec.Components.Schemas["Error"]
 		out, _ := yaml.Marshal(&n)
 		if first == "" {
 			first = string(out)
 		}
-		if string(out) != first || !strings.Contains(string(out), "request_id") {
-			t.Errorf("%s.yaml: its Error schema differs from the other services'", s)
+		if string(out) != first || !strings.Contains(string(out), "RFC 9457") {
+			t.Errorf("%s: its Error schema differs from the other services'", name)
+		}
+		for path, item := range spec.Paths {
+			var methods map[string]yaml.Node
+			if err := item.Decode(&methods); err != nil {
+				t.Fatalf("%s: %s: %v", name, path, err)
+			}
+			for method, node := range methods {
+				var op struct {
+					Responses map[string]specResponse `yaml:"responses"`
+				}
+				if method == "parameters" || node.Decode(&op) != nil {
+					continue
+				}
+				for status, r := range op.Responses {
+					if status[0] != '4' && status[0] != '5' {
+						continue
+					}
+					if r.Ref != "" {
+						r = spec.Components.Responses[r.Ref[strings.LastIndex(r.Ref, "/")+1:]]
+					}
+					want := apierr.ContentType
+					if strings.HasPrefix(path, "/fdsnws/") {
+						want = "text/plain"
+						if status == "404" {
+							continue
+						}
+					}
+					if _, ok := r.Content[want]; !ok || len(r.Content) != 1 {
+						t.Errorf("%s: %s %s %s is not described as %s", name, method, path, status, want)
+					}
+				}
+			}
 		}
 	}
 }

@@ -80,7 +80,7 @@ func (s *Service) instrumentRoutes(mux *http.ServeMux) {
 		var x Instrument
 		c.write(func(t tx) {
 			x = c.instrumentInput(t, b, nil)
-			t.Put(kInstruments, x.ID, &x)
+			t.Add(kInstruments, x.ID, &x)
 		})
 		c.Audit("instrument created", x.Name)
 		c.Reply(201, x)
@@ -129,7 +129,7 @@ func (s *Service) instrumentRoutes(mux *http.ServeMux) {
 		var x Fumarole
 		c.write(func(t tx) {
 			x = c.fumaroleInput(b, nil)
-			t.Put(kFumaroles, x.ID, &x)
+			t.Add(kFumaroles, x.ID, &x)
 		})
 		c.Audit("fumarole created", x.Name)
 		c.Reply(201, x)

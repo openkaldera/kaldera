@@ -37,7 +37,7 @@ function stub(allowed: string[]) {
       if (u.pathname === "/api/lahar/v1/rivers")
         return json({ rivers: [{ id: "gamma", display_name: "Gamma", channel: [[100.4457, -7.5407], [100.42, -7.56]] }] });
       if (u.pathname === "/api/obslog/v1/posts") return json({ posts: [{ id: "post-1", volcano: "volcano1", display_name: "Charlie", lat: -7.6, lon: 100.43, active: true }] });
-      return aslApi(u.pathname + u.search) ?? json({ error: "not found" }, 404);
+      return aslApi(u.pathname + u.search) ?? json({ detail: "not found" }, 404);
     }),
   );
   return { writes };

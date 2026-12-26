@@ -12,10 +12,12 @@ import urllib.request
 from dataclasses import dataclass, field
 from typing import Any
 
+from kaldera.service.ids import new_id
+
 from . import firms
 from .cameras import World
 from .settings import VOLCANO, volcano_tuning
-from .store import ImportRow, Store, new_id, now_utc
+from .store import ImportRow, Store, now_utc
 
 LOG = logging.getLogger("thermal.hotspots")
 FIRMS_URL = "https://firms.modaps.eosdis.nasa.gov/api/area/csv"

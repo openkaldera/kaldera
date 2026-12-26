@@ -61,22 +61,25 @@ components:
     Id: { name: id, in: path, required: true, schema: { type: string } }
     Channel: { name: channel, in: path, required: true, schema: { $ref: "#/components/schemas/ChannelKind" } }
   responses:
-    BadRequest: { description: "Invalid body, field or parameter.", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    NotFound: { description: No such resource., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    Conflict: { description: Not allowed in the resource's current state., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    Forbidden: { description: Missing permission, or the two-person rule forbids it., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    BadRequest: { description: "Invalid body, field or parameter.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    NotFound: { description: No such resource., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Conflict: { description: Not allowed in the resource's current state., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Forbidden: { description: Missing permission, or the two-person rule forbids it., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
     NoContent: { description: Done. }
   schemas:
     Error:
       type: object
-      description: Every refusal. docs/operations/errors.md lists the codes, why each happens and what to do.
-      required: [error, code, request_id]
+      description: Every refusal, as RFC 9457 Problem Details. docs/operations/errors.md lists the codes, why each happens and what to do.
+      required: [type, title, status, detail, code, request_id]
       properties:
-        error: { type: string, description: "What is wrong, for people." }
+        type: { type: string, format: uri, description: "The kind of error as a URI: https://openkaldera.org/errors/ and the code." }
+        title: { type: string, description: "The kind of error in a few words." }
+        status: { type: integer, description: "The response's HTTP status." }
+        detail: { type: string, description: "What is wrong, for people." }
         code: { type: string, description: "The kind of error, always with the same status.", example: invalid_field }
         request_id: { type: string, description: "The request in the logs; also in X-Request-Id." }
         field: { type: string, description: "The field or parameter at fault, when it is one." }
-        details: { type: object, additionalProperties: true, description: "Facts for a program, such as existing_id." }
+        details: { type: object, description: "More facts for a program, for some codes.", additionalProperties: true }
     ResourceName: { type: string, description: "A resource's full name, //broadcast.openkaldera.org/<collection>/<id>." }
     ChannelKind: { type: string, enum: [whatsapp, email, sms, telegram] }
     Language: { type: string, enum: [id, en] }
@@ -584,7 +587,7 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [ids], properties: { ids: { type: array, items: { type: string } }, add_groups: { type: array, items: { type: string } }, remove_groups: { type: array, items: { type: string } } } } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, properties: { updated: { type: integer } } } } } }
-        "400": { description: A group is unknown or a segment. }
+        "400": { description: A group is unknown or a segment., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
   /v1/contacts/batch-delete:
     post:
@@ -663,7 +666,7 @@ paths:
       responses:
         "201": { description: Created., content: { application/json: { schema: { $ref: "#/components/schemas/Organisation" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
-        "409": { description: The name is taken. }
+        "409": { description: The name is taken., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/organisations/{id}:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     get:
@@ -680,7 +683,7 @@ paths:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Organisation" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: The name is taken. }
+        "409": { description: The name is taken., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
     delete:
       operationId: deleteOrganisation
       x-permission: broadcast.contacts.delete
@@ -702,7 +705,7 @@ paths:
       responses:
         "201": { description: Created., content: { application/json: { schema: { $ref: "#/components/schemas/Group" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
-        "409": { description: The name is taken. }
+        "409": { description: The name is taken., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/groups/{id}:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     get:
@@ -718,9 +721,9 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/GroupInput" } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Group" } } } }
-        "400": { description: Invalid, or the kind changed. }
+        "400": { description: Invalid, or the kind changed., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: The name is taken. }
+        "409": { description: The name is taken., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
     delete:
       operationId: deleteGroup
       x-audit-action: contact_group.delete
@@ -729,7 +732,7 @@ paths:
       responses:
         "204": { $ref: "#/components/responses/NoContent" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: A segment's rules use this group. }
+        "409": { description: A segment's rules use this group., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/suppressions:
     get:
       operationId: listSuppressions
@@ -744,7 +747,7 @@ paths:
       responses:
         "201": { description: Added., content: { application/json: { schema: { $ref: "#/components/schemas/Suppression" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
-        "409": { description: Already suppressed. }
+        "409": { description: Already suppressed., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/suppressions/{id}:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     delete:
@@ -779,9 +782,9 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [to], properties: { to: { type: string } } } } } }
       responses:
         "200": { description: Sent; recorded as the channel's last test., content: { application/json: { schema: { $ref: "#/components/schemas/TestResult" } } } }
-        "400": { description: Not an address of this channel. }
+        "400": { description: Not an address of this channel., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: The channel is not connected. }
+        "409": { description: The channel is not connected., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/settings:
     get:
       operationId: getSettings
@@ -826,14 +829,14 @@ paths:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Template" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: The template is in review. }
+        "409": { description: The template is in review., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
     delete:
       operationId: deleteTemplate
       x-permission: broadcast.templates.update
       responses:
         "204": { $ref: "#/components/responses/NoContent" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: An unsent broadcast uses it. }
+        "409": { description: An unsent broadcast uses it., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/templates/{id}/submit:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     post:
@@ -852,9 +855,9 @@ paths:
       requestBody: { required: false, content: { application/json: { schema: { $ref: "#/components/schemas/Comment" } } } }
       responses:
         "200": { description: Approved., content: { application/json: { schema: { $ref: "#/components/schemas/Template" } } } }
-        "403": { description: The caller is the template's last editor. }
+        "403": { description: The caller is the template's last editor., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: Not in review. }
+        "409": { description: Not in review., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/templates/{id}/reject:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     post:
@@ -863,10 +866,10 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Comment" } } } }
       responses:
         "200": { description: Returned (status rejected)., content: { application/json: { schema: { $ref: "#/components/schemas/Template" } } } }
-        "400": { description: No comment. }
-        "403": { description: The caller is the template's last editor. }
+        "400": { description: No comment., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: The caller is the template's last editor., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: Not in review. }
+        "409": { description: Not in review., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/templates/{id}/whatsapp-submit:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     post:
@@ -878,10 +881,10 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [language], properties: { language: { $ref: "#/components/schemas/Language" } } } } } }
       responses:
         "200": { description: Pending., content: { application/json: { schema: { $ref: "#/components/schemas/Template" } } } }
-        "400": { description: The language has no WhatsApp text. }
-        "404": { description: No such template or language. }
-        "502": { description: WhatsApp refused the submission (with a live WhatsApp provider). }
-        "409": { description: Already pending or approved. }
+        "400": { description: The language has no WhatsApp text., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: No such template or language., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "502": { description: WhatsApp refused the submission (with a live WhatsApp provider)., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: Already pending or approved., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/pages:
     post:
       operationId: sendPage
@@ -910,7 +913,7 @@ paths:
       responses:
         "201": { description: Sending., content: { application/json: { schema: { $ref: "#/components/schemas/Broadcast" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
-        "409": { description: No email matches a contact, or a send check fails. }
+        "409": { description: No email matches a contact, or a send check fails., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/audience/preview:
     post:
       operationId: previewAudience
@@ -936,7 +939,7 @@ paths:
       responses:
         "201": { description: Draft created., content: { application/json: { schema: { $ref: "#/components/schemas/Broadcast" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
-        "404": { description: The template does not exist. }
+        "404": { description: The template does not exist., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/broadcasts/{id}:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     get:
@@ -954,14 +957,14 @@ paths:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Broadcast" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: Already sent or scheduled. }
+        "409": { description: Already sent or scheduled., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
     delete:
       operationId: deleteBroadcast
       x-permission: broadcast.messages.create
       responses:
         "204": { $ref: "#/components/responses/NoContent" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: Sent or scheduled broadcasts are kept; cancel instead. }
+        "409": { description: Sent or scheduled broadcasts are kept; cancel instead., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/broadcasts/{id}/recipients:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     get:
@@ -981,7 +984,7 @@ paths:
       responses:
         "200": { description: Awaiting approval., content: { application/json: { schema: { $ref: "#/components/schemas/Broadcast" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: "Not a draft, its priority needs no approval, or a send check fails." }
+        "409": { description: "Not a draft, its priority needs no approval, or a send check fails.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/broadcasts/{id}/approve:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     post:
@@ -990,9 +993,9 @@ paths:
       requestBody: { required: false, content: { application/json: { schema: { $ref: "#/components/schemas/Comment" } } } }
       responses:
         "200": { description: Approved., content: { application/json: { schema: { $ref: "#/components/schemas/Broadcast" } } } }
-        "403": { description: The caller submitted it. }
+        "403": { description: The caller submitted it., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: Not awaiting approval. }
+        "409": { description: Not awaiting approval., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/broadcasts/{id}/reject:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     post:
@@ -1001,10 +1004,10 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Comment" } } } }
       responses:
         "200": { description: Back to draft with the review., content: { application/json: { schema: { $ref: "#/components/schemas/Broadcast" } } } }
-        "400": { description: No comment. }
-        "403": { description: The caller submitted it. }
+        "400": { description: No comment., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: The caller submitted it., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: Not awaiting approval. }
+        "409": { description: Not awaiting approval., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/broadcasts/{id}/send:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     post:
@@ -1016,7 +1019,7 @@ paths:
       responses:
         "200": { description: Sending or scheduled., content: { application/json: { schema: { $ref: "#/components/schemas/Broadcast" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: "Already sent, awaiting approval, its priority needs approval it does not have, or a send check fails." }
+        "409": { description: "Already sent, awaiting approval, its priority needs approval it does not have, or a send check fails.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/broadcasts/{id}/test:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     post:
@@ -1026,9 +1029,9 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [channel, to], properties: { channel: { $ref: "#/components/schemas/ChannelKind" }, to: { type: string } } } } } }
       responses:
         "200": { description: Sent., content: { application/json: { schema: { $ref: "#/components/schemas/TestResult" } } } }
-        "400": { description: The broadcast does not use the channel, or the address is not valid. }
+        "400": { description: The broadcast does not use the channel, or the address is not valid., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: The channel is not connected. }
+        "409": { description: The channel is not connected., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/broadcasts/{id}/cancel:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     post:
@@ -1038,7 +1041,7 @@ paths:
       responses:
         "200": { description: Cancelled., content: { application/json: { schema: { $ref: "#/components/schemas/Broadcast" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: Neither scheduled nor sending. }
+        "409": { description: Neither scheduled nor sending., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/broadcasts/{id}/retry:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     post:
@@ -1048,7 +1051,7 @@ paths:
       responses:
         "200": { description: Retrying., content: { application/json: { schema: { type: object, properties: { retried: { type: integer }, broadcast: { $ref: "#/components/schemas/Broadcast" } } } } } }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: Not sent, nothing retryable, or a channel involved is not connected. }
+        "409": { description: Not sent, nothing retryable, or a channel involved is not connected., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/replies:
     get:
       operationId: listReplies
@@ -1094,8 +1097,8 @@ paths:
       responses:
         "200": { description: Taken; matched tells whether a contact or message was found., content: { application/json: { schema: { type: object, properties: { matched: { type: boolean } } } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { description: Bad signature. }
-        "404": { description: Simulated callbacks are not enabled. }
+        "401": { description: Bad signature., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Simulated callbacks are not enabled., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/webhooks/whatsapp:
     get:
       operationId: whatsappVerify
@@ -1108,7 +1111,7 @@ paths:
         - { name: hub.challenge, in: query, schema: { type: string } }
       responses:
         "200": { description: The challenge., content: { text/plain: { schema: { type: string } } } }
-        "403": { description: Verification failed. }
+        "403": { description: Verification failed., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
     post:
       operationId: whatsappCallback
       x-audit: none
@@ -1118,8 +1121,8 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: Taken. }
-        "401": { description: Bad signature. }
-        "404": { description: WhatsApp callbacks are not enabled. }
+        "401": { description: Bad signature., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: WhatsApp callbacks are not enabled., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/webhooks/sms:
     post:
       operationId: smsCallback
@@ -1130,8 +1133,8 @@ paths:
       requestBody: { required: true, content: { application/x-www-form-urlencoded: { schema: { type: object } } } }
       responses:
         "200": { description: Taken (an empty TwiML response)., content: { text/xml: { schema: { type: string } } } }
-        "401": { description: Bad signature. }
-        "404": { description: SMS callbacks are not enabled. }
+        "401": { description: Bad signature., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: SMS callbacks are not enabled., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/webhooks/telegram:
     post:
       operationId: telegramCallback
@@ -1142,5 +1145,5 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: Taken. }
-        "401": { description: Bad secret. }
-        "404": { description: Telegram callbacks are not enabled. }
+        "401": { description: Bad secret., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Telegram callbacks are not enabled., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }

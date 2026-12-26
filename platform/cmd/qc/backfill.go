@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/inventory"
 	"github.com/openkaldera/kaldera/platform/internal/ppsd"
 	"github.com/openkaldera/kaldera/platform/internal/qc"
@@ -274,7 +275,7 @@ func backfillFromEnv(jobs qc.BackfillStore, inv func() *inventory.Inventory, cfg
 func (b *backfiller) status(rw http.ResponseWriter, r *http.Request) {
 	jobs, err := b.jobs.Recent(r.Context(), 10)
 	if err != nil {
-		http.Error(rw, "QC store unavailable", http.StatusServiceUnavailable)
+		apierr.Error(rw, "QC store unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	writeJSON(rw, map[string]any{"enabled": b.fetch != nil, "max_days": b.maxDays, "jobs": jobs})
@@ -283,24 +284,24 @@ func (b *backfiller) status(rw http.ResponseWriter, r *http.Request) {
 // backfillStart serves POST /v1/qc/noise/backfill {days}.
 func (b *backfiller) start(rw http.ResponseWriter, r *http.Request, subject string) {
 	if b.fetch == nil {
-		http.Error(rw, "no archive configured for the noise backfill", http.StatusServiceUnavailable)
+		apierr.Error(rw, "no archive configured for the noise backfill", http.StatusServiceUnavailable)
 		return
 	}
 	var body struct {
 		Days int `json:"days"`
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&body); err != nil || body.Days < 1 || body.Days > b.maxDays {
-		http.Error(rw, fmt.Sprintf("days must be 1 to %d", b.maxDays), http.StatusBadRequest)
+		apierr.Error(rw, fmt.Sprintf("days must be 1 to %d", b.maxDays), http.StatusBadRequest)
 		return
 	}
 	from, to := backfillWindow(b.now(), body.Days)
 	j, err := b.jobs.Create(r.Context(), qc.BackfillJob{Days: body.Days, From: from, To: to, RequestedBy: subject, RequestedAt: b.now().UTC()})
 	if errors.Is(err, qc.ErrBackfillActive) {
-		http.Error(rw, err.Error(), http.StatusConflict)
+		apierr.Error(rw, err.Error(), http.StatusConflict)
 		return
 	}
 	if err != nil {
-		http.Error(rw, "QC store unavailable", http.StatusServiceUnavailable)
+		apierr.Error(rw, "QC store unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	slog.Info("noise backfill requested", "job", j.ID, "days", j.Days, "by", subject)
@@ -313,16 +314,16 @@ func (b *backfiller) start(rw http.ResponseWriter, r *http.Request, subject stri
 func (b *backfiller) cancel(rw http.ResponseWriter, r *http.Request, subject string) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(rw, "id must be a number", http.StatusBadRequest)
+		apierr.Error(rw, "id must be a number", http.StatusBadRequest)
 		return
 	}
 	ok, err := b.jobs.Cancel(r.Context(), id, b.now().UTC())
 	if err != nil {
-		http.Error(rw, "QC store unavailable", http.StatusServiceUnavailable)
+		apierr.Error(rw, "QC store unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	if !ok {
-		http.Error(rw, "no such active backfill", http.StatusNotFound)
+		apierr.Error(rw, "no such active backfill", http.StatusNotFound)
 		return
 	}
 	slog.Info("noise backfill cancelled", "job", id, "by", subject)

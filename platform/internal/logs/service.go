@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/openkaldera/kaldera/contracts/go/resname"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 	"github.com/openkaldera/kaldera/platform/internal/server"
@@ -66,7 +67,7 @@ func (s *Service) labelList(label, key string) http.HandlerFunc {
 		}
 		f, err := parseFilter(url.Values{"start": r.URL.Query()["start"], "end": r.URL.Query()["end"], "station": r.URL.Query()["station"]}, s.now())
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			apierr.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
 		ctx, cancel := s.ctx(r)
@@ -75,7 +76,7 @@ func (s *Service) labelList(label, key string) http.HandlerFunc {
 		selector := ""
 		if len(f.Stations) > 0 {
 			if f.Stations, err = s.viewable(ctx, tok, f.Stations); err != nil {
-				http.Error(w, "authorization unavailable", http.StatusServiceUnavailable)
+				apierr.Write(w, apierr.AuthorizationUnavailable, "authorization unavailable")
 				return
 			}
 			if len(f.Stations) == 0 {
@@ -90,7 +91,7 @@ func (s *Service) labelList(label, key string) http.HandlerFunc {
 		}
 		if label == "station" {
 			if names, err = s.viewable(ctx, tok, names); err != nil {
-				http.Error(w, "authorization unavailable", http.StatusServiceUnavailable)
+				apierr.Write(w, apierr.AuthorizationUnavailable, "authorization unavailable")
 				return
 			}
 		}
@@ -110,12 +111,12 @@ func (s *Service) volume(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	f, err := parseFilter(q, s.now())
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		apierr.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	by := cmp.Or(q.Get("by"), "level")
 	if by != "level" && by != "service" && by != "station" {
-		http.Error(w, `by must be "level", "service" or "station"`, http.StatusBadRequest)
+		apierr.Error(w, `by must be "level", "service" or "station"`, http.StatusBadRequest)
 		return
 	}
 	step := Step(f.End.Sub(f.Start))
@@ -165,7 +166,7 @@ func (s *Service) volume(w http.ResponseWriter, r *http.Request) {
 	if by == "station" && len(counts) > 0 {
 		keys := slices.Collect(maps.Keys(counts))
 		if keys, err = s.viewable(ctx, tok, keys); err != nil {
-			http.Error(w, "authorization unavailable", http.StatusServiceUnavailable)
+			apierr.Write(w, apierr.AuthorizationUnavailable, "authorization unavailable")
 			return
 		}
 		for k := range counts {
@@ -193,18 +194,18 @@ func (s *Service) lines(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	f, err := parseFilter(q, s.now())
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		apierr.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	direction := cmp.Or(q.Get("direction"), "backward")
 	if direction != "backward" && direction != "forward" {
-		http.Error(w, `direction must be "backward" or "forward"`, http.StatusBadRequest)
+		apierr.Error(w, `direction must be "backward" or "forward"`, http.StatusBadRequest)
 		return
 	}
 	limit := DefaultLimit
 	if v := q.Get("limit"); v != "" {
 		if limit, err = strconv.Atoi(v); err != nil || limit < 1 || limit > MaxLimit {
-			http.Error(w, "limit must be between 1 and 1000", http.StatusBadRequest)
+			apierr.Error(w, "limit must be between 1 and 1000", http.StatusBadRequest)
 			return
 		}
 	}
@@ -289,7 +290,7 @@ func (s *Service) now() time.Time {
 
 func (s *Service) unavailable(w http.ResponseWriter, r *http.Request, err error) {
 	slog.Warn("logs: loki query failed", "request_id", server.RequestID(r.Context()), "err", err)
-	http.Error(w, "the log store did not answer", http.StatusBadGateway)
+	apierr.Error(w, "the log store did not answer", http.StatusBadGateway)
 }
 
 func writeJSON(w http.ResponseWriter, v any) {

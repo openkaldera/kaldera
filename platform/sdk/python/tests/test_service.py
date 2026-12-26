@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import http.client
 import json
+import re
 import sys
 import types
 from collections.abc import Callable, Iterator
@@ -19,9 +20,11 @@ import pytest
 from kaldera.service import audit
 from kaldera.service.authz import PLATFORM, Authorizer, Caller, Denied, Fetch
 from kaldera.service.http import ApiError, Readiness, Reply, Request, Routes, encode, serve
+from kaldera.service.ids import new_id
 from kaldera.service.migrate import MigrationError, Migrations
 from kaldera.service.postgres import PgPool
 from kaldera.service.process import refuse_dev_credentials
+from kaldera.service.testing import said
 
 Call = Callable[..., tuple[int, Any, "str | None"]]
 Start = Callable[..., tuple[Call, Readiness]]
@@ -102,8 +105,8 @@ def test_routes_bodies_and_errors(connect: Start) -> None:
     assert call("DELETE", "/v1/things/x")[0] == 405
     assert call("POST", "/v1/things", '{"a":1}')[:2] == (201, {"a": 1})
     assert call("POST", "/v1/things")[0] == 204
-    assert call("POST", "/v1/things", '{"bad":true}')[:2] == (422, {"error": "no"})
-    assert call("POST", "/v1/things", "{")[:2] == (400, {"error": "invalid JSON body"})
+    assert said(call("POST", "/v1/things", '{"bad":true}')) == (422, "no")
+    assert said(call("POST", "/v1/things", "{")) == (400, "invalid JSON body")
     assert call("GET", "/readyz")[0] == 200
     ready.stopping = True
     assert call("GET", "/readyz")[0] == 503
@@ -138,7 +141,7 @@ def test_a_handler_can_authorize_on_its_own_resource(connect: Start) -> None:
     call, _ = connect(PerResource())
     assert call("GET", "/v1/mine")[:2] == (200, {"by": "ana@x.test"})
     assert call("GET", "/v1/theirs")[0] == 403
-    assert call("GET", "/v1/mine", auth=None)[:2] == (401, {"error": "missing bearer token"})
+    assert said(call("GET", "/v1/mine", auth=None)) == (401, "missing bearer token")
 
 
 def test_authorizer_fails_closed_and_caches_per_resource() -> None:
@@ -334,3 +337,9 @@ def test_entries_wait_until_iam_takes_them(tmp_path: Path, caplog: pytest.LogCap
     assert s.flush()
     assert sent == [audit.MAX_BATCH, 1]
     assert sum("did not reach" in r.message for r in caplog.records) == audit.MAX_BATCH
+
+
+def test_ids_are_long_and_easy_to_read() -> None:
+    ids = {new_id("det") for _ in range(1000)}
+    assert len(ids) == 1000
+    assert all(re.fullmatch(r"det-[a-km-np-z2-9]{16}", i) for i in ids)

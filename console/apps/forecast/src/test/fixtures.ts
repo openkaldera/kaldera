@@ -228,7 +228,7 @@ export function forecastApi(url: string, method = "GET"): Response | null {
     if (rest === "/dvv/pairs") return json({ volcano: VOLCANO, noise: NOISE, pairs: [pairOut(0), pairOut(1)] });
     if (rest === "/dvv/series") return json(dvvSeries());
     if (rest === "/dvv/ccf") return json(ccf(q.get("pair") ?? PAIRS[0]!));
-    return json({ error: `${rest} not found` }, 404);
+    return json({ detail: `${rest} not found` }, 404);
   }
   if (path.startsWith("/api/alarms/v1/criteria")) {
     const rest = path.slice("/api/alarms/v1".length);
@@ -236,7 +236,7 @@ export function forecastApi(url: string, method = "GET"): Response | null {
     if (rest === `/criteria/${VOLCANO}`) return json(entry);
     if (rest === `/criteria/${VOLCANO}/history`) return json(history);
     if (rest.startsWith("/criteria/") && rest.endsWith("/history")) return json({ versions: [] });
-    if (rest.startsWith("/criteria/")) return json({ error: "no settings" }, 404);
+    if (rest.startsWith("/criteria/")) return json({ detail: "no settings" }, 404);
     if (rest === "/criteria-inputs") return json(criteriaInputs);
     if (rest === "/criteria-state") return json(q.get("volcano") === VOLCANO ? criteriaState : { at: iso(NOW), rules: [] });
     return null;

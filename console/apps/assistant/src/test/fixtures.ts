@@ -234,12 +234,12 @@ export function assistantApi(url: string): Response | null {
   const block = /^\/conversations\/([^/]+)\/blocks\/([^/]+)\/(data|export\.csv)$/.exec(rest);
   if (block) {
     const rows = BLOCK_ROWS[`${decodeURIComponent(block[1]!)}/${decodeURIComponent(block[2]!)}`];
-    if (!rows) return json({ error: "not found" }, 404);
+    if (!rows) return json({ detail: "not found" }, 404);
     if (block[3] === "data") return json(rows);
     return new Response("type,count\nMP,17\n", { status: 200, headers: { "Content-Type": "text/csv" } });
   }
   if (rest === "/usage") return json(USAGE);
   if (rest === "/settings") return json(SETTINGS);
   if (rest === "/settings/default/history") return json({ versions: SETTINGS.scopes });
-  return json({ error: "not found" }, 404);
+  return json({ detail: "not found" }, 404);
 }

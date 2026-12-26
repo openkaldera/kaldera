@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 )
 
@@ -66,17 +67,17 @@ func (s *Service) health(w http.ResponseWriter, r *http.Request) {
 	}
 	st, err := s.Store.Settings(r.Context())
 	if err != nil {
-		http.Error(w, "settings unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "settings unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	all, err := s.Store.List(r.Context())
 	if err != nil {
-		http.Error(w, "feeds unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "feeds unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	sessions, err := s.Store.Sessions(r.Context(), time.Now().Add(-HealthWindow))
 	if err != nil {
-		http.Error(w, "sessions unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "sessions unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	byFeed := map[string][]Session{}
@@ -111,12 +112,12 @@ func (s *Service) offline(w http.ResponseWriter, r *http.Request) {
 	}
 	st, err := s.Store.Settings(r.Context())
 	if err != nil {
-		http.Error(w, "settings unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "settings unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	feeds, err := s.Store.List(r.Context())
 	if err != nil {
-		http.Error(w, "feeds unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "feeds unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	type offlineFeed struct {
@@ -143,10 +144,10 @@ func (s *Service) report(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	f, err := s.Store.Get(r.Context(), id)
 	if errors.Is(err, ErrNotFound) {
-		http.Error(w, "no such feed", http.StatusNotFound)
+		apierr.Error(w, "no such feed", http.StatusNotFound)
 		return
 	} else if err != nil {
-		http.Error(w, "feeds unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "feeds unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	if !s.permit(w, r, tok, authz.Request{Permission: "live.feeds.watch", Resource: feedName(id)}) {
@@ -154,11 +155,11 @@ func (s *Service) report(w http.ResponseWriter, r *http.Request) {
 	}
 	var x Session
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&x); err != nil {
-		http.Error(w, "invalid JSON body", http.StatusBadRequest)
+		apierr.Error(w, "invalid JSON body", http.StatusBadRequest)
 		return
 	}
 	if err := x.Check(); err != nil {
-		http.Error(w, strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": "), http.StatusBadRequest)
+		apierr.Error(w, strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": "), http.StatusBadRequest)
 		return
 	}
 	x.FeedID, x.At = id, time.Now().UTC()
@@ -169,7 +170,7 @@ func (s *Service) report(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := s.Store.AddSession(r.Context(), x); err != nil {
 		slog.Warn("live: session not kept", "feed", feedName(id), "err", err)
-		http.Error(w, "the session could not be kept", http.StatusServiceUnavailable)
+		apierr.Error(w, "the session could not be kept", http.StatusServiceUnavailable)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -182,7 +183,7 @@ func (s *Service) getSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	st, err := s.Store.Settings(r.Context())
 	if err != nil {
-		http.Error(w, "settings unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "settings unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	writeJSON(w, http.StatusOK, st)
@@ -195,17 +196,17 @@ func (s *Service) putSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	var st Settings
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&st); err != nil {
-		http.Error(w, "invalid JSON body", http.StatusBadRequest)
+		apierr.Error(w, "invalid JSON body", http.StatusBadRequest)
 		return
 	}
 	if err := st.Check(); err != nil {
-		http.Error(w, strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": "), http.StatusBadRequest)
+		apierr.Error(w, strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": "), http.StatusBadRequest)
 		return
 	}
 	now := time.Now().UTC()
 	st.UpdatedAt, st.UpdatedBy = &now, tok.Subject
 	if err := s.Store.PutSettings(r.Context(), st); err != nil {
-		http.Error(w, "the settings could not be saved", http.StatusInternalServerError)
+		apierr.Error(w, "the settings could not be saved", http.StatusInternalServerError)
 		return
 	}
 	slog.Info("live: settings saved", "by", tok.Principal, "warm_per_site", st.WarmPerSite, "offline_warn_minutes", st.OfflineWarnMinutes,

@@ -98,7 +98,7 @@ func (s Server) serve(c *Call, fn func(*Call)) {
 		switch e := recover().(type) {
 		case nil:
 		case *Error:
-			apierr.WriteReply(c.W, e.Code, apierr.Reply{Error: e.Message, Field: e.Field, Details: e.Details})
+			apierr.WriteProblem(c.W, e.Code, apierr.Problem{Detail: e.Message, Field: e.Field, Details: e.Details})
 		case docstore.Error:
 			slog.Error(s.Name+": storage", "err", e.Err, "request_id", server.RequestID(c.Ctx()), "method", c.R.Method, "path", c.R.URL.Path)
 			apierr.Write(c.W, apierr.StorageUnavailable, s.Title+"'s storage is unavailable")

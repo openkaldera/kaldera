@@ -319,6 +319,12 @@ func (p *PGStore) Predictions(ctx context.Context) ([]Prediction, error) {
 	return out, err
 }
 
+func (p *PGStore) AddPrediction(ctx context.Context, pr Prediction) error {
+	b, _ := json.Marshal(pr)
+	_, err := p.db.Exec(ctx, "INSERT INTO twin_predictions (id, doc) VALUES ($1, $2)", pr.ID, b)
+	return err
+}
+
 func (p *PGStore) PutPrediction(ctx context.Context, pr Prediction) error {
 	b, _ := json.Marshal(pr)
 	_, err := p.db.Exec(ctx, "INSERT INTO twin_predictions (id, doc) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET doc = EXCLUDED.doc, updated_at = now()", pr.ID, b)
@@ -374,6 +380,12 @@ func (p *PGStore) Scenario(ctx context.Context, id string) (Scenario, bool, erro
 	return s, true, json.Unmarshal(b, &s)
 }
 
+func (p *PGStore) AddScenario(ctx context.Context, s Scenario) error {
+	b, _ := json.Marshal(s)
+	_, err := p.db.Exec(ctx, "INSERT INTO twin_scenarios (id, doc) VALUES ($1, $2)", s.ID, b)
+	return err
+}
+
 func (p *PGStore) PutScenario(ctx context.Context, s Scenario) error {
 	b, _ := json.Marshal(s)
 	_, err := p.db.Exec(ctx, "INSERT INTO twin_scenarios (id, doc) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET doc = EXCLUDED.doc, updated_at = now()", s.ID, b)
@@ -405,6 +417,12 @@ func (p *PGStore) ForwardRun(ctx context.Context, id string) (ForwardRun, bool, 
 	}
 	var r ForwardRun
 	return r, true, json.Unmarshal(b, &r)
+}
+
+func (p *PGStore) AddForwardRun(ctx context.Context, r ForwardRun) error {
+	b, _ := json.Marshal(r)
+	_, err := p.db.Exec(ctx, "INSERT INTO twin_forward_runs (id, volcano, doc) VALUES ($1, $2, $3)", r.ID, r.Volcano, b)
+	return err
 }
 
 func (p *PGStore) PutForwardRun(ctx context.Context, r ForwardRun) error {

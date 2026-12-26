@@ -32,11 +32,11 @@ function stub(allowed: string[], data = obslogData()) {
         return json({ results: u.searchParams.getAll("resource").flatMap((resource) => u.searchParams.getAll("permission").map((permission) => ({ resource, permission, allowed: allowed.includes(permission) }))) });
       if (init?.method && init.method !== "GET") {
         writes.push({ method: init.method, path: u.pathname, body: init.body ? JSON.parse(String(init.body)) : null });
-        return json({ error: "not in this test" }, 409);
+        return json({ detail: "not in this test" }, 409);
       }
       if (u.pathname === "/api/broadcast/v1/groups") return json({ groups: [{ id: "grp-1", display_name: "Sample group", member_count: 3 }] });
       if (u.pathname.startsWith("/api/data/")) return json({ streams: [] });
-      return obslogApi(u.pathname + u.search, data) ?? json({ error: "not found" }, 404);
+      return obslogApi(u.pathname + u.search, data) ?? json({ detail: "not found" }, 404);
     }),
   );
   return { writes };

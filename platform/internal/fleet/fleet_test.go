@@ -18,6 +18,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/openkaldera/kaldera/platform/internal/apierr/apierrtest"
+
 	"github.com/openkaldera/kaldera/contracts/go/wire"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
@@ -201,6 +203,7 @@ func (fx *fixture) do(method, path, token string, body []byte, hdr map[string]st
 	}
 	defer resp.Body.Close()
 	b, _ := io.ReadAll(resp.Body)
+	apierrtest.Check(fx.t, resp, b)
 	return resp.StatusCode, b, resp.Header
 }
 

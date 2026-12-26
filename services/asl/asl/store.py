@@ -3,18 +3,12 @@ service's own database) or in memory (tests, trials)."""
 
 from __future__ import annotations
 
-import secrets
 import threading
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from typing import Any, Protocol
 
 from kaldera.service.postgres import PgPool
-
-
-def new_id(prefix: str) -> str:
-    """A short random id with a kind prefix."""
-    return f"{prefix}-{secrets.token_hex(5)}"
 
 
 @dataclass
@@ -102,8 +96,8 @@ class Store(Protocol):
         """Minutes in [start, end), oldest first."""
         ...
 
-    def put_calibration(self, c: Calibration) -> None:
-        """Create or replace a calibration."""
+    def put_calibration(self, c: Calibration, new: bool = False) -> None:
+        """Create (only create, when new) or replace a calibration."""
         ...
 
     def calibration(self, cal_id: str) -> Calibration | None:
@@ -170,9 +164,11 @@ class MemoryStore:
             ]
         return sorted(rows, key=lambda r: (r.time, r.station))
 
-    def put_calibration(self, c: Calibration) -> None:
+    def put_calibration(self, c: Calibration, new: bool = False) -> None:
         """Create or replace."""
         with self._lock:
+            if new and c.id in self._cal:
+                raise ValueError(f"calibration {c.id}: the id is taken")
             self._cal[c.id] = replace(c)
 
     def calibration(self, cal_id: str) -> Calibration | None:
@@ -305,7 +301,7 @@ class PgStore(PgPool):
             r[11], r[12], r[13], r[14], r[15],
         )  # fmt: skip
 
-    def put_calibration(self, c: Calibration) -> None:
+    def put_calibration(self, c: Calibration, new: bool = False) -> None:
         """Upsert."""
         vals = (
             c.id, c.volcano, self._json(c.events), self._json(c.params), c.status, c.review, c.created_by,
@@ -314,11 +310,15 @@ class PgStore(PgPool):
         )  # fmt: skip
         with self._conn() as conn:
             conn.execute(
-                f"INSERT INTO calibrations ({self._CAL}) VALUES ({', '.join(['%s'] * 16)}) ON CONFLICT (id) DO UPDATE "
-                "SET status = EXCLUDED.status, review = EXCLUDED.review, factors = EXCLUDED.factors, "
-                "per_event = EXCLUDED.per_event, previous = EXCLUDED.previous, error = EXCLUDED.error, "
-                "finished_at = EXCLUDED.finished_at, reviewed_by = EXCLUDED.reviewed_by, "
-                "reviewed_at = EXCLUDED.reviewed_at, note = EXCLUDED.note",
+                f"INSERT INTO calibrations ({self._CAL}) VALUES ({', '.join(['%s'] * 16)}) "
+                + (
+                    ""
+                    if new
+                    else "ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, review = EXCLUDED.review, "
+                    "factors = EXCLUDED.factors, per_event = EXCLUDED.per_event, previous = EXCLUDED.previous, "
+                    "error = EXCLUDED.error, finished_at = EXCLUDED.finished_at, reviewed_by = EXCLUDED.reviewed_by, "
+                    "reviewed_at = EXCLUDED.reviewed_at, note = EXCLUDED.note"
+                ),
                 vals,
             )
 

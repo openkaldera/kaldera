@@ -36,12 +36,16 @@ func allContacts(t tx) []*Contact {
 	return out
 }
 
-func putContact(t tx, c *Contact) {
+func addContact(t tx, c *Contact) { t.Add(kContacts, c.ID, filledContact(c)) }
+
+func putContact(t tx, c *Contact) { t.Put(kContacts, c.ID, filledContact(c)) }
+
+func filledContact(c *Contact) *Contact {
 	c.Phones, c.Emails, c.Groups = nonNil(c.Phones), nonNil(c.Emails), nonNil(c.Groups)
 	if c.Consent == nil {
 		c.Consent = map[string]Consent{}
 	}
-	t.Put(kContacts, c.ID, c)
+	return c
 }
 
 func mustContact(t tx, id string) *Contact {
@@ -146,12 +150,16 @@ func mustBroadcast(t tx, id string) *Broadcast {
 
 func allBroadcasts(t tx) []*Broadcast { return all[Broadcast](t, kBroadcasts, docstore.Query{}) }
 
-func putBroadcast(t tx, b *Broadcast) {
+func addBroadcast(t tx, b *Broadcast) { t.Add(kBroadcasts, b.ID, filledBroadcast(b)) }
+
+func putBroadcast(t tx, b *Broadcast) { t.Put(kBroadcasts, b.ID, filledBroadcast(b)) }
+
+func filledBroadcast(b *Broadcast) *Broadcast {
 	b.Channels, b.Content = nonNil(b.Channels), nonNil(b.Content)
 	if b.Variables == nil {
 		b.Variables = map[string]string{}
 	}
-	t.Put(kBroadcasts, b.ID, b)
+	return b
 }
 
 func recipientsOf(t tx, broadcastID string) []*Recipient {

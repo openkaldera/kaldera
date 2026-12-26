@@ -372,7 +372,7 @@ function eventsApi(path: string, url: string): Response | null {
   const cat = /^\/catalogues\/([^/]+)(\/compare)?$/.exec(p);
   if (cat) {
     const doc = CATALOGUES.find((c) => c.id === cat[1]);
-    if (!doc) return new Response(JSON.stringify({ error: "catalogue not found" }), { status: 404, headers: { "Content-Type": "application/json" } });
+    if (!doc) return new Response(JSON.stringify({ detail: "catalogue not found" }), { status: 404, headers: { "Content-Type": "application/json" } });
     if (!cat[2]) return json(doc);
     return json({
       catalogue: doc.id, with: "main", volcanoes: ["volcano1"], start: at(30 * 86_400), end: at(0), tolerance_s: 2,
@@ -970,7 +970,7 @@ function respond(url: string, init?: RequestInit): Response {
   if (path.startsWith("/api/data/v1/observations")) return json({ station_id: "ST01", channel_id: "tilt-x", count: 0, items: [] });
   if (path.startsWith("/api/data/v1/channels/")) return json(FIX["/api/data/v1/channels/ST01/tilt-x/gaps"]);
   if (path.startsWith("/api/device/v1/stations/") && path.endsWith("/desired-state")) return json(FIX["/api/device/v1/stations/ST01/desired-state"]);
-  return new Response(JSON.stringify({ error: "not found" }), { status: 404, headers: { "Content-Type": "application/json" } });
+  return new Response(JSON.stringify({ detail: "not found" }), { status: 404, headers: { "Content-Type": "application/json" } });
 }
 function cameraStreams() {
   const now = Date.now();

@@ -46,6 +46,7 @@ import (
 	kafka "github.com/segmentio/kafka-go"
 
 	"github.com/openkaldera/kaldera/contracts/go/resname"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/archive"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
@@ -145,7 +146,7 @@ func main() {
 		if marks != nil {
 			var err error
 			if streams, err = marks.get(r.Context()); err != nil {
-				http.Error(w, err.Error(), http.StatusServiceUnavailable)
+				apierr.Error(w, err.Error(), http.StatusServiceUnavailable)
 				return
 			}
 		}
@@ -159,7 +160,7 @@ func main() {
 		}
 		u, err := usage.get(r.Context())
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusServiceUnavailable)
+			apierr.Error(w, err.Error(), http.StatusServiceUnavailable)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")

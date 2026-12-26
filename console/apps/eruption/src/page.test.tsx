@@ -28,9 +28,9 @@ function mount(scene: Scene, o: { allowed?: string[]; fail?: Record<string, numb
         return o.write?.(w) ?? json({});
       }
       const status = o.fail?.[u.pathname];
-      if (status) return json({ error: "no answer" }, status);
+      if (status) return json({ detail: "no answer" }, status);
       const body = o.data?.[u.pathname] ?? data[u.pathname] ?? (demo as Record<string, unknown>)[u.pathname];
-      return body === undefined ? json({ error: "not found" }, 404) : json(body);
+      return body === undefined ? json({ detail: "not found" }, 404) : json(body);
     }),
   );
   const shell = { app: { id: "eruption", basePath: "/eruption" }, user: { subject: "ana@kaldera.local", principal: "user:ana@kaldera.local" }, navigate: vi.fn(), notify: vi.fn() } as unknown as ShellContextValue;
@@ -139,7 +139,7 @@ describe("eruption page", () => {
   });
 
   it("ends an eruption against the version that was read, and says when someone was faster", async () => {
-    const writes = mount("erupting", { write: () => json({ error: "changed" }, 412) });
+    const writes = mount("erupting", { write: () => json({ detail: "changed" }, 412) });
     fireEvent.click(await screen.findByRole("button", { name: "End the eruption" }, { timeout: 8000 }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "End the eruption" }));
@@ -173,7 +173,7 @@ describe("eruption page", () => {
 
   it("keeps a line that could not be saved", async () => {
     let ok = false;
-    const writes = mount("erupting", { write: () => (ok ? json({ id: "n9", at: new Date().toISOString(), kind: "decided", text: "x", author: "ana" }) : json({ error: "database is full" }, 500)) });
+    const writes = mount("erupting", { write: () => (ok ? json({ id: "n9", at: new Date().toISOString(), kind: "decided", text: "x", author: "ana" }) : json({ detail: "database is full" }, 500)) });
     const input = (await screen.findByLabelText("What did you see or decide?", undefined, { timeout: 8000 })) as HTMLInputElement;
     fireEvent.change(input, { target: { value: "Two people stay" } });
     fireEvent.click(screen.getByRole("radio", { name: "Decided" }));

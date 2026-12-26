@@ -2,8 +2,6 @@ package events
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"errors"
 	"regexp"
 	"slices"
@@ -14,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/openkaldera/kaldera/platform/internal/api"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 )
 
@@ -344,16 +343,10 @@ func sameTime(a, b *time.Time) bool {
 	return a == nil && b == nil || a != nil && b != nil && a.Equal(*b)
 }
 
-func newCatalogueID() string {
-	b := make([]byte, 5)
-	_, _ = rand.Read(b)
-	return "c-" + hex.EncodeToString(b)
-}
-
 // CreateCatalogue stores a new catalogue owned by owner (a principal), with its relationships.
 func (s *Store) CreateCatalogue(ctx context.Context, in CatalogueInput, actor, owner string) (Catalogue, error) {
 	if in.ID == "" {
-		in.ID = newCatalogueID()
+		in.ID = api.NewID("c")
 	}
 	if !catalogueIDRe.MatchString(in.ID) {
 		return Catalogue{}, invalid("id must be lower-case letters, digits and dashes, up to 63")

@@ -68,7 +68,7 @@ beforeEach(() => {
       if (r) return r;
       if (path === "/api/iam/v1/me") return Response.json({ subject: "ana@obs", principal: "user:ana@obs", kind: "user", apps: ["aviation"] });
       if (path.startsWith("/api/iam/v1/settings")) return Response.json({ version: 1, settings: {} });
-      return Response.json({ error: "unavailable" }, { status: 503 });
+      return Response.json({ detail: "unavailable" }, { status: 503 });
     }),
   );
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -86,7 +86,7 @@ describe("sign-in second step", () => {
       if (path === "/api/iam/v1/auth/login") return Response.json({ mfa: "verify", ticket: "tk1", ticket_expires_at: "2026-12-20T02:10:00Z", methods: ["totp", "recovery"] });
       if (path === "/api/iam/v1/auth/mfa/verify") {
         const b = JSON.parse(String(init.body)) as { code: string };
-        return b.code === "123456" ? Response.json(grant("t-mfa")) : Response.json({ error: "wrong", code: "mfa_invalid" }, { status: 401 });
+        return b.code === "123456" ? Response.json(grant("t-mfa")) : Response.json({ detail: "wrong", code: "iam.mfa_invalid" }, { status: 401 });
       }
     };
     mount("/sign-in");
@@ -115,7 +115,7 @@ describe("sign-in second step", () => {
   it("switches to a recovery code, and an expired ticket returns to the password", async () => {
     handler = (path) => {
       if (path === "/api/iam/v1/auth/login") return Response.json({ mfa: "verify", ticket: "tk2", ticket_expires_at: "x", methods: ["totp", "recovery"] });
-      if (path === "/api/iam/v1/auth/mfa/verify") return Response.json({ error: "gone", code: "ticket_expired" }, { status: 401 });
+      if (path === "/api/iam/v1/auth/mfa/verify") return Response.json({ detail: "gone", code: "iam.ticket_expired" }, { status: 401 });
     };
     mount("/sign-in");
     fireEvent.change(await screen.findByLabelText("Email"), { target: { value: "ana@obs" } });
@@ -169,7 +169,7 @@ describe("step-up dialog", () => {
     handler = (path) => {
       if (path === "/api/aviation/v1/notices/n1/send") {
         sent++;
-        return sent === 1 ? Response.json({ error: "confirm it is you", code: "mfa_required", max_age: 600 }, { status: 403 }) : Response.json({ sent: true });
+        return sent === 1 ? Response.json({ detail: "confirm it is you", code: "mfa_required", max_age: 600 }, { status: 403 }) : Response.json({ sent: true });
       }
       if (path === "/api/iam/v1/auth/mfa/challenge") return Response.json({ challenge_id: "c", methods: ["totp", "recovery"], webauthn: null });
       if (path === "/api/iam/v1/auth/mfa/verify") return Response.json(grant("fresh"));
@@ -189,7 +189,7 @@ describe("step-up dialog", () => {
 
   it("closing the dialog leaves the request refused and the session as it was", async () => {
     handler = (path) => {
-      if (path === "/api/aviation/v1/notices/n1/send") return Response.json({ error: "confirm it is you", code: "mfa_required" }, { status: 403 });
+      if (path === "/api/aviation/v1/notices/n1/send") return Response.json({ detail: "confirm it is you", code: "mfa_required" }, { status: 403 });
       if (path === "/api/iam/v1/auth/mfa/challenge") return Response.json({ challenge_id: "c", methods: ["totp"], webauthn: null });
     };
     mount("/aviation");

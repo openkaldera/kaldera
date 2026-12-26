@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -26,6 +27,8 @@ type Store interface {
 	DeleteProgramRelease(ctx context.Context, name, version, platform string) error
 	Rollouts(ctx context.Context) ([]*Rollout, error) // newest first
 	Rollout(ctx context.Context, id string) (*Rollout, error)
+	// AddRollout stores a new rollout and fails when its id is taken. It returns ErrConflict as PutRollout does.
+	AddRollout(ctx context.Context, r *Rollout) error
 	// PutRollout inserts or replaces r. It returns ErrConflict when r is running or paused and another one is.
 	PutRollout(ctx context.Context, r *Rollout) error
 	// Locked runs fn while no other replica runs a Locked fn, so rollout changes never interleave.
@@ -252,7 +255,11 @@ func (s *FileStore) Rollout(ctx context.Context, id string) (*Rollout, error) {
 	return nil, ErrNotFound
 }
 
-func (s *FileStore) PutRollout(_ context.Context, r *Rollout) error {
+func (s *FileStore) AddRollout(_ context.Context, r *Rollout) error { return s.saveRollout(r, false) }
+
+func (s *FileStore) PutRollout(_ context.Context, r *Rollout) error { return s.saveRollout(r, true) }
+
+func (s *FileStore) saveRollout(r *Rollout, replace bool) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	d, all, err := s.rollouts()
@@ -270,6 +277,9 @@ func (s *FileStore) PutRollout(_ context.Context, r *Rollout) error {
 		} else if r.Active() && x.Active() {
 			return ErrConflict
 		}
+	}
+	if at >= 0 && !replace {
+		return fmt.Errorf("rollout %s: the id is taken", r.ID)
 	}
 	if at < 0 {
 		d.Rollouts = append(d.Rollouts, raw)

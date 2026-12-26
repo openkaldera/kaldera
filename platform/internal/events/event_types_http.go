@@ -15,15 +15,16 @@ import (
 	"strconv"
 
 	"github.com/openkaldera/kaldera/contracts/go/resname"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 )
 
 // typeFail maps the vocabulary's errors, then the catalogue's.
 func typeFail(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, ErrTypeExists), errors.Is(err, ErrTypeInUse):
-		writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
+		apierr.Error(w, err.Error(), http.StatusConflict)
 	case errors.Is(err, ErrTypeNotFound):
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": err.Error()})
+		apierr.Error(w, err.Error(), http.StatusNotFound)
 	default:
 		fail(w, err)
 	}

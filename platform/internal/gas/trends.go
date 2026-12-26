@@ -102,12 +102,12 @@ func (h *HTTPSources) get(ctx context.Context, base, path string, q url.Values, 
 	defer res.Body.Close()
 	raw, _ := io.ReadAll(io.LimitReader(res.Body, 16<<20))
 	if res.StatusCode >= 300 {
-		var e struct{ Error string }
+		var e struct{ Detail string }
 		_ = json.Unmarshal(raw, &e)
-		if e.Error == "" {
-			e.Error = http.StatusText(res.StatusCode)
+		if e.Detail == "" {
+			e.Detail = http.StatusText(res.StatusCode)
 		}
-		return fmt.Errorf("%d %s", res.StatusCode, e.Error)
+		return fmt.Errorf("%d %s", res.StatusCode, e.Detail)
 	}
 	if res.StatusCode == http.StatusNoContent || len(raw) == 0 {
 		return nil

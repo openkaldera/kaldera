@@ -159,7 +159,7 @@ func (s *Service) saveView(c *call) {
 		if len(mine) >= 30 {
 			api.Bad("at most 30 saved views")
 		}
-		t.Put(kViews, v.ID, v)
+		t.Add(kViews, v.ID, v)
 	})
 	c.Audit("view saved", nameOf("planner_view", v.ID), "shared", shared)
 	c.Reply(http.StatusCreated, v)

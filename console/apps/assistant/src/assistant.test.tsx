@@ -36,7 +36,7 @@ beforeEach(() => {
         return new Response(JSON.stringify({ results: q.getAll("permission").map((permission) => ({ resource: q.get("resource"), permission, allowed: true })) }), { status: 200 });
       }
       if (method !== "GET" && !url.startsWith("/api/iam/")) return new Response(null, { status: 204 });
-      return assistantApi(url) ?? new Response(JSON.stringify({ error: "not found" }), { status: 404 });
+      return assistantApi(url) ?? new Response(JSON.stringify({ detail: "not found" }), { status: 404 });
     }),
   );
 });
@@ -251,7 +251,7 @@ describe("assistant panel", () => {
 
   it("shows the refusals: allowance used up, and a stream error", async () => {
     override = (url) =>
-      url.endsWith("/conversations/cv-overnight/turns") ? new Response(JSON.stringify({ error: "daily allowance reached", code: "allowance_reached" }), { status: 429, headers: { "Retry-After": "3600" } }) : null;
+      url.endsWith("/conversations/cv-overnight/turns") ? new Response(JSON.stringify({ detail: "daily allowance reached", code: "assistant.allowance_reached" }), { status: 429, headers: { "Retry-After": "3600" } }) : null;
     setPanelConversation("cv-overnight");
     mount(<AssistantPanel page={page} placement="drawer" onClose={() => {}} />);
     await ask("Again?");
@@ -266,12 +266,12 @@ describe("assistant panel", () => {
   });
 
   it("names the service's refusals by their code", () => {
-    expect(problemKind(new ApiError(429, "", "site_capped"))).toBe("siteCapped");
-    expect(problemKind(new ApiError(409, "", "turn_running"))).toBe("running");
-    expect(problemKind(new ApiError(503, "", "iam_unavailable"))).toBe("iam");
-    expect(problemKind(new ApiError(503, "", "assistant_off"))).toBe("off");
-    expect(problemKind(new ApiError(403, "", "assistant_token_required"))).toBe("forbidden");
-    expect(problemKind(new ApiError(403, "", "app_refused"))).toBe("forbidden");
+    expect(problemKind(new ApiError(429, "", "assistant.site_capped"))).toBe("siteCapped");
+    expect(problemKind(new ApiError(409, "", "assistant.turn_running"))).toBe("running");
+    expect(problemKind(new ApiError(503, "", "assistant.iam_unavailable"))).toBe("iam");
+    expect(problemKind(new ApiError(503, "", "assistant.off"))).toBe("off");
+    expect(problemKind(new ApiError(403, "", "assistant.token_required"))).toBe("forbidden");
+    expect(problemKind(new ApiError(403, "", "iam.app_refused"))).toBe("forbidden");
     expect(problemKind(new ApiError(501, "", "not_implemented"))).toBe("notImplemented");
   });
 
@@ -340,7 +340,7 @@ describe("assistant pages", () => {
     expect(screen.getByRole("table", { name: "Usage" })).toBeTruthy();
     expect(screen.getAllByText(/0\.83/).length).toBeGreaterThan(0);
     cleanup();
-    override = (url) => (url.startsWith("/api/assistant/v1/usage") ? new Response(JSON.stringify({ error: "forbidden" }), { status: 403 }) : null);
+    override = (url) => (url.startsWith("/api/assistant/v1/usage") ? new Response(JSON.stringify({ detail: "forbidden" }), { status: 403 }) : null);
     mount(<UsagePage />);
     expect(await screen.findByRole("heading", { name: "Only owners see usage" })).toBeTruthy();
   });

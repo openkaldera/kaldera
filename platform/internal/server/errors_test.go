@@ -39,9 +39,9 @@ func TestTheServersOwnErrorsHaveTheSharedShape(t *testing.T) {
 		}
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, r)
-		var got apierr.Reply
+		var got apierr.Problem
 		if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil || w.Code != c.status || got.Code != c.code || got.RequestID != "req-12345678" ||
-			got.Error == "" || w.Header().Get("Content-Type") != "application/json" {
+			got.Detail == "" || w.Header().Get("Content-Type") != apierr.ContentType {
 			t.Errorf("%s: %d %s", name, w.Code, w.Body)
 		}
 		if strings.Contains(w.Body.String(), "a bug") {

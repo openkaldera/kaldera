@@ -56,7 +56,7 @@ export function NewPasswordForm({ askCurrent, submitLabel, onSubmit }: { askCurr
       try {
         await onSubmit(next, current);
       } catch (err) {
-        if (!(err instanceof ApiError && err.code === "wrong_password")) throw err;
+        if (!(err instanceof ApiError && err.code === "iam.wrong_password")) throw err;
         setErrors({ current: t("errCurrent") });
         return;
       }

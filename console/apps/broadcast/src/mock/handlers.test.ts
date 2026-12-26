@@ -116,13 +116,13 @@ describe("broadcasts", () => {
     const b = await call("POST", "/broadcasts", draft({ variables: {} }));
     const r = await call("POST", `/broadcasts/${b.body.id}/send`);
     expect(r.status).toBe(409);
-    expect(r.body.error).toMatch(/missing_variable/);
+    expect(r.body.detail).toMatch(/missing_variable/);
   });
 
   it("needs a pre-approved WhatsApp template", async () => {
     const b = await call("POST", "/broadcasts", draft({ channels: ["whatsapp"], content: [{ language: "id", email_subject: "", email_body: "", whatsapp_body: "Halo", sms_body: "", telegram_body: "" }], language_mode: "id" }));
     const r = await call("POST", `/broadcasts/${b.body.id}/send`);
-    expect(r.body.error).toMatch(/whatsapp_needs_template/);
+    expect(r.body.detail).toMatch(/whatsapp_needs_template/);
   });
 
   it("applies the two-person rule to advisories", async () => {
@@ -139,7 +139,7 @@ describe("broadcasts", () => {
   it("requires CAP details on warnings", async () => {
     const b = await call("POST", "/broadcasts", draft({ priority: "warning" }));
     const r = await call("POST", `/broadcasts/${b.body.id}/submit`);
-    expect(r.body.error).toMatch(/cap_incomplete/);
+    expect(r.body.detail).toMatch(/cap_incomplete/);
   });
 
   it("cancels a scheduled broadcast and keeps it", async () => {

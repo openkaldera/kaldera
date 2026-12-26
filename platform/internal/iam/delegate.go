@@ -13,6 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 	"github.com/openkaldera/kaldera/platform/internal/signedtoken"
 )
@@ -162,18 +163,15 @@ func (s *Service) delegate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d, err := s.DelegateToken(r.Context(), c, req.SubjectToken, time.Duration(req.TTLSeconds)*time.Second)
-	code := func(status int, code string) {
-		writeJSON(w, status, map[string]string{"error": err.Error(), "code": code})
-	}
 	switch {
 	case errors.Is(err, ErrNotDelegator):
-		code(http.StatusForbidden, "not_delegator")
+		apierr.Write(w, apierr.IamNotDelegator, err.Error())
 	case errors.Is(err, ErrSubjectToken):
-		code(http.StatusForbidden, "subject_token_invalid")
+		apierr.Write(w, apierr.IamSubjectTokenInvalid, err.Error())
 	case errors.Is(err, ErrInactive):
-		code(http.StatusForbidden, "account_inactive")
+		apierr.Write(w, apierr.IamAccountInactive, err.Error())
 	case errors.Is(err, ErrNotAppUser), errors.Is(err, ErrAppDisabled):
-		code(http.StatusForbidden, "app_refused")
+		apierr.Write(w, apierr.IamAppRefused, err.Error())
 	case err != nil:
 		writeResult(w, 0, nil, err, "")
 	default:

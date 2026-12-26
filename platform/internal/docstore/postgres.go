@@ -211,23 +211,37 @@ func listSQL(k Kind, q Query) (string, []any) {
 	return sql, args
 }
 
+func (t *PostgresTx) Add(k Kind, id string, v any) {
+	tag := t.insert(k, id, v, "DO NOTHING")
+	if tag.RowsAffected() == 0 {
+		Fail(fmt.Errorf("%s %s: %w", k.Table, id, ErrExists))
+	}
+}
+
 func (t *PostgresTx) Put(k Kind, id string, v any) {
+	sets := []string{"doc = EXCLUDED.doc", "updated_at = now()"}
+	for _, c := range k.Cols {
+		sets = append(sets, c+" = EXCLUDED."+c)
+	}
+	t.insert(k, id, v, "DO UPDATE SET "+strings.Join(sets, ", "))
+}
+
+func (t *PostgresTx) insert(k Kind, id string, v any, onConflict string) pgconn.CommandTag {
 	b, err := json.Marshal(v)
 	Fail(err)
 	values := k.index(v)
 	cols := []string{"id", "doc"}
 	marks := []string{"$1", "$2"}
-	sets := []string{"doc = EXCLUDED.doc", "updated_at = now()"}
 	args := []any{id, b}
 	for _, c := range k.Cols {
 		args = append(args, values[c])
 		cols = append(cols, c)
 		marks = append(marks, fmt.Sprintf("$%d", len(args)))
-		sets = append(sets, c+" = EXCLUDED."+c)
 	}
-	_, err = t.SQL.Exec(t.Ctx, fmt.Sprintf("INSERT INTO %s (%s) VALUES (%s) ON CONFLICT (id) DO UPDATE SET %s",
-		k.Table, strings.Join(cols, ", "), strings.Join(marks, ", "), strings.Join(sets, ", ")), args...)
+	tag, err := t.SQL.Exec(t.Ctx, fmt.Sprintf("INSERT INTO %s (%s) VALUES (%s) ON CONFLICT (id) %s",
+		k.Table, strings.Join(cols, ", "), strings.Join(marks, ", "), onConflict), args...)
 	Fail(frozen(err))
+	return tag
 }
 
 func (t *PostgresTx) Del(k Kind, ids ...string) {

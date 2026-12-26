@@ -11,6 +11,6 @@ export function laharApi(url: string): Response | null {
   const target = ["river", "gauge", "detector"].find((k) => q.get(k) && /series|history/.test(rest));
   const key = target ? `${rest}?${target}=${q.get(target)}` : rest;
   const body = REC[key];
-  if (body === undefined) return new Response(JSON.stringify({ error: `${rest} not found` }), { status: 404, headers: { "Content-Type": "application/json" } });
+  if (body === undefined) return new Response(JSON.stringify({ detail: `${rest} not found` }), { status: 404, headers: { "Content-Type": "application/json" } });
   return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
 }

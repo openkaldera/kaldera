@@ -190,7 +190,7 @@ func (s *Service) startDrill(t tx, source, severity string, limit float64, by, o
 		d.RuleName = r.DisplayName
 	}
 	s.settleDrill(t, a, now)
-	t.Put(kAlarms, a.ID, a)
+	t.Add(kAlarms, a.ID, a)
 	s.trimDrills(t)
 	return a
 }

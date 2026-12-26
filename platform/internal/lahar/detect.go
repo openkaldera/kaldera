@@ -111,7 +111,7 @@ func (s *Service) record(t tx, snap *snapshot, r *River, d *Detector, found *flo
 	}
 	e := FlowEvent{ID: api.NewID("fe"), RiverID: r.ID, DetectedAt: now, Status: "pending", Stations: []Sighting{sight}, Arrivals: []Arrival{}}
 	e.Name = nameOf("flow_event", e.ID)
-	t.Put(kFlowEvents, e.ID, &e)
+	t.Add(kFlowEvents, e.ID, &e)
 	snap.events = append([]FlowEvent{e}, snap.events...)
 	slog.Warn("lahar: flow detected", "audit", true, "name", e.Name, "river", r.ID, "detector", d.ID, "peak", found.peak, "by", "system")
 	return true

@@ -16,7 +16,9 @@ export class ApiError extends Error {
   readonly requestId: string;
   /** The field the service found at fault, when it is one. */
   readonly field: string;
-  constructor(status: number, message: string, code = "", retryAfter: number | null = null, at: { requestId?: string; field?: string } = {}) {
+  /** More facts for some codes, e.g. the current record of a version_conflict. */
+  readonly details: Readonly<Record<string, unknown>>;
+  constructor(status: number, message: string, code = "", retryAfter: number | null = null, at: { requestId?: string; field?: string; details?: Record<string, unknown> } = {}) {
     super(message);
     this.name = "ApiError";
     this.status = status;
@@ -24,6 +26,7 @@ export class ApiError extends Error {
     this.retryAfter = retryAfter;
     this.requestId = at.requestId ?? "";
     this.field = at.field ?? "";
+    this.details = at.details ?? {};
   }
 }
 
@@ -121,16 +124,7 @@ export async function apiFetch<T>(
     res = await send(path, init);
     text = await res.text();
   }
-  if (!res.ok) {
-    const retry = Number(res.headers.get("Retry-After"));
-    throw new ApiError(
-      res.status,
-      errorText(text) || res.statusText || format(sdkMessages, "requestFailed"),
-      errorCode(text),
-      res.headers.has("Retry-After") && Number.isFinite(retry) ? retry : null,
-      { requestId: textField(text, "request_id") || (res.headers.get("X-Request-Id") ?? ""), field: textField(text, "field") },
-    );
-  }
+  if (!res.ok) throw refusal(res, text);
   const body: unknown = text ? JSON.parse(text) : undefined;
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
@@ -154,31 +148,39 @@ async function send(path: string, init: RequestInit): Promise<Response> {
   }
 }
 
-/** The "code" field of a JSON error body, or "". */
-export function errorCode(body: string): string {
-  return textField(body, "code");
+/** The ApiError of a refused response, given its body: RFC 9457 Problem Details, or plain text from FDSN or a proxy. */
+export function refusal(res: Response, body: string): ApiError {
+  const p = problemOf(body);
+  const text = (key: string) => (typeof p[key] === "string" ? p[key] : "");
+  const retry = Number(res.headers.get("Retry-After"));
+  return new ApiError(
+    res.status,
+    errorText(body) || res.statusText || format(sdkMessages, "requestFailed"),
+    text("code"),
+    res.headers.has("Retry-After") && Number.isFinite(retry) ? retry : null,
+    { requestId: text("request_id") || (res.headers.get("X-Request-Id") ?? ""), field: text("field"), details: isObject(p.details) ? p.details : {} },
+  );
 }
 
-function textField(body: string, key: string): string {
-  const text = body.trim();
-  if (!text.startsWith("{")) return "";
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+function problemOf(body: string): Record<string, unknown> {
+  if (!body.trimStart().startsWith("{")) return {};
   try {
-    const v = JSON.parse(text) as Record<string, unknown>;
-    return typeof v[key] === "string" ? v[key] : "";
+    const v: unknown = JSON.parse(body);
+    return isObject(v) ? v : {};
   } catch {
-    return "";
+    return {};
   }
 }
 
-/** The message of an error response: the "error" (or "message") field of a JSON body, else the body as text. */
+function errorCode(body: string): string {
+  const { code } = problemOf(body);
+  return typeof code === "string" ? code : "";
+}
+
+/** What an error response says for people: the detail of a problem, else the body as text. */
 export function errorText(body: string): string {
-  const text = body.trim();
-  if (!text.startsWith("{")) return text;
-  try {
-    const v = JSON.parse(text) as Record<string, unknown>;
-    for (const k of ["error", "message", "detail"]) if (typeof v[k] === "string" && v[k]) return v[k] as string;
-  } catch {
-    // not JSON after all
-  }
-  return text;
+  const { detail } = problemOf(body);
+  return typeof detail === "string" && detail ? detail : body.trim();
 }

@@ -30,7 +30,7 @@ beforeEach(() => {
         puts.push(JSON.parse(String(init.body)));
         return json({ scope: "v1", version: 2, updated_by: "r@x", updated_at: "2026-12-02T00:00:00Z", note: "", doc: puts[0]!.doc });
       }
-      return json({ error: "not found" }, 404);
+      return json({ detail: "not found" }, 404);
     }),
   );
 });

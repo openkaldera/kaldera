@@ -9,13 +9,14 @@ from typing import Any
 
 import numpy as np
 from kaldera.service.http import ApiError, Reply, Request, Routes, json_object, parse_time
+from kaldera.service.ids import new_id
 
 from . import alarms
 from .calibrate import MAX_EVENTS, MIN_EVENTS, CodaParams
 from .locate import surface
 from .pipeline import Pipeline
 from .settings import Tuning
-from .store import Calibration, DrRow, Location, Store, new_id
+from .store import Calibration, DrRow, Location, Store
 
 READ = "asl.sources.read"
 CALIBRATE = "asl.calibrations.run"
@@ -377,7 +378,7 @@ class Api(Routes):
             created_at=self.now(),
             previous={s: t.site(s) for s in t.stations},
         )
-        self.store.put_calibration(c)
+        self.store.put_calibration(c, new=True)
         self.store.audit(req.caller.actor, "calibration.create", f"calibrations/{c.id}", f"{len(evs)} events")
         self.wake()
         return Reply(202, calibration_out(c))

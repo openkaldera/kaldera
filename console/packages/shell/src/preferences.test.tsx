@@ -22,7 +22,7 @@ function server(initial: string[] | undefined, refuse = false) {
         return new Response(JSON.stringify(me), { status: 200 });
       }
       if (url === "/api/iam/v1/me/favorites" && method === "PUT") {
-        if (refuse) return new Response(JSON.stringify({ error: "could not save" }), { status: 500 });
+        if (refuse) return new Response(JSON.stringify({ detail: "could not save" }), { status: 500 });
         favorites = (body as { apps: string[] }).apps;
         return new Response(JSON.stringify({ apps: favorites }), { status: 200 });
       }

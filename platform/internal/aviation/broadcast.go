@@ -119,12 +119,12 @@ func (b *HTTPBroadcast) do(ctx context.Context, token, method, path string, body
 	defer res.Body.Close()
 	raw, _ := io.ReadAll(io.LimitReader(res.Body, 4<<20))
 	if res.StatusCode >= 300 {
-		var e struct{ Error, Code string }
+		var e struct{ Detail, Code string }
 		_ = json.Unmarshal(raw, &e)
-		if e.Error == "" {
-			e.Error = res.Status
+		if e.Detail == "" {
+			e.Detail = res.Status
 		}
-		return &BroadcastError{res.StatusCode, e.Code, e.Error}
+		return &BroadcastError{res.StatusCode, e.Code, e.Detail}
 	}
 	if out != nil {
 		return json.Unmarshal(raw, out)

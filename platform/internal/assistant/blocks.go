@@ -15,6 +15,8 @@ import (
 	"sync"
 	"time"
 	"unicode"
+
+	"github.com/openkaldera/kaldera/platform/internal/api"
 )
 
 // View blocks: tables, charts, event lists and maps whose every value comes from a tool result of the turn or from
@@ -269,7 +271,7 @@ func (v *viewPlacer) place(ctx context.Context, token string, c Call) Result {
 	if n+others >= maxViewBlocks {
 		return refuse(refuseView("an answer holds at most %d views and drafts", maxViewBlocks))
 	}
-	b.ID = newID("b")
+	b.ID = api.NewID("b")
 
 	slots, data, err := v.resolve(ctx, token, c.ID, &b)
 	if err != nil {

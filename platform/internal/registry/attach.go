@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/openkaldera/kaldera/contracts/go/wire"
+	"github.com/openkaldera/kaldera/platform/internal/api"
 	"github.com/openkaldera/kaldera/platform/internal/uploads"
 )
 
@@ -99,7 +100,7 @@ func (s *Store) AddAttachment(actor string, in AttachmentInput, body io.Reader) 
 	}
 
 	att := wire.Attachment{
-		ID: newID("att"), ObjectType: in.ObjectType, ObjectID: in.ObjectID, Kind: in.Kind, Filename: in.Filename,
+		ID: api.NewID("att"), ObjectType: in.ObjectType, ObjectID: in.ObjectID, Kind: in.Kind, Filename: in.Filename,
 		ContentType: ct, Size: int64(len(raw)), SHA256: sum, CapturedAt: in.CapturedAt, Uploader: actor,
 		MetadataStripped: stripped,
 	}

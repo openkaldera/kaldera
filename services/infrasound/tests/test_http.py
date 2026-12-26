@@ -5,6 +5,7 @@ from __future__ import annotations
 import urllib.parse
 
 from conftest import Served, camera_body
+from kaldera.service.testing import said
 from synth import SID_T, SID_V, doc
 
 V, R = "viewer@example.org", "reviewer@example.org"
@@ -17,9 +18,9 @@ def test_health_and_authorization_fail_closed(served: Served) -> None:
     assert c.call("GET", "/healthz", who=None) == (200, {"ok": True})
     assert c.call("GET", "/readyz", who=None)[0] == 200
     assert c.call("GET", "/v1/arrays", who=None)[0] == 401
-    assert c.call("GET", "/v1/arrays", who="nobody@example.org") == (
+    assert said(c.call("GET", "/v1/arrays", who="nobody@example.org")) == (
         403,
-        {"error": "not allowed: needs infrasound.arrays.read"},
+        "not allowed: needs infrasound.arrays.read",
     )
     assert c.call("PUT", f"/v1/cameras/{CAM}", who=V, body={})[0] == 403
     assert c.call("PUT", "/v1/settings/testvolcano", who=V, body={})[0] == 403

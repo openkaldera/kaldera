@@ -36,7 +36,7 @@ describe("tasks", () => {
     expect((await call("PATCH", `/tasks/${b.id}`, { status: "done" })).status).toBe(409);
     expect((await call("PATCH", `/tasks/${a.id}`, { depends_on: [b.id] })).status).toBe(409);
     await call("POST", "/tasks", { title: "A.1", parent_id: a.id });
-    expect((await call("PATCH", `/tasks/${a.id}`, { status: "done" })).body.error).toMatch(/subtask/);
+    expect((await call("PATCH", `/tasks/${a.id}`, { status: "done" })).body.detail).toMatch(/subtask/);
   });
 
   it("opens the next occurrence when a recurring task is done", async () => {
@@ -94,7 +94,7 @@ describe("plans", () => {
   it("follows the workflow and keeps the four-eyes rule", async () => {
     const p = (await call("POST", "/plans", { title: "EDM", start: "2027-01-04", end: "2027-01-08" })).body;
     expect((await call("POST", `/plans/${p.id}/approve`)).status).toBe(409);
-    expect((await call("POST", `/plans/${p.id}/submit`)).body.error).toMatch(/objectives/);
+    expect((await call("POST", `/plans/${p.id}/submit`)).body.detail).toMatch(/objectives/);
     await call("PATCH", `/plans/${p.id}`, { objectives: "Measure lines" });
     expect((await call("POST", `/plans/${p.id}/submit`)).body.status).toBe("proposed");
     expect((await call("POST", `/plans/${p.id}/approve`)).status).toBe(403);

@@ -10,13 +10,14 @@ from typing import Any, Protocol
 
 import numpy as np
 from kaldera.service.http import ApiError, Reply, Request, Routes, json_object
+from kaldera.service.ids import new_id
 
 from .dvv import decode, lags
 from .forecasts import Options, run
 from .inputs import KINDS, Series, rfc, ts
 from .noise import NoiseJob, combined
 from .settings import Noise
-from .store import FitRow, Recompute, Store, new_id
+from .store import FitRow, Recompute, Store
 
 READ = "forecast.data.read"
 FITS = "forecast.fits.update"

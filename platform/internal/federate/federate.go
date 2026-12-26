@@ -30,6 +30,7 @@ import (
 
 	"github.com/openkaldera/kaldera/shared/durable"
 	"github.com/openkaldera/kaldera/shared/mseed3"
+	"github.com/openkaldera/kaldera/shared/problem"
 )
 
 // Config describes one source region.
@@ -55,9 +56,9 @@ type state struct {
 
 // Stats counts what the puller did.
 type Stats struct {
-	Records   int64
-	Batches   int64
-	Reconnect int64
+	Records   int64 `json:"records"`
+	Batches   int64 `json:"batches"`
+	Reconnect int64 `json:"reconnects"`
 }
 
 // Puller is one running source.
@@ -371,7 +372,7 @@ func (p *Puller) post(ctx context.Context, body []byte) error {
 	defer resp.Body.Close()
 	msg, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("ingest: %d %s", resp.StatusCode, strings.TrimSpace(string(msg)))
+		return fmt.Errorf("ingest: %d %s", resp.StatusCode, problem.Text(msg))
 	}
 	return nil
 }

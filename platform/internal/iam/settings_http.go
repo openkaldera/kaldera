@@ -4,6 +4,8 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 )
 
 // GET /v1/settings/public: names and defaults for the sign-in page; no token needed, nothing personal in it.
@@ -56,7 +58,7 @@ func (s *Service) putSettings(w http.ResponseWriter, r *http.Request, actor stri
 	switch {
 	case errors.Is(err, ErrSettingsConflict):
 		cur, _ := s.GetSettings(r.Context())
-		writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "current": cur})
+		apierr.WriteProblem(w, apierr.EditConflict, apierr.Problem{Detail: err.Error(), Details: map[string]any{"current": cur}})
 	case errors.Is(err, ErrInvalidSettings):
 		writeError(w, http.StatusBadRequest, err.Error())
 	case err != nil:

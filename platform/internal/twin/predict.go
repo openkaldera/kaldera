@@ -228,13 +228,15 @@ func (s *Service) RunForecasts(ctx context.Context) error {
 			severity = "fault"
 		}
 		p, ok := active[key]
+		store := s.Store.PutPrediction
 		if !ok {
+			store = s.Store.AddPrediction
 			id := api.NewID("pr")
 			p = Prediction{ID: id, Name: resname.MustBuild("twin_prediction", id), NodeID: f.NodeID, Kind: kind, State: PredOpen, CreatedAt: now}
 		}
 		p.ForecastID, p.Station, p.Severity, p.CrossesAt, p.Due, p.Confidence = f.ID, f.Station, severity, *cross, due, f.Confidence
 		p.Suggested = suggestedTask(kind, due.Sub(now))
-		if err := s.Store.PutPrediction(ctx, p); err != nil {
+		if err := store(ctx, p); err != nil {
 			return err
 		}
 	}

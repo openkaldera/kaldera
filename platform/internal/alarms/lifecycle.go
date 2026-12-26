@@ -74,7 +74,7 @@ func (s *Service) raise(t tx, sig Signal, now time.Time, by string) *Alarm {
 		Steps: []Step{}, Timeline: []Entry{}, EscalateFrom: now}
 	a.log(Entry{At: now, Kind: "raised", By: by, Severity: sig.Severity, Note: sig.Detail})
 	route(t, a, now)
-	t.Put(kAlarms, a.ID, a)
+	t.Add(kAlarms, a.ID, a)
 	return a
 }
 

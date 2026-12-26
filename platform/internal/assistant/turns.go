@@ -14,6 +14,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/openkaldera/kaldera/contracts/go/resname"
+	"github.com/openkaldera/kaldera/platform/internal/api"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 )
 
@@ -95,7 +97,7 @@ func (c *call) createTurn() {
 	set := c.s.settings()
 	p := c.s.provider(set)
 	if _, off := p.(Off); off {
-		fail(http.StatusServiceUnavailable, "assistant_off", ErrOff.Error())
+		fail(apierr.AssistantOff, ErrOff.Error())
 	}
 	if len(b.Images) > 2 {
 		bad("at most 2 images")
@@ -118,14 +120,14 @@ func (c *call) createTurn() {
 	left := must(c.s.allowance(c.ctx(), person, set))
 	switch {
 	case left.SiteCapped:
-		fail(http.StatusTooManyRequests, "site_capped", "the site's assistant budget for today is spent; it opens again tomorrow")
+		fail(apierr.AssistantSiteCapped, "the site's assistant budget for today is spent; it opens again tomorrow")
 	case left.Input <= 0 || left.Output <= 0 || (left.Cost != nil && *left.Cost <= 0):
-		fail(http.StatusTooManyRequests, "allowance_reached", "your assistant allowance for today is spent")
+		fail(apierr.AssistantAllowanceReached, "your assistant allowance for today is spent")
 	}
 	turnTime := time.Duration(set.Limits.TurnSeconds) * time.Second
 	since := c.now.Add(-turnTime - time.Minute)
 	if id := must(c.s.Store.RunningTurn(c.ctx(), person, since)); id != "" {
-		fail(http.StatusConflict, "turn_running", "a turn of yours is still running")
+		fail(apierr.AssistantTurnRunning, "a turn of yours is still running")
 	}
 
 	tools := c.offered(set)
@@ -135,12 +137,12 @@ func (c *call) createTurn() {
 	}
 
 	model, effort := set.model(b.Deep)
-	turn := TurnRow{ID: newID("t"), Conversation: conv.ID, Owner: person, Question: b.Text, Context: pctx, Status: "running",
+	turn := TurnRow{ID: api.NewID("t"), Conversation: conv.ID, Owner: person, Question: b.Text, Context: pctx, Status: "running",
 		Provider: p.Name(), Model: model, CreatedAt: c.now}
 	history := must(c.s.Store.Turns(c.ctx(), conv.ID))
 	switch err := c.s.Store.StartTurn(c.ctx(), turn, since); {
 	case errors.Is(err, ErrBusy):
-		fail(http.StatusConflict, "turn_running", "a turn of yours is still running")
+		fail(apierr.AssistantTurnRunning, "a turn of yours is still running")
 	case errors.Is(err, ErrNotFound):
 		notFound("the conversation")
 	case err != nil:
@@ -206,10 +208,10 @@ func (c *call) offered(set Settings) []ToolDef {
 	ok, err := c.s.Authz.BatchCheckToken(c.ctx(), c.token, reqs)
 	if err != nil {
 		if errors.Is(err, authz.ErrUnavailable) {
-			fail(http.StatusServiceUnavailable, "", "authorization unavailable")
+			fail(apierr.AuthorizationUnavailable, "authorization unavailable")
 		}
 		slog.Error("assistant: tool permissions", "err", err)
-		fail(http.StatusForbidden, "", "forbidden")
+		fail(apierr.ForStatus(http.StatusForbidden), "forbidden")
 	}
 	for i, r := range reqs {
 		held[r.Permission] = ok[i]
@@ -224,10 +226,14 @@ func (c *call) delegate(turnTime time.Duration) string {
 	var de *DelegationError
 	switch {
 	case errors.As(err, &de) && de.Status == http.StatusForbidden:
-		fail(http.StatusForbidden, cmpOr(de.Code, "delegation_refused"), "IAM refused to let the assistant act for you")
+		refusal, ok := apierr.Named(de.Code)
+		if !ok || refusal.Status() != http.StatusForbidden {
+			refusal = apierr.AssistantDelegationRefused
+		}
+		fail(refusal, "IAM refused to let the assistant act for you")
 	case err != nil:
 		slog.Warn("assistant: delegation failed", "err", err)
-		fail(http.StatusServiceUnavailable, "iam_unavailable", "the assistant cannot act for you right now")
+		fail(apierr.AssistantIamUnavailable, "the assistant cannot act for you right now")
 	}
 	return d.Token
 }

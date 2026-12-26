@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/openkaldera/kaldera/contracts/go/wire"
+	"github.com/openkaldera/kaldera/shared/problem"
 	"github.com/openkaldera/kaldera/shared/release"
 )
 
@@ -104,8 +105,8 @@ func (s *Supervisor) download(ctx context.Context, rel *wire.ProgramRelease, w i
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
-		return fmt.Errorf("download: status %d: %s", resp.StatusCode, strings.TrimSpace(string(msg)))
+		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		return fmt.Errorf("download: status %d: %s", resp.StatusCode, problem.Text(msg))
 	}
 	if h := resp.Header.Get("X-Content-SHA256"); h != "" && !strings.EqualFold(h, rel.SHA256) {
 		return refusal("the fleet service serves a bundle with another hash than the signed one")

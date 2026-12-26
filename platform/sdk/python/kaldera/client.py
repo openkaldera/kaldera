@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Any, Literal, Protocol, Union, runtime_checkable
 
+from . import problem
 from .data import DataMixin
 from .hub import HubToken
 
@@ -55,10 +56,12 @@ StationLevel = Literal["network", "station", "channel", "response"]
 
 
 class PlatformError(Exception):
-    """A request the platform refused or could not serve."""
+    """A request the platform refused or could not serve. code, when there is one, is explained in
+    docs/operations/errors.md."""
 
     def __init__(self, status: int, message: str) -> None:
-        super().__init__(f"HTTP {status}: {message.strip()}")
+        detail, self.code = problem.read(message)
+        super().__init__(f"HTTP {status}: {detail}")
         self.status = status
 
 

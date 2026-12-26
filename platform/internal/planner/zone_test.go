@@ -38,7 +38,7 @@ func TestDaysFollowTheObservatorysZone(t *testing.T) {
 		t.Errorf("noon of the day in Auckland: %s", at)
 	}
 
-	answer, status = `{"error":"no"}`, 503
+	answer, status = `{"detail":"no"}`, 503
 	sync(false, "2026-11-03")
 	answer, status = `{"settings":{"defaults":{"time_zone":"Mars/Olympus"}}}`, 200
 	sync(false, "2026-11-03")

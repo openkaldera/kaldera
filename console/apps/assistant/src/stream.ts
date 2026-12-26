@@ -2,7 +2,7 @@
  * One turn's answer, streamed as Server-Sent Events over fetch (the session token goes in the Authorization header,
  * which EventSource cannot send). The assistant never asks for a step-up: a refusal is reported as it came.
  */
-import { ApiError, errorCode, errorText, forgetAppTokens, readSse, tokenFor } from "@openkaldera/sdk";
+import { ApiError, forgetAppTokens, readSse, refusal, tokenFor } from "@openkaldera/sdk";
 import type { Block, BlockRows, PageContext } from "./contract_gen";
 import { BASE, blockRowsSchema, blockSchema } from "./api";
 
@@ -96,9 +96,7 @@ export async function streamTurn(conversation: string, req: TurnRequest, onEvent
     res = await post();
   }
   if (!res.ok || !res.body) {
-    const text = await res.text().catch(() => "");
-    const retry = Number(res.headers.get("Retry-After"));
-    throw new ApiError(res.status, errorText(text) || res.statusText, errorCode(text), res.headers.has("Retry-After") && Number.isFinite(retry) ? retry : null);
+    throw refusal(res, await res.text().catch(() => ""));
   }
   await readSse(
     res.body,

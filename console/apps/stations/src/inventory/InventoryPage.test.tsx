@@ -41,7 +41,7 @@ function stub(allowed: string[]) {
         calls.push(`${init?.method} ${u.search}`);
         return json(u.searchParams.get("dry_run") === "true" ? diff : { ...diff, applied: true });
       }
-      return json({ error: "not found" }, 404);
+      return json({ detail: "not found" }, 404);
     }),
   );
   return calls;

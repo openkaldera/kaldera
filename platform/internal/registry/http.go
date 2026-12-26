@@ -11,6 +11,7 @@ import (
 
 	"github.com/openkaldera/kaldera/contracts/go/resname"
 	"github.com/openkaldera/kaldera/contracts/go/wire"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 )
@@ -682,7 +683,7 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 }
 
 func writeErr(w http.ResponseWriter, status int, msg string) {
-	writeJSON(w, status, map[string]string{"error": msg})
+	apierr.Error(w, msg, status)
 }
 
 func classOr(s string, def wire.Classification) wire.Classification {

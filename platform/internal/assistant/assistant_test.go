@@ -76,7 +76,7 @@ func TestRoutesTakeOnlyThePersonsAssistantToken(t *testing.T) {
 			code, b := fx.do(r.Method, path, tok, nil)
 			var e struct{ Code string }
 			_ = json.Unmarshal(b, &e)
-			if code != http.StatusForbidden || e.Code != "assistant_token_required" {
+			if code != http.StatusForbidden || e.Code != "assistant.token_required" {
 				t.Errorf("%s %s with a %s token: %d %s", r.Method, path, name, code, b)
 			}
 		}
@@ -370,7 +370,7 @@ func TestOffMode(t *testing.T) {
 	}
 	id := fx.conversation(ana)
 	code, _, b := fx.ask(ana, id, map[string]string{"text": "q"})
-	if code != 503 || !strings.Contains(string(b), "assistant_off") {
+	if code != 503 || !strings.Contains(string(b), "assistant.off") {
 		t.Errorf("%d %s", code, b)
 	}
 	fx.json("GET", "/v1/conversations/"+id, ana, nil, 200, nil)
@@ -378,11 +378,11 @@ func TestOffMode(t *testing.T) {
 
 func TestDelegationRefused(t *testing.T) {
 	fx := newFixture(t, []Response{say("x", small)})
-	fx.iam.refuse = "app_refused"
+	fx.iam.refuse = "iam.app_refused"
 	ana := fx.token(analyst)
 	id := fx.conversation(ana)
 	code, _, b := fx.ask(ana, id, map[string]string{"text": "q"})
-	if code != 403 || !strings.Contains(string(b), "app_refused") {
+	if code != 403 || !strings.Contains(string(b), "iam.app_refused") {
 		t.Errorf("%d %s", code, b)
 	}
 	var conv struct{ Turns []turnOut }

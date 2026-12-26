@@ -66,6 +66,7 @@ func (s *Service) pageRoutes(mux *http.ServeMux) {
 				Timezone: getSettings(t).DefaultTimezone, Phase: "draft", CreatedAt: c.Now, CreatedBy: c.Actor, UpdatedAt: c.Now,
 				Page: &Page{Ref: ref, Unmatched: unmatched}}
 			s.requireSendable(t, b, c.Now)
+			addBroadcast(t, b)
 			s.launch(t, b, c.Now, c.Now, c.Actor)
 		})
 		c.Audit("send page", nameOf("broadcast", b.ID), "ref", ref, "recipients", b.X.Unsettled)

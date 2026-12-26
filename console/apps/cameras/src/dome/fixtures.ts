@@ -126,7 +126,7 @@ export function domeApi(url: string, opts: { now?: number; tracked?: boolean; se
         { sid: UNTRACKED, station: "ST01", sensor: "Crater camera, thermal", format: "jpeg", configured: false },
       ],
     });
-  if (!tracked || !rest.startsWith(`/${TRACKED}`)) return json({ error: "no such camera" }, 404);
+  if (!tracked || !rest.startsWith(`/${TRACKED}`)) return json({ detail: "no such camera" }, 404);
   const sub = rest.slice(TRACKED.length + 1);
   if (sub === "/profiles") return json(profiles(now, q("from") ?? now - 7 * 86_400_000, q("to") ?? now, u.searchParams.get("points") ?? "8"));
   if (sub === "/counts") return json(counts(now, q("from"), q("to"), opts.seismic ?? true));

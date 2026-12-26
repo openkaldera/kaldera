@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/openkaldera/kaldera/contracts/go/wire"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/programcfg"
 	"github.com/openkaldera/kaldera/shared/release"
 )
@@ -56,12 +57,12 @@ func (s *service) putProgram(w http.ResponseWriter, r *http.Request) {
 	}
 	st, ok := s.reg.Get(id)
 	if !ok {
-		http.Error(w, "unknown station", http.StatusNotFound)
+		apierr.Error(w, "unknown station", http.StatusNotFound)
 		return
 	}
 	var in *wire.ProgramSpec
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 512<<10)).Decode(&in); err != nil {
-		http.Error(w, "bad program: "+err.Error(), http.StatusBadRequest)
+		apierr.Error(w, "bad program: "+err.Error(), http.StatusBadRequest)
 		return
 	}
 	if in != nil {
@@ -69,21 +70,21 @@ func (s *service) putProgram(w http.ResponseWriter, r *http.Request) {
 			in.Name = name
 		}
 		if in.Name != name {
-			http.Error(w, "the program's name is not the one in the path", http.StatusBadRequest)
+			apierr.Error(w, "the program's name is not the one in the path", http.StatusBadRequest)
 			return
 		}
 		if err := checkProgram(in); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			apierr.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
 	} else if err := release.CheckProgram(name, "0.0.0", "any"); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		apierr.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	out, err := s.store.PutProgram(r.Context(), id, name, in, s.defaultDesired(st))
 	if err != nil {
 		slog.Error("persist desired program", "station", id, "program", name, "err", err)
-		http.Error(w, "could not store the desired state", http.StatusServiceUnavailable)
+		apierr.Error(w, "could not store the desired state", http.StatusServiceUnavailable)
 		return
 	}
 	version := ""

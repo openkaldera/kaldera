@@ -68,7 +68,7 @@ beforeEach(() => {
       if (p === "/api/live/v1/recordings/buffers") return json({ stations: [buffer] });
       if (p === "/api/iam/v1/me/permissions")
         return json({ results: url.searchParams.getAll("resource").flatMap((resource) => url.searchParams.getAll("permission").map((permission) => ({ resource, permission, allowed: true }))) });
-      return json({ error: "not found" }, 404);
+      return json({ detail: "not found" }, 404);
     }),
   );
 });

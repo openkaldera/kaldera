@@ -74,7 +74,7 @@ func (s *Service) templateRoutes(mux *http.ServeMux) {
 		c.write(func(t tx) {
 			var old Picture
 			if !t.Get(kPictures, p.ID, &old) {
-				t.Put(kPictures, p.ID, p)
+				t.Add(kPictures, p.ID, p)
 			}
 		})
 		c.Audit("add report picture", api.Platform, "picture", p.ID)

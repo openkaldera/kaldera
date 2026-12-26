@@ -306,7 +306,7 @@ func (s *Service) createScenario(c *call) (int, any, error) {
 	if in.Description != nil {
 		sc.Description = *in.Description
 	}
-	if err := s.Store.PutScenario(c.ctx(), sc); err != nil {
+	if err := s.Store.AddScenario(c.ctx(), sc); err != nil {
 		return 0, nil, err
 	}
 	c.audit("scenario created", sc.Name, "failed", strings.Join(failed, ","))

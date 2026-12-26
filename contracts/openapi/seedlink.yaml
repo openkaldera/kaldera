@@ -22,9 +22,17 @@ components:
   schemas:
     Error:
       type: object
-      required: [error]
+      description: Every refusal, as RFC 9457 Problem Details. docs/operations/errors.md lists the codes, why each happens and what to do.
+      required: [type, title, status, detail, code, request_id]
       properties:
-        error: { type: string }
+        type: { type: string, format: uri, description: "The kind of error as a URI: https://openkaldera.org/errors/ and the code." }
+        title: { type: string, description: "The kind of error in a few words." }
+        status: { type: integer, description: "The response's HTTP status." }
+        detail: { type: string, description: "What is wrong, for people." }
+        code: { type: string, description: "The kind of error, always with the same status.", example: invalid_field }
+        request_id: { type: string, description: "The request in the logs; also in X-Request-Id." }
+        field: { type: string, description: "The field or parameter at fault, when it is one." }
+        details: { type: object, description: "More facts for a program, for some codes.", additionalProperties: true }
     LiveRecord:
       type: object
       description: The data of one "record" event, the samples of one stored record.
@@ -89,16 +97,19 @@ paths:
         "400":
           description: Wrong number of sid parameters, a bad sid, or a bad backfill.
           content:
-            text/plain:
-              schema: { type: string }
-        "401": { description: No valid bearer token. }
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { description: No valid bearer token., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "403":
           description: The caller may not read one of the streams; the message names it.
           content:
-            text/plain:
-              schema: { type: string }
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
         "503":
           description: Too many live feeds (Retry-After says when to try again), or the authorization service is unavailable.
           headers:
             Retry-After:
               schema: { type: integer }
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }

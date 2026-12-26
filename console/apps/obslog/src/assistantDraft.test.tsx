@@ -44,10 +44,10 @@ function stub(draft: unknown, draftStatus = 200) {
       if (init?.method && init.method !== "GET") {
         writes.push({ method: init.method, path: u.pathname, body: init.body ? JSON.parse(String(init.body)) : null });
         if (u.pathname === "/api/obslog/v1/reports") return json({ ...obslogData().reports.find((r) => r.id === DRAFT_REPORT), id: "rpt-new" }, 201);
-        return json({ error: "not in this test" }, 409);
+        return json({ detail: "not in this test" }, 409);
       }
       if (u.pathname.startsWith("/api/data/")) return json({ streams: [] });
-      return obslogApi(u.pathname + u.search) ?? json({ error: "not found" }, 404);
+      return obslogApi(u.pathname + u.search) ?? json({ detail: "not found" }, 404);
     }),
   );
   return { writes };
@@ -162,7 +162,7 @@ describe("obslog from an assistant draft", () => {
     expect(await screen.findByText("That assistant draft is not for this form", {}, { timeout: 8000 })).toBeTruthy();
     expect((screen.getByLabelText("Notes") as HTMLTextAreaElement).value).toBe("");
     cleanup();
-    stub({ error: "gone" }, 404);
+    stub({ detail: "gone" }, 404);
     mount("/obslog/reports?assistantDraft=d-1", "/obslog/reports", <ReportsPage />);
     expect(await screen.findByText("The assistant's draft could not be loaded", {}, { timeout: 8000 })).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();

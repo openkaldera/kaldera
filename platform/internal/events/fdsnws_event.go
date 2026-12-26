@@ -15,19 +15,21 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 )
 
 const fdsnEventVersion = "1.2.0"
 
 func (a *API) mountFDSNEvent(mux *http.ServeMux) {
-	mux.HandleFunc("GET /fdsnws/event/1/query", a.fdsnEventQuery)
+	mux.HandleFunc("GET /fdsnws/event/1/query", apierr.PlainText(a.fdsnEventQuery, plainError))
 	mux.HandleFunc("GET /fdsnws/event/1/version", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain")
 		fmt.Fprintln(w, fdsnEventVersion)
 	})
-	mux.HandleFunc("GET /fdsnws/event/1/application.wadl", a.fdsnEventWADL)
-	mux.HandleFunc("GET /fdsnws/event/1/catalogs", a.fdsnCatalogs)
-	mux.HandleFunc("GET /fdsnws/event/1/contributors", a.fdsnContributors)
+	mux.HandleFunc("GET /fdsnws/event/1/application.wadl", apierr.PlainText(a.fdsnEventWADL, plainError))
+	mux.HandleFunc("GET /fdsnws/event/1/catalogs", apierr.PlainText(a.fdsnCatalogs, plainError))
+	mux.HandleFunc("GET /fdsnws/event/1/contributors", apierr.PlainText(a.fdsnContributors, plainError))
 }
 
 // FDSNEventQuery is a parsed fdsnws-event query.
@@ -336,6 +338,10 @@ func fdsnError(w http.ResponseWriter, code int, msg string, r *http.Request) {
 	w.WriteHeader(code)
 	fmt.Fprintf(w, "Error %d: %s\n\n%s\n\nRequest:\n%s\n\nRequest Submitted:\n%s\n\nService version:\n%s\n", code,
 		http.StatusText(code), msg, r.URL.String(), time.Now().UTC().Format(time.RFC3339), fdsnEventVersion)
+}
+
+func plainError(w http.ResponseWriter, r *http.Request, status int, detail string) {
+	fdsnError(w, status, detail, r)
 }
 
 // contributor is the agency a catalogue's events are credited to: an external catalogue's source, else this

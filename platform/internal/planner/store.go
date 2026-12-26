@@ -57,6 +57,8 @@ func allTasks(t tx, where map[string]string) []*Task {
 	return out
 }
 
+func addTask(t tx, x *Task) { t.Add(kTasks, x.ID, x) }
+
 func putTask(t tx, x *Task) { t.Put(kTasks, x.ID, x) }
 
 func getPlan(t tx, id string) (*Plan, bool) { return docstore.Get[Plan](t, kPlans, id) }
@@ -66,6 +68,11 @@ func allPlans(t tx) []*Plan {
 	t.List(kPlans, docstore.Query{}, &out)
 	slices.SortFunc(out, func(a, b *Plan) int { return a.CreatedAt.Compare(b.CreatedAt) })
 	return out
+}
+
+func addPlan(t tx, x *Plan) {
+	x.Progress = nil
+	t.Add(kPlans, x.ID, x)
 }
 
 func putPlan(t tx, x *Plan) {
@@ -80,6 +87,11 @@ func allSchedules(t tx) []*Schedule {
 	t.List(kSchedules, docstore.Query{}, &out)
 	slices.SortFunc(out, func(a, b *Schedule) int { return a.CreatedAt.Compare(b.CreatedAt) })
 	return out
+}
+
+func addSchedule(t tx, x *Schedule) {
+	x.NextDue, x.State = nil, ""
+	t.Add(kSchedules, x.ID, x)
 }
 
 func putSchedule(t tx, x *Schedule) {

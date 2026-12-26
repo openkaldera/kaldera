@@ -113,11 +113,11 @@ func recorded(t *testing.T) *HTTPInputs {
 	files := map[string]string{"/v1/seismicity": "seismicity.json", "/v1/series": "rsam.json", "/v1/flux/daily": "flux.json", "/v1/tilt/series": "tilt.json"}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer svc-token" {
-			http.Error(w, `{"error":"unauthorized"}`, 401)
+			http.Error(w, `{"detail":"unauthorized"}`, 401)
 			return
 		}
 		if strings.HasPrefix(r.URL.Path, "/v1/tilt/") && r.URL.Query().Get("volcano") != "volcano1" {
-			http.Error(w, `{"error":"no network for volcano"}`, 404)
+			http.Error(w, `{"detail":"no network for volcano"}`, 404)
 			return
 		}
 		f, ok := files[r.URL.Path]

@@ -36,7 +36,7 @@ def token(sub: str) -> str:
 def iam(url: str, tok: str) -> tuple[int, bytes]:
     sub = json.loads(base64.urlsafe_b64decode(tok.split(".")[0] + "==")).get("sub") if "." in tok else None
     if sub not in PEOPLE:
-        return 401, b'{"error":"invalid or expired token"}'
+        return 401, b'{"detail":"invalid or expired token"}'
     q = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
     res = [
         {"resource": r, "permission": p, "allowed": p in PEOPLE[sub]} for r in q["resource"] for p in q["permission"]
@@ -173,7 +173,7 @@ def test_channels_without_data_are_missing(served: Served) -> None:
 )
 def test_invalid_bodies(served: Served, payload: Any) -> None:
     status, out = served.call(payload)
-    assert status == 400 and out["error"]
+    assert status == 400 and out["detail"]
 
 
 def test_unknown_volcano_and_bad_json(served: Served) -> None:
@@ -185,7 +185,7 @@ def test_authorization(served: Served) -> None:
     assert served.call(body(), who=None)[0] == 401
     assert served.call(body(), who="stranger@example.org")[0] == 401
     status, out = served.call(body(), who="nobody@example.org")
-    assert status == 403 and "classifier.measures.read" in out["error"]
+    assert status == 403 and "classifier.measures.read" in out["detail"]
     assert served.tokens == []
 
 

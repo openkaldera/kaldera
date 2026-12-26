@@ -51,7 +51,7 @@ beforeEach(() => {
       if (p === "/api/events/v1/hypocenters") return json({ rows });
       if (p === "/api/fdsnws/v1/inventory") return json({ networks: [{ code: "XX", stations: [{ code: "ST01", latitude: -7.53, longitude: 100.45, elevation_m: 2100 }] }] });
       if (p === "/api/twin/v1/volcanoes/volcano1/terrain") return json({ origin: { lat: -7.54, lon: 100.44, elevation_m: 2900 }, terrain });
-      return json({ error: "not found" }, 404);
+      return json({ detail: "not found" }, 404);
     }),
   );
 });

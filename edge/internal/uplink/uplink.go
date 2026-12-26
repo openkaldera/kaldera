@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/openkaldera/kaldera/contracts/go/wire"
+	"github.com/openkaldera/kaldera/shared/problem"
 )
 
 // Client talks to the ingest, device and logs services for one station.
@@ -115,7 +116,7 @@ func (c *Client) PushLogs(ctx context.Context, p wire.LogPush) error {
 	defer resp.Body.Close()
 	msg, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 	if resp.StatusCode/100 != 2 {
-		return &StatusError{Op: "log push", Code: resp.StatusCode, Message: strings.TrimSpace(string(msg))}
+		return &StatusError{Op: "log push", Code: resp.StatusCode, Message: problem.Text(msg)}
 	}
 	return nil
 }
@@ -156,7 +157,7 @@ func (c *Client) do(ctx context.Context, method, url string, body []byte, out an
 	defer resp.Body.Close()
 	data, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if resp.StatusCode/100 != 2 {
-		return fmt.Errorf("uplink: %s %s: status %d: %s", method, url, resp.StatusCode, strings.TrimSpace(string(data)))
+		return fmt.Errorf("uplink: %s %s: status %d: %s", method, url, resp.StatusCode, problem.Text(data))
 	}
 	if out != nil && len(data) > 0 {
 		if err := json.Unmarshal(data, out); err != nil {
@@ -197,7 +198,7 @@ func (c *Client) UploadSegmentWithin(ctx context.Context, timeout time.Duration,
 	defer resp.Body.Close()
 	msg, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 	if resp.StatusCode != http.StatusOK {
-		return &StatusError{Op: "segment upload", Code: resp.StatusCode, Message: strings.TrimSpace(string(msg))}
+		return &StatusError{Op: "segment upload", Code: resp.StatusCode, Message: problem.Text(msg)}
 	}
 	return nil
 }

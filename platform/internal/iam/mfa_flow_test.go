@@ -70,7 +70,7 @@ func TestMFAFlows(t *testing.T) {
 	}
 	secret := setup["secret"].(string)
 	secrets = append(secrets, secret)
-	if code, got := e.do("POST", "/v1/me/mfa/totp", "", map[string]any{"ticket": ticket, "challenge_id": setup["challenge_id"], "code": "000000"}); code != 401 || got["code"] != "mfa_invalid" {
+	if code, got := e.do("POST", "/v1/me/mfa/totp", "", map[string]any{"ticket": ticket, "challenge_id": setup["challenge_id"], "code": "000000"}); code != 401 || got["code"] != "iam.mfa_invalid" {
 		t.Fatalf("wrong first code: %d %v", code, got)
 	}
 	first := totpNow(t, secret, 0)
@@ -95,7 +95,7 @@ func TestMFAFlows(t *testing.T) {
 		t.Fatalf("second sign-in: %v", got)
 	}
 	ticket = got["ticket"].(string)
-	if code, got := e.do("POST", "/v1/auth/mfa/verify", "", map[string]any{"ticket": ticket, "method": "totp", "code": first}); code != 401 || got["code"] != "mfa_invalid" {
+	if code, got := e.do("POST", "/v1/auth/mfa/verify", "", map[string]any{"ticket": ticket, "method": "totp", "code": first}); code != 401 || got["code"] != "iam.mfa_invalid" {
 		t.Fatalf("replayed code: %d %v", code, got)
 	}
 	code, got = e.do("POST", "/v1/auth/mfa/verify", "", map[string]any{"ticket": ticket, "method": "recovery", "code": strings.ToUpper(codes[0])})
@@ -110,7 +110,7 @@ func TestMFAFlows(t *testing.T) {
 	for range maxTicketAttempts - 1 {
 		e.do("POST", "/v1/auth/mfa/verify", "", map[string]any{"ticket": ticket, "method": "totp", "code": "111111"})
 	}
-	if code, got := e.do("POST", "/v1/auth/mfa/verify", "", map[string]any{"ticket": ticket, "method": "recovery", "code": codes[1]}); code != 401 || got["code"] != "ticket_expired" {
+	if code, got := e.do("POST", "/v1/auth/mfa/verify", "", map[string]any{"ticket": ticket, "method": "recovery", "code": codes[1]}); code != 401 || got["code"] != "iam.ticket_expired" {
 		t.Fatalf("after too many attempts: %d %v", code, got)
 	}
 	e.svc.limits.reset("mfa:admin@x.test")
@@ -199,7 +199,7 @@ func TestMFAFlows(t *testing.T) {
 	if code, _ := e.do("DELETE", "/v1/me/mfa/totp", stepped, nil); code != 204 {
 		t.Fatalf("remove totp: %d", code)
 	}
-	if code, got := e.do("DELETE", "/v1/me/mfa/passkeys/"+pkID, stepped, nil); code != 409 || got["code"] != "mfa_last_factor" {
+	if code, got := e.do("DELETE", "/v1/me/mfa/passkeys/"+pkID, stepped, nil); code != 409 || got["code"] != "iam.mfa_last_factor" {
 		t.Fatalf("remove the last factor: %d %v", code, got)
 	}
 	code, st := e.do("GET", "/v1/me/mfa", stepped, nil)

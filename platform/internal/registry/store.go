@@ -2,7 +2,6 @@ package registry
 
 import (
 	"context"
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -14,6 +13,7 @@ import (
 	"time"
 
 	"github.com/openkaldera/kaldera/contracts/go/wire"
+	"github.com/openkaldera/kaldera/platform/internal/api"
 )
 
 var ErrNotFound = errors.New("not found")
@@ -151,7 +151,7 @@ func (s *Store) mutateWith(actor, objectType, objectID, kind, detail string, dec
 			return nil, err
 		}
 		ev = wire.ObjectEvent{
-			ID:         newID("evt"),
+			ID:         api.NewID("evt"),
 			At:         s.now().UTC(),
 			Actor:      actor,
 			ObjectType: objectType,
@@ -250,13 +250,4 @@ func cloneDoc(d *wire.NetworkDocument) (*wire.NetworkDocument, error) {
 		return nil, err
 	}
 	return &out, nil
-}
-
-// newID returns a prefixed random identifier. Identifiers are opaque; their prefix names the kind.
-func newID(prefix string) string {
-	var b [8]byte
-	if _, err := rand.Read(b[:]); err != nil {
-		panic(err) // the system random source failing is not something to continue from
-	}
-	return prefix + "-" + hex.EncodeToString(b[:])
 }

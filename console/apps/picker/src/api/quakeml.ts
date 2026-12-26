@@ -1,5 +1,5 @@
 /** QuakeML export downloads. */
-import { ApiError, getToken } from "@openkaldera/sdk";
+import { refusal, getToken } from "@openkaldera/sdk";
 import { BASE } from "./base";
 import { EventQuery, eventsUrl } from "./events";
 
@@ -15,7 +15,7 @@ export function eventQuakemlUrl(id: string): string {
 export async function downloadQuakeml(url: string, filename: string): Promise<void> {
   const token = getToken();
   const res = await fetch(url, { headers: { Accept: "application/xml", ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
-  if (!res.ok) throw new ApiError(res.status, (await res.text().catch(() => "")).trim() || res.statusText);
+  if (!res.ok) throw refusal(res, await res.text().catch(() => ""));
   const blob = await res.blob();
   const href = URL.createObjectURL(blob);
   const a = document.createElement("a");

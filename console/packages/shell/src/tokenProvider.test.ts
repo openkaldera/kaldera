@@ -21,7 +21,7 @@ describe("iamTokenExchange", () => {
   });
 
   it("refuses on 403 without falling back to the user's token", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: "you do not have access to this app" }), { status: 403, headers: { "Content-Type": "application/json" } })));
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ detail: "you do not have access to this app" }), { status: 403, headers: { "Content-Type": "application/json" } })));
     const got = iamTokenExchange({ appId: "x" });
     await expect(got).rejects.toBeInstanceOf(AppTokenRefused);
     await expect(got).rejects.toThrow(/forbidden: you do not have access to this app/);

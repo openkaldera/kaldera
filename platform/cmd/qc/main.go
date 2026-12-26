@@ -72,6 +72,7 @@ import (
 	kafka "github.com/segmentio/kafka-go"
 
 	"github.com/openkaldera/kaldera/contracts/go/resname"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 	"github.com/openkaldera/kaldera/platform/internal/clickhouse"
@@ -202,7 +203,7 @@ func main() {
 	mux.HandleFunc("GET /v1/qc/minutes", func(w http.ResponseWriter, r *http.Request) {
 		sid := r.URL.Query().Get("sid")
 		if _, err := mseed3.ParseSID(sid); err != nil {
-			http.Error(w, "sid is required", http.StatusBadRequest)
+			apierr.Error(w, "sid is required", http.StatusBadRequest)
 			return
 		}
 		if !acc.may(w, r, "qc.streams.read", dataaccess.StreamID(sid)) {
@@ -214,7 +215,7 @@ func main() {
 		}
 		out, err := store.Minutes(r.Context(), sid, from, to, r.URL.Query().Get("clipped") == "true")
 		if err != nil {
-			http.Error(w, "QC store unavailable", http.StatusServiceUnavailable)
+			apierr.Error(w, "QC store unavailable", http.StatusServiceUnavailable)
 			return
 		}
 		w.Header().Set("Content-Type", "application/x-ndjson")
@@ -236,7 +237,7 @@ func main() {
 		station := r.URL.Query().Get("station") // NET_STA
 		_, sta, found := strings.Cut(station, "_")
 		if !found || sta == "" {
-			http.Error(w, "station=NET_STA is required", http.StatusBadRequest)
+			apierr.Error(w, "station=NET_STA is required", http.StatusBadRequest)
 			return
 		}
 		if !acc.may(w, r, "qc.stations.read", sta) {
@@ -248,7 +249,7 @@ func main() {
 		}
 		out, err := store.SOHHistory(r.Context(), station, from, to)
 		if err != nil {
-			http.Error(w, "QC store unavailable", http.StatusServiceUnavailable)
+			apierr.Error(w, "QC store unavailable", http.StatusServiceUnavailable)
 			return
 		}
 		w.Header().Set("Content-Type", "application/x-ndjson")
@@ -264,7 +265,7 @@ func main() {
 		}
 		totals, err := store.Totals(r.Context(), from, to)
 		if err != nil {
-			http.Error(w, "QC store unavailable", http.StatusServiceUnavailable)
+			apierr.Error(w, "QC store unavailable", http.StatusServiceUnavailable)
 			return
 		}
 		archived, err := store.ArchivedWithin(r.Context(), from, to, time.Hour)
@@ -348,18 +349,18 @@ func period(w http.ResponseWriter, r *http.Request, def, maxSpan time.Duration) 
 	var err error
 	if v := q.Get("to"); v != "" {
 		if to, err = time.Parse(time.RFC3339, v); err != nil {
-			http.Error(w, "to must be RFC 3339", http.StatusBadRequest)
+			apierr.Error(w, "to must be RFC 3339", http.StatusBadRequest)
 			return from, to, false
 		}
 	}
 	if v := q.Get("from"); v != "" {
 		if from, err = time.Parse(time.RFC3339, v); err != nil {
-			http.Error(w, "from must be RFC 3339", http.StatusBadRequest)
+			apierr.Error(w, "from must be RFC 3339", http.StatusBadRequest)
 			return from, to, false
 		}
 	}
 	if !to.After(from) || to.Sub(from) > maxSpan {
-		http.Error(w, "from must be before to, within "+maxSpan.String(), http.StatusBadRequest)
+		apierr.Error(w, "from must be before to, within "+maxSpan.String(), http.StatusBadRequest)
 		return from, to, false
 	}
 	return from, to, true

@@ -20,7 +20,7 @@ function mount(sourceRef: string) {
       if (u.pathname === "/api/iam/v1/me/permissions")
         return json({ results: u.searchParams.getAll("resource").flatMap((resource) => u.searchParams.getAll("permission").map((permission) => ({ resource, permission, allowed: true }))) });
       if (u.pathname === `/api/alarms/v1${path}`) return json({ ...alarm, source_ref: sourceRef });
-      return alarmsApi(u.pathname + u.search) ?? json({ error: "not found" }, 404);
+      return alarmsApi(u.pathname + u.search) ?? json({ detail: "not found" }, 404);
     }),
   );
   const shell = { app: { id: "alarms", basePath: "/alarms" }, user: { subject: "a@x.test", principal: "user:a@x.test" }, navigate: vi.fn(), notify: vi.fn() } as unknown as ShellContextValue;

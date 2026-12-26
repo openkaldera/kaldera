@@ -74,7 +74,7 @@ pass "no token is refused (401)"
 
 # --- Tasks
 call "$ANALYST" POST /tasks '{"title":"e2e no such station","stations":["ST99"]}'; expect 400 "unknown station"
-[[ $(json 'd["error"]') == *"not a station in the registry"* ]] || fail "unknown station message"
+[[ $(json 'd["detail"]') == *"not a station in the registry"* ]] || fail "unknown station message"
 call "$ANALYST" POST /tasks '{"title":"e2e no such asset","assets":["ast-nope"]}'; expect 400 "unknown asset"
 pass "stations and equipment the registry does not know are refused (400)"
 
@@ -99,7 +99,7 @@ call "$ANALYST" POST /tasks "{\"title\":\"e2e follow-up $RUN\",\"depends_on\":[\
 T2=$(json 'd["id"]'); CREATED_TASKS+=("$T2")
 call "$ANALYST" PATCH "/tasks/$T1" "{\"depends_on\":[\"$T2\"]}"; expect 409 "cycle"
 call "$ANALYST" PATCH "/tasks/$T2" '{"status":"done"}'; expect 409 "done before its dependency"
-[[ $(json 'd["error"]') == *"blocked by unfinished tasks"* ]] || fail "blocked message"
+[[ $(json 'd["detail"]') == *"blocked by unfinished tasks"* ]] || fail "blocked message"
 pass "a dependency cycle and finishing before a dependency are refused (409)"
 
 call "$ANALYST" DELETE "/tasks/$T2"; expect 403 "analyst deletes"
@@ -113,7 +113,7 @@ P=$(json 'd["id"]'); CREATED_PLANS+=("$P")
 pass "an admin makes a plan from a template, with its five tasks; an analyst may not (403)"
 call "$ADMIN" POST "/plans/$P/submit" '{}'; expect 200 "submit"
 call "$ADMIN" POST "/plans/$P/approve" '{}'; expect 403 "approving one's own plan"
-[[ $(json 'd["error"]') == *"another reviewer must approve it"* ]] || fail "four-eyes message"
+[[ $(json 'd["detail"]') == *"another reviewer must approve it"* ]] || fail "four-eyes message"
 call "$ANALYST" POST "/plans/$P/approve" '{}'; expect 403 "an analyst approves"
 pass "the person who submitted a plan cannot approve it, nor can an analyst (403)"
 CODE=$(curl -s -o "$W/body" -w '%{http_code}' -X POST -H "Authorization: Bearer $OPERATOR_TOKEN" "$API/plans/$P/approve" -d '{"comment":"ok"}')
@@ -142,7 +142,7 @@ pass "a shared view is seen by others, who may not delete it"
 # --- Maintenance and the registry's record
 call "$ANALYST" POST /maintenance '{"site_id":"site-pos-alpha","title":"x","every":1}'; expect 403 "analyst creates a schedule"
 call "$ADMIN" POST /maintenance '{"station":"ST01","title":"x","every":1,"asset_id":"ast-cam-alpha"}'; expect 400 "asset elsewhere"
-[[ $(json 'd["error"]') == *"not at this place"* ]] || fail "asset place message"
+[[ $(json 'd["detail"]') == *"not at this place"* ]] || fail "asset place message"
 call "$ADMIN" POST /maintenance "{\"site_id\":\"site-pos-alpha\",\"asset_id\":\"ast-cam-alpha\",\"title\":\"e2e housing check $RUN\",\"every\":2,\"unit\":\"week\",\"checklist\":[\"Housing sealed\"],\"work_type\":\"inspection\"}"
 expect 201 "schedule at a post"
 S1=$(json 'd["id"]'); CREATED_SCHEDULES+=("$S1")

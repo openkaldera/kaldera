@@ -377,7 +377,7 @@ func (s *Service) fallback(p *pass, b *Broadcast, r *Recipient, at time.Time) {
 		Address: r.X.FallbackAddress, Language: r.Language, Attempt: 1, FallbackOf: &of, CreatedAt: at,
 		X: recipientState{State: stWait, Due: at, Values: r.X.Values, AckExpected: r.X.AckExpected}}
 	setStatus(p.t, b, fb, "queued", "", at, "fallback")
-	p.t.Put(kRecipients, fb.ID, fb)
+	p.t.Add(kRecipients, fb.ID, fb)
 }
 
 // RunJobs runs the slower housekeeping until ctx ends: WhatsApp template decisions and the retention of delivery

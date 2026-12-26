@@ -71,24 +71,37 @@ components:
     BadRequest:
       description: A filter is invalid, or the range is reversed or longer than 7 days.
       content:
-        text/plain:
-          schema: { type: string }
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Error" }
     Unauthorized:
       description: No valid bearer token.
       content:
-        text/plain:
-          schema: { type: string }
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Error" }
     Forbidden:
       description: The caller lacks log_reader, or, for a push, is not the device of the station named.
       content:
-        text/plain:
-          schema: { type: string }
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Error" }
     Unavailable:
       description: Loki did not answer, or answered with an error.
       content:
-        text/plain:
-          schema: { type: string }
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Error" }
   schemas:
+    Error:
+      type: object
+      description: Every refusal, as RFC 9457 Problem Details. docs/operations/errors.md lists the codes, why each happens and what to do.
+      required: [type, title, status, detail, code, request_id]
+      properties:
+        type: { type: string, format: uri, description: "The kind of error as a URI: https://openkaldera.org/errors/ and the code." }
+        title: { type: string, description: "The kind of error in a few words." }
+        status: { type: integer, description: "The response's HTTP status." }
+        detail: { type: string, description: "What is wrong, for people." }
+        code: { type: string, description: "The kind of error, always with the same status.", example: invalid_field }
+        request_id: { type: string, description: "The request in the logs; also in X-Request-Id." }
+        field: { type: string, description: "The field or parameter at fault, when it is one." }
+        details: { type: object, description: "More facts for a program, for some codes.", additionalProperties: true }
     Level:
       type: string
       enum: [debug, info, warn, error, unknown]
@@ -185,6 +198,7 @@ components:
 paths:
   /v1/logs/services:
     get:
+      operationId: listLogServices
       summary: The services that have logs
       description: With station, only the services of those stations' lines, among the stations the caller may view.
       x-permission: logs.lines.read
@@ -204,6 +218,7 @@ paths:
         "502": { $ref: "#/components/responses/Unavailable" }
   /v1/logs/stations:
     get:
+      operationId: listLogStations
       summary: The stations that have logs, among those the caller may view
       x-permission: logs.lines.read
       parameters:
@@ -221,6 +236,7 @@ paths:
         "502": { $ref: "#/components/responses/Unavailable" }
   /v1/logs/push:
     post:
+      operationId: pushStationLogs
       x-audit: none
       summary: A station's own lines (device)
       x-permission: logs.lines.push
@@ -248,13 +264,14 @@ paths:
         "400":
           description: More than 1000 lines, or a body that is not a push.
           content:
-            text/plain:
-              schema: { type: string }
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "502": { $ref: "#/components/responses/Unavailable" }
   /v1/logs/volume:
     get:
+      operationId: getLogVolume
       summary: Line counts over time, by level or by service
       x-permission: logs.lines.read
       parameters:
@@ -282,6 +299,7 @@ paths:
         "502": { $ref: "#/components/responses/Unavailable" }
   /v1/logs/lines:
     get:
+      operationId: listLogLines
       summary: The matching lines, newest first
       description: With direction forward, the oldest first from start, as for the lines after a given one.
       x-permission: logs.lines.read

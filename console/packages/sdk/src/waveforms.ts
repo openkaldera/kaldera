@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { snapshotOptions, withSnapshot } from "./snapshot";
 import { format } from "@openkaldera/i18n";
-import { ApiError, apiFetch, getToken } from "./api";
+import { ApiError, refusal, apiFetch, getToken } from "./api";
 import { sdkMessages } from "./messages";
 
 // Streams, time series, per-hop watermarks and gateway status.
@@ -79,7 +79,7 @@ export async function fetchSeries(r: SeriesRequest, signal?: AbortSignal): Promi
   const res = await fetch(`/api/fdsnws/v1/series?${q}`, { headers: token ? { Authorization: `Bearer ${token}` } : {}, signal });
   if (res.status === 204) return null;
   const text = await res.text();
-  if (!res.ok) throw new ApiError(res.status, text.trim() || res.statusText);
+  if (!res.ok) throw refusal(res, text);
   const parsed = seriesSchema.safeParse(JSON.parse(text));
   if (!parsed.success) throw new ApiError(502, format(sdkMessages, "unexpected", { path: "/v1/series", issue: parsed.error.issues[0]?.message ?? "invalid" }));
   return parsed.data;

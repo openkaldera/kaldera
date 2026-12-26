@@ -29,7 +29,7 @@ func (s *Service) templateRoutes(mux *http.ServeMux) {
 		in := templateInput(c.decode(false))
 		x := &Template{ID: api.NewID("tpl"), DisplayName: in.DisplayName, Purpose: in.Purpose, Priority: in.Priority, Status: "draft", Version: 1, Variants: in.Variants,
 			Versions: []VersionNote{{Version: 1, At: c.Now, By: c.Actor, Note: in.note}}, UpdatedAt: c.Now, UpdatedBy: c.Actor}
-		c.write(func(t tx) { t.Put(kTemplates, x.ID, x) })
+		c.write(func(t tx) { t.Add(kTemplates, x.ID, x) })
 		c.Audit("create template", nameOf("message_template", x.ID))
 		c.Reply(201, templateView(x))
 	})

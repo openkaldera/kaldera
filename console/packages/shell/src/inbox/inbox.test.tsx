@@ -49,7 +49,7 @@ async function respond(input: RequestInfo | URL, init?: RequestInit): Promise<Re
   if (path === "/api/events/v1/alerts")
     return json({ alerts: [{ id: "a1", volcano: "volcano1", rule_id: "r", name: "a1", display_name: "Rockfall rate high", severity: "critical", measure: "count", types: ["X"], window_s: 600, threshold: 1, state: "firing", started_at: ago(2), updated_at: ago(2), value: 1, peak: 1 }] });
   if (path.startsWith("/api/alarms/v1/inbox")) {
-    if (down) return json({ error: "alarms is down" }, 500);
+    if (down) return json({ detail: "alarms is down" }, 500);
     if (init?.method === "POST") {
       posts.push({ path, body: JSON.parse(String(init.body)) });
       return path.endsWith("/read") ? json({ unread: 0 }) : json(message, 201);
@@ -58,7 +58,7 @@ async function respond(input: RequestInfo | URL, init?: RequestInit): Promise<Re
     if (url.searchParams.get("q") === "gas") return json(url.searchParams.has("before") ? { items: [older], next: "", unread: 1, keep_days: 90 } : { items: [], next: "c9", unread: 1, keep_days: 90 });
     return json(url.searchParams.has("before") ? { items: [older], next: "", unread: 1, keep_days: 90 } : { items: [alarm, message], next: "c1", unread: 1, keep_days: 90 });
   }
-  return json({ error: "not found" }, 404);
+  return json({ detail: "not found" }, 404);
 }
 
 function mount(path: string) {

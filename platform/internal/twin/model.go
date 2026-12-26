@@ -251,7 +251,7 @@ type Prediction struct {
 	State           string        `json:"state"`
 	DismissedReason string        `json:"dismissed_reason"`
 	DismissedBy     string        `json:"dismissed_by"`
-	DismissedAt     string        `json:"dismissed_at"`
+	DismissedAt     string        `json:"dismissed_at,omitempty"`
 	TaskID          string        `json:"task_id"`
 	TaskName        string        `json:"task_name"`
 	Suggested       SuggestedTask `json:"suggested"`

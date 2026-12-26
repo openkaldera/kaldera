@@ -15,7 +15,7 @@ export function similarityApi(url: string): Response | null {
   if (!path.startsWith("/api/similarity/v1/")) return null;
   const rest = path.slice("/api/similarity".length);
   const body = REC[rest];
-  return body === undefined ? json({ error: `${rest} not found` }, 404) : json(body);
+  return body === undefined ? json({ detail: `${rest} not found` }, 404) : json(body);
 }
 
 /** The recorded ids: families (oldest first), templates (stack, single event) and the batch run. */

@@ -7,7 +7,7 @@ import { useNotify, useT } from "@openkaldera/app-sdk";
 import { formatDateTime, SettingsDraft, SettingsHistoryButton, SettingsSaveBar, SettingsTransfer, usePlatformPermissions, useAskToLeave, usePlatformSettings, useSaveSettingsDoc, useSettingsDocs, useUnsaved, type SettingsEntry } from "@openkaldera/sdk";
 import { Button, Dialog, EmptyState, ErrorState, Field, Loading, PageHeader, SectionNav, Select, Textarea, type SectionMark } from "@openkaldera/ui";
 import { SETTINGS_BASE, type Band, type VolcanoDoc } from "../api/volcanoSettings";
-import { useNetwork, type HazardMap } from "@openkaldera/registry";
+import { useNetwork } from "@openkaldera/registry";
 import { settingsMessages } from "../messages";
 import { VolcanoForm } from "../setup/VolcanoStep";
 import { AlertRulesCard, rulesInvalid } from "./AlertRulesCard";
@@ -18,7 +18,7 @@ import { MomentTensorCard, momentTensorInvalid, type MomentTensor } from "./Mome
 import { PicksCard, picksInvalid } from "./PicksCard";
 import { Detection } from "./DetectionCard";
 import { CHANNELS_RE, type Edit } from "./fields";
-import { HazardCard } from "./HazardCard";
+import { HazardCard, type HazardDraft } from "./HazardCard";
 import { Magnitude } from "./MagnitudeCard";
 import { Identity, StationsMap } from "./PlaceCards";
 import { Spectral } from "./SpectralCard";
@@ -36,7 +36,7 @@ export function VolcanoesPage() {
   const linked = useSearchParams()[0].get("volcano");
   const [picked, setPicked] = useState<string | null>(linked);
   const [adding, setAdding] = useState(false);
-  const [hazards, setHazards] = useState<Record<string, HazardMap | undefined>>({});
+  const [hazards, setHazards] = useState<Record<string, HazardDraft | undefined>>({});
   const leave = useAskToLeave();
   // A hazard map being edited stays here while another topic or volcano is open.
   useUnsaved(Object.values(hazards).some(Boolean), "page");
@@ -134,7 +134,7 @@ function AddVolcano({ existing, onClose, onAdded }: { existing: string[]; onClos
   );
 }
 
-function VolcanoEditor({ entry, can, reason, hazards, onHazards }: { entry: SettingsEntry; can: boolean; reason?: string; hazards: HazardMap | undefined; onHazards: (d: HazardMap | undefined) => void }) {
+function VolcanoEditor({ entry, can, reason, hazards, onHazards }: { entry: SettingsEntry; can: boolean; reason?: string; hazards: HazardDraft | undefined; onHazards: (d: HazardDraft | undefined) => void }) {
   const t = useT(settingsMessages);
   const notify = useNotify();
   const saved = useMemo(() => structuredClone(entry.doc) as VolcanoDoc, [entry]);

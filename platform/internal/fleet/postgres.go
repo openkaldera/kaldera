@@ -219,13 +219,18 @@ func (s *PGStore) Rollout(ctx context.Context, id string) (*Rollout, error) {
 	return decodeRollout(b)
 }
 
+func (s *PGStore) AddRollout(ctx context.Context, r *Rollout) error { return s.saveRollout(ctx, r, "") }
+
 func (s *PGStore) PutRollout(ctx context.Context, r *Rollout) error {
+	return s.saveRollout(ctx, r, " ON CONFLICT (id) DO UPDATE SET state = EXCLUDED.state, doc = EXCLUDED.doc")
+}
+
+func (s *PGStore) saveRollout(ctx context.Context, r *Rollout, onConflict string) error {
 	doc, err := encodeRollout(r)
 	if err != nil {
 		return err
 	}
-	_, err = s.db.Exec(ctx, `INSERT INTO fleet_rollouts (id, version, state, created_at, doc) VALUES ($1, $2, $3, $4, $5)
-		ON CONFLICT (id) DO UPDATE SET state = EXCLUDED.state, doc = EXCLUDED.doc`, r.ID, r.Version, r.State, r.CreatedAt, doc)
+	_, err = s.db.Exec(ctx, "INSERT INTO fleet_rollouts (id, version, state, created_at, doc) VALUES ($1, $2, $3, $4, $5)"+onConflict, r.ID, r.Version, r.State, r.CreatedAt, doc)
 	var pe *pgconn.PgError
 	if errors.As(err, &pe) && pe.Code == "23505" && pe.ConstraintName == "fleet_rollouts_one_active" {
 		return ErrConflict

@@ -10,7 +10,7 @@ export function gasApi(url: string): Response | null {
   const inst = new URLSearchParams(query).get("instrument");
   const key = rest === "/scans" && inst ? `${rest}?instrument=${inst}` : rest;
   const body = REC[key];
-  if (body === undefined) return new Response(JSON.stringify({ error: `${rest} not found` }), { status: 404, headers: { "Content-Type": "application/json" } });
+  if (body === undefined) return new Response(JSON.stringify({ detail: `${rest} not found` }), { status: 404, headers: { "Content-Type": "application/json" } });
   return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
 }
 

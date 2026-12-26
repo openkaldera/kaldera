@@ -54,7 +54,7 @@ beforeEach(() => {
       if (url.endsWith("/drafts/d-1/save")) return saveAnswer();
       if (url.endsWith("/drafts/d-1")) return json(vona);
       if (url.endsWith("/drafts/d-2")) return json({ ...vona, id: "d-2", kind: "obslog_entry", op: null, fields: { weather: "rain", sounds: ["rumble"] }, open: "/obslog/log/new?assistantDraft=d-2" });
-      return json({ error: "not found" }, 404);
+      return json({ detail: "not found" }, 404);
     }),
   );
 });
@@ -111,7 +111,7 @@ describe("draft card", () => {
   });
 
   it("tells the person when the app refuses the draft", async () => {
-    saveAnswer = () => json({ error: "volcano is required", code: "draft_refused" }, 422);
+    saveAnswer = () => json({ detail: "volcano is required", code: "assistant.draft_refused" }, 422);
     mount(block());
     fireEvent.click(await screen.findByRole("button", { name: "Save as draft" }));
     fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Save as draft" }));

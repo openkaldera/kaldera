@@ -91,15 +91,11 @@ func (c *Client) Do(ctx context.Context, method, service, path string, body, out
 	if resp.StatusCode >= 300 {
 		e := &APIError{Method: method, Path: "/api/" + service + path, Status: resp.StatusCode}
 		var b struct {
-			Error   string `json:"error"`
-			Code    string `json:"code"`
-			Message string `json:"message"`
+			Detail string `json:"detail"`
+			Code   string `json:"code"`
 		}
 		if json.Unmarshal(raw, &b) == nil {
-			e.Code, e.Message = b.Code, b.Error
-			if e.Message == "" {
-				e.Message = b.Message
-			}
+			e.Code, e.Message = b.Code, b.Detail
 		} else {
 			e.Message = strings.TrimSpace(string(raw[:min(len(raw), 300)]))
 		}

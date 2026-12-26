@@ -4,8 +4,6 @@ import (
 	"cmp"
 	"context"
 	"crypto/ed25519"
-	"crypto/rand"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,6 +15,8 @@ import (
 	"time"
 
 	"github.com/openkaldera/kaldera/contracts/go/resname"
+	"github.com/openkaldera/kaldera/platform/internal/api"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 	"github.com/openkaldera/kaldera/shared/release"
@@ -64,7 +64,7 @@ func (s *Service) listReleases(w http.ResponseWriter, r *http.Request) {
 	}
 	rs, err := s.Store.Releases(r.Context())
 	if err != nil {
-		http.Error(w, "releases unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "releases unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	if rs == nil {
@@ -82,21 +82,21 @@ func (s *Service) upload(w http.ResponseWriter, r *http.Request) {
 	flavor := cmp.Or(r.Header.Get("X-Release-Flavor"), release.Standard)
 	sig := strings.TrimSpace(r.Header.Get("X-Release-Signature"))
 	if err := release.CheckAgent(flavor, version, platform); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		apierr.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	if sig == "" {
-		http.Error(w, "X-Release-Signature is required", http.StatusBadRequest)
+		apierr.Error(w, "X-Release-Signature is required", http.StatusBadRequest)
 		return
 	}
 	_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(transferTimeout))
 	up, err := ReadUpload(s.Keys, flavor, version, platform, sig, r.Body)
 	if errors.Is(err, ErrSignature) {
-		http.Error(w, "the signature does not verify with a trusted release key", http.StatusUnprocessableEntity)
+		apierr.Error(w, "the signature does not verify with a trusted release key", http.StatusUnprocessableEntity)
 		return
 	}
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		apierr.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	defer up.Close()
@@ -105,12 +105,12 @@ func (s *Service) upload(w http.ResponseWriter, r *http.Request) {
 	s.relate(r.Context(), releaseTuples(rel), nil)
 	got, added, err := s.Store.AddRelease(r.Context(), rel)
 	if err != nil {
-		http.Error(w, "the release could not be stored", http.StatusInternalServerError)
+		apierr.Error(w, "the release could not be stored", http.StatusInternalServerError)
 		return
 	}
 	if !added {
 		if got.SHA256 != rel.SHA256 {
-			http.Error(w, "a different "+flavor+" build is stored as "+version+" for "+platform, http.StatusConflict)
+			apierr.Error(w, "a different "+flavor+" build is stored as "+version+" for "+platform, http.StatusConflict)
 			return
 		}
 		writeJSON(w, http.StatusOK, got)
@@ -126,7 +126,7 @@ func (s *Service) upload(w http.ResponseWriter, r *http.Request) {
 		if derr := s.Store.DeleteRelease(context.WithoutCancel(r.Context()), flavor, version, platform); derr != nil {
 			slog.Error("fleet: remove the release record of a build that was not stored", "err", derr)
 		}
-		http.Error(w, "the build could not be stored", http.StatusInternalServerError)
+		apierr.Error(w, "the build could not be stored", http.StatusInternalServerError)
 		return
 	}
 	slog.Info("fleet: release uploaded", "name", rel.Name, "sha256", rel.SHA256, "by", tok.Principal)
@@ -141,11 +141,11 @@ func (s *Service) download(w http.ResponseWriter, r *http.Request) {
 	flavor, version, platform := r.PathValue("flavor"), r.PathValue("version"), r.PathValue("platform")
 	rel, err := s.Store.Release(r.Context(), flavor, version, platform)
 	if errors.Is(err, ErrNotFound) {
-		http.Error(w, "no such release", http.StatusNotFound)
+		apierr.Error(w, "no such release", http.StatusNotFound)
 		return
 	}
 	if err != nil {
-		http.Error(w, "releases unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "releases unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	if !s.permit(w, r, tok, "fleet.releases.download", rel.Name) {
@@ -153,11 +153,11 @@ func (s *Service) download(w http.ResponseWriter, r *http.Request) {
 	}
 	rc, err := s.Blobs.Open(r.Context(), BlobKey(flavor, version, platform))
 	if errors.Is(err, ErrNotFound) {
-		http.Error(w, "no such release", http.StatusNotFound)
+		apierr.Error(w, "no such release", http.StatusNotFound)
 		return
 	}
 	if err != nil {
-		http.Error(w, "the build could not be read", http.StatusServiceUnavailable)
+		apierr.Error(w, "the build could not be read", http.StatusServiceUnavailable)
 		return
 	}
 	defer rc.Close()
@@ -179,10 +179,10 @@ func (s *Service) deleteRelease(w http.ResponseWriter, r *http.Request) {
 	flavor, version, platform := r.PathValue("flavor"), r.PathValue("version"), r.PathValue("platform")
 	name := agentReleaseName(flavor, version, platform)
 	if _, err := s.Store.Release(r.Context(), flavor, version, platform); errors.Is(err, ErrNotFound) {
-		http.Error(w, "no such release", http.StatusNotFound)
+		apierr.Error(w, "no such release", http.StatusNotFound)
 		return
 	} else if err != nil {
-		http.Error(w, "releases unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "releases unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	if !s.permit(w, r, tok, "fleet.releases.delete", name) {
@@ -202,13 +202,13 @@ func (s *Service) deleteRelease(w http.ResponseWriter, r *http.Request) {
 	})
 	switch {
 	case errors.Is(err, ErrNotFound):
-		http.Error(w, "no such release", http.StatusNotFound)
+		apierr.Error(w, "no such release", http.StatusNotFound)
 		return
 	case errors.Is(err, ErrConflict):
-		http.Error(w, err.Error(), http.StatusConflict)
+		apierr.Error(w, err.Error(), http.StatusConflict)
 		return
 	case err != nil:
-		http.Error(w, "the release could not be removed", http.StatusInternalServerError)
+		apierr.Error(w, "the release could not be removed", http.StatusInternalServerError)
 		return
 	}
 	s.relate(r.Context(), nil, releaseTuples(Release{Name: name}))
@@ -225,7 +225,7 @@ func (s *Service) listRollouts(w http.ResponseWriter, r *http.Request) {
 	}
 	ros, err := s.Store.Rollouts(r.Context())
 	if err != nil {
-		http.Error(w, "rollouts unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "rollouts unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	if ros == nil {
@@ -240,11 +240,11 @@ func (s *Service) getRollout(w http.ResponseWriter, r *http.Request) {
 	}
 	ro, err := s.Store.Rollout(r.Context(), r.PathValue("id"))
 	if errors.Is(err, ErrNotFound) {
-		http.Error(w, "no such rollout", http.StatusNotFound)
+		apierr.Error(w, "no such rollout", http.StatusNotFound)
 		return
 	}
 	if err != nil {
-		http.Error(w, "rollouts unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "rollouts unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	writeJSON(w, http.StatusOK, ro)
@@ -257,11 +257,11 @@ func (s *Service) startRollout(w http.ResponseWriter, r *http.Request) {
 	}
 	var q RolloutRequest
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&q); err != nil {
-		http.Error(w, "invalid JSON body", http.StatusBadRequest)
+		apierr.Error(w, "invalid JSON body", http.StatusBadRequest)
 		return
 	}
 	if err := q.Normalize(); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		apierr.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	rels, err := s.Store.Releases(r.Context())
@@ -270,7 +270,7 @@ func (s *Service) startRollout(w http.ResponseWriter, r *http.Request) {
 		prels, err = s.Store.ProgramReleases(r.Context())
 	}
 	if err != nil {
-		http.Error(w, "releases unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "releases unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	builds := rolloutBuilds(rels, prels, q.Program, q.Flavor, q.Version)
@@ -279,13 +279,13 @@ func (s *Service) startRollout(w http.ResponseWriter, r *http.Request) {
 		if what == "" {
 			what = "of the " + q.Flavor + " agent"
 		}
-		http.Error(w, "no release "+what+" "+q.Version, http.StatusBadRequest)
+		apierr.Error(w, "no release "+what+" "+q.Version, http.StatusBadRequest)
 		return
 	}
 	rows, err := s.Device.Stations(r.Context())
 	if err != nil {
 		slog.Warn("fleet: device service", "err", err)
-		http.Error(w, "the device service could not be reached", http.StatusBadGateway)
+		apierr.Error(w, "the device service could not be reached", http.StatusBadGateway)
 		return
 	}
 	known := byStation(rows)
@@ -308,11 +308,11 @@ func (s *Service) startRollout(w http.ResponseWriter, r *http.Request) {
 	for _, id := range q.Stations {
 		row, ok := known[id]
 		if !ok {
-			http.Error(w, "station "+id+" is not known to the device service", http.StatusBadRequest)
+			apierr.Error(w, "station "+id+" is not known to the device service", http.StatusBadRequest)
 			return
 		}
 		if !inScope(row) && q.Program == "" {
-			http.Error(w, "station "+id+" runs the "+row.AgentFlavor()+" agent, not the "+q.Flavor+" agent", http.StatusBadRequest)
+			apierr.Error(w, "station "+id+" runs the "+row.AgentFlavor()+" agent, not the "+q.Flavor+" agent", http.StatusBadRequest)
 			return
 		}
 		if inScope(row) {
@@ -322,17 +322,17 @@ func (s *Service) startRollout(w http.ResponseWriter, r *http.Request) {
 	for _, id := range scope {
 		row := known[id]
 		if _, ok := pickBuild(builds, row.Platform); row.Platform != "" && !ok {
-			http.Error(w, "station "+id+" has no build for its platform "+row.Platform, http.StatusBadRequest)
+			apierr.Error(w, "station "+id+" has no build for its platform "+row.Platform, http.StatusBadRequest)
 			return
 		}
 	}
 	rings, err := PlanRings(scope, q.Canary, q.Waves)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		apierr.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	now := s.now()
-	id := newID(now)
+	id := api.NewID("ro")
 	ro := &Rollout{ID: id, Name: rolloutName(id), Program: q.Program, Flavor: q.Flavor, Version: q.Version, State: Running, SoakMinutes: *q.SoakMinutes,
 		TimeoutMinutes: *q.TimeoutMinutes, Rings: rings, CreatedAt: now, CreatedBy: tok.Subject, UpdatedAt: now,
 		Track: Track{Stations: map[string]*Progress{}}}
@@ -354,14 +354,14 @@ func (s *Service) startRollout(w http.ResponseWriter, r *http.Request) {
 				return ErrConflict
 			}
 		}
-		return s.Store.PutRollout(ctx, ro)
+		return s.Store.AddRollout(ctx, ro)
 	})
 	if errors.Is(err, ErrConflict) {
-		http.Error(w, "another rollout is running or paused", http.StatusConflict)
+		apierr.Error(w, "another rollout is running or paused", http.StatusConflict)
 		return
 	}
 	if err != nil {
-		http.Error(w, "the rollout could not be stored", http.StatusInternalServerError)
+		apierr.Error(w, "the rollout could not be stored", http.StatusInternalServerError)
 		return
 	}
 	slog.Info("fleet: rollout started", "name", ro.Name, "program", ro.Program, "flavor", ro.Flavor, "version", ro.Version, "stations", len(ro.Stations), "by", tok.Principal)
@@ -391,13 +391,13 @@ func (s *Service) change(w http.ResponseWriter, r *http.Request, what string, fn
 	})
 	switch {
 	case errors.Is(err, ErrNotFound):
-		http.Error(w, "no such rollout", http.StatusNotFound)
+		apierr.Error(w, "no such rollout", http.StatusNotFound)
 		return
 	case errors.Is(err, ErrConflict):
-		http.Error(w, strings.TrimPrefix(err.Error(), ErrConflict.Error()+": "), http.StatusConflict)
+		apierr.Error(w, strings.TrimPrefix(err.Error(), ErrConflict.Error()+": "), http.StatusConflict)
 		return
 	case err != nil:
-		http.Error(w, "the rollout could not be changed", http.StatusInternalServerError)
+		apierr.Error(w, "the rollout could not be changed", http.StatusInternalServerError)
 		return
 	}
 	slog.Info("fleet: rollout "+what, "name", out.Name, "by", tok.Principal)
@@ -465,12 +465,6 @@ func buildsOf(rels []Release, flavor, version string) map[string]Release {
 		}
 	}
 	return out
-}
-
-func newID(now time.Time) string {
-	b := make([]byte, 3)
-	_, _ = rand.Read(b)
-	return "ro-" + now.Format("20060102-150405") + "-" + hex.EncodeToString(b)
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

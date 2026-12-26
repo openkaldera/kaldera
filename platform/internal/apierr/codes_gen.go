@@ -4,183 +4,255 @@ package apierr
 
 var (
 	// AlarmsCriteriaNotConfigured: The alarms service runs without the settings that criteria need.
-	AlarmsCriteriaNotConfigured = Code{"alarms.criteria_not_configured", 503, false}
+	AlarmsCriteriaNotConfigured = Code{"alarms.criteria_not_configured", "Criteria not configured", 503, false}
 	// AlarmsDrillBlocked: Another drill is running, or a critical alarm is open. A drill never competes with a real alarm.
-	AlarmsDrillBlocked = Code{"alarms.drill_blocked", 409, true}
+	AlarmsDrillBlocked = Code{"alarms.drill_blocked", "Drill blocked", 409, true}
 	// AlarmsDrillEnded: The drill was acknowledged, stopped or failed already.
-	AlarmsDrillEnded = Code{"alarms.drill_ended", 409, false}
+	AlarmsDrillEnded = Code{"alarms.drill_ended", "Drill ended", 409, false}
 	// AlarmsDrillNotShelvable: A drill measures how fast someone answers, so it cannot be shelved.
-	AlarmsDrillNotShelvable = Code{"alarms.drill_not_shelvable", 409, false}
+	AlarmsDrillNotShelvable = Code{"alarms.drill_not_shelvable", "Drill not shelvable", 409, false}
 	// AlarmsNotAPerson: The inbox belongs to a person, and this token belongs to a service or a device.
-	AlarmsNotAPerson = Code{"alarms.not_a_person", 403, false}
+	AlarmsNotAPerson = Code{"alarms.not_a_person", "Not a person", 403, false}
 	// AlarmsTeamInUse: An alarm rule sends its alarms to this team, and would lose them.
-	AlarmsTeamInUse = Code{"alarms.team_in_use", 409, false}
+	AlarmsTeamInUse = Code{"alarms.team_in_use", "Team in use", 409, false}
 	// AlarmsWrongState: The alarm is no longer in a state that allows this, often because someone else handled it first.
-	AlarmsWrongState = Code{"alarms.wrong_state", 409, false}
+	AlarmsWrongState = Code{"alarms.wrong_state", "Wrong state", 409, false}
 	// AlreadyExists: Another one has the same name, code, address or id.
-	AlreadyExists = Code{"already_exists", 409, false}
+	AlreadyExists = Code{"already_exists", "Already exists", 409, false}
+	// AssistantAllowanceReached: Your assistant allowance for today is used up.
+	AssistantAllowanceReached = Code{"assistant.allowance_reached", "Allowance reached", 429, false}
+	// AssistantAlreadySaved: This draft is saved already, or is being saved.
+	AssistantAlreadySaved = Code{"assistant.already_saved", "Already saved", 409, false}
+	// AssistantDelegationRefused: IAM did not let the assistant act for you.
+	AssistantDelegationRefused = Code{"assistant.delegation_refused", "Delegation refused", 403, false}
+	// AssistantDraftConflict: The app that keeps this kind of record has one that conflicts with the draft.
+	AssistantDraftConflict = Code{"assistant.draft_conflict", "Draft conflict", 409, false}
+	// AssistantDraftInvalid: The draft no longer fits the form of the app it is for.
+	AssistantDraftInvalid = Code{"assistant.draft_invalid", "Draft invalid", 422, false}
+	// AssistantDraftRefused: The app that would keep the record refused the draft's values. The message gives its reason.
+	AssistantDraftRefused = Code{"assistant.draft_refused", "Draft refused", 422, false}
+	// AssistantDraftUnavailable: The app that would keep the record cannot be reached, or drafts cannot be saved from the assistant here.
+	AssistantDraftUnavailable = Code{"assistant.draft_unavailable", "Draft unavailable", 503, true}
+	// AssistantIamUnavailable: IAM cannot be reached, so the assistant cannot act for you.
+	AssistantIamUnavailable = Code{"assistant.iam_unavailable", "IAM unavailable", 503, true}
+	// AssistantOff: The assistant is turned off, or no language model is set up.
+	AssistantOff = Code{"assistant.off", "Off", 503, false}
+	// AssistantOwningForbidden: You do not hold the permission to create this in the app that keeps it.
+	AssistantOwningForbidden = Code{"assistant.owning_forbidden", "Owning forbidden", 403, false}
+	// AssistantSiteCapped: The observatory's assistant budget for today is spent.
+	AssistantSiteCapped = Code{"assistant.site_capped", "Site capped", 429, false}
+	// AssistantTextRefused: The record was saved, but its app did not accept the text that goes with it.
+	AssistantTextRefused = Code{"assistant.text_refused", "Text refused", 422, false}
+	// AssistantTokenRequired: The request carries a token that was not exchanged for the assistant.
+	AssistantTokenRequired = Code{"assistant.token_required", "Token required", 403, false}
+	// AssistantTurnRunning: The assistant is still answering an earlier question of yours.
+	AssistantTurnRunning = Code{"assistant.turn_running", "Turn running", 409, true}
 	// AuthorizationUnavailable: The service that answers who may do what cannot be reached, so the request was refused to be safe.
-	AuthorizationUnavailable = Code{"authorization_unavailable", 503, true}
+	AuthorizationUnavailable = Code{"authorization_unavailable", "Authorization unavailable", 503, true}
 	// AviationAlreadyCorrected: Another notice already corrects this one.
-	AviationAlreadyCorrected = Code{"aviation.already_corrected", 409, false}
+	AviationAlreadyCorrected = Code{"aviation.already_corrected", "Already corrected", 409, false}
 	// AviationAnotherAwaitingApproval: A volcano has one notice waiting for approval at a time, so that numbers stay in order.
-	AviationAnotherAwaitingApproval = Code{"aviation.another_awaiting_approval", 409, true}
+	AviationAnotherAwaitingApproval = Code{"aviation.another_awaiting_approval", "Another awaiting approval", 409, true}
 	// AviationApprovalOff: The two-person rule is off, so there is no approval to submit to.
-	AviationApprovalOff = Code{"aviation.approval_off", 409, false}
+	AviationApprovalOff = Code{"aviation.approval_off", "Approval off", 409, false}
 	// AviationApprovalRequired: The two-person rule is on, so a notice cannot go out on one person's word.
-	AviationApprovalRequired = Code{"aviation.approval_required", 409, false}
+	AviationApprovalRequired = Code{"aviation.approval_required", "Approval required", 409, false}
 	// AviationIncomplete: The notice breaks one or more rules of the format. The message names each.
-	AviationIncomplete = Code{"aviation.incomplete", 409, false}
+	AviationIncomplete = Code{"aviation.incomplete", "Incomplete", 409, false}
 	// AviationNoRecipients: Nobody would receive the notice: there is no active recipient.
-	AviationNoRecipients = Code{"aviation.no_recipients", 409, false}
+	AviationNoRecipients = Code{"aviation.no_recipients", "No recipients", 409, false}
 	// AviationNotAwaitingApproval: The notice is not waiting for a decision. Someone may have decided already, or its author has not submitted it.
-	AviationNotAwaitingApproval = Code{"aviation.not_awaiting_approval", 409, false}
+	AviationNotAwaitingApproval = Code{"aviation.not_awaiting_approval", "Not awaiting approval", 409, false}
 	// AviationNotDraft: A notice is fixed once it is submitted or sent, so that what was approved is what aviation receives.
-	AviationNotDraft = Code{"aviation.not_draft", 409, false}
+	AviationNotDraft = Code{"aviation.not_draft", "Not draft", 409, false}
 	// AviationNotSent: Only a sent notice can be corrected or delivered again.
-	AviationNotSent = Code{"aviation.not_sent", 409, false}
+	AviationNotSent = Code{"aviation.not_sent", "Not sent", 409, false}
 	// AviationNothingToRetry: Every delivery has succeeded or is still under way.
-	AviationNothingToRetry = Code{"aviation.nothing_to_retry", 409, false}
+	AviationNothingToRetry = Code{"aviation.nothing_to_retry", "Nothing to retry", 409, false}
 	// AviationObservationInUse: A notice cites this observation as its evidence.
-	AviationObservationInUse = Code{"aviation.observation_in_use", 409, false}
+	AviationObservationInUse = Code{"aviation.observation_in_use", "Observation in use", 409, false}
 	// AviationTwoPersonRule: The person who submitted a notice cannot also review it.
-	AviationTwoPersonRule = Code{"aviation.two_person_rule", 403, false}
+	AviationTwoPersonRule = Code{"aviation.two_person_rule", "Two person rule", 403, false}
 	// BodyTooLarge: The body is larger than this operation accepts.
-	BodyTooLarge = Code{"body_too_large", 413, false}
+	BodyTooLarge = Code{"body_too_large", "Body too large", 413, false}
 	// BroadcastAlreadySent: The broadcast has been sent or scheduled, and is kept as a record of what people were told.
-	BroadcastAlreadySent = Code{"broadcast.already_sent", 409, false}
+	BroadcastAlreadySent = Code{"broadcast.already_sent", "Already sent", 409, false}
 	// BroadcastApprovalNotNeeded: Broadcasts of this priority go out without approval.
-	BroadcastApprovalNotNeeded = Code{"broadcast.approval_not_needed", 409, false}
+	BroadcastApprovalNotNeeded = Code{"broadcast.approval_not_needed", "Approval not needed", 409, false}
 	// BroadcastApprovalRequired: Broadcasts of this priority need another person's approval before they go out.
-	BroadcastApprovalRequired = Code{"broadcast.approval_required", 409, false}
+	BroadcastApprovalRequired = Code{"broadcast.approval_required", "Approval required", 409, false}
 	// BroadcastBadSignature: A callback's signature does not match the channel's secret. It may not come from the provider.
-	BroadcastBadSignature = Code{"broadcast.bad_signature", 401, false}
+	BroadcastBadSignature = Code{"broadcast.bad_signature", "Bad signature", 401, false}
 	// BroadcastCallbacksDisabled: A provider called back, but callbacks for that channel are not set up.
-	BroadcastCallbacksDisabled = Code{"broadcast.callbacks_disabled", 404, false}
+	BroadcastCallbacksDisabled = Code{"broadcast.callbacks_disabled", "Callbacks disabled", 404, false}
 	// BroadcastChannelNotConnected: The channel has no working connection to its provider.
-	BroadcastChannelNotConnected = Code{"broadcast.channel_not_connected", 409, false}
+	BroadcastChannelNotConnected = Code{"broadcast.channel_not_connected", "Channel not connected", 409, false}
 	// BroadcastGroupInUse: A segment's rules use this group.
-	BroadcastGroupInUse = Code{"broadcast.group_in_use", 409, false}
+	BroadcastGroupInUse = Code{"broadcast.group_in_use", "Group in use", 409, false}
 	// BroadcastNoMatchingContact: None of the people named has a contact in Broadcast, so nobody was told.
-	BroadcastNoMatchingContact = Code{"broadcast.no_matching_contact", 409, false}
+	BroadcastNoMatchingContact = Code{"broadcast.no_matching_contact", "No matching contact", 409, false}
 	// BroadcastNotReady: One or more send checks fail, such as a missing translation or an audience of nobody. The message names each.
-	BroadcastNotReady = Code{"broadcast.not_ready", 409, false}
+	BroadcastNotReady = Code{"broadcast.not_ready", "Not ready", 409, false}
 	// BroadcastNothingToRetry: No failed message can be sent again: none failed, or the failures are permanent, such as a wrong number.
-	BroadcastNothingToRetry = Code{"broadcast.nothing_to_retry", 409, false}
+	BroadcastNothingToRetry = Code{"broadcast.nothing_to_retry", "Nothing to retry", 409, false}
 	// BroadcastSecretsNotConfigured: The service has no encryption key, so it refuses to store a password or token.
-	BroadcastSecretsNotConfigured = Code{"broadcast.secrets_not_configured", 409, false}
+	BroadcastSecretsNotConfigured = Code{"broadcast.secrets_not_configured", "Secrets not configured", 409, false}
 	// BroadcastTemplateInUse: A broadcast that has not been sent uses this template.
-	BroadcastTemplateInUse = Code{"broadcast.template_in_use", 409, false}
+	BroadcastTemplateInUse = Code{"broadcast.template_in_use", "Template in use", 409, false}
 	// BroadcastTemplateWrongState: The template is not at the step of its review that allows this.
-	BroadcastTemplateWrongState = Code{"broadcast.template_wrong_state", 409, false}
+	BroadcastTemplateWrongState = Code{"broadcast.template_wrong_state", "Template wrong state", 409, false}
 	// BroadcastTwoPersonRule: The person who wrote or submitted this cannot also approve it.
-	BroadcastTwoPersonRule = Code{"broadcast.two_person_rule", 403, false}
+	BroadcastTwoPersonRule = Code{"broadcast.two_person_rule", "Two person rule", 403, false}
 	// BroadcastVerificationFailed: WhatsApp's check of the callback address gave another verify token than the one set here.
-	BroadcastVerificationFailed = Code{"broadcast.verification_failed", 403, false}
+	BroadcastVerificationFailed = Code{"broadcast.verification_failed", "Verification failed", 403, false}
 	// BroadcastWhatsappRefused: WhatsApp did not accept the template. The message gives its reason when it gave one.
-	BroadcastWhatsappRefused = Code{"broadcast.whatsapp_refused", 502, false}
+	BroadcastWhatsappRefused = Code{"broadcast.whatsapp_refused", "WhatsApp refused", 502, false}
 	// BroadcastWrongState: The broadcast is not in a state that allows this, often because someone else acted first.
-	BroadcastWrongState = Code{"broadcast.wrong_state", 409, false}
+	BroadcastWrongState = Code{"broadcast.wrong_state", "Wrong state", 409, false}
+	// Conflict: The present state of what the request names does not allow this. The message says why.
+	Conflict = Code{"conflict", "Conflict", 409, false}
 	// EditConflict: Someone else saved a change after you opened it.
-	EditConflict = Code{"edit_conflict", 409, false}
+	EditConflict = Code{"edit_conflict", "Edit conflict", 409, false}
 	// FieldRequired: A required field or parameter is missing or empty. field names it.
-	FieldRequired = Code{"field_required", 400, false}
+	FieldRequired = Code{"field_required", "Field required", 400, false}
 	// GasHasSamples: Samples belong to it and would lose their place.
-	GasHasSamples = Code{"gas.has_samples", 409, false}
+	GasHasSamples = Code{"gas.has_samples", "Has samples", 409, false}
 	// GasImportHasErrors: Some rows of the file cannot be read, and an import saves all of them or none.
-	GasImportHasErrors = Code{"gas.import_has_errors", 409, false}
+	GasImportHasErrors = Code{"gas.import_has_errors", "Import has errors", 409, false}
 	// GasInstrumentInactive: The instrument is set inactive, so it takes no measurements.
-	GasInstrumentInactive = Code{"gas.instrument_inactive", 409, false}
+	GasInstrumentInactive = Code{"gas.instrument_inactive", "Instrument inactive", 409, false}
 	// GasResultsExist: The sample already has results, and they are not replaced silently.
-	GasResultsExist = Code{"gas.results_exist", 409, false}
+	GasResultsExist = Code{"gas.results_exist", "Results exist", 409, false}
 	// GasSampleOnRecord: An analysed sample stays on record, as its results are used in the trends.
-	GasSampleOnRecord = Code{"gas.sample_on_record", 409, false}
+	GasSampleOnRecord = Code{"gas.sample_on_record", "Sample on record", 409, false}
 	// GasSampleWrongState: The sample is at another step on its way from the field to the laboratory.
-	GasSampleWrongState = Code{"gas.sample_wrong_state", 409, false}
+	GasSampleWrongState = Code{"gas.sample_wrong_state", "Sample wrong state", 409, false}
+	// Gone: What the request names existed, but has expired or was removed.
+	Gone = Code{"gone", "Gone", 410, false}
+	// IamAccountInactive: The account is disabled or has expired.
+	IamAccountInactive = Code{"iam.account_inactive", "Account inactive", 403, false}
+	// IamAppRefused: The person may not use the app the token is for, or the app is turned off.
+	IamAppRefused = Code{"iam.app_refused", "App refused", 403, false}
+	// IamChallengeExpired: The confirmation took too long, so its challenge no longer counts.
+	IamChallengeExpired = Code{"iam.challenge_expired", "Challenge expired", 410, false}
+	// IamMFAExists: The account already has this second factor.
+	IamMFAExists = Code{"iam.mfa_exists", "MFA exists", 409, false}
+	// IamMFAInvalid: The code or passkey was not accepted.
+	IamMFAInvalid = Code{"iam.mfa_invalid", "MFA invalid", 401, false}
+	// IamMFALastFactor: This is the account's only second factor, and the account needs one.
+	IamMFALastFactor = Code{"iam.mfa_last_factor", "MFA last factor", 409, false}
+	// IamMFAUnavailable: Second factors, or passkeys, are not set up in this deployment.
+	IamMFAUnavailable = Code{"iam.mfa_unavailable", "MFA unavailable", 501, false}
+	// IamNotDelegator: This service may not act for people.
+	IamNotDelegator = Code{"iam.not_delegator", "Not delegator", 403, false}
+	// IamSubjectTokenInvalid: The token of the person to act for has expired, was revoked or is of the wrong kind.
+	IamSubjectTokenInvalid = Code{"iam.subject_token_invalid", "Subject token invalid", 403, false}
+	// IamTemporaryPasswordExpired: The temporary password was not used in time.
+	IamTemporaryPasswordExpired = Code{"iam.temporary_password_expired", "Temporary password expired", 403, false}
+	// IamTicketExpired: The sign-in took too long between its steps.
+	IamTicketExpired = Code{"iam.ticket_expired", "Ticket expired", 401, false}
+	// IamWrongPassword: The present password is not right.
+	IamWrongPassword = Code{"iam.wrong_password", "Wrong password", 403, false}
 	// Internal: The service failed in a way it did not expect. The details are in its log, never in the reply.
-	Internal = Code{"internal", 500, true}
+	Internal = Code{"internal", "Internal", 500, true}
 	// InvalidBody: The body is not a JSON object, or it broke off on the way.
-	InvalidBody = Code{"invalid_body", 400, false}
+	InvalidBody = Code{"invalid_body", "Invalid body", 400, false}
 	// InvalidField: One field or parameter has the wrong type, or a value outside what is allowed. field names it.
-	InvalidField = Code{"invalid_field", 400, false}
+	InvalidField = Code{"invalid_field", "Invalid field", 400, false}
 	// InvalidRequest: The values do not fit together, or something in the request is not allowed.
-	InvalidRequest = Code{"invalid_request", 400, false}
+	InvalidRequest = Code{"invalid_request", "Invalid request", 400, false}
 	// LaharAlreadyReviewed: Someone confirmed, rejected or recorded this flow detection already.
-	LaharAlreadyReviewed = Code{"lahar.already_reviewed", 409, false}
+	LaharAlreadyReviewed = Code{"lahar.already_reviewed", "Already reviewed", 409, false}
 	// LaharHasHistory: Recorded lahars or flow detections belong to it, and it keeps their history.
-	LaharHasHistory = Code{"lahar.has_history", 409, false}
+	LaharHasHistory = Code{"lahar.has_history", "Has history", 409, false}
 	// LaharNothingToAcknowledge: The river is normal, or someone acknowledged its alarm first.
-	LaharNothingToAcknowledge = Code{"lahar.nothing_to_acknowledge", 409, false}
+	LaharNothingToAcknowledge = Code{"lahar.nothing_to_acknowledge", "Nothing to acknowledge", 409, false}
 	// MethodNotAllowed: The address exists but not for this HTTP method. The Allow header lists those it takes.
-	MethodNotAllowed = Code{"method_not_allowed", 405, false}
+	MethodNotAllowed = Code{"method_not_allowed", "Method not allowed", 405, false}
 	// MFARequired: A critical action needs a second factor confirmed in the last ten minutes.
-	MFARequired = Code{"mfa_required", 403, false}
+	MFARequired = Code{"mfa_required", "MFA required", 403, false}
 	// NotFound: What the request names does not exist. It may have been deleted, or its id is wrong.
-	NotFound = Code{"not_found", 404, false}
+	NotFound = Code{"not_found", "Not found", 404, false}
+	// NotImplemented: This deployment does not offer the function.
+	NotImplemented = Code{"not_implemented", "Not implemented", 501, false}
 	// ObslogAlreadyCorrected: The report has a correction already. details.existing_id names it when the request asked for a new one.
-	ObslogAlreadyCorrected = Code{"obslog.already_corrected", 409, false}
+	ObslogAlreadyCorrected = Code{"obslog.already_corrected", "Already corrected", 409, false}
 	// ObslogAlreadyPublished: The report was sent to its readers already.
-	ObslogAlreadyPublished = Code{"obslog.already_published", 409, false}
+	ObslogAlreadyPublished = Code{"obslog.already_published", "Already published", 409, false}
 	// ObslogBoardNotYours: Only a board's owner or a reviewer changes it.
-	ObslogBoardNotYours = Code{"obslog.board_not_yours", 403, false}
+	ObslogBoardNotYours = Code{"obslog.board_not_yours", "Board not yours", 403, false}
 	// ObslogNoBroadcastGroups: No Broadcast group is chosen to receive this volcano's reports.
-	ObslogNoBroadcastGroups = Code{"obslog.no_broadcast_groups", 409, false}
+	ObslogNoBroadcastGroups = Code{"obslog.no_broadcast_groups", "No broadcast groups", 409, false}
 	// ObslogNotDraft: A report is fixed once it is submitted or signed.
-	ObslogNotDraft = Code{"obslog.not_draft", 409, false}
+	ObslogNotDraft = Code{"obslog.not_draft", "Not draft", 409, false}
 	// ObslogNotPublished: There is no delivery to retry: the report has not been published.
-	ObslogNotPublished = Code{"obslog.not_published", 409, false}
+	ObslogNotPublished = Code{"obslog.not_published", "Not published", 409, false}
 	// ObslogNotSigned: Only a signed report can be corrected or published.
-	ObslogNotSigned = Code{"obslog.not_signed", 409, false}
+	ObslogNotSigned = Code{"obslog.not_signed", "Not signed", 409, false}
 	// ObslogNotSubmitted: Only a submitted report can be signed or returned. Someone may have done so already.
-	ObslogNotSubmitted = Code{"obslog.not_submitted", 409, false}
+	ObslogNotSubmitted = Code{"obslog.not_submitted", "Not submitted", 409, false}
 	// ObslogNothingToRetry: The delivery has succeeded or is still under way.
-	ObslogNothingToRetry = Code{"obslog.nothing_to_retry", 409, false}
+	ObslogNothingToRetry = Code{"obslog.nothing_to_retry", "Nothing to retry", 409, false}
 	// ObslogPeriodNotEnded: The report covers a period that is still running, so its data can still change.
-	ObslogPeriodNotEnded = Code{"obslog.period_not_ended", 409, true}
+	ObslogPeriodNotEnded = Code{"obslog.period_not_ended", "Period not ended", 409, true}
 	// ObslogPostHasEntries: Entries were written from this observation post and refer to it.
-	ObslogPostHasEntries = Code{"obslog.post_has_entries", 409, false}
+	ObslogPostHasEntries = Code{"obslog.post_has_entries", "Post has entries", 409, false}
 	// ObslogPostInactive: The observation post is set inactive.
-	ObslogPostInactive = Code{"obslog.post_inactive", 409, false}
+	ObslogPostInactive = Code{"obslog.post_inactive", "Post inactive", 409, false}
 	// ObslogReportExists: The volcano already has a report of this kind for this period. details.existing_id names it.
-	ObslogReportExists = Code{"obslog.report_exists", 409, false}
+	ObslogReportExists = Code{"obslog.report_exists", "Report exists", 409, false}
 	// ObslogReportIncomplete: A part of the report that must be written or confirmed is still open. The message names it.
-	ObslogReportIncomplete = Code{"obslog.report_incomplete", 409, false}
+	ObslogReportIncomplete = Code{"obslog.report_incomplete", "Report incomplete", 409, false}
 	// ObslogShiftEmpty: Nobody wrote an entry in this shift, so there is nothing to sign.
-	ObslogShiftEmpty = Code{"obslog.shift_empty", 409, false}
+	ObslogShiftEmpty = Code{"obslog.shift_empty", "Shift empty", 409, false}
 	// ObslogShiftNotStarted: The shift lies in the future.
-	ObslogShiftNotStarted = Code{"obslog.shift_not_started", 409, true}
+	ObslogShiftNotStarted = Code{"obslog.shift_not_started", "Shift not started", 409, true}
 	// ObslogShiftSigned: A signed shift is closed: its entries are a record and no longer change.
-	ObslogShiftSigned = Code{"obslog.shift_signed", 409, false}
+	ObslogShiftSigned = Code{"obslog.shift_signed", "Shift signed", 409, false}
 	// ObslogTwoPersonRule: The person who wrote a report cannot also sign it.
-	ObslogTwoPersonRule = Code{"obslog.two_person_rule", 403, false}
+	ObslogTwoPersonRule = Code{"obslog.two_person_rule", "Two person rule", 403, false}
 	// PermissionDenied: The account does not hold the permission this action needs.
-	PermissionDenied = Code{"permission_denied", 403, false}
+	PermissionDenied = Code{"permission_denied", "Permission denied", 403, false}
 	// PlannerDependencyCycle: The tasks would wait for each other, so none could start.
-	PlannerDependencyCycle = Code{"planner.dependency_cycle", 409, false}
+	PlannerDependencyCycle = Code{"planner.dependency_cycle", "Dependency cycle", 409, false}
 	// PlannerOpenTaskExists: The schedule has an unfinished task, and has one at a time.
-	PlannerOpenTaskExists = Code{"planner.open_task_exists", 409, false}
+	PlannerOpenTaskExists = Code{"planner.open_task_exists", "Open task exists", 409, false}
 	// PlannerOpenTasks: Tasks of the plan, or subtasks of the task, are not done yet.
-	PlannerOpenTasks = Code{"planner.open_tasks", 409, false}
+	PlannerOpenTasks = Code{"planner.open_tasks", "Open tasks", 409, false}
 	// PlannerPlanClosed: The plan is completed or cancelled.
-	PlannerPlanClosed = Code{"planner.plan_closed", 409, false}
+	PlannerPlanClosed = Code{"planner.plan_closed", "Plan closed", 409, false}
 	// PlannerPlanIncomplete: A plan needs objectives and a lead before anyone can review it.
-	PlannerPlanIncomplete = Code{"planner.plan_incomplete", 409, false}
+	PlannerPlanIncomplete = Code{"planner.plan_incomplete", "Plan incomplete", 409, false}
 	// PlannerPlanWrongState: The plan is at a step that does not allow this, often because someone else moved it on.
-	PlannerPlanWrongState = Code{"planner.plan_wrong_state", 409, false}
+	PlannerPlanWrongState = Code{"planner.plan_wrong_state", "Plan wrong state", 409, false}
 	// PlannerRegistryUnavailable: The registry cannot be reached, so the stations, places and equipment named cannot be checked.
-	PlannerRegistryUnavailable = Code{"planner.registry_unavailable", 503, true}
+	PlannerRegistryUnavailable = Code{"planner.registry_unavailable", "Registry unavailable", 503, true}
 	// PlannerTaskBlocked: The task waits for others that are not finished. The message names them.
-	PlannerTaskBlocked = Code{"planner.task_blocked", 409, false}
+	PlannerTaskBlocked = Code{"planner.task_blocked", "Task blocked", 409, false}
 	// PlannerTwoPersonRule: The person who submitted a plan cannot also approve it.
-	PlannerTwoPersonRule = Code{"planner.two_person_rule", 403, false}
+	PlannerTwoPersonRule = Code{"planner.two_person_rule", "Two person rule", 403, false}
 	// RouteNotFound: The service has no such address. The caller and the service may be of different releases.
-	RouteNotFound = Code{"route_not_found", 404, false}
+	RouteNotFound = Code{"route_not_found", "Route not found", 404, false}
 	// StorageUnavailable: The service cannot reach its database. Nothing was changed.
-	StorageUnavailable = Code{"storage_unavailable", 503, true}
+	StorageUnavailable = Code{"storage_unavailable", "Storage unavailable", 503, true}
+	// TooManyRequests: Too many requests came in a short time.
+	TooManyRequests = Code{"too_many_requests", "Too many requests", 429, true}
 	// Unauthenticated: The request has no token, or its token has expired or was revoked.
-	Unauthenticated = Code{"unauthenticated", 401, false}
+	Unauthenticated = Code{"unauthenticated", "Unauthenticated", 401, false}
+	// Unavailable: The service cannot answer now, for example because it is starting, busy or cut off from something it needs.
+	Unavailable = Code{"unavailable", "Unavailable", 503, true}
+	// Unprocessable: The request is well formed, but no result can be made from its values or data.
+	Unprocessable = Code{"unprocessable", "Unprocessable", 422, false}
 	// UnsupportedEncoding: The body is compressed in a way the platform does not read.
-	UnsupportedEncoding = Code{"unsupported_encoding", 415, false}
+	UnsupportedEncoding = Code{"unsupported_encoding", "Unsupported encoding", 415, false}
+	// UnsupportedMediaType: The file or body is of a kind this operation does not accept.
+	UnsupportedMediaType = Code{"unsupported_media_type", "Unsupported media type", 415, false}
+	// UpstreamFailed: A system the service depends on did not answer, or gave an answer it could not use.
+	UpstreamFailed = Code{"upstream_failed", "Upstream failed", 502, true}
+	// UpstreamTimeout: A system the service depends on took too long to answer.
+	UpstreamTimeout = Code{"upstream_timeout", "Upstream timeout", 504, true}
+	// VersionConflict: Someone else saved a newer version after you opened this one. details.current holds it.
+	VersionConflict = Code{"version_conflict", "Version conflict", 412, false}
 )
 
 // All is the whole catalogue.
@@ -193,6 +265,20 @@ var All = []Code{
 	AlarmsTeamInUse,
 	AlarmsWrongState,
 	AlreadyExists,
+	AssistantAllowanceReached,
+	AssistantAlreadySaved,
+	AssistantDelegationRefused,
+	AssistantDraftConflict,
+	AssistantDraftInvalid,
+	AssistantDraftRefused,
+	AssistantDraftUnavailable,
+	AssistantIamUnavailable,
+	AssistantOff,
+	AssistantOwningForbidden,
+	AssistantSiteCapped,
+	AssistantTextRefused,
+	AssistantTokenRequired,
+	AssistantTurnRunning,
 	AuthorizationUnavailable,
 	AviationAlreadyCorrected,
 	AviationAnotherAwaitingApproval,
@@ -224,6 +310,7 @@ var All = []Code{
 	BroadcastVerificationFailed,
 	BroadcastWhatsappRefused,
 	BroadcastWrongState,
+	Conflict,
 	EditConflict,
 	FieldRequired,
 	GasHasSamples,
@@ -232,6 +319,19 @@ var All = []Code{
 	GasResultsExist,
 	GasSampleOnRecord,
 	GasSampleWrongState,
+	Gone,
+	IamAccountInactive,
+	IamAppRefused,
+	IamChallengeExpired,
+	IamMFAExists,
+	IamMFAInvalid,
+	IamMFALastFactor,
+	IamMFAUnavailable,
+	IamNotDelegator,
+	IamSubjectTokenInvalid,
+	IamTemporaryPasswordExpired,
+	IamTicketExpired,
+	IamWrongPassword,
 	Internal,
 	InvalidBody,
 	InvalidField,
@@ -242,6 +342,7 @@ var All = []Code{
 	MethodNotAllowed,
 	MFARequired,
 	NotFound,
+	NotImplemented,
 	ObslogAlreadyCorrected,
 	ObslogAlreadyPublished,
 	ObslogBoardNotYours,
@@ -272,6 +373,13 @@ var All = []Code{
 	PlannerTwoPersonRule,
 	RouteNotFound,
 	StorageUnavailable,
+	TooManyRequests,
 	Unauthenticated,
+	Unavailable,
+	Unprocessable,
 	UnsupportedEncoding,
+	UnsupportedMediaType,
+	UpstreamFailed,
+	UpstreamTimeout,
+	VersionConflict,
 }

@@ -12,12 +12,13 @@ from typing import Any
 
 import numpy as np
 from kaldera.service.http import ApiError, Reply, Request, Routes, json_object
+from kaldera.service.ids import new_id
 
 from . import alarms
 from .matcher import aligned, family_stack, iso, make_template, run_out, shifted
 from .multiplets import Multiplets, ts
 from .settings import Tuning
-from .store import Detection, EventRow, Family, Run, Store, Template, new_id
+from .store import Detection, EventRow, Family, Run, Store, Template
 
 READ = "similarity.families.read"
 UPDATE = "similarity.families.update"

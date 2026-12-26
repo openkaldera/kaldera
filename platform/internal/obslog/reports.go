@@ -267,7 +267,7 @@ func (s *Service) createReport(c *call) {
 	s.fillDocument(c.Ctx(), r, p, loc)
 	c.write(func(t tx) {
 		c.refuseDuplicate(t, r)
-		t.Put(kReports, r.ID, r)
+		t.Add(kReports, r.ID, r)
 		c.history(t, r.ID, "created", "")
 	})
 	c.Audit("create report", nameOf("periodic_report", r.ID), "kind", kind, "period_start", r.PeriodStart)
@@ -354,7 +354,7 @@ func (s *Service) correctReport(c *call) {
 		if x := correctedBy(t, id); x != nil {
 			api.Refuse(apierr.ObslogAlreadyCorrected, "the report already has a correction")
 		}
-		t.Put(kReports, r.ID, r)
+		t.Add(kReports, r.ID, r)
 		c.history(t, r.ID, "created", "corrects "+id+": "+note)
 		c.history(t, id, "correction_started", r.ID)
 	})

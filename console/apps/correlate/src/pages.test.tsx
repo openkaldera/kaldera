@@ -22,10 +22,10 @@ function stub({ refuse = [] as string[], conflict = false, fail = "" } = {}) {
     if (u.pathname === "/api/registry/v1/network") return json(NETWORK);
     if (init?.method && init.method !== "GET") {
       writes.push({ method: init.method, path: u.pathname, body: init.body ? JSON.parse(String(init.body)) : {} });
-      if (conflict) return json({ error: "changed since version 1" }, 409);
+      if (conflict) return json({ detail: "changed since version 1" }, 409);
     }
-    if (fail && u.pathname === fail) return json({ error: "out of order" }, 500);
-    return boardsApi(input, init) ?? measurementsApi(input) ?? json({ error: "not found" }, 404);
+    if (fail && u.pathname === fail) return json({ detail: "out of order" }, 500);
+    return boardsApi(input, init) ?? measurementsApi(input) ?? json({ detail: "not found" }, 404);
   }));
   return writes;
 }

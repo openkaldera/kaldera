@@ -226,7 +226,7 @@ func (s *Service) rotaRoutes(mux *http.ServeMux) {
 				}
 			}
 			tm.ID, tm.UpdatedAt, tm.UpdatedBy = api.NewID("tm"), c.Now, c.Actor
-			t.Put(kTeams, tm.ID, &tm)
+			t.Add(kTeams, tm.ID, &tm)
 			out = teamView(t, tm, c.Now)
 		})
 		c.Audit("team created", out.Name)
@@ -352,7 +352,7 @@ func (s *Service) rotaRoutes(mux *http.ServeMux) {
 			if o.Replaces == email {
 				api.BadField("email", "%s is already on duty then", email)
 			}
-			t.Put(kOverrides, o.ID, &o)
+			t.Add(kOverrides, o.ID, &o)
 			out = overrideView(o)
 		})
 		c.Audit("override created", out.Name, "email", email)
@@ -382,7 +382,7 @@ func (s *Service) rotaRoutes(mux *http.ServeMux) {
 			}{{a, pz, pa}, {z, pa, pz}} {
 				o := Override{ID: api.NewID("ov"), TeamID: tm.ID, Start: tm.shiftStart(x.shift), End: tm.shiftStart(x.shift + 1), Email: x.by, Replaces: x.was,
 					Kind: "swap", SwapID: swap, Reason: reason, CreatedAt: c.Now, CreatedBy: c.Actor}
-				t.Put(kOverrides, o.ID, &o)
+				t.Add(kOverrides, o.ID, &o)
 				out = append(out, overrideView(o))
 			}
 		})

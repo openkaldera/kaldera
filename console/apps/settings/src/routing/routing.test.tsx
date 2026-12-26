@@ -32,7 +32,7 @@ function stub(allowed: string[]) {
         puts.push(body);
         return json({ scope: "routing", version: 4, updated_by: "admin@x", updated_at: "2026-12-02T00:00:00Z", note: "", doc: body.doc });
       }
-      return json({ error: "not found" }, 404);
+      return json({ detail: "not found" }, 404);
     }),
   );
   return puts;

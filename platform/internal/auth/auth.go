@@ -25,6 +25,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/audittrail"
 	"github.com/openkaldera/kaldera/platform/internal/server"
 	"github.com/openkaldera/kaldera/platform/internal/signedtoken"
@@ -361,11 +362,11 @@ func (s *Store) Require(w http.ResponseWriter, r *http.Request, allow func(Token
 	t, ok := s.Authenticate(r)
 	if !ok {
 		w.Header().Set("WWW-Authenticate", `Bearer realm="kaldera"`)
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		apierr.Error(w, "unauthorized", http.StatusUnauthorized)
 		return Token{}, false
 	}
 	if !allow(t) {
-		http.Error(w, "forbidden", http.StatusForbidden)
+		apierr.Error(w, "forbidden", http.StatusForbidden)
 		return Token{}, false
 	}
 	return t, true

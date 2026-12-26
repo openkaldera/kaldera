@@ -18,11 +18,11 @@ import (
 
 // Stats counts what Add did, cumulatively.
 type Stats struct {
-	Added      int64
-	Duplicates int64
-	Conflicts  int64
-	Truncated  int64 // SDS only: torn tails repaired on open
-	Objects    int64 // S3 only: objects written
+	Added      int64 `json:"added"`
+	Duplicates int64 `json:"duplicates"`
+	Conflicts  int64 `json:"conflicts"`
+	Truncated  int64 `json:"truncated"` // SDS only: torn tails repaired on open
+	Objects    int64 `json:"objects"`   // S3 only: objects written
 }
 
 // Store is a waveform archive.

@@ -8,6 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/dataaccess"
 	"github.com/openkaldera/kaldera/platform/internal/ppsd"
 	"github.com/openkaldera/kaldera/platform/internal/qc"
@@ -129,7 +130,7 @@ func noiseOverview(acc *access, w *noiseWriter) http.HandlerFunc {
 		if v := r.URL.Query().Get("hours"); v != "" {
 			h, err := strconv.Atoi(v)
 			if err != nil || h < 1 || h > 168 {
-				http.Error(rw, "hours must be 1 to 168", http.StatusBadRequest)
+				apierr.Error(rw, "hours must be 1 to 168", http.StatusBadRequest)
 				return
 			}
 			hours = h
@@ -137,7 +138,7 @@ func noiseOverview(acc *access, w *noiseWriter) http.HandlerFunc {
 		now := time.Now().UTC()
 		segs, err := w.store.Segments(r.Context(), "", now.Add(-time.Duration(hours)*time.Hour), now)
 		if err != nil {
-			http.Error(rw, "QC store unavailable", http.StatusServiceUnavailable)
+			apierr.Error(rw, "QC store unavailable", http.StatusServiceUnavailable)
 			return
 		}
 		bySID := map[string][]ppsd.Segment{}
@@ -169,7 +170,7 @@ func noisePPSD(acc *access, w *noiseWriter) http.HandlerFunc {
 	return func(rw http.ResponseWriter, r *http.Request) {
 		sid := r.URL.Query().Get("sid")
 		if _, err := mseed3.ParseSID(sid); err != nil {
-			http.Error(rw, "sid is required", http.StatusBadRequest)
+			apierr.Error(rw, "sid is required", http.StatusBadRequest)
 			return
 		}
 		if !acc.may(rw, r, "qc.streams.read", dataaccess.StreamID(sid)) {
@@ -181,7 +182,7 @@ func noisePPSD(acc *access, w *noiseWriter) http.HandlerFunc {
 		}
 		segs, err := w.store.Segments(r.Context(), sid, from, to)
 		if err != nil {
-			http.Error(rw, "QC store unavailable", http.StatusServiceUnavailable)
+			apierr.Error(rw, "QC store unavailable", http.StatusServiceUnavailable)
 			return
 		}
 		var status *ppsd.ChannelState

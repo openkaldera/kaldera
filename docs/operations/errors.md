@@ -8,12 +8,15 @@ This page is generated from [contracts/errors.yaml](../../contracts/errors.yaml)
 
 ## The shape of an error
 
-The alarms, aviation, broadcast, gas, lahar, logbook and planner services answer every refused request with the same
-JSON object:
+Every service answers a refused request with the same JSON object: Problem Details, the format of
+[RFC 9457](https://www.rfc-editor.org/rfc/rfc9457), sent as `application/problem+json`.
 
 ```json
 {
-  "error": "two-person rule: the report's author cannot sign it",
+  "type": "https://openkaldera.org/errors/obslog.two_person_rule",
+  "title": "Two person rule",
+  "status": 403,
+  "detail": "two-person rule: the report's author cannot sign it",
   "code": "obslog.two_person_rule",
   "request_id": "9f2c41d07be3a856"
 }
@@ -21,14 +24,21 @@ JSON object:
 
 | Field | Meaning |
 | --- | --- |
-| `error` | What is wrong with this request, for people. Its wording can change. |
+| `type` | The kind of error as a URI. It ends in the code, and is a name: do not fetch it. |
+| `title` | The kind of error in a few words, the same every time. |
+| `status` | The HTTP status, the same as the response's. |
+| `detail` | What is wrong with this request, for people. Its wording can change. |
 | `code` | The kind of error, from the tables below. Programs go by it; it always comes with the same HTTP status. |
 | `request_id` | The request, as the logs name it. The X-Request-Id header holds the same value. |
 | `field` | The field or parameter at fault, when it is one. |
 | `details` | More facts for a program, such as `existing_id`. Only some codes have it. |
 
+Some addresses follow a standard that sets its own errors, and keep to it: the FDSN web services (`/fdsnws/`)
+answer in plain text, as the FDSN specification asks, and `/readyz` answers the cluster's probes. The data
+gateway on a station has its own short form, in [agent.yaml](../../contracts/openapi/agent.yaml).
+
 A status of 400 is a mistake in the request, 403 something this person may not do, 409 a rule or the present state
-that forbids it, and 5xx a fault on the platform's side.
+that forbids it, 412 a newer version saved by someone else, and 5xx a fault on the platform's side.
 
 ## Finding an error in the logs
 
@@ -43,8 +53,10 @@ a 5xx is only there: a reply never holds it.
 | `already_exists` | 409 | Another one has the same name, code, address or id. | Use the one that exists, or choose another name. |
 | `authorization_unavailable` | 503 | The service that answers who may do what cannot be reached, so the request was refused to be safe. | Try again in a minute. If it repeats, an administrator should check OpenFGA. The same request can succeed later. |
 | `body_too_large` | 413 | The body is larger than this operation accepts. | Send less at a time, such as fewer rows or a smaller picture. |
+| `conflict` | 409 | The present state of what the request names does not allow this. The message says why. | Reload to see the present state, then decide again. |
 | `edit_conflict` | 409 | Someone else saved a change after you opened it. | Reload to see their change, then make yours again. |
 | `field_required` | 400 | A required field or parameter is missing or empty. field names it. | Fill in that field and send it again. |
+| `gone` | 410 | What the request names existed, but has expired or was removed. | Start again from the page that led here. |
 | `internal` | 500 | The service failed in a way it did not expect. The details are in its log, never in the reply. | Try again. If it repeats, give an administrator the request ID to look up in the logs. The same request can succeed later. |
 | `invalid_body` | 400 | The body is not a JSON object, or it broke off on the way. | Send one JSON object. If a program sent it, check its Content-Type and Content-Encoding. |
 | `invalid_field` | 400 | One field or parameter has the wrong type, or a value outside what is allowed. field names it. | Correct that field and send it again. |
@@ -52,11 +64,19 @@ a 5xx is only there: a reply never holds it.
 | `method_not_allowed` | 405 | The address exists but not for this HTTP method. The Allow header lists those it takes. | Use one of the methods in Allow. |
 | `mfa_required` | 403 | A critical action needs a second factor confirmed in the last ten minutes. | Confirm with your passkey or authenticator app, then repeat the action. details.max_age gives the limit in seconds. |
 | `not_found` | 404 | What the request names does not exist. It may have been deleted, or its id is wrong. | Reload the list and open it from there. |
+| `not_implemented` | 501 | This deployment does not offer the function. | Ask an administrator whether it can be turned on. |
 | `permission_denied` | 403 | The account does not hold the permission this action needs. | Ask an administrator for a role that includes it. |
 | `route_not_found` | 404 | The service has no such address. The caller and the service may be of different releases. | Check the address against the API reference, and that both run the same release. |
 | `storage_unavailable` | 503 | The service cannot reach its database. Nothing was changed. | Try again in a minute. If it repeats, an administrator should check PostgreSQL and the service's log. The same request can succeed later. |
+| `too_many_requests` | 429 | Too many requests came in a short time. | Wait for the seconds in the Retry-After header, then try again. The same request can succeed later. |
 | `unauthenticated` | 401 | The request has no token, or its token has expired or was revoked. | Sign in again. A program needs a new token from IAM. |
+| `unavailable` | 503 | The service cannot answer now, for example because it is starting, busy or cut off from something it needs. | Try again in a minute. If it repeats, an administrator should check the Services app. The same request can succeed later. |
+| `unprocessable` | 422 | The request is well formed, but no result can be made from its values or data. | Read the message, then choose other values, such as a longer window or more stations. |
 | `unsupported_encoding` | 415 | The body is compressed in a way the platform does not read. | Send it with Content-Encoding gzip, or uncompressed. |
+| `unsupported_media_type` | 415 | The file or body is of a kind this operation does not accept. | Send one of the kinds the message or the API reference lists. |
+| `upstream_failed` | 502 | A system the service depends on did not answer, or gave an answer it could not use. | Try again in a minute. If it repeats, an administrator should check the service's log. The same request can succeed later. |
+| `upstream_timeout` | 504 | A system the service depends on took too long to answer. | Try again, or ask for less at a time. The same request can succeed later. |
+| `version_conflict` | 412 | Someone else saved a newer version after you opened this one. details.current holds it. | Look at the newer version, then make your change again on top of it. A program sends its ETag in If-Match. |
 
 ## Alarms
 
@@ -69,6 +89,25 @@ a 5xx is only there: a reply never holds it.
 | `alarms.not_a_person` | 403 | The inbox belongs to a person, and this token belongs to a service or a device. | Call it with a person's token. |
 | `alarms.team_in_use` | 409 | An alarm rule sends its alarms to this team, and would lose them. | Point the rule named in the message at another team, then delete this one. |
 | `alarms.wrong_state` | 409 | The alarm is no longer in a state that allows this, often because someone else handled it first. | Reload the alarm to see who did what, and act on its present state. |
+
+## Assistant
+
+| Code | Status | Why | What to do |
+| --- | --- | --- | --- |
+| `assistant.allowance_reached` | 429 | Your assistant allowance for today is used up. | Continue tomorrow, or ask an administrator for a larger allowance. |
+| `assistant.already_saved` | 409 | This draft is saved already, or is being saved. | Open the saved record from the draft's card. |
+| `assistant.delegation_refused` | 403 | IAM did not let the assistant act for you. | Sign out and in again. If it repeats, ask an administrator whether you may use the assistant. |
+| `assistant.draft_conflict` | 409 | The app that keeps this kind of record has one that conflicts with the draft. | Look at the existing record in that app, then change the draft or the record. |
+| `assistant.draft_invalid` | 422 | The draft no longer fits the form of the app it is for. | Ask the assistant for a new draft. |
+| `assistant.draft_refused` | 422 | The app that would keep the record refused the draft's values. The message gives its reason. | Correct the draft and save it again. |
+| `assistant.draft_unavailable` | 503 | The app that would keep the record cannot be reached, or drafts cannot be saved from the assistant here. | Try again in a minute, or enter the record in its app yourself. The same request can succeed later. |
+| `assistant.iam_unavailable` | 503 | IAM cannot be reached, so the assistant cannot act for you. | Try again in a minute. If it repeats, an administrator should check IAM. The same request can succeed later. |
+| `assistant.off` | 503 | The assistant is turned off, or no language model is set up. | An administrator can turn it on in the assistant's settings. |
+| `assistant.owning_forbidden` | 403 | You do not hold the permission to create this in the app that keeps it. | Ask an administrator for a role in that app, or pass the draft to someone who has one. |
+| `assistant.site_capped` | 429 | The observatory's assistant budget for today is spent. | Continue tomorrow, or ask an administrator to raise the budget. |
+| `assistant.text_refused` | 422 | The record was saved, but its app did not accept the text that goes with it. | Open the saved record in its app and enter the text there. |
+| `assistant.token_required` | 403 | The request carries a token that was not exchanged for the assistant. | Open the assistant from the console. A program exchanges its token for the app assistant first. |
+| `assistant.turn_running` | 409 | The assistant is still answering an earlier question of yours. | Wait for that answer, or stop it. The same request can succeed later. |
 
 ## Aviation notices
 
@@ -119,6 +158,23 @@ a 5xx is only there: a reply never holds it.
 | `gas.results_exist` | 409 | The sample already has results, and they are not replaced silently. | Send the new results as a correction, with its reason. |
 | `gas.sample_on_record` | 409 | An analysed sample stays on record, as its results are used in the trends. | Keep it. Correct its results if they are wrong. |
 | `gas.sample_wrong_state` | 409 | The sample is at another step on its way from the field to the laboratory. | Reload the sample and record the step that comes next. |
+
+## Sign-in and accounts
+
+| Code | Status | Why | What to do |
+| --- | --- | --- | --- |
+| `iam.account_inactive` | 403 | The account is disabled or has expired. | Ask an administrator to enable or extend it. |
+| `iam.app_refused` | 403 | The person may not use the app the token is for, or the app is turned off. | Ask an administrator for access to the app. |
+| `iam.challenge_expired` | 410 | The confirmation took too long, so its challenge no longer counts. | Start the confirmation again. |
+| `iam.mfa_exists` | 409 | The account already has this second factor. | Use the one it has, or remove it first. |
+| `iam.mfa_invalid` | 401 | The code or passkey was not accepted. | Enter the code the authenticator app shows now, and check that the device's clock is right. |
+| `iam.mfa_last_factor` | 409 | This is the account's only second factor, and the account needs one. | Add another factor first, then remove this one. |
+| `iam.mfa_unavailable` | 501 | Second factors, or passkeys, are not set up in this deployment. | An administrator can set them up; see the guide to sign-in. |
+| `iam.not_delegator` | 403 | This service may not act for people. | An administrator lists the services that may in IAM's configuration. |
+| `iam.subject_token_invalid` | 403 | The token of the person to act for has expired, was revoked or is of the wrong kind. | The person signs in again. |
+| `iam.temporary_password_expired` | 403 | The temporary password was not used in time. | Ask an administrator for a new one. |
+| `iam.ticket_expired` | 401 | The sign-in took too long between its steps. | Start signing in again. |
+| `iam.wrong_password` | 403 | The present password is not right. | Enter the password you signed in with. |
 
 ## Lahar
 

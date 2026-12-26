@@ -103,9 +103,9 @@ describe("verify", () => {
 describe("error text", () => {
   it("names each second-factor failure", () => {
     setLocale("en");
-    expect(mfaErrorText(new ApiError(401, "x", "mfa_invalid"))).toMatch(/not accepted/);
-    expect(mfaErrorText(new ApiError(401, "x", "ticket_expired"))).toMatch(/password again/);
-    expect(mfaErrorText(new ApiError(409, "x", "mfa_last_factor"))).toMatch(/last second factor/);
+    expect(mfaErrorText(new ApiError(401, "x", "iam.mfa_invalid"))).toMatch(/not accepted/);
+    expect(mfaErrorText(new ApiError(401, "x", "iam.ticket_expired"))).toMatch(/password again/);
+    expect(mfaErrorText(new ApiError(409, "x", "iam.mfa_last_factor"))).toMatch(/last second factor/);
     expect(mfaErrorText(new ApiError(429, "x", "", 30))).toMatch(/30 seconds/);
     expect(mfaErrorText(new ApiError(429, "x"))).toMatch(/Wait a little/);
     expect(mfaErrorText(new PasskeyCancelled())).toMatch(/prompt was closed/);

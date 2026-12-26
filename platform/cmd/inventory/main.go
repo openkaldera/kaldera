@@ -32,6 +32,7 @@ import (
 
 	"github.com/openkaldera/kaldera/platform/internal/fdsnws"
 	"github.com/openkaldera/kaldera/platform/internal/inventory"
+	"github.com/openkaldera/kaldera/shared/problem"
 )
 
 func main() {
@@ -166,11 +167,7 @@ func (c *client) do(method, path string, body []byte, v any) error {
 	defer resp.Body.Close()
 	b, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode != http.StatusOK {
-		var e struct {
-			Error string `json:"error"`
-		}
-		_ = json.Unmarshal(b, &e)
-		return fmt.Errorf("%s %s: HTTP %d %s", method, path, resp.StatusCode, e.Error)
+		return fmt.Errorf("%s %s: HTTP %d %s", method, path, resp.StatusCode, problem.Text(b))
 	}
 	return json.Unmarshal(b, v)
 }

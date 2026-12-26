@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 	"github.com/openkaldera/kaldera/platform/internal/settingsdoc"
@@ -116,32 +117,32 @@ func fail(w http.ResponseWriter, err error) {
 	switch {
 	case errors.As(err, &aconflict):
 		w.Header().Set("ETag", etag(aconflict.Current.Version))
-		writeJSON(w, http.StatusPreconditionFailed, map[string]any{"error": err.Error(), "current": aconflict.Current})
+		apierr.WriteProblem(w, apierr.VersionConflict, apierr.Problem{Detail: err.Error(), Details: map[string]any{"current": aconflict.Current}})
 	case errors.As(err, &econflict):
 		w.Header().Set("ETag", etag(econflict.Current.Version))
-		writeJSON(w, http.StatusPreconditionFailed, map[string]any{"error": err.Error(), "current": econflict.Current})
+		apierr.WriteProblem(w, apierr.VersionConflict, apierr.Problem{Detail: err.Error(), Details: map[string]any{"current": econflict.Current}})
 	case errors.As(err, &exists):
-		writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "existing_id": exists.ID})
+		apierr.WriteProblem(w, apierr.AlreadyExists, apierr.Problem{Detail: err.Error(), Details: map[string]any{"existing_id": exists.ID}})
 	case errors.As(err, &conflict):
 		w.Header().Set("ETag", etag(conflict.Current.Version))
-		writeJSON(w, http.StatusPreconditionFailed, map[string]any{"error": err.Error(), "current": conflict.Current})
+		apierr.WriteProblem(w, apierr.VersionConflict, apierr.Problem{Detail: err.Error(), Details: map[string]any{"current": conflict.Current}})
 	case errors.Is(err, ErrNotFound), errors.Is(err, ErrCatalogueNotFound):
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": err.Error()})
+		apierr.Error(w, err.Error(), http.StatusNotFound)
 	case errors.Is(err, errTooLarge):
-		writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": err.Error()})
+		apierr.Error(w, err.Error(), http.StatusRequestEntityTooLarge)
 	case errors.Is(err, uploads.ErrUnsupported):
-		writeJSON(w, http.StatusUnsupportedMediaType, map[string]string{"error": err.Error()})
+		apierr.Error(w, err.Error(), http.StatusUnsupportedMediaType)
 	case errors.Is(err, ErrStale), errors.Is(err, errFilesFull), errors.Is(err, ErrCatalogueExists), errors.Is(err, ErrPickInUse):
-		writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
+		apierr.Error(w, err.Error(), http.StatusConflict)
 	case errors.Is(err, ErrInvalid):
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		apierr.Error(w, err.Error(), http.StatusBadRequest)
 	case errors.Is(err, authz.ErrUnavailable):
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "authorization unavailable"})
+		apierr.Write(w, apierr.AuthorizationUnavailable, "authorization unavailable")
 	case errors.Is(err, errForbidden):
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": err.Error()})
+		apierr.Error(w, err.Error(), http.StatusForbidden)
 	default:
 		slog.Error("events", "err", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
+		apierr.Error(w, "internal error", http.StatusInternalServerError)
 	}
 }
 

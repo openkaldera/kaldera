@@ -129,6 +129,13 @@ func matches(k Kind, q Query, cols map[string]string) bool {
 	return q.Due == nil || (cols[q.Due.Col] != "" && cols[q.Due.Col] <= q.Due.By)
 }
 
+func (t *memTx) Add(k Kind, id string, v any) {
+	if _, ok := t.lookup(k.Table, id); ok {
+		Fail(fmt.Errorf("%s %s: %w", k.Table, id, ErrExists))
+	}
+	t.Put(k, id, v)
+}
+
 func (t *memTx) Put(k Kind, id string, v any) {
 	b, err := json.Marshal(v)
 	Fail(err)

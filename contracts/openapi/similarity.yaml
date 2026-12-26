@@ -53,16 +53,25 @@ components:
     Start: { name: start, in: query, schema: { type: string, format: date-time } }
     End: { name: end, in: query, schema: { type: string, format: date-time } }
   responses:
-    BadRequest: { description: Invalid parameter or body., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    Forbidden: { description: The caller lacks the permission., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    NotFound: { description: Not found., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    Conflict: { description: Made with other window settings, or not in a state that allows it., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    Unavailable: { description: A dependency (the catalogue) is not connected., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    BadRequest: { description: Invalid parameter or body., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Forbidden: { description: The caller lacks the permission., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    NotFound: { description: Not found., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Conflict: { description: Made with other window settings, or not in a state that allows it., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Unavailable: { description: A dependency (the catalogue) is not connected., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   schemas:
     Error:
       type: object
-      required: [error]
-      properties: { error: { type: string } }
+      description: Every refusal, as RFC 9457 Problem Details. docs/operations/errors.md lists the codes, why each happens and what to do.
+      required: [type, title, status, detail, code, request_id]
+      properties:
+        type: { type: string, format: uri, description: "The kind of error as a URI: https://openkaldera.org/errors/ and the code." }
+        title: { type: string, description: "The kind of error in a few words." }
+        status: { type: integer, description: "The response's HTTP status." }
+        detail: { type: string, description: "What is wrong, for people." }
+        code: { type: string, description: "The kind of error, always with the same status.", example: invalid_field }
+        request_id: { type: string, description: "The request in the logs; also in X-Request-Id." }
+        field: { type: string, description: "The field or parameter at fault, when it is one." }
+        details: { type: object, description: "More facts for a program, for some codes.", additionalProperties: true }
     Settings:
       type: object
       properties:

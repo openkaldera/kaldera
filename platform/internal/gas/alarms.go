@@ -137,7 +137,9 @@ func (s *Service) Evaluate(ctx context.Context) error {
 			for _, a := range conditions(t, v, now) {
 				seen[a.ID] = true
 				r, ok := recs[a.ID]
+				store := t.Put
 				if !ok {
+					store = t.Add
 					r = AlarmRecord{ID: api.NewID("ga"), Key: a.ID, VolcanoID: v, Kind: a.Kind, Since: now}
 					slog.Info("gas: condition began", "volcano", v, "kind", a.Kind, "level", a.Level, "value", a.Value)
 				}
@@ -145,7 +147,7 @@ func (s *Service) Evaluate(ctx context.Context) error {
 					r.Level = a.Level
 				}
 				r.Peak = max(r.Peak, a.Value)
-				t.Put(kAlarms, r.ID, &r)
+				store(kAlarms, r.ID, &r)
 			}
 			for key, r := range recs {
 				if !seen[key] {

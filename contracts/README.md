@@ -31,8 +31,11 @@ Conventions:
 - **Contract tests:** several services check their file against their router (`contract_test.go` in the service's
   package).
 - **Operation ids:** camelCase and unique within a file.
-- **Errors:** `{"error": "..."}` JSON where the service sends JSON, and plain text where it sends plain text; each
-  file says which.
+- **Errors:** RFC 9457 Problem Details in every service, described by the same `Error` schema in every file.
+
+[docs/architecture/api-conventions.md](../docs/architecture/api-conventions.md) has the rest: identifiers, field names,
+times, units and the standards of seismology and volcanology. Tests in `platform/tools/contractgen` check what can be
+checked.
 
 ## Authorization
 

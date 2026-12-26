@@ -6,8 +6,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("API errors and bodies", () => {
   it("shows the message of a JSON error body, and plain text as it is", () => {
-    expect(errorText('{"error":"say why the file is removed"}')).toBe("say why the file is removed");
-    expect(errorText('{"message":"nope"}')).toBe("nope");
+    expect(errorText('{"detail":"say why the file is removed"}')).toBe("say why the file is removed");
     expect(errorText("upstream timeout\n")).toBe("upstream timeout");
     expect(errorText("{not json")).toBe("{not json");
   });
@@ -31,8 +30,8 @@ describe("a refused request", () => {
   };
 
   it("keeps the code, the field and the request's ID", async () => {
-    expect(await refused('{"error":"days must be from 1 to 30","code":"invalid_field","request_id":"9f2c","field":"days"}')).toMatchObject({
-      message: "days must be from 1 to 30", code: "invalid_field", field: "days", requestId: "9f2c",
+    expect(await refused('{"detail":"days must be from 1 to 30","code":"invalid_field","request_id":"9f2c","field":"days","details":{"max":30}}')).toMatchObject({
+      message: "days must be from 1 to 30", code: "invalid_field", field: "days", requestId: "9f2c", details: { max: 30 },
     });
   });
 

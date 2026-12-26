@@ -4,6 +4,8 @@
 #
 # A code without a service (invalid_field) is shared; the others are <service>.<reason>. Add one when a person or a
 # program can do something specific about the refusal; a mistake in the input is invalid_field with the field's name.
+# A refusal is sent as RFC 9457 Problem Details; its type is https://openkaldera.org/errors/<code> and its title is made
+# from the code.
 #   status  the HTTP status, always the same for a code
 #   retry   true when the same request can succeed later with nothing changed
 #   en, id  why it happens and what to do about it
@@ -65,6 +67,26 @@ errors:
     status: 409
     en: { cause: "Someone else saved a change after you opened it.", fix: "Reload to see their change, then make yours again." }
     id: { cause: "Orang lain menyimpan perubahan setelah Anda membukanya.", fix: "Muat ulang untuk melihat perubahan itu, lalu ulangi perubahan Anda." }
+  conflict:
+    status: 409
+    en: { cause: "The present state of what the request names does not allow this. The message says why.", fix: "Reload to see the present state, then decide again." }
+    id: { cause: "Keadaan sekarang dari yang disebut permintaan ini tidak memungkinkannya. Pesan menyebut alasannya.", fix: "Muat ulang untuk melihat keadaan sekarang, lalu putuskan kembali." }
+  gone:
+    status: 410
+    en: { cause: "What the request names existed, but has expired or was removed.", fix: "Start again from the page that led here." }
+    id: { cause: "Yang disebut permintaan ini pernah ada, tetapi sudah kedaluwarsa atau dihapus.", fix: "Mulai lagi dari halaman sebelumnya." }
+  version_conflict:
+    status: 412
+    en: { cause: "Someone else saved a newer version after you opened this one. details.current holds it.", fix: "Look at the newer version, then make your change again on top of it. A program sends its ETag in If-Match." }
+    id: { cause: "Orang lain menyimpan versi yang lebih baru setelah Anda membuka yang ini. details.current memuatnya.", fix: "Lihat versi yang lebih baru itu, lalu ulangi perubahan Anda di atasnya. Program mengirim ETag-nya dalam If-Match." }
+  unsupported_media_type:
+    status: 415
+    en: { cause: "The file or body is of a kind this operation does not accept.", fix: "Send one of the kinds the message or the API reference lists." }
+    id: { cause: "Jenis berkas atau isi permintaan tidak diterima operasi ini.", fix: "Kirim salah satu jenis yang disebut dalam pesan atau referensi API." }
+  unprocessable:
+    status: 422
+    en: { cause: "The request is well formed, but no result can be made from its values or data.", fix: "Read the message, then choose other values, such as a longer window or more stations." }
+    id: { cause: "Permintaannya benar bentuknya, tetapi nilai atau datanya tidak dapat memberi hasil.", fix: "Baca pesannya, lalu pilih nilai lain, misalnya jendela waktu yang lebih panjang atau stasiun yang lebih banyak." }
   internal:
     status: 500
     retry: true
@@ -81,6 +103,30 @@ errors:
     en: { cause: "The service that answers who may do what cannot be reached, so the request was refused to be safe.", fix: "Try again in a minute. If it repeats, an administrator should check OpenFGA." }
     id: { cause: "Layanan yang menentukan siapa boleh melakukan apa tidak dapat dijangkau, sehingga permintaan ditolak demi keamanan.", fix: "Coba lagi sebentar lagi. Jika berulang, administrator perlu memeriksa OpenFGA." }
 
+  too_many_requests:
+    status: 429
+    retry: true
+    en: { cause: "Too many requests came in a short time.", fix: "Wait for the seconds in the Retry-After header, then try again." }
+    id: { cause: "Terlalu banyak permintaan dalam waktu singkat.", fix: "Tunggu selama detik yang disebut header Retry-After, lalu coba lagi." }
+  not_implemented:
+    status: 501
+    en: { cause: "This deployment does not offer the function.", fix: "Ask an administrator whether it can be turned on." }
+    id: { cause: "Pemasangan ini tidak menyediakan fungsi tersebut.", fix: "Tanyakan kepada administrator apakah fungsi itu dapat diaktifkan." }
+  upstream_failed:
+    status: 502
+    retry: true
+    en: { cause: "A system the service depends on did not answer, or gave an answer it could not use.", fix: "Try again in a minute. If it repeats, an administrator should check the service's log." }
+    id: { cause: "Sistem yang diandalkan layanan ini tidak menjawab, atau jawabannya tidak dapat dipakai.", fix: "Coba lagi sebentar. Jika berulang, administrator perlu memeriksa log layanan ini." }
+  unavailable:
+    status: 503
+    retry: true
+    en: { cause: "The service cannot answer now, for example because it is starting, busy or cut off from something it needs.", fix: "Try again in a minute. If it repeats, an administrator should check the Services app." }
+    id: { cause: "Layanan belum dapat menjawab, misalnya karena baru mulai, sibuk, atau terputus dari yang diperlukannya.", fix: "Coba lagi sebentar. Jika berulang, administrator perlu memeriksa aplikasi Layanan." }
+  upstream_timeout:
+    status: 504
+    retry: true
+    en: { cause: "A system the service depends on took too long to answer.", fix: "Try again, or ask for less at a time." }
+    id: { cause: "Sistem yang diandalkan layanan ini terlalu lama menjawab.", fix: "Coba lagi, atau minta lebih sedikit sekaligus." }
   alarms.not_a_person:
     status: 403
     en: { cause: "The inbox belongs to a person, and this token belongs to a service or a device.", fix: "Call it with a person's token." }
@@ -380,3 +426,110 @@ errors:
     status: 409
     en: { cause: "The tasks would wait for each other, so none could start.", fix: "Remove one of the dependencies in the circle." }
     id: { cause: "Tugas-tugas itu akan saling menunggu sehingga tidak satu pun dapat dimulai.", fix: "Hapus salah satu ketergantungan dalam lingkaran itu." }
+  assistant.allowance_reached:
+    status: 429
+    en: { cause: "Your assistant allowance for today is used up.", fix: "Continue tomorrow, or ask an administrator for a larger allowance." }
+    id: { cause: "Jatah asisten Anda untuk hari ini sudah habis.", fix: "Lanjutkan besok, atau minta jatah lebih besar kepada administrator." }
+  assistant.already_saved:
+    status: 409
+    en: { cause: "This draft is saved already, or is being saved.", fix: "Open the saved record from the draft's card." }
+    id: { cause: "Draf ini sudah disimpan, atau sedang disimpan.", fix: "Buka catatan yang tersimpan dari kartu draf." }
+  assistant.off:
+    status: 503
+    en: { cause: "The assistant is turned off, or no language model is set up.", fix: "An administrator can turn it on in the assistant's settings." }
+    id: { cause: "Asisten dinonaktifkan, atau model bahasanya belum diatur.", fix: "Administrator dapat mengaktifkannya di pengaturan asisten." }
+  assistant.delegation_refused:
+    status: 403
+    en: { cause: "IAM did not let the assistant act for you.", fix: "Sign out and in again. If it repeats, ask an administrator whether you may use the assistant." }
+    id: { cause: "IAM tidak mengizinkan asisten bertindak atas nama Anda.", fix: "Keluar lalu masuk kembali. Jika berulang, tanyakan kepada administrator apakah Anda boleh memakai asisten." }
+  assistant.draft_conflict:
+    status: 409
+    en: { cause: "The app that keeps this kind of record has one that conflicts with the draft.", fix: "Look at the existing record in that app, then change the draft or the record." }
+    id: { cause: "Aplikasi penyimpan catatan jenis ini memiliki catatan yang berbenturan dengan draf.", fix: "Lihat catatan yang ada di aplikasi itu, lalu ubah draf atau catatannya." }
+  assistant.draft_invalid:
+    status: 422
+    en: { cause: "The draft no longer fits the form of the app it is for.", fix: "Ask the assistant for a new draft." }
+    id: { cause: "Draf tidak lagi sesuai dengan formulir aplikasi tujuannya.", fix: "Minta draf baru kepada asisten." }
+  assistant.draft_refused:
+    status: 422
+    en: { cause: "The app that would keep the record refused the draft's values. The message gives its reason.", fix: "Correct the draft and save it again." }
+    id: { cause: "Aplikasi yang akan menyimpan catatan menolak nilai-nilai draf. Pesan memuat alasannya.", fix: "Perbaiki drafnya lalu simpan lagi." }
+  assistant.draft_unavailable:
+    status: 503
+    retry: true
+    en: { cause: "The app that would keep the record cannot be reached, or drafts cannot be saved from the assistant here.", fix: "Try again in a minute, or enter the record in its app yourself." }
+    id: { cause: "Aplikasi yang akan menyimpan catatan tidak dapat dihubungi, atau draf tidak dapat disimpan dari asisten di sini.", fix: "Coba lagi sebentar, atau masukkan sendiri catatannya di aplikasinya." }
+  assistant.iam_unavailable:
+    status: 503
+    retry: true
+    en: { cause: "IAM cannot be reached, so the assistant cannot act for you.", fix: "Try again in a minute. If it repeats, an administrator should check IAM." }
+    id: { cause: "IAM tidak dapat dihubungi, sehingga asisten tidak dapat bertindak atas nama Anda.", fix: "Coba lagi sebentar. Jika berulang, administrator perlu memeriksa IAM." }
+  assistant.owning_forbidden:
+    status: 403
+    en: { cause: "You do not hold the permission to create this in the app that keeps it.", fix: "Ask an administrator for a role in that app, or pass the draft to someone who has one." }
+    id: { cause: "Anda tidak memiliki izin untuk membuat ini di aplikasi penyimpannya.", fix: "Minta peran di aplikasi itu kepada administrator, atau serahkan draf kepada orang yang memilikinya." }
+  assistant.site_capped:
+    status: 429
+    en: { cause: "The observatory's assistant budget for today is spent.", fix: "Continue tomorrow, or ask an administrator to raise the budget." }
+    id: { cause: "Anggaran asisten observatorium untuk hari ini sudah habis.", fix: "Lanjutkan besok, atau minta administrator menaikkan anggarannya." }
+  assistant.text_refused:
+    status: 422
+    en: { cause: "The record was saved, but its app did not accept the text that goes with it.", fix: "Open the saved record in its app and enter the text there." }
+    id: { cause: "Catatannya tersimpan, tetapi aplikasinya tidak menerima teks yang menyertainya.", fix: "Buka catatan yang tersimpan di aplikasinya dan masukkan teksnya di sana." }
+  assistant.token_required:
+    status: 403
+    en: { cause: "The request carries a token that was not exchanged for the assistant.", fix: "Open the assistant from the console. A program exchanges its token for the app assistant first." }
+    id: { cause: "Token dalam permintaan ini tidak ditukar untuk asisten.", fix: "Buka asisten dari konsol. Program perlu menukar tokennya untuk aplikasi assistant lebih dahulu." }
+  assistant.turn_running:
+    status: 409
+    retry: true
+    en: { cause: "The assistant is still answering an earlier question of yours.", fix: "Wait for that answer, or stop it." }
+    id: { cause: "Asisten masih menjawab pertanyaan Anda sebelumnya.", fix: "Tunggu jawabannya, atau hentikan." }
+  iam.account_inactive:
+    status: 403
+    en: { cause: "The account is disabled or has expired.", fix: "Ask an administrator to enable or extend it." }
+    id: { cause: "Akun ini dinonaktifkan atau sudah kedaluwarsa.", fix: "Minta administrator mengaktifkan atau memperpanjangnya." }
+  iam.app_refused:
+    status: 403
+    en: { cause: "The person may not use the app the token is for, or the app is turned off.", fix: "Ask an administrator for access to the app." }
+    id: { cause: "Orang ini tidak boleh memakai aplikasi tujuan token, atau aplikasinya dinonaktifkan.", fix: "Minta akses ke aplikasi itu kepada administrator." }
+  iam.challenge_expired:
+    status: 410
+    en: { cause: "The confirmation took too long, so its challenge no longer counts.", fix: "Start the confirmation again." }
+    id: { cause: "Konfirmasi terlalu lama, sehingga tantangannya tidak berlaku lagi.", fix: "Mulai konfirmasinya lagi." }
+  iam.mfa_exists:
+    status: 409
+    en: { cause: "The account already has this second factor.", fix: "Use the one it has, or remove it first." }
+    id: { cause: "Akun ini sudah memiliki faktor kedua tersebut.", fix: "Gunakan yang sudah ada, atau hapus lebih dahulu." }
+  iam.mfa_invalid:
+    status: 401
+    en: { cause: "The code or passkey was not accepted.", fix: "Enter the code the authenticator app shows now, and check that the device's clock is right." }
+    id: { cause: "Kode atau passkey tidak diterima.", fix: "Masukkan kode yang sekarang ditampilkan aplikasi autentikator, dan periksa jam perangkatnya." }
+  iam.mfa_last_factor:
+    status: 409
+    en: { cause: "This is the account's only second factor, and the account needs one.", fix: "Add another factor first, then remove this one." }
+    id: { cause: "Ini satu-satunya faktor kedua akun ini, dan akun ini wajib memilikinya.", fix: "Tambahkan faktor lain lebih dahulu, lalu hapus yang ini." }
+  iam.mfa_unavailable:
+    status: 501
+    en: { cause: "Second factors, or passkeys, are not set up in this deployment.", fix: "An administrator can set them up; see the guide to sign-in." }
+    id: { cause: "Faktor kedua, atau passkey, belum diatur di pemasangan ini.", fix: "Administrator dapat mengaturnya; lihat panduan masuk." }
+  iam.not_delegator:
+    status: 403
+    en: { cause: "This service may not act for people.", fix: "An administrator lists the services that may in IAM's configuration." }
+    id: { cause: "Layanan ini tidak boleh bertindak atas nama orang.", fix: "Administrator mencantumkan layanan yang boleh dalam konfigurasi IAM." }
+  iam.subject_token_invalid:
+    status: 403
+    en: { cause: "The token of the person to act for has expired, was revoked or is of the wrong kind.", fix: "The person signs in again." }
+    id: { cause: "Token orang yang diwakili kedaluwarsa, dicabut, atau salah jenisnya.", fix: "Orang itu perlu masuk kembali." }
+  iam.temporary_password_expired:
+    status: 403
+    en: { cause: "The temporary password was not used in time.", fix: "Ask an administrator for a new one." }
+    id: { cause: "Kata sandi sementara tidak dipakai pada waktunya.", fix: "Minta yang baru kepada administrator." }
+  iam.ticket_expired:
+    status: 401
+    en: { cause: "The sign-in took too long between its steps.", fix: "Start signing in again." }
+    id: { cause: "Proses masuk terlalu lama di antara langkah-langkahnya.", fix: "Mulai masuk lagi dari awal." }
+  iam.wrong_password:
+    status: 403
+    en: { cause: "The present password is not right.", fix: "Enter the password you signed in with." }
+    id: { cause: "Kata sandi yang sekarang tidak benar.", fix: "Masukkan kata sandi yang Anda pakai untuk masuk." }

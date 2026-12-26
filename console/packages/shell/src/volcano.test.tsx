@@ -46,7 +46,7 @@ function stub(list: [string, string][], shortName = "") {
       const u = new URL(input, "http://x");
       if (u.pathname === "/api/registry/v1/network") return json({ organization: { id: "o", display_name: "O" }, volcanoes: list.map(([id, name]) => volcano(id, name)) });
       if (shortName && u.pathname.startsWith("/api/iam/v1/settings")) return json({ version: 1, settings: { observatory: { name: "Sample Observatory", short_name: shortName } } });
-      if (u.pathname === "/api/events/v1/activity-levels") return u.searchParams.get("volcano") === "v2" ? json({ current: { level: "siaga" } }) : json({ error: "forbidden" }, 403);
+      if (u.pathname === "/api/events/v1/activity-levels") return u.searchParams.get("volcano") === "v2" ? json({ current: { level: "siaga" } }) : json({ detail: "forbidden" }, 403);
       return new Response("unavailable", { status: 503 });
     }),
   );

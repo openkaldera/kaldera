@@ -50,22 +50,28 @@ type Store interface {
 	PutForecasts(ctx context.Context, fs []Forecast) error
 	Forecasts(ctx context.Context) ([]Forecast, error)
 	Predictions(ctx context.Context) ([]Prediction, error)
+	AddPrediction(ctx context.Context, p Prediction) error
 	PutPrediction(ctx context.Context, p Prediction) error
 	// UpdatePrediction changes one prediction under a lock, so concurrent dismissals and records do not race.
 	UpdatePrediction(ctx context.Context, id string, fn func(p *Prediction) error) (Prediction, error)
 
 	Scenarios(ctx context.Context) ([]Scenario, error)
 	Scenario(ctx context.Context, id string) (Scenario, bool, error)
+	AddScenario(ctx context.Context, s Scenario) error
 	PutScenario(ctx context.Context, s Scenario) error
 	DeleteScenario(ctx context.Context, id string) (bool, error)
 
 	ForwardRuns(ctx context.Context, volcano string) ([]ForwardRun, error)
 	ForwardRun(ctx context.Context, id string) (ForwardRun, bool, error)
+	AddForwardRun(ctx context.Context, r ForwardRun) error
 	PutForwardRun(ctx context.Context, r ForwardRun) error
 	DeleteForwardRun(ctx context.Context, id string) (bool, error)
 }
 
-var errNotFound = errors.New("not found")
+var (
+	errNotFound = errors.New("not found")
+	errExists   = errors.New("the id is taken")
+)
 
 type MemoryStore struct {
 	mu          sync.Mutex
@@ -312,6 +318,16 @@ func (m *MemoryStore) Predictions(context.Context) ([]Prediction, error) {
 	return out, nil
 }
 
+func (m *MemoryStore) AddPrediction(_ context.Context, p Prediction) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if _, ok := m.predictions[p.ID]; ok {
+		return errExists
+	}
+	m.predictions[p.ID] = p
+	return nil
+}
+
 func (m *MemoryStore) PutPrediction(_ context.Context, p Prediction) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -350,6 +366,16 @@ func (m *MemoryStore) Scenario(_ context.Context, id string) (Scenario, bool, er
 	return s, ok, nil
 }
 
+func (m *MemoryStore) AddScenario(_ context.Context, s Scenario) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if _, ok := m.scenarios[s.ID]; ok {
+		return errExists
+	}
+	m.scenarios[s.ID] = s
+	return nil
+}
+
 func (m *MemoryStore) PutScenario(_ context.Context, s Scenario) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -382,6 +408,16 @@ func (m *MemoryStore) ForwardRun(_ context.Context, id string) (ForwardRun, bool
 	defer m.mu.Unlock()
 	r, ok := m.runs[id]
 	return r, ok, nil
+}
+
+func (m *MemoryStore) AddForwardRun(_ context.Context, r ForwardRun) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if _, ok := m.runs[r.ID]; ok {
+		return errExists
+	}
+	m.runs[r.ID] = r
+	return nil
 }
 
 func (m *MemoryStore) PutForwardRun(_ context.Context, r ForwardRun) error {

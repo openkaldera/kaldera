@@ -189,13 +189,13 @@ func TestDelegateToken(t *testing.T) {
 	}
 	assistant, planner := issue("assistant"), issue("planner")
 
-	if code, got := e.do("POST", "/v1/tokens:delegate", planner, map[string]any{"subject_token": picker}); code != 403 || got["code"] != "not_delegator" {
+	if code, got := e.do("POST", "/v1/tokens:delegate", planner, map[string]any{"subject_token": picker}); code != 403 || got["code"] != "iam.not_delegator" {
 		t.Errorf("a service without the grant: %d %v", code, got)
 	}
-	if code, got := e.do("POST", "/v1/tokens:delegate", e.admin, map[string]any{"subject_token": picker}); code != 403 || got["code"] != "not_delegator" {
+	if code, got := e.do("POST", "/v1/tokens:delegate", e.admin, map[string]any{"subject_token": picker}); code != 403 || got["code"] != "iam.not_delegator" {
 		t.Errorf("a person: %d %v", code, got)
 	}
-	if code, got := e.do("POST", "/v1/tokens:delegate", assistant, map[string]any{"subject_token": e.admin}); code != 403 || got["code"] != "subject_token_invalid" {
+	if code, got := e.do("POST", "/v1/tokens:delegate", assistant, map[string]any{"subject_token": e.admin}); code != 403 || got["code"] != "iam.subject_token_invalid" {
 		t.Errorf("a sign-in token as the subject: %d %v", code, got)
 	}
 	code, got := e.do("POST", "/v1/tokens:delegate", assistant, map[string]any{"subject_token": picker, "ttl_seconds": 3600})
@@ -230,7 +230,7 @@ func TestDelegateToken(t *testing.T) {
 			}
 		}
 	}
-	if code, got := e.do("POST", "/v1/tokens:delegate", assistant, map[string]any{"subject_token": picker}); code != 403 || got["code"] != "not_delegator" {
+	if code, got := e.do("POST", "/v1/tokens:delegate", assistant, map[string]any{"subject_token": picker}); code != 403 || got["code"] != "iam.not_delegator" {
 		t.Errorf("a revoked service token: %d %v", code, got)
 	}
 

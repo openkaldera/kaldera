@@ -77,9 +77,9 @@ beforeEach(() => {
       calls.push(u);
       if (u.pathname === "/api/data/v1/segments/content") return new Response(new Blob(["img"]), { status: 200 });
       const r = routes[u.pathname];
-      if (!r) return json({ error: "not found" }, 404);
+      if (!r) return json({ detail: "not found" }, 404);
       const body = r(u);
-      return body === null ? json({ error: "forbidden" }, 403) : json(body);
+      return body === null ? json({ detail: "forbidden" }, 403) : json(body);
     }),
   );
   URL.createObjectURL = vi.fn(() => "blob:x");

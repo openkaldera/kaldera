@@ -33,7 +33,7 @@ describe("view block data", () => {
     [404, "This data is no longer there."],
     [502, "The service did not answer. Try again later."],
   ])("a %i reads as a short message in the block", async (status, text) => {
-    stubFetch((url) => (url.includes("/blocks/") ? new Response(JSON.stringify({ error: "x" }), { status }) : null));
+    stubFetch((url) => (url.includes("/blocks/") ? new Response(JSON.stringify({ detail: "x" }), { status }) : null));
     renderBlock(viewBlock("v1"));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain(text);

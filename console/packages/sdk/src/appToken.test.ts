@@ -22,7 +22,7 @@ describe("app-exchanged tokens", () => {
         if (url === "/api/iam/v1/tokens:exchange") return new Response(JSON.stringify({ token: `app-${++n}`, expires_at: new Date(Date.now() + 900_000).toISOString() }));
         if (refuse) {
           refuse = false;
-          return new Response(JSON.stringify({ error: "expired" }), { status: 401 });
+          return new Response(JSON.stringify({ detail: "expired" }), { status: 401 });
         }
         return new Response("{}");
       }),

@@ -70,6 +70,8 @@ func allNotices(t tx, where map[string]string) []*Notice {
 	return out
 }
 
+func addNotice(t tx, n *Notice) { t.Add(kNotices, n.ID, n) }
+
 func putNotice(t tx, n *Notice) { t.Put(kNotices, n.ID, n) }
 
 func historyOf(t tx, noticeID string) []HistoryEntry {

@@ -164,7 +164,7 @@ func TestPasswordReset(t *testing.T) {
 	temp = reset()
 	late := time.Now().Add(TemporaryPasswordTTL + time.Minute)
 	e.svc.now = func() time.Time { return late }
-	if code, got := e.signIn("viewer@x.test", temp); code != 403 || got["code"] != "temporary_password_expired" {
+	if code, got := e.signIn("viewer@x.test", temp); code != 403 || got["code"] != "iam.temporary_password_expired" {
 		t.Fatal(code, got)
 	}
 	e.svc.now = time.Now
@@ -205,7 +205,7 @@ func TestChangeOwnPassword(t *testing.T) {
 	change := func(current, pw string) (int, map[string]any) {
 		return e.do("PUT", "/v1/me/password", e.viewr, map[string]any{"current_password": current, "password": pw})
 	}
-	if code, got := change("wrong", ownPW); code != 403 || got["code"] != "wrong_password" {
+	if code, got := change("wrong", ownPW); code != 403 || got["code"] != "iam.wrong_password" {
 		t.Fatal(code, got)
 	}
 	for _, pw := range []string{"viewer-password-123", "short"} {

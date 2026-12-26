@@ -12,6 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 )
@@ -197,11 +198,11 @@ func (l *Lists) Require(w http.ResponseWriter, r *http.Request, store *auth.Stor
 // Unavailable answers a request whose permission could not be decided.
 func Unavailable(w http.ResponseWriter, err error) {
 	if errors.Is(err, authz.ErrUnavailable) {
-		http.Error(w, "authorization unavailable", http.StatusServiceUnavailable)
+		apierr.Write(w, apierr.AuthorizationUnavailable, "authorization unavailable")
 		return
 	}
 	slog.Error("dataaccess: bad permission check", "err", err)
-	http.Error(w, "forbidden", http.StatusForbidden)
+	apierr.Error(w, "forbidden", http.StatusForbidden)
 }
 
 // Check reports whether principal holds permission on the object with id of the permission's type, for one

@@ -20,6 +20,7 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 from typing import Any, NamedTuple
 
+from .. import problem
 from .actions_gen import ACTIONS
 from .authz import Caller
 
@@ -49,7 +50,7 @@ def _post(url: str, token: str, body: bytes) -> None:
             pass
     except urllib.error.HTTPError as e:
         if e.code in (400, 413):
-            raise Refused(e.read(500).decode(errors="replace")) from e
+            raise Refused(problem.read(e.read(4096))[0][:500]) from e
         raise
 
 

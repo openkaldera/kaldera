@@ -181,7 +181,7 @@ func TestHandlers(t *testing.T) {
 		_ = json.NewDecoder(resp.Body).Decode(&m)
 		return resp.StatusCode, m
 	}
-	if c, m := call("PUT", "/s/v1", `{"version":0,"doc":{"limit":0}}`); c != 400 || !strings.Contains(m["error"].(string), "at least 1") {
+	if c, m := call("PUT", "/s/v1", `{"version":0,"doc":{"limit":0}}`); c != 400 || !strings.Contains(m["detail"].(string), "at least 1") {
 		t.Fatalf("invalid: %d %v", c, m)
 	}
 	if c, m := call("PUT", "/s/v1", `{"version":0,"doc":{"limit":3,"typo":1}}`); c != 400 {

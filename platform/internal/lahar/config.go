@@ -124,7 +124,7 @@ func (s *Service) configRoutes(mux *http.ServeMux) {
 		r.Name = nameOf("lahar_river", r.ID)
 		c.write(func(t tx) {
 			uniqueRiver(t, r.VolcanoID, r.ID, name)
-			t.Put(kRivers, r.ID, &r)
+			t.Add(kRivers, r.ID, &r)
 		})
 		c.Audit("river created", r.Name, "display_name", name)
 		c.Reply(201, r)
@@ -224,7 +224,7 @@ func (s *Service) configRoutes(mux *http.ServeMux) {
 		var p Point
 		c.write(func(t tx) {
 			p = pointInput(t, b, nil)
-			t.Put(kPoints, p.ID, &p)
+			t.Add(kPoints, p.ID, &p)
 		})
 		c.Audit("point created", p.Name)
 		c.Reply(201, p)
@@ -265,7 +265,7 @@ func (s *Service) configRoutes(mux *http.ServeMux) {
 		var g Gauge
 		c.write(func(t tx) {
 			g = gaugeInput(t, b, nil)
-			t.Put(kGauges, g.ID, &g)
+			t.Add(kGauges, g.ID, &g)
 		})
 		c.Audit("gauge created", g.Name)
 		c.Reply(201, g)
@@ -307,7 +307,7 @@ func (s *Service) configRoutes(mux *http.ServeMux) {
 		var d Detector
 		c.write(func(t tx) {
 			d = detectorInput(t, b, nil)
-			t.Put(kDetectors, d.ID, &d)
+			t.Add(kDetectors, d.ID, &d)
 		})
 		c.Audit("detector created", d.Name)
 		c.Reply(201, d)

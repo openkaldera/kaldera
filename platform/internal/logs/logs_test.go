@@ -365,7 +365,7 @@ func TestValidation(t *testing.T) {
 			path = "/v1/logs/volume?" + q
 		}
 		rec := get(h, adminToken, path)
-		if rec.Code != 400 || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/plain") {
+		if rec.Code != 400 || !strings.HasPrefix(rec.Header().Get("Content-Type"), "application/problem+json") {
 			t.Errorf("%s: %d %s", q, rec.Code, rec.Body)
 		}
 	}

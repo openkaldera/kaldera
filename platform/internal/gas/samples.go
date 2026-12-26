@@ -97,7 +97,7 @@ func (s *Service) sampleRoutes(mux *http.ServeMux) {
 	s.handle(mux, "POST /v1/campaigns", pSamples, func(c *call) {
 		b := c.Object(false)
 		x := c.campaignInput(b, nil)
-		c.write(func(t tx) { t.Put(kCampaigns, x.ID, &x) })
+		c.write(func(t tx) { t.Add(kCampaigns, x.ID, &x) })
 		c.Audit("campaign created", x.Name)
 		c.Reply(201, CampaignView{x, statsOf(nil)})
 	})
@@ -159,7 +159,7 @@ func (s *Service) sampleRoutes(mux *http.ServeMux) {
 		var x Sample
 		c.write(func(t tx) {
 			x = c.sampleInput(t, b, nil)
-			t.Put(kSamples, x.ID, &x)
+			t.Add(kSamples, x.ID, &x)
 		})
 		c.Audit("sample recorded", x.Name, "code", x.Code)
 		c.Reply(201, x)

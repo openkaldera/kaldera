@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/shared/mseed3"
 )
 
@@ -55,19 +56,19 @@ func LiveHandler(ring *Ring, authorize func(w http.ResponseWriter, r *http.Reque
 		}
 		sids := r.URL.Query()["sid"]
 		if len(sids) == 0 || len(sids) > LiveMaxStreams {
-			http.Error(w, fmt.Sprintf("give 1 to %d sid parameters", LiveMaxStreams), http.StatusBadRequest)
+			apierr.Error(w, fmt.Sprintf("give 1 to %d sid parameters", LiveMaxStreams), http.StatusBadRequest)
 			return
 		}
 		want := make(map[string]bool, len(sids))
 		for _, sid := range sids {
 			if _, err := mseed3.ParseSID(sid); err != nil {
-				http.Error(w, "bad sid "+strconv.Quote(sid), http.StatusBadRequest)
+				apierr.Error(w, "bad sid "+strconv.Quote(sid), http.StatusBadRequest)
 				return
 			}
 			if !canRead(sid) {
 				// The same answer as for a stream that does not exist would hide less than it seems: the
 				// stream list is readable elsewhere. Say what is wrong.
-				http.Error(w, "the token may not read "+sid, http.StatusForbidden)
+				apierr.Error(w, "the token may not read "+sid, http.StatusForbidden)
 				return
 			}
 			want[sid] = true
@@ -76,7 +77,7 @@ func LiveHandler(ring *Ring, authorize func(w http.ResponseWriter, r *http.Reque
 		if v := r.URL.Query().Get("backfill"); v != "" {
 			s, err := strconv.Atoi(v)
 			if err != nil || s < 0 || time.Duration(s)*time.Second > LiveMaxBackfill {
-				http.Error(w, fmt.Sprintf("backfill must be 0 to %d seconds", int(LiveMaxBackfill.Seconds())), http.StatusBadRequest)
+				apierr.Error(w, fmt.Sprintf("backfill must be 0 to %d seconds", int(LiveMaxBackfill.Seconds())), http.StatusBadRequest)
 				return
 			}
 			backfill = time.Duration(s) * time.Second

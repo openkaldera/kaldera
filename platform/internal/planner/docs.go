@@ -96,7 +96,7 @@ func (s *Service) createDoc(c *call) {
 		if len(docs) >= 100 {
 			api.Bad("a plan has at most 100 pages")
 		}
-		t.Put(kDocs, d.ID, d)
+		t.Add(kDocs, d.ID, d)
 		c.mentionInDoc(t, p, d, "")
 		c.feed(t, FeedEntry{Kind: "doc_created", ObjectType: "doc", ObjectID: d.ID, PlanID: p.ID, Title: d.Title})
 	})

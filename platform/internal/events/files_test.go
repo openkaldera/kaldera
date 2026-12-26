@@ -13,6 +13,8 @@ import (
 	"net/url"
 	"testing"
 	"time"
+
+	"github.com/openkaldera/kaldera/platform/internal/apierr/apierrtest"
 )
 
 func testJPEG(shade uint8) []byte {
@@ -46,6 +48,7 @@ func (e *env) upload(event, token, ct string, q url.Values, body []byte) (int, E
 	}
 	defer resp.Body.Close()
 	b, _ := io.ReadAll(resp.Body)
+	apierrtest.Check(e.t, resp, b)
 	var f EventFile
 	_ = json.Unmarshal(b, &f)
 	return resp.StatusCode, f, string(b)

@@ -21,7 +21,7 @@ const ADMIN = [...ANALYST, "lahar.settings.update", "broadcast.messages.create",
 
 const HAZARDS = "/api/events/v1/hazard-zones/volcano1";
 
-function stub(allowed: string[], zones: () => Response = () => json({ error: "not found" }, 404)) {
+function stub(allowed: string[], zones: () => Response = () => json({ detail: "not found" }, 404)) {
   const writes: { method: string; path: string; body: unknown }[] = [];
   vi.stubGlobal(
     "fetch",
@@ -31,13 +31,13 @@ function stub(allowed: string[], zones: () => Response = () => json({ error: "no
         return json({ results: u.searchParams.getAll("resource").flatMap((resource) => u.searchParams.getAll("permission").map((permission) => ({ resource, permission, allowed: allowed.includes(permission) }))) });
       if (init?.method && init.method !== "GET") {
         writes.push({ method: init.method, path: u.pathname, body: init.body ? JSON.parse(String(init.body)) : null });
-        return json({ error: "not in this test" }, 409);
+        return json({ detail: "not in this test" }, 409);
       }
       if (u.pathname === "/api/registry/v1/network") return json((demo as Record<string, unknown>)["/api/registry/v1/network"]);
       if (u.pathname === HAZARDS) return zones();
       if (u.pathname === "/api/broadcast/v1/templates") return json({ templates: [] });
       if (u.pathname === "/api/broadcast/v1/groups") return json({ groups: [] });
-      return laharApi(u.pathname + u.search) ?? json({ error: "not found" }, 404);
+      return laharApi(u.pathname + u.search) ?? json({ detail: "not found" }, 404);
     }),
   );
   return { writes };
@@ -107,7 +107,7 @@ describe("lahar pages", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Hazard zones" }, { timeout: 8000 }));
     expect(drawn()).toBe(1);
     cleanup();
-    stub(VIEWER, () => json({ error: "down" }, 500));
+    stub(VIEWER, () => json({ detail: "down" }, 500));
     mount("/lahar", <OverviewPage />);
     expect(await screen.findByText("The hazard zones could not be loaded.", undefined, { timeout: 8000 })).toBeTruthy();
   });

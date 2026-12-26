@@ -22,9 +22,10 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import numpy as np
+from kaldera.service.ids import new_id
 
 from .settings import Tuning
-from .store import Channel, Detection, Run, Store, Template, Trace, new_id
+from .store import Channel, Detection, Run, Store, Template, Trace
 from .waves import Request, Segment, Source
 from .xcorr import Array, mad_threshold, peaks, prepare, sliding_ncc, stack
 

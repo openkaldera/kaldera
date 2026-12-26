@@ -107,17 +107,26 @@ components:
     To: { name: to, in: query, description: "RFC 3339; default now", schema: { type: string, format: date-time } }
     Reference: { name: reference, in: query, description: "IGS20, or a station code (default REF1)", schema: { type: string, default: REF1 } }
   responses:
-    BadRequest: { description: Invalid parameter or body., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    Forbidden: { description: Not allowed., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    NotFound: { description: No such resource., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    Conflict: { description: Refused by a rule (see the description)., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    Unprocessable: { description: The input cannot give a result (see the description)., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    BadRequest: { description: Invalid parameter or body., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Forbidden: { description: Not allowed., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    NotFound: { description: No such resource., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Conflict: { description: Refused by a rule (see the description)., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Unprocessable: { description: The input cannot give a result (see the description)., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
     NoContent: { description: Done. }
   schemas:
     Error:
       type: object
-      required: [error]
-      properties: { error: { type: string } }
+      description: Every refusal, as RFC 9457 Problem Details. docs/operations/errors.md lists the codes, why each happens and what to do.
+      required: [type, title, status, detail, code, request_id]
+      properties:
+        type: { type: string, format: uri, description: "The kind of error as a URI: https://openkaldera.org/errors/ and the code." }
+        title: { type: string, description: "The kind of error in a few words." }
+        status: { type: integer, description: "The response's HTTP status." }
+        detail: { type: string, description: "What is wrong, for people." }
+        code: { type: string, description: "The kind of error, always with the same status.", example: invalid_field }
+        request_id: { type: string, description: "The request in the logs; also in X-Request-Id." }
+        field: { type: string, description: "The field or parameter at fault, when it is one." }
+        details: { type: object, description: "More facts for a program, for some codes.", additionalProperties: true }
     ResourceName:
       type: string
       description: Full resource name, //deformation.openkaldera.org/...
@@ -873,8 +882,8 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, properties: { applied: { type: boolean }, scopes: { type: array, items: { type: object, properties: { scope: { type: string }, status: { type: string, enum: [added, changed, unchanged] }, version: { type: integer }, changes: { type: array, items: { type: object, properties: { path: { type: string }, old: {}, new: {} } } } } } } } } } } }
-        "400": { description: Not an export of this kind, or a document does not validate. }
-        "409": { description: A scope changed meanwhile. }
+        "400": { description: Not an export of this kind, or a document does not validate., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: A scope changed meanwhile., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/settings/{scope}:
     parameters: [{ name: scope, in: path, required: true, schema: { type: string } }]
     get:
@@ -883,7 +892,7 @@ paths:
       summary: One scope's current document
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, properties: { scope: { type: string }, version: { type: integer }, doc: { type: object }, updated_by: { type: string }, updated_at: { type: string, format: date-time }, note: { type: string } } } } } }
-        "404": { description: No such scope. }
+        "404": { description: No such scope., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
     put:
       operationId: putSettings
       x-permission: deformation.settings.update
@@ -891,8 +900,8 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [version], properties: { version: { type: integer }, doc: { type: object, nullable: true }, note: { type: string } } } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, properties: { scope: { type: string }, version: { type: integer }, doc: { type: object }, updated_by: { type: string }, updated_at: { type: string, format: date-time }, note: { type: string } } } } } }
-        "400": { description: The document does not validate. }
-        "409": { description: Someone saved another version first. }
+        "400": { description: The document does not validate., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: Someone saved another version first., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/settings/{scope}/history:
     parameters: [{ name: scope, in: path, required: true, schema: { type: string } }]
     get:
@@ -910,4 +919,4 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [to, version], properties: { to: { type: integer }, version: { type: integer } } } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, properties: { scope: { type: string }, version: { type: integer }, doc: { type: object }, updated_by: { type: string }, updated_at: { type: string, format: date-time }, note: { type: string } } } } } }
-        "409": { description: Someone saved another version first. }
+        "409": { description: Someone saved another version first., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }

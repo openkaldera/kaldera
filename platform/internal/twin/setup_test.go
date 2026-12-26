@@ -15,9 +15,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/openkaldera/kaldera/platform/internal/apierr/apierrtest"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/openkaldera/kaldera/contracts/go/wire"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 	"github.com/openkaldera/kaldera/platform/internal/authz/authztest"
@@ -318,6 +321,7 @@ func (fx *fixture) do(method, path, tok string, body any, out any) int {
 	}
 	defer res.Body.Close()
 	b, _ := io.ReadAll(res.Body)
+	apierrtest.Check(fx.t, res, b)
 	if out != nil && len(b) > 0 {
 		if err := json.Unmarshal(b, out); err != nil {
 			fx.t.Fatalf("%s %s: %d %s", method, path, res.StatusCode, b)
@@ -342,10 +346,10 @@ func (fx *fixture) must(want int, method, path, tok string, body any, out any) {
 
 func (fx *fixture) refused(want int, msg, method, path, tok string, body any) {
 	fx.t.Helper()
-	var out map[string]string
+	var out apierr.Problem
 	got := fx.do(method, path, tok, body, &out)
-	if got != want || !strings.Contains(out["error"], msg) {
-		fx.t.Fatalf("%s %s: got %d %q, want %d %q", method, path, got, out["error"], want, msg)
+	if got != want || !strings.Contains(out.Detail, msg) {
+		fx.t.Fatalf("%s %s: got %d %q, want %d %q", method, path, got, out.Detail, want, msg)
 	}
 }
 

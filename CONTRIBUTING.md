@@ -26,6 +26,7 @@ accepted. Adding a dependency that a built image will contain means adding it to
 [docs/getting-started](docs/getting-started/running.md) covers running the platform locally, the repository layout
 and testing. Before a pull request:
 - run `make check`, `make python-check` and the console's checks (`npm run typecheck` and `npm test` in `console/`);
+- follow the [API conventions](docs/architecture/api-conventions.md) when you add or change an API;
 - keep the changes focused, and describe what changed and why;
 - leave out credentials, real station access details and personal data. Examples use `example.org` addresses and made-up
   names.

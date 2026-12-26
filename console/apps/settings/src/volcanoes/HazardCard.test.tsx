@@ -1,25 +1,28 @@
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ShellContext, type ShellContextValue } from "@openkaldera/app-sdk";
 import { setLocale } from "@openkaldera/i18n";
 import type { HazardMap } from "@openkaldera/registry";
 import { setToken } from "@openkaldera/sdk";
-import { HazardCard } from "./HazardCard";
+import { HazardCard, type HazardDraft } from "./HazardCard";
 
 const ring = (r: number) => [[2 - r, 1 - r], [2 + r, 1 - r], [2 + r, 1 + r], [2 - r, 1 + r], [2 - r, 1 - r]];
 const geojson = (at = 0) =>
   JSON.stringify({ type: "FeatureCollection", features: ["II", "III"].map((z, i) => ({ type: "Feature", properties: { ZONE: z }, geometry: { type: "Polygon", coordinates: [ring(0.2 - i / 10).map(([x, y]) => [x! + at, y])] } })) });
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "Content-Type": "application/json" } });
 let puts: { version: number; doc: HazardMap }[];
+let map: { version: number; updated_by: string; doc: HazardMap } | null;
+let client: QueryClient;
 
 beforeEach(() => {
   setToken("test");
   setLocale("en");
   puts = [];
+  map = null;
   vi.stubGlobal("fetch", vi.fn(async (_: string, init?: RequestInit) => {
-    if (init?.method !== "PUT") return json({ error: "none" }, 404);
+    if (init?.method !== "PUT") return map ? json({ scope: "v1", updated_at: "2026-12-01T00:00:00Z", note: "", ...map }) : json({ detail: "none" }, 404);
     puts.push(JSON.parse(String(init.body)));
     return json({ scope: "v1", version: 1, updated_by: "r@x", updated_at: "2026-12-02T00:00:00Z", note: "", doc: puts[0]!.doc });
   }));
@@ -27,12 +30,13 @@ beforeEach(() => {
 afterEach(() => (cleanup(), vi.unstubAllGlobals()));
 
 function Host({ can }: { can: boolean }) {
-  const [draft, setDraft] = useState<HazardMap | undefined>();
+  const [draft, setDraft] = useState<HazardDraft | undefined>();
   return <HazardCard volcano="v1" name="Volcano One" summit={{ lat: 1, lon: 2 }} can={can} reason="Reviewers only" draft={draft} onDraft={setDraft} />;
 }
 async function mount(can = true) {
   const shell = { app: null, user: { subject: "r@x", principal: "user:r@x" }, navigate: vi.fn(), notify: vi.fn() } as unknown as ShellContextValue;
-  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ShellContext.Provider value={shell}><Host can={can} /></ShellContext.Provider></QueryClientProvider>);
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}><ShellContext.Provider value={shell}><Host can={can} /></ShellContext.Provider></QueryClientProvider>);
   return (await screen.findByLabelText("Zone file (GeoJSON)")) as HTMLInputElement;
 }
 const choose = (input: HTMLInputElement, text: string) => fireEvent.change(input, { target: { files: [new File([text], "zones.geojson")] } });
@@ -59,6 +63,29 @@ describe("hazard zone settings", () => {
     choose(input, geojson(5));
     expect(await screen.findByText(/km from the summit/)).toBeTruthy();
     expect(screen.queryByText(/export it as GeoJSON/)).toBeNull();
+  });
+
+  it("asks before a map being edited replaces one published meanwhile", async () => {
+    const doc = (title: string): HazardMap => ({ title, source: "Survey", issued: "2026-01-15", zones: [{ name: "III", meaning: "", color: "#ff0000", areas: [[ring(0.1)]] as HazardMap["zones"][number]["areas"] }] });
+    map = { version: 1, updated_by: "ana", doc: doc("First") };
+    await mount();
+    const title = () => screen.getByLabelText("Map name") as HTMLInputElement;
+    fireEvent.change(title(), { target: { value: "Mine" } });
+    map = { version: 2, updated_by: "budi", doc: doc("Theirs") };
+    await act(() => client.refetchQueries());
+    expect((await screen.findByRole("alert")).textContent).toContain("budi saved version 2");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(puts).toHaveLength(0);
+    expect(title().value).toBe("Mine");
+    fireEvent.click(screen.getByRole("button", { name: "Keep my changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(puts).toMatchObject([{ version: 2, doc: { title: "Mine" } }]));
+    await waitFor(() => expect(title().value).toBe("Theirs"));
+    fireEvent.change(title(), { target: { value: "Again" } });
+    map = { ...map, version: 3 };
+    await act(() => client.refetchQueries());
+    fireEvent.click(await screen.findByRole("button", { name: /^Discard mine/ }));
+    expect(title().value).toBe("Theirs");
   });
 
   it("is read-only without the permission", async () => {

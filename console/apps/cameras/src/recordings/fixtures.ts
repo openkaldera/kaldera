@@ -110,5 +110,5 @@ export function recordingsApi(url: string, now = Date.now()): Response | null {
   if (rest === "retention") return json(retention());
   if (rest === "rules") return json(rules());
   if (rest === "deletions") return json(deletions(now, q.get("state") ?? "pending"));
-  return json({ error: "not found" }, 404);
+  return json({ detail: "not found" }, 404);
 }

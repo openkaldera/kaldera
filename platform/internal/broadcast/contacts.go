@@ -197,7 +197,7 @@ func (s *Service) contactRoutes(mux *http.ServeMux) {
 		c.write(func(t tx) {
 			uniqueOrg(t, in.DisplayName, "")
 			in.ID, in.CreatedAt, in.UpdatedAt = api.NewID("org"), c.Now, c.Now
-			t.Put(kOrgs, in.ID, in)
+			t.Add(kOrgs, in.ID, in)
 			out = loadWorld(t).orgOut(in)
 		})
 		c.Audit("create organisation", out.Name)
@@ -261,7 +261,7 @@ func (s *Service) contactRoutes(mux *http.ServeMux) {
 		c.write(func(t tx) {
 			g := groupInput(t, b, "")
 			g.ID, g.CreatedAt, g.UpdatedAt = api.NewID("g"), c.Now, c.Now
-			t.Put(kGroups, g.ID, g)
+			t.Add(kGroups, g.ID, g)
 			out = loadWorld(t).groupOut(g)
 		})
 		c.Audit("create group", out.Name)
@@ -363,7 +363,7 @@ func (c *call) suppress(t tx, x *Suppression, strict bool) bool {
 			return false
 		}
 	}
-	t.Put(kSuppressions, x.ID, x)
+	t.Add(kSuppressions, x.ID, x)
 	return true
 }
 
@@ -374,7 +374,7 @@ func createContact(c *call) {
 		x := contactFields(t, b)
 		x.ID, x.CreatedAt, x.UpdatedAt, x.UpdatedBy = api.NewID("c"), c.Now, c.Now, c.Actor
 		x.Consent = consentInput(b["consent"], c.Now)
-		putContact(t, x)
+		addContact(t, x)
 		c.history(t, x.ID, "created", History{})
 		for _, ch := range channelKinds {
 			if v, ok := x.Consent[ch]; ok {
@@ -393,7 +393,7 @@ func (c *call) history(t tx, contactID, kind string, h History) {
 		h.Actor = c.Actor
 	}
 	h.Fields = nonNil(h.Fields)
-	t.Put(kHistory, h.ID, &h)
+	t.Add(kHistory, h.ID, &h)
 }
 
 func contactFields(t tx, b map[string]any) *Contact {
@@ -538,7 +538,7 @@ func (c *call) importContacts(t tx, b map[string]any) *importResult {
 				}
 				if orgID == "" {
 					o := &Organisation{ID: api.NewID("org"), DisplayName: name, Type: "other", Region: text(r["region"], "region", 200), CreatedAt: c.Now, UpdatedAt: c.Now}
-					t.Put(kOrgs, o.ID, o)
+					t.Add(kOrgs, o.ID, o)
 					orgs = append(orgs, o)
 					orgID = o.ID
 				}
@@ -560,7 +560,7 @@ func (c *call) importContacts(t tx, b map[string]any) *importResult {
 				}
 				if found == nil {
 					found = &Group{ID: api.NewID("g"), DisplayName: name, Colour: groupColours[len(groups)%len(groupColours)], Kind: "static", CreatedAt: c.Now, UpdatedAt: c.Now}
-					t.Put(kGroups, found.ID, found)
+					t.Add(kGroups, found.ID, found)
 					groups = append(groups, found)
 				}
 				groupIDs = append(groupIDs, found.ID)
@@ -636,7 +636,7 @@ func (c *call) importContacts(t tx, b map[string]any) *importResult {
 				res.Updated++
 			default:
 				x.ID, x.Consent, x.CreatedAt, x.UpdatedAt, x.UpdatedBy = api.NewID("c"), given, c.Now, c.Now, c.Actor
-				putContact(t, x)
+				addContact(t, x)
 				contacts = append(contacts, x)
 				c.history(t, x.ID, "created", History{Source: "import"})
 				res.Created++

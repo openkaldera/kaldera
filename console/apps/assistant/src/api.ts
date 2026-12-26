@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-import { ApiError, apiFetch, errorText, forgetAppTokens, tokenFor } from "@openkaldera/sdk";
+import { apiFetch, refusal, forgetAppTokens, tokenFor } from "@openkaldera/sdk";
 import { BLOCK_KINDS, type Block, type BlockDataNow, type BlockRows, type Citation, type Conversation, type ConversationDetail, type Status, type Turn, type UsageRow } from "./contract_gen";
 
 export const BASE = "/api/assistant/v1";
@@ -184,7 +184,7 @@ export async function downloadBlockCsv(conversation: string, block: string, titl
     forgetAppTokens();
     res = await get();
   }
-  if (!res.ok) throw new ApiError(res.status, errorText(await res.text().catch(() => "")) || res.statusText);
+  if (!res.ok) throw refusal(res, await res.text().catch(() => ""));
   const href = URL.createObjectURL(await res.blob());
   const a = document.createElement("a");
   a.href = href;

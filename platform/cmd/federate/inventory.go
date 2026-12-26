@@ -20,6 +20,7 @@ import (
 	"github.com/openkaldera/kaldera/platform/internal/fdsnws"
 	"github.com/openkaldera/kaldera/platform/internal/federate"
 	"github.com/openkaldera/kaldera/platform/internal/inventory"
+	"github.com/openkaldera/kaldera/shared/problem"
 )
 
 func inventoryCmd(args []string) int {
@@ -120,7 +121,7 @@ func putRegion(ctx context.Context, registry, token, region string, inv *invento
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		b, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		return fmt.Errorf("registry: HTTP %d %s", resp.StatusCode, bytes.TrimSpace(b))
+		return fmt.Errorf("registry: HTTP %d %s", resp.StatusCode, problem.Text(b))
 	}
 	return nil
 }

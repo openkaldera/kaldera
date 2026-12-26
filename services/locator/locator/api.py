@@ -23,6 +23,8 @@ from typing import Any
 
 from kaldera import Event, PlatformError, version
 from kaldera.service.authz import Authorizer, Denied
+from kaldera.service.http import request_id
+from kaldera.service.problems import Problem, content_type, denied
 
 from .follower import picks_of
 from .locate import Pick
@@ -88,33 +90,33 @@ class Api:
         """The status and JSON body for a request."""
         m = LOCATE_PATH.match(path)
         if not m:
-            return 404, {"error": "not found"}
+            return 404, Problem(404, "not found", "route_not_found")
         if method != "POST":
-            return 405, {"error": "method not allowed"}
+            return 405, Problem(405, "method not allowed")
         if not (authorization or "").strip():
-            return 401, {"error": "missing bearer token"}
+            return 401, Problem(401, "missing bearer token")
         try:
             ev = self.get_event(m.group(1).lower())
         except PlatformError as e:
             if e.status == 404:
-                return 404, {"error": "no such event"}
-            return 503, {"error": "the catalogue is unavailable"}
+                return 404, Problem(404, "no such event")
+            return 503, Problem(503, "the catalogue is unavailable")
         try:
             self.authz.allow(authorization, PERMISSION, event_name(ev))
             if ev.get("deleted_at"):
                 raise Denied(404, "no such event")
             picks, weight, options = parse_request(body, ev)
         except Denied as d:
-            return d.status, {"error": d.message}
+            return d.status, denied(d)
         if not self.slots.acquire(timeout=30):
-            return 503, {"error": "the locator is busy; try again"}
+            return 503, Problem(503, "the locator is busy; try again")
         try:
             out = self.locate(ev, picks, weight, options)
         except TrialError as e:
-            return 422, {"error": str(e)}
+            return 422, Problem(422, str(e))
         except ToolError as e:
             LOG.error("trial location failed: %s", e)
-            return 503, {"error": "NonLinLoc failed; try again"}
+            return 503, Problem(503, "NonLinLoc failed; try again")
         finally:
             self.slots.release()
         return 200, {"event_id": ev["id"], "based_on_version": ev["version"], "volcano": ev["volcano"], **out}
@@ -129,13 +131,17 @@ def serve(addr: str, api: Api, ready: Callable[[], bool]) -> ThreadingHTTPServer
         sys_version = ""
 
         def _send(self, status: int, body: Any) -> None:  # noqa: ANN401
+            rid = request_id(self.headers.get("X-Request-Id"))
+            if isinstance(body, Problem):
+                body["request_id"] = rid
             data = b"" if body is None else json.dumps(body).encode()
             self.send_response(status)
+            self.send_header("X-Request-Id", rid)
             self.send_header("Cache-Control", "no-store")
             for k, v in version.headers().items():
                 self.send_header(k, v)
             if body is not None:
-                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Type", content_type(body))
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             if data:
@@ -157,17 +163,17 @@ def serve(addr: str, api: Api, ready: Callable[[], bool]) -> ThreadingHTTPServer
             body: Any = None
             n = int(self.headers.get("Content-Length") or 0)
             if n > MAX_BODY:
-                status, out = 413, {"error": "request body too large"}
+                status, out = 413, Problem(413, "request body too large")
             else:
                 raw = self.rfile.read(n) if n else b""
                 try:
                     body = json.loads(raw) if raw.strip() else {}
                     status, out = api.handle(method, path, self.headers.get("Authorization"), body)
                 except (ValueError, UnicodeDecodeError):
-                    status, out = 400, {"error": "invalid JSON body"}
+                    status, out = 400, Problem(400, "invalid JSON body", "invalid_body")
                 except Exception:
                     LOG.exception("request failed: %s %s", method, path)
-                    status, out = 500, {"error": "internal error"}
+                    status, out = 500, Problem(500, "internal error")
             with contextlib.suppress(BrokenPipeError, ConnectionResetError):
                 self._send(status, out)
             LOG.info("%s %s %d %.0f ms", method, path, status, (time.monotonic() - t0) * 1000)

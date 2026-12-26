@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/openkaldera/kaldera/contracts/go/wire"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 	"github.com/openkaldera/kaldera/shared/release"
@@ -34,25 +35,25 @@ func (s *Service) push(w http.ResponseWriter, r *http.Request) {
 	}
 	var in wire.LogPush
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxPushBody)).Decode(&in); err != nil {
-		http.Error(w, "bad body: "+err.Error(), http.StatusBadRequest)
+		apierr.Error(w, "bad body: "+err.Error(), http.StatusBadRequest)
 		return
 	}
 	if !stationName.MatchString(in.StationID) {
-		http.Error(w, "forbidden: the token is not this station's", http.StatusForbidden)
+		apierr.Error(w, "forbidden: the token is not this station's", http.StatusForbidden)
 		return
 	}
 	allowed, err := s.Authz.CheckToken(r.Context(), tok, "logs.lines.push", stationResource(in.StationID))
 	if errors.Is(err, authz.ErrUnavailable) {
-		http.Error(w, "authorization unavailable", http.StatusServiceUnavailable)
+		apierr.Write(w, apierr.AuthorizationUnavailable, "authorization unavailable")
 		return
 	}
 	if !allowed || err != nil {
-		http.Error(w, "forbidden: the token is not this station's", http.StatusForbidden)
+		apierr.Error(w, "forbidden: the token is not this station's", http.StatusForbidden)
 		return
 	}
 	streams, rejected, err := pushStreams(in, s.now())
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		apierr.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	if len(streams) > 0 {

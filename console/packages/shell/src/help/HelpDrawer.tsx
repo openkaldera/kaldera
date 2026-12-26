@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { ArrowLeft, ArrowRight, BookOpen, X } from "lucide-react";
 import { Link } from "react-router";
 import type { Region } from "@openkaldera/app-sdk";
 import { useT } from "@openkaldera/i18n";
 import { IconButton } from "@openkaldera/ui";
+import { GrantedRegistry } from "../NoAccess";
 import type { RegisteredApp } from "../registry";
 import { AboutSection, type ConsoleSupport } from "./AboutSection";
 import { AppHelpSection } from "./AppHelpSection";
@@ -74,6 +75,7 @@ export function HelpDrawer({
     requestAnimationFrame(() => (panel.current?.querySelector<HTMLElement>("[data-autofocus]") ?? panel.current?.querySelector<HTMLElement>("button"))?.focus());
   }, [reading, open]);
 
+  const services = useContext(GrantedRegistry)?.summaries().find((a) => a.id === "services");
   if (!open) return null;
   const hasTopics = app?.kind === "builtin" && !!app.def.help?.topics?.length;
 
@@ -130,7 +132,7 @@ export function HelpDrawer({
             <AppHelpSection app={app} />
             <ShortcutsSection />
             <RunbooksSection runbooks={runbooks} onOpen={setReading} autofocus={!hasTopics} />
-            <AboutSection region={region} support={support} />
+            <AboutSection region={region} support={support} versions={services && `${services.basePath}/versions`} onNavigate={onClose} />
           </div>
         )}
       </div>

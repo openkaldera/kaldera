@@ -77,6 +77,9 @@ func Stamp(t time.Time) string { return t.UTC().Format("2006-01-02T15:04:05.0000
 type Tx interface {
 	Get(k Kind, id string, out any) bool
 	List(k Kind, q Query, out any)
+	// Add stores a new document. It fails with ErrExists when the id is taken.
+	Add(k Kind, id string, v any)
+	// Put stores a document, over the one with the same id when there is one.
 	Put(k Kind, id string, v any)
 	Del(k Kind, ids ...string)
 }
@@ -101,6 +104,9 @@ func (e Error) Unwrap() error { return e.Err }
 
 // ErrFrozen is the refusal to change a document its Kind calls Frozen.
 var ErrFrozen = errors.New("the row is immutable")
+
+// ErrExists is the refusal to add a document whose id is taken.
+var ErrExists = errors.New("the id is taken")
 
 // Fail panics with an Error when err is not nil.
 func Fail(err error) {

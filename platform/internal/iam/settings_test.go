@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/openkaldera/kaldera/platform/internal/apierr/apierrtest"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/openkaldera/kaldera/platform/internal/authz/authztest"
@@ -113,8 +115,10 @@ func (e *settingsEnv) do(method, path, token string, body any) (int, map[string]
 		e.t.Fatal(err)
 	}
 	defer resp.Body.Close()
+	b, _ := io.ReadAll(resp.Body)
+	apierrtest.Check(e.t, resp, b)
 	var out map[string]any
-	_ = json.NewDecoder(resp.Body).Decode(&out)
+	_ = json.Unmarshal(b, &out)
 	return resp.StatusCode, out
 }
 
@@ -152,7 +156,7 @@ func TestSettings(t *testing.T) {
 
 	// An edit of an older version is refused with the current document.
 	code, got = e.do("PUT", "/v1/settings", e.admin, map[string]any{"version": 1, "settings": doc})
-	if code != 409 || got["current"].(map[string]any)["version"].(float64) != 2 {
+	if code != 409 || got["details"].(map[string]any)["current"].(map[string]any)["version"].(float64) != 2 {
 		t.Fatalf("stale put: %d %v", code, got)
 	}
 
@@ -172,7 +176,7 @@ func TestSettings(t *testing.T) {
 		"observatory.name":   {"observatory": map[string]any{"name": strings.Repeat("x", 81)}},
 	} {
 		code, got := e.do("PUT", "/v1/settings", e.admin, map[string]any{"version": 2, "settings": bad})
-		if code != 400 || !strings.Contains(fmt.Sprint(got["error"]), field) {
+		if code != 400 || !strings.Contains(fmt.Sprint(got["detail"]), field) {
 			t.Errorf("%s: %d %v", field, code, got)
 		}
 	}

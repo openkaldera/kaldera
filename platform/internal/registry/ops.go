@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/openkaldera/kaldera/contracts/go/wire"
+	"github.com/openkaldera/kaldera/platform/internal/api"
 )
 
 // Lifecycle rules for assets. A transition is allowed only along an edge listed here.
@@ -263,7 +264,7 @@ func slug(name string) string {
 }
 
 func (s *Store) CreateInstrument(actor string, in InstrumentInput) (wire.Instrument, error) {
-	ins := wire.Instrument{ID: newID("ins"), SiteID: in.SiteID, Kind: in.Kind, Model: in.Model, Serial: in.Serial,
+	ins := wire.Instrument{ID: api.NewID("ins"), SiteID: in.SiteID, Kind: in.Kind, Model: in.Model, Serial: in.Serial,
 		Placement: wire.Placement{Kind: wire.PlaceLocal}}
 	_, err := s.mutate(actor, "site", in.SiteID, "updated", "", func(d *wire.NetworkDocument) (string, error) {
 		site := findSite(d, in.SiteID)
@@ -281,7 +282,7 @@ func (s *Store) CreateInstrument(actor string, in InstrumentInput) (wire.Instrum
 
 // CreateAsset registers an asset. It starts in stock, or installed when it is placed at a room or a site.
 func (s *Store) CreateAsset(actor string, in AssetInput) (wire.Asset, error) {
-	id := newID("ast")
+	id := api.NewID("ast")
 	_, err := s.mutate(actor, "asset", id, "created", "", func(d *wire.NetworkDocument) (string, error) {
 		a := wire.Asset{ID: id, AssetTag: in.AssetTag, Kind: in.Kind, Model: in.Model, Serial: in.Serial, Lifecycle: "in_stock", OS: strings.TrimSpace(in.OS)}
 		if a.AssetTag == "" {
@@ -526,7 +527,7 @@ func (s *Store) CreateDataset(actor string, in DatasetInput) (wire.Dataset, erro
 		return wire.Dataset{}, bad("a processed or derived dataset must name the datasets it came from")
 	}
 	ds := wire.Dataset{
-		ID: newID("dst"), Kind: in.Kind, Title: strings.TrimSpace(in.Title), SiteID: in.SiteID, InstrumentID: in.InstrumentID,
+		ID: api.NewID("dst"), Kind: in.Kind, Title: strings.TrimSpace(in.Title), SiteID: in.SiteID, InstrumentID: in.InstrumentID,
 		CapturedFrom: in.CapturedFrom.UTC(), CapturedTo: in.CapturedTo.UTC(), ProcessingLevel: in.ProcessingLevel,
 		DerivedFrom: in.DerivedFrom, Processor: in.Processor, AttachmentIDs: in.AttachmentIDs, Notes: in.Notes,
 		Recorder: actor,
@@ -563,7 +564,7 @@ func (s *Store) AddManualObservation(actor string, in ManualInput) (wire.ManualO
 		return wire.ManualObservation{}, bad("the observation time must be set and not in the future")
 	}
 	m := wire.ManualObservation{
-		ID: newID("man"), SiteID: in.SiteID, ObservedFromSiteID: in.ObservedFromSiteID, Parameter: in.Parameter, Value: in.Value, Unit: in.Unit,
+		ID: api.NewID("man"), SiteID: in.SiteID, ObservedFromSiteID: in.ObservedFromSiteID, Parameter: in.Parameter, Value: in.Value, Unit: in.Unit,
 		Method: in.Method, Observer: in.Observer, ObservedAt: in.ObservedAt.UTC(), Recorder: actor, Notes: in.Notes,
 	}
 	_, err := s.mutate(actor, "site", in.SiteID, "note", in.Method, func(d *wire.NetworkDocument) (string, error) {

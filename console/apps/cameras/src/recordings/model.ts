@@ -122,7 +122,7 @@ export function ruleErrors(r: Rule): RuleError[] {
   return out;
 }
 
-export function newRule(volcano: string, sids: string[], id = `rule-${Math.random().toString(36).slice(2, 10)}`): Rule {
+export function newRule(volcano: string, sids: string[], id = `rule-${Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("")}`): Rule {
   return { id, enabled: true, volcano, sids, source: "seismic", event_types: [], min_magnitude: null, alarm_sources: [], min_severity: "", pre_seconds: 60, post_seconds: 240, keep: true };
 }
 

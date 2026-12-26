@@ -26,9 +26,9 @@ function stub(allowed: string[]) {
         return json({ results: u.searchParams.getAll("resource").flatMap((resource) => u.searchParams.getAll("permission").map((permission) => ({ resource, permission, allowed: allowed.includes(permission) }))) });
       if (init?.method && init.method !== "GET") {
         writes.push({ method: init.method, path: u.pathname });
-        return new Response(JSON.stringify({ error: "not in this test" }), { status: 409 });
+        return new Response(JSON.stringify({ detail: "not in this test" }), { status: 409 });
       }
-      return thermalApi(u.pathname + u.search) ?? new Response(JSON.stringify({ error: "not found" }), { status: 404 });
+      return thermalApi(u.pathname + u.search) ?? new Response(JSON.stringify({ detail: "not found" }), { status: 404 });
     }),
   );
   return { writes };

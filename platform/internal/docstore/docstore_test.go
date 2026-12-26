@@ -128,6 +128,35 @@ func TestListSelectsAndOrders(t *testing.T) {
 	})
 }
 
+func TestAddRefusesATakenID(t *testing.T) {
+	eachStore(t, func(t *testing.T, s Store) {
+		write(t, s, func(x Tx) { x.Add(kThings, "a", &thing{ID: "a", Owner: "ana"}); x.Add(kPlain, "a", &thing{ID: "a"}) })
+		err := s.Write(context.Background(), func(x Tx) error {
+			x.Put(kThings, "b", &thing{ID: "b"})
+			x.Add(kThings, "a", &thing{ID: "a", Owner: "budi"})
+			return nil
+		})
+		if !errors.Is(err, ErrExists) {
+			t.Fatalf("err %v, want ErrExists", err)
+		}
+		if got := ids(t, s, kThings, Match("owner", "ana")); got != "a" {
+			t.Errorf("the first document was changed: %q", got)
+		}
+		if got := ids(t, s, kThings, Query{}); got != "a" {
+			t.Errorf("the refused transaction left something: %q", got)
+		}
+		err = s.Write(context.Background(), func(x Tx) error {
+			x.Add(kPlain, "c", &thing{ID: "c"})
+			x.Add(kPlain, "c", &thing{ID: "c"})
+			return nil
+		})
+		if !errors.Is(err, ErrExists) {
+			t.Errorf("twice in one transaction: err %v, want ErrExists", err)
+		}
+		write(t, s, func(x Tx) { x.Del(kPlain, "a"); x.Add(kPlain, "a", &thing{ID: "a"}) })
+	})
+}
+
 func TestWriteSeesItsOwnChanges(t *testing.T) {
 	eachStore(t, func(t *testing.T, s Store) {
 		write(t, s, func(x Tx) { x.Put(kPlain, "a", &thing{ID: "a"}); x.Put(kPlain, "b", &thing{ID: "b"}) })

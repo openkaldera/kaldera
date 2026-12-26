@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/openkaldera/kaldera/contracts/go/resname"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 )
 
@@ -182,7 +183,7 @@ func (a *API) moveAssessment(w http.ResponseWriter, r *http.Request) {
 			Actor{Subject: t.Subject, Reviewer: rs[permAssessmentsReview], PublishOwn: own[permAssessmentsSelf]}, in.Comment, now)
 		a.writeAssessment(w, as, err)
 	default:
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "unknown action " + action})
+		apierr.Error(w, "unknown action "+action, http.StatusNotFound)
 	}
 }
 

@@ -47,27 +47,33 @@ components:
     BadRequest:
       description: The request breaks a rule. The message says which rule.
       content:
-        text/plain:
-          schema: { type: string }
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Error" }
     Unauthorized:
       description: No valid bearer token.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Error" }
     Forbidden:
       description: The caller lacks the permission for this request.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Error" }
     NotFound:
       description: No such feed.
       content:
-        text/plain:
-          schema: { type: string }
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Error" }
     BadGateway:
       description: The registry, which decides who may see each place, could not be reached.
       content:
-        text/plain:
-          schema: { type: string }
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Error" }
     Unavailable:
       description: The feed store is unavailable.
       content:
-        text/plain:
-          schema: { type: string }
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Error" }
   schemas:
     RecordingIndex:
       type: object
@@ -166,8 +172,18 @@ components:
         by: { type: string }
         reason: { type: string }
     Error:
-      type: string
-      description: A plain-text message.
+      type: object
+      description: Every refusal, as RFC 9457 Problem Details. docs/operations/errors.md lists the codes, why each happens and what to do.
+      required: [type, title, status, detail, code, request_id]
+      properties:
+        type: { type: string, format: uri, description: "The kind of error as a URI: https://openkaldera.org/errors/ and the code." }
+        title: { type: string, description: "The kind of error in a few words." }
+        status: { type: integer, description: "The response's HTTP status." }
+        detail: { type: string, description: "What is wrong, for people." }
+        code: { type: string, description: "The kind of error, always with the same status.", example: invalid_field }
+        request_id: { type: string, description: "The request in the logs; also in X-Request-Id." }
+        field: { type: string, description: "The field or parameter at fault, when it is one." }
+        details: { type: object, description: "More facts for a program, for some codes.", additionalProperties: true }
     StreamState:
       type: object
       description: The relay's view of one stream. A stream pulled on demand is ready only while someone watches.
@@ -353,9 +369,9 @@ paths:
         "409":
           description: The site already has as many warm feeds as the settings allow.
           content:
-            text/plain:
-              schema: { type: string }
-        "500": { description: The feed or its password could not be stored. }
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "500": { description: The feed or its password could not be stored., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Unavailable" }
     delete:
@@ -373,7 +389,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "500": { description: The feed could not be removed. }
+        "500": { description: The feed could not be removed., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/feeds/{id}/sessions:
     post:
       operationId: reportSession
@@ -552,7 +568,7 @@ paths:
                         recordings: { type: array, items: { $ref: "#/components/schemas/RecordingIndex" } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "502": { description: The device service could not be reached. }
+        "502": { description: The device service could not be reached., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/recordings/clips:
     get:
       operationId: listClips
@@ -572,7 +588,7 @@ paths:
                 type: object
                 properties:
                   clips: { type: array, items: { $ref: "#/components/schemas/Clip" } }
-        "400": { description: from or to is not an RFC 3339 time. }
+        "400": { description: from or to is not an RFC 3339 time., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
     post:
@@ -617,7 +633,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: The clip is already finished. }
+        "409": { description: The clip is already finished., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/recordings/clips/{id}/keep:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string } }
@@ -710,7 +726,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: Not pending. }
+        "409": { description: Not pending., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/relay/auth:
     post:
       operationId: relayAuth
@@ -752,6 +768,6 @@ paths:
         "401":
           description: Refused. The message says why.
           content:
-            text/plain:
-              schema: { type: string }
-        "403": { description: The key is missing or wrong. }
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { description: The key is missing or wrong., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }

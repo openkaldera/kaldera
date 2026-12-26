@@ -1,7 +1,7 @@
 /** Assessments API. Edits and workflow steps carry the version they apply to (If-Match). */
 import { keepPreviousData, useQuery, type QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-import { ApiError, apiFetch, getToken } from "@openkaldera/sdk";
+import { ApiError, refusal, apiFetch, getToken } from "@openkaldera/sdk";
 import { assessmentSchema, BASE, eventTypeSchema, levelsSchema, volcanoSchema, type Assessment, type AssessmentText, type Kind, type Status } from "./schemas";
 
 /**
@@ -98,22 +98,14 @@ async function send(method: string, path: string, body?: unknown, ifMatch?: numb
     throw new ApiError(0, "The events service cannot be reached.");
   }
   const text = await res.text();
-  let json: unknown = null;
-  try {
-    json = text ? JSON.parse(text) : null;
-  } catch {
-    // plain text
+  if (!res.ok) {
+    const e = refusal(res, text);
+    const current = res.status === 412 ? assessmentSchema.safeParse(e.details.current) : null;
+    if (current?.success) throw new AssessmentConflict(current.data);
+    if (res.status === 409 && typeof e.details.existing_id === "string") throw new AlreadyExists(e.details.existing_id);
+    throw e;
   }
-  if (res.status === 412) {
-    const parsed = z.object({ current: assessmentSchema }).safeParse(json);
-    if (parsed.success) throw new AssessmentConflict(parsed.data.current);
-  }
-  if (res.status === 409) {
-    const parsed = z.object({ existing_id: z.string() }).safeParse(json);
-    if (parsed.success) throw new AlreadyExists(parsed.data.existing_id);
-  }
-  if (!res.ok) throw new ApiError(res.status, (json as { error?: string } | null)?.error ?? (text.trim() || res.statusText));
-  return assessmentSchema.parse(json);
+  return assessmentSchema.parse(text ? JSON.parse(text) : null);
 }
 
 const one = (id: string) => `${BASE}/assessments/${encodeURIComponent(id)}`;

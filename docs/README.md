@@ -31,6 +31,7 @@ Start with [Running the platform locally](getting-started/running.md), then
 |---|---|
 | [overview.md](architecture/overview.md) | Every service and its port, what all Go services share, and how data flows. |
 | [platform-model.md](architecture/platform-model.md) | The platform model: layers, planes, the resource envelope, core resources and standards. |
+| [api-conventions.md](architecture/api-conventions.md) | What every API does alike: identifiers, errors, versions, times, units and the field's standards. |
 | [fault-isolation.md](architecture/fault-isolation.md) | How a fault is traced to a layer, and which team owns each layer. |
 | [auth.md](architecture/auth.md) | Principals, Ed25519 tokens, device certificates, OpenFGA roles and permissions, app access. |
 | [settings.md](architecture/settings.md) | Settings kept in the database: settings documents, per-volcano tuning, platform settings. |

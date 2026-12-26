@@ -20,6 +20,8 @@ import (
 	"time"
 
 	"github.com/openkaldera/kaldera/contracts/go/resname"
+	"github.com/openkaldera/kaldera/platform/internal/api"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 )
 
 // Tools is the tool layer: it calls each allowlisted route on the service that owns it with the person's delegated
@@ -63,7 +65,7 @@ func (t *Tools) Serves(contract string) bool { return t.Services[contract] != ""
 // pseudonymised.
 func (t *Tools) Execute(ctx context.Context, token string, c Call) Result {
 	p := egressPolicy{External: true, Decimals: DefaultSettings().Egress.CoordinateDecimals, StripText: true, Pseudonymise: true}
-	return t.turn(p, newID("k"), nil).Execute(ctx, token, c)
+	return t.turn(p, api.NewID("k"), nil).Execute(ctx, token, c)
 }
 
 // turnTools is the tool layer for one turn: its policy, its citations and its station pseudonyms.
@@ -278,16 +280,13 @@ func statusError(status int, body []byte) error {
 	if status >= 200 && status < 300 {
 		return nil
 	}
-	var e struct {
-		Error string `json:"error"`
-		Code  string `json:"code"`
-	}
+	var e apierr.Problem
 	_ = json.Unmarshal(body, &e)
 	msg := ""
 	switch status {
 	case http.StatusBadRequest, http.StatusUnprocessableEntity:
 		msg = "the service refused the parameters"
-		if s, _ := cutRunes(strings.TrimSpace(e.Error), 200); s != "" {
+		if s, _ := cutRunes(strings.TrimSpace(e.Detail), 200); s != "" {
 			msg += ": " + s
 		}
 	case http.StatusUnauthorized:

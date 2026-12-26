@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 from urllib.parse import quote
 
 from conftest import Served
+from kaldera.service.testing import said
 from synth import DOME, MODIS_CSV, T0, THERMAL, VIIRS_CSV
 from test_insar import tif
 
@@ -25,10 +26,7 @@ def test_health_and_authorization_fail_closed(served: Served) -> None:
     c = served.client
     assert c.call("GET", "/healthz", who=None) == (200, {"ok": True})
     assert c.call("GET", "/v1/cameras", who=None)[0] == 401
-    assert c.call("GET", "/v1/cameras", who="nobody@example.org") == (
-        403,
-        {"error": "not allowed: needs thermal.data.read"},
-    )
+    assert said(c.call("GET", "/v1/cameras", who="nobody@example.org")) == (403, "not allowed: needs thermal.data.read")
     assert c.call("PUT", f"/v1/cameras/{CAM}/settings", who=V, body={"version": 0, "doc": {}})[0] == 403
     assert c.call("PUT", "/v1/volcanoes/testvolcano/settings", who=A, body={"version": 0, "doc": {}})[0] == 403
     assert c.call("POST", "/v1/hotspots/import", who=V, raw=b"x")[0] == 403

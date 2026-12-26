@@ -1,7 +1,7 @@
 /** The photos and documents people add to an event. */
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { ApiError, apiFetch, getToken } from "@openkaldera/sdk";
+import { refusal, apiFetch, getToken } from "@openkaldera/sdk";
 import { BASE } from "./base";
 
 const eventFileSchema = z.object({
@@ -44,7 +44,7 @@ export const removeEventFile = (event: string, id: string, reason: string) =>
 export async function fetchBlob(url: string): Promise<Blob> {
   const token = getToken();
   const res = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
-  if (!res.ok) throw new ApiError(res.status, res.statusText);
+  if (!res.ok) throw refusal(res, await res.text().catch(() => ""));
   return res.blob();
 }
 

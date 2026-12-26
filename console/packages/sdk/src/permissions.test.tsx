@@ -88,7 +88,7 @@ describe("usePermissions", () => {
   });
 
   it("allows nothing when IAM cannot answer", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: "authorization unavailable" }), { status: 503, headers: { "Content-Type": "application/json" } })));
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ detail: "authorization unavailable" }), { status: 503, headers: { "Content-Type": "application/json" } })));
     render(wrap(<Probe label="x" resource={ST01} perms={["a"]} />));
     await waitFor(() => expect(screen.getByText("x: a=false Your permissions could not be checked just now.")).toBeTruthy());
   });

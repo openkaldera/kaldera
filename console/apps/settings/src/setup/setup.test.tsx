@@ -65,7 +65,7 @@ function installation(allowed = true) {
         case "GET /api/registry/v1/inventory":
           return json({ networks: Object.values(s.inventory).map((n) => n.doc), versions: Object.entries(s.inventory).map(([code, n]) => ({ code, version: n.version })) });
         case "PUT /api/registry/v1/inventory/networks/XX":
-          if (s.failInventory) return json({ error: "the store is away" }, 503);
+          if (s.failInventory) return json({ detail: "the store is away" }, 503);
           s.inventory.XX = { version: (b.version as number) + 1, doc: b.doc as never };
           return json({});
         case "POST /api/registry/v1/gateways":
@@ -86,7 +86,7 @@ function installation(allowed = true) {
         case "GET /api/fdsnws/v1/series":
           return new Response(null, { status: 204 });
       }
-      return json({ error: `not stubbed: ${method} ${u.pathname}` }, 404);
+      return json({ detail: `not stubbed: ${method} ${u.pathname}` }, 404);
     }),
   );
   return s;

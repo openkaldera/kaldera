@@ -175,9 +175,9 @@ class Store(Protocol):
     def event(self, event_id: str) -> Event | None:
         """One event."""
 
-    def put_event(self, e: Event, actor: str, action: str, via: str = "") -> None:
-        """Insert or replace an event, with an audit record, refusing a second step at a station of its volcano on
-        one UTC day."""
+    def put_event(self, e: Event, actor: str, action: str, via: str = "", new: bool = False) -> None:
+        """Insert (only insert, when new) or replace an event, with an audit record, refusing a second step at a
+        station of its volcano on one UTC day."""
 
     def delete_event(self, event_id: str, actor: str, via: str = "") -> bool:
         """Delete an event; False when there is none."""
@@ -200,8 +200,8 @@ class Store(Protocol):
     def model(self, model_id: str) -> ModelRow | None:
         """One run."""
 
-    def put_model(self, m: ModelRow, actor: str, action: str, via: str = "") -> None:
-        """Insert or replace a run."""
+    def put_model(self, m: ModelRow, actor: str, action: str, via: str = "", new: bool = False) -> None:
+        """Insert (only insert, when new) or replace a run."""
 
     def prefer_model(self, model_id: str, actor: str, via: str = "") -> ModelRow | None:
         """Make the run the only preferred one of its volcano."""
@@ -337,9 +337,11 @@ class MemoryStore:
         """One event."""
         return self._events.get(event_id)
 
-    def put_event(self, e: Event, actor: str, action: str, via: str = "") -> None:
+    def put_event(self, e: Event, actor: str, action: str, via: str = "", new: bool = False) -> None:
         """Insert or replace, refusing a step clash."""
         with self._lock:
+            if new and e.id in self._events:
+                raise Conflict("the id is taken")
             clash = _step_clash(list(self._events.values()), e)
             if clash:
                 raise Conflict(step_clash_message(clash))
@@ -400,9 +402,11 @@ class MemoryStore:
         """One run."""
         return self._models.get(model_id)
 
-    def put_model(self, m: ModelRow, actor: str, action: str, via: str = "") -> None:
+    def put_model(self, m: ModelRow, actor: str, action: str, via: str = "", new: bool = False) -> None:
         """Insert or replace."""
         with self._lock:
+            if new and m.id in self._models:
+                raise Conflict("the id is taken")
             self._models[m.id] = m
             self._bump()
             self.audit(actor, action, f"models/{m.id}", m.title, via=via)
@@ -627,7 +631,7 @@ class PgStore(PgPool):
             row = c.execute(f"SELECT {self._EV} FROM events WHERE id = %s", (event_id,)).fetchone()
             return Event(*row) if row else None
 
-    def put_event(self, e: Event, actor: str, action: str, via: str = "") -> None:
+    def put_event(self, e: Event, actor: str, action: str, via: str = "", new: bool = False) -> None:
         """Insert or replace, refusing a step clash (serialised by a table lock)."""
         with self._conn() as c:
             c.execute("LOCK TABLE events IN SHARE ROW EXCLUSIVE MODE")
@@ -638,9 +642,13 @@ class PgStore(PgPool):
                 raise Conflict(step_clash_message(clash))
             c.execute(
                 f"INSERT INTO events ({self._EV}) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
-                "ON CONFLICT (id) DO UPDATE SET kind = EXCLUDED.kind, at = EXCLUDED.at, stations = EXCLUDED.stations, "
-                "title = EXCLUDED.title, notes = EXCLUDED.notes, step = EXCLUDED.step, "
-                "updated_at = EXCLUDED.updated_at",
+                + (
+                    ""
+                    if new
+                    else "ON CONFLICT (id) DO UPDATE SET kind = EXCLUDED.kind, at = EXCLUDED.at, "
+                    "stations = EXCLUDED.stations, title = EXCLUDED.title, notes = EXCLUDED.notes, "
+                    "step = EXCLUDED.step, updated_at = EXCLUDED.updated_at"
+                ),
                 (
                     e.id,
                     e.kind,
@@ -750,12 +758,12 @@ class PgStore(PgPool):
             row = c.execute(f"SELECT {self._MR} FROM models WHERE id = %s", (model_id,)).fetchone()
             return self._model(row) if row else None
 
-    def put_model(self, m: ModelRow, actor: str, action: str, via: str = "") -> None:
+    def put_model(self, m: ModelRow, actor: str, action: str, via: str = "", new: bool = False) -> None:
         """Insert or replace (the run document never changes after insert; title and notes may)."""
         with self._conn() as c:
             c.execute(
                 f"INSERT INTO models ({self._MR}) VALUES (%s, %s, %s, %s, %s, %s, %s) "
-                "ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, notes = EXCLUDED.notes",
+                + ("" if new else "ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, notes = EXCLUDED.notes"),
                 (m.id, json.dumps(m.run), m.title, m.notes, m.preferred, m.created_at, m.volcano),
             )
             self._bump(c)

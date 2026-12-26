@@ -40,6 +40,7 @@ import (
 
 	"github.com/openkaldera/kaldera/contracts/go/resname"
 	"github.com/openkaldera/kaldera/contracts/go/wire"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 	"github.com/openkaldera/kaldera/platform/internal/dataaccess"
@@ -136,7 +137,7 @@ func (h *handler) postBatch(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
 	var b wire.Batch
 	if err := json.NewDecoder(r.Body).Decode(&b); err != nil {
-		http.Error(w, "bad batch: "+err.Error(), http.StatusBadRequest)
+		apierr.Error(w, "bad batch: "+err.Error(), http.StatusBadRequest)
 		return
 	}
 	// Authorize before revealing whether the station exists.
@@ -149,7 +150,7 @@ func (h *handler) postBatch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, ok := h.reg.Get(b.StationID); !ok {
-		http.Error(w, "unknown station", http.StatusNotFound)
+		apierr.Error(w, "unknown station", http.StatusNotFound)
 		return
 	}
 
@@ -157,10 +158,10 @@ func (h *handler) postBatch(w http.ResponseWriter, r *http.Request) {
 	res, err := ingest.Validate(b, h.reg, now)
 	switch {
 	case errors.Is(err, ingest.ErrEmptyStation), errors.Is(err, ingest.ErrTooLarge):
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		apierr.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	case err != nil:
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		apierr.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
@@ -173,14 +174,14 @@ func (h *handler) postBatch(w http.ResponseWriter, r *http.Request) {
 		for _, d := range res.Invalid {
 			v, err := telemetry.MarshalDeadLetter(d)
 			if err != nil {
-				http.Error(w, "dead letter encode failed", http.StatusInternalServerError)
+				apierr.Error(w, "dead letter encode failed", http.StatusInternalServerError)
 				return
 			}
 			msgs = append(msgs, kafka.Message{Key: []byte(b.StationID), Value: v})
 		}
 		if err := h.dlq.WriteMessages(ctx, msgs...); err != nil {
 			slog.Error("dlq write failed", "station", b.StationID, "err", err)
-			http.Error(w, "dead-letter store unavailable", http.StatusServiceUnavailable)
+			apierr.Error(w, "dead-letter store unavailable", http.StatusServiceUnavailable)
 			return
 		}
 	}
@@ -193,7 +194,7 @@ func (h *handler) postBatch(w http.ResponseWriter, r *http.Request) {
 		}
 		if err := h.telemetry.WriteMessages(ctx, msgs...); err != nil {
 			slog.Error("telemetry write failed", "station", b.StationID, "err", err)
-			http.Error(w, "event stream unavailable", http.StatusServiceUnavailable)
+			apierr.Error(w, "event stream unavailable", http.StatusServiceUnavailable)
 			return
 		}
 	}
@@ -215,7 +216,7 @@ func (h *handler) producer(w http.ResponseWriter, r *http.Request) (auth.Token, 
 		return t, false
 	}
 	if h.streams.Load() == nil {
-		http.Error(w, "stream inventory not loaded", http.StatusServiceUnavailable)
+		apierr.Error(w, "stream inventory not loaded", http.StatusServiceUnavailable)
 		return t, false
 	}
 	return t, true
@@ -228,7 +229,7 @@ func forbidden(w http.ResponseWriter, err error) {
 		dataaccess.Unavailable(w, err)
 		return
 	}
-	http.Error(w, "forbidden", http.StatusForbidden)
+	apierr.Error(w, "forbidden", http.StatusForbidden)
 }
 
 func (h *handler) postWaveforms(w http.ResponseWriter, r *http.Request) {
@@ -238,7 +239,7 @@ func (h *handler) postWaveforms(w http.ResponseWriter, r *http.Request) {
 	}
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, waveform.MaxUploadBytes))
 	if err != nil {
-		http.Error(w, "read body: "+err.Error(), http.StatusRequestEntityTooLarge)
+		apierr.Error(w, "read body: "+err.Error(), http.StatusRequestEntityTooLarge)
 		return
 	}
 	h.publishRecords(w, r, t, body)
@@ -264,16 +265,16 @@ func (h *handler) postAppend(w http.ResponseWriter, r *http.Request) {
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<20))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&req); err != nil {
-		http.Error(w, "bad request: "+err.Error(), http.StatusBadRequest)
+		apierr.Error(w, "bad request: "+err.Error(), http.StatusBadRequest)
 		return
 	}
 	if len(req.Samples) == 0 || len(req.Samples) > 100000 {
-		http.Error(w, "bad request: 1 to 100000 samples per call", http.StatusBadRequest)
+		apierr.Error(w, "bad request: 1 to 100000 samples per call", http.StatusBadRequest)
 		return
 	}
 	rec, err := mseed3.Encode(&mseed3.Record{SID: req.SID, Start: req.Start.UTC(), SampleRate: req.SampleRate, Samples: req.Samples})
 	if err != nil {
-		http.Error(w, "bad request: "+err.Error(), http.StatusBadRequest)
+		apierr.Error(w, "bad request: "+err.Error(), http.StatusBadRequest)
 		return
 	}
 	h.publishRecords(w, r, t, rec)
@@ -285,7 +286,7 @@ func (h *handler) publishRecords(w http.ResponseWriter, r *http.Request, t auth.
 	res, err := waveform.Validate(body, h.streams.Load(), now)
 	if err != nil {
 		// The records could not be split: damaged in transit. The gateway keeps the batch and resends it.
-		http.Error(w, "bad upload: "+err.Error(), http.StatusBadRequest)
+		apierr.Error(w, "bad upload: "+err.Error(), http.StatusBadRequest)
 		return
 	}
 	if !h.writable(w, r, t, &res) {
@@ -303,7 +304,7 @@ func (h *handler) publishRecords(w http.ResponseWriter, r *http.Request, t auth.
 		}
 		if err := h.waveDLQ.WriteMessages(ctx, msgs...); err != nil {
 			slog.Error("waveform dead-letter write failed", "gateway", gw, "err", err)
-			http.Error(w, "dead-letter store unavailable", http.StatusServiceUnavailable)
+			apierr.Error(w, "dead-letter store unavailable", http.StatusServiceUnavailable)
 			return
 		}
 		for _, d := range res.Invalid {
@@ -318,7 +319,7 @@ func (h *handler) publishRecords(w http.ResponseWriter, r *http.Request, t auth.
 		}
 		if err := h.wave.WriteMessages(ctx, msgs...); err != nil {
 			slog.Error("waveform write failed", "gateway", gw, "err", err)
-			http.Error(w, "event stream unavailable", http.StatusServiceUnavailable)
+			apierr.Error(w, "event stream unavailable", http.StatusServiceUnavailable)
 			return
 		}
 		for _, it := range res.Valid {
@@ -364,7 +365,7 @@ func (h *handler) writable(w http.ResponseWriter, r *http.Request, t auth.Token,
 		}
 	}
 	if len(valid) == 0 {
-		http.Error(w, "forbidden: the producer may not write these streams", http.StatusForbidden)
+		apierr.Error(w, "forbidden: the producer may not write these streams", http.StatusForbidden)
 		return false
 	}
 	res.Valid = valid

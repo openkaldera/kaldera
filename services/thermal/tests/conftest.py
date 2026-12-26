@@ -54,7 +54,7 @@ class FakeIam:
             raise OSError("connection refused")
         sub = json.loads(base64.urlsafe_b64decode(tok.split(".")[0] + "==")).get("sub") if "." in tok else None
         if sub not in PEOPLE:
-            return 401, b'{"error":"invalid or expired token"}'
+            return 401, b'{"detail":"invalid or expired token"}'
         q = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
         res = [
             {"resource": r, "permission": p, "allowed": p in PEOPLE[sub]}

@@ -32,7 +32,7 @@ function stub(draft: unknown, opts: { draftStatus?: number; create?: "created" |
       if (p === "/api/assistant/v1/drafts/d-1") return json(draft, opts.draftStatus ?? 200);
       if (init?.method && init.method !== "GET") {
         writes.push({ method: init.method, path: p, body: init.body ? JSON.parse(String(init.body)) : null });
-        if (p === "/api/events/v1/assessments") return opts.create === "exists" ? json({ existing_id: "exists-1" }, 409) : json(assessmentJson({ id: "new-1" }), 201);
+        if (p === "/api/events/v1/assessments") return opts.create === "exists" ? json({ detail: "exists", details: { existing_id: "exists-1" } }, 409) : json(assessmentJson({ id: "new-1" }), 201);
         return json(assessmentJson(JSON.parse(String(init.body))), 200);
       }
       if (p === "/api/events/v1/volcanoes")
@@ -40,7 +40,7 @@ function stub(draft: unknown, opts: { draftStatus?: number; create?: "created" |
       if (p === `/api/events/v1/assessments/${ID}`) return json(assessmentJson());
       if (p === "/api/events/v1/activity-levels") return json(levelsJson());
       if (p === "/api/events/v1/event-types") return json({ types: [] });
-      return json({ error: "not found" }, 404);
+      return json({ detail: "not found" }, 404);
     }),
   );
   return { writes };
@@ -131,7 +131,7 @@ describe("a report from an assistant draft", () => {
     expect(await screen.findByText("That assistant draft is not for this form", {}, { timeout: 8000 })).toBeTruthy();
     expect(screen.getByRole("radio", { name: /Daily/ }).getAttribute("aria-checked")).toBe("true");
     cleanup();
-    stub({ error: "gone" }, { draftStatus: 404 });
+    stub({ detail: "gone" }, { draftStatus: 404 });
     mount(`/assessment/reports/${ID}?assistantDraft=d-1`, "/assessment/reports/:id", <EditorPage />);
     expect(await screen.findByText("The assistant's draft could not be loaded", {}, { timeout: 8000 })).toBeTruthy();
     expect(screen.queryByDisplayValue("Kegempaan menurun.")).toBeNull();

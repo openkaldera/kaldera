@@ -102,5 +102,5 @@ def test_refusals(iam: Iam, auth: str | None, path: str, body: Any, want: int) -
 
 def test_a_location_that_cannot_be_made() -> None:
     status, out = api(Iam(), [], TrialError("needs at least 4 phases")).handle("POST", PATH, "Bearer t", {})
-    assert status == 422 and "4 phases" in out["error"]
+    assert status == 422 and "4 phases" in out["detail"]
     assert api(Iam(), []).handle("GET", PATH, "Bearer t", None)[0] == 405

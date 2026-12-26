@@ -25,7 +25,7 @@ function stub(allowed: string[], opts: { tracked?: boolean; write?: (w: Write) =
       if (init?.method && init.method !== "GET") {
         const w = { method: init.method, path: decodeURIComponent(u.pathname), search: u.search, body: init.body ? JSON.parse(String(init.body)) : null };
         writes.push(w);
-        return opts.write ? opts.write(w) : json({ error: "not in this test" }, 500);
+        return opts.write ? opts.write(w) : json({ detail: "not in this test" }, 500);
       }
       if (u.pathname === "/api/registry/v1/network") return json((demo as Record<string, unknown>)["/api/registry/v1/network"]);
       if (u.pathname === "/api/data/v1/segments/streams")
@@ -33,7 +33,7 @@ function stub(allowed: string[], opts: { tracked?: boolean; write?: (w: Write) =
           streams: [TRACKED, UNTRACKED].map((sid, i) => ({ sid, network: "XX", station: "ST01", kind: "image", format: "jpeg", segment_seconds: 30, sensor: "", files: 10, bytes: 1, files_24h: 1, bytes_24h: 1, latest: { start: new Date(Date.now() - 60_000).toISOString(), sha256: String(i + 1).padStart(64, "a"), size: 1 } })),
         });
       if (u.pathname === "/api/data/v1/segments/content") return new Response(new Blob(["x"], { type: "image/jpeg" }));
-      return domeApi(u.pathname + u.search, { tracked: opts.tracked }) ?? json({ error: "not found" }, 404);
+      return domeApi(u.pathname + u.search, { tracked: opts.tracked }) ?? json({ detail: "not found" }, 404);
     }),
   );
   return { writes };
@@ -136,7 +136,7 @@ describe("dome view", () => {
   });
 
   it("asks to reload when someone else saved first", async () => {
-    stub(REVIEWER, { write: () => json({ error: "camera changed: version 5 is current" }, 409) });
+    stub(REVIEWER, { write: () => json({ detail: "camera changed: version 5 is current" }, 409) });
     mount();
     const label = (await screen.findByLabelText("Label", undefined, { timeout: 8000 })) as HTMLInputElement;
     await waitFor(() => expect(label.disabled).toBe(false));

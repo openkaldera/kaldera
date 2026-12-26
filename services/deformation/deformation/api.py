@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import secrets
 from dataclasses import replace
 from datetime import datetime, timezone
 from typing import Any
 
 from kaldera.service.authz import Caller
 from kaldera.service.http import ApiError, Reply, Request, Routes
+from kaldera.service.ids import new_id
 
 from .compute import REMOVABLE, Engine, iso, parse_time
 from .fit import DAY
@@ -227,7 +227,7 @@ class Api(Routes):
             raise ApiError(409, "the line already has a measurement at that minute")
         at = datetime.fromtimestamp(t, timezone.utc)
         m = Measurement(
-            id=f"edm-{secrets.token_hex(5)}",
+            id=new_id("edm"),
             line_id=line.id,
             measured_at=at,
             distance_m=float(dist),
@@ -322,7 +322,7 @@ class Api(Routes):
 
     def _save_event(self, e: Event, caller: Caller, action: str) -> None:
         try:
-            self.store.put_event(e, caller.actor, action, caller.via)
+            self.store.put_event(e, caller.actor, action, caller.via, new=action == "event.create")
         except Conflict as c:
             raise ApiError(409, str(c)) from c
 
@@ -332,7 +332,7 @@ class Api(Routes):
         v = self._event_patch(eng, _obj(req.body), partial=False)
         now = datetime.fromtimestamp(eng.now(), timezone.utc)
         e = Event(
-            id=f"ev-{secrets.token_hex(5)}",
+            id=new_id("ev"),
             kind=v["kind"],
             at=v["at"],
             stations=v.get("stations", []),
@@ -380,7 +380,7 @@ class Api(Routes):
     def run_model(self, req: Request) -> Any:  # noqa: ANN401
         """Fit and keep a run."""
         m = self.eng(req).run_model(_obj(req.body), req.caller.actor)
-        self.store.put_model(m, req.caller.actor, "model.run", req.caller.via)
+        self.store.put_model(m, req.caller.actor, "model.run", req.caller.via, new=True)
         req.status = 201
         return self.eng(req).model_out(m)
 

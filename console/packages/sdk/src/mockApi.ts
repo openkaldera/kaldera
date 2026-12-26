@@ -83,18 +83,18 @@ export class MockApi {
         try {
           body = JSON.parse(init.body);
         } catch {
-          return json(400, { error: "invalid JSON body" });
+          return refuse(400, "invalid JSON body");
         }
       }
       try {
         const out = await r.handler({ method, path, params, query: new URLSearchParams(search), body });
         return isReply(out) ? json(out.status, out.body) : json(200, out);
       } catch (e) {
-        if (e instanceof MockError) return json(e.status, { error: e.message });
-        return json(500, { error: e instanceof Error ? e.message : "mock failure" });
+        if (e instanceof MockError) return refuse(e.status, e.message);
+        return refuse(500, e instanceof Error ? e.message : "mock failure");
       }
     }
-    return methodMismatch ? json(405, { error: "method not allowed" }) : json(404, { error: "not found" });
+    return methodMismatch ? refuse(405, "method not allowed") : refuse(404, "not found");
   }
 }
 
@@ -102,6 +102,8 @@ function json(status: number, body: unknown): Response {
   if (body === undefined || status === 204) return new Response(null, { status });
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 }
+
+const refuse = (status: number, detail: string) => new Response(JSON.stringify({ status, detail }), { status, headers: { "Content-Type": "application/problem+json" } });
 
 const registry: MockApi[] = [];
 

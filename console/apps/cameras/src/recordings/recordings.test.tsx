@@ -46,7 +46,7 @@ function stub(allowed: string[]) {
         const buckets = Array.from({ length: 29 }, (_, i) => ({ start: new Date(day - (i + 1) * 86_400_000).toISOString(), files: 10, bytes: GB }));
         return json({ bucket_s: 86400, streams: u.searchParams.getAll("sid").map((sid) => ({ sid, files: 290, bytes: 29 * GB, buckets })) });
       }
-      return json({ error: "not found" }, 404);
+      return json({ detail: "not found" }, 404);
     }),
   );
   return { writes, reads };

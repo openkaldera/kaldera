@@ -32,10 +32,10 @@ function stub(allowed: string[]) {
       if (init?.method && init.method !== "GET") {
         const raw = init.body;
         writes.push({ method: init.method, path: decodeURIComponent(u.pathname) + u.search, body: typeof raw === "string" ? JSON.parse(raw) : raw, type: new Headers(init.headers).get("Content-Type") });
-        return json({ error: "not in this test" }, 409);
+        return json({ detail: "not in this test" }, 409);
       }
       if (u.pathname === "/api/registry/v1/network") return json((demo as Record<string, unknown>)["/api/registry/v1/network"]);
-      return thermalApi(u.pathname + u.search) ?? json({ error: "not found" }, 404);
+      return thermalApi(u.pathname + u.search) ?? json({ detail: "not found" }, 404);
     }),
   );
   return { writes };

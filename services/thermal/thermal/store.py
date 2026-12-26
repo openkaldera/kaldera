@@ -6,7 +6,6 @@ MemoryStore serves tests and trials; PgStore is the service's own Postgres datab
 
 from __future__ import annotations
 
-import secrets
 import threading
 from copy import deepcopy
 from dataclasses import dataclass, field, replace
@@ -16,11 +15,6 @@ from typing import Any, Protocol
 from kaldera.service.postgres import PgPool
 
 from .settings import Conflict, Entry
-
-
-def new_id(prefix: str) -> str:
-    """A short random id with a prefix."""
-    return f"{prefix}-{secrets.token_hex(5)}"
 
 
 def now_utc() -> datetime:

@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/signedtoken"
 )
@@ -56,22 +57,19 @@ func (s *Service) grantJSON(tok string, exp time.Time) map[string]any {
 }
 
 func writeMFAError(w http.ResponseWriter, err error) {
-	code := func(status int, code string, e error) {
-		writeJSON(w, status, map[string]string{"error": e.Error(), "code": code})
-	}
 	switch {
 	case errors.Is(err, ErrMFAInvalid):
-		code(http.StatusUnauthorized, "mfa_invalid", err)
+		apierr.Write(w, apierr.IamMFAInvalid, err.Error())
 	case errors.Is(err, ErrTicketGone):
-		code(http.StatusUnauthorized, "ticket_expired", err)
+		apierr.Write(w, apierr.IamTicketExpired, err.Error())
 	case errors.Is(err, ErrChallengeExpired):
-		code(http.StatusGone, "challenge_expired", err)
+		apierr.Write(w, apierr.IamChallengeExpired, err.Error())
 	case errors.Is(err, ErrLastFactor):
-		code(http.StatusConflict, "mfa_last_factor", err)
+		apierr.Write(w, apierr.IamMFALastFactor, err.Error())
 	case errors.Is(err, ErrTOTPExists), errors.Is(err, ErrAlreadyEnrolled):
-		code(http.StatusConflict, "mfa_exists", err)
+		apierr.Write(w, apierr.IamMFAExists, err.Error())
 	case errors.Is(err, ErrMFAOff), errors.Is(err, ErrPasskeysOff):
-		code(http.StatusNotImplemented, "mfa_unavailable", err)
+		apierr.Write(w, apierr.IamMFAUnavailable, err.Error())
 	case errors.Is(err, ErrInactive):
 		writeError(w, http.StatusUnauthorized, err.Error())
 	case errors.Is(err, ErrNotSignIn):

@@ -141,8 +141,8 @@ export async function testChannel(channel: string): Promise<{ ok: boolean; error
   if (token) headers.Authorization = `Bearer ${token}`;
   try {
     const res = await fetch(`${BASE}/alert-routing/test`, { method: "POST", headers, body: JSON.stringify({ channel }) });
-    const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-    if (!res.ok) return { ok: false, error: body.error ?? `HTTP ${res.status}` };
+    const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; detail?: string };
+    if (!res.ok) return { ok: false, error: body.detail ?? `HTTP ${res.status}` };
     return { ok: body.ok ?? true, error: body.error ?? "" };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };

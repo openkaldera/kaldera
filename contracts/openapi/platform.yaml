@@ -80,31 +80,47 @@ components:
     BadRequest:
       description: The request breaks a rule. The message says which rule.
       content:
-        text/plain:
+        application/problem+json:
           schema: { $ref: "#/components/schemas/Error" }
     Unauthorized:
       description: No valid bearer token.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Error" }
     Forbidden:
       description: The caller's principal lacks the permission for this request.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Error" }
     NotFound:
       description: Unknown station, channel, gateway or segment.
       content:
-        text/plain:
+        application/problem+json:
           schema: { $ref: "#/components/schemas/Error" }
     Unavailable:
       description: A dependency (Kafka, state store, segment storage, stream inventory, the authorization service) is unavailable. Nothing was acknowledged; retry.
       content:
-        text/plain:
+        application/problem+json:
           schema: { $ref: "#/components/schemas/Error" }
     QueryFailed:
       description: The query store failed.
       content:
-        text/plain:
+        application/problem+json:
           schema: { $ref: "#/components/schemas/Error" }
   schemas:
     Error:
-      type: string
-      description: A plain-text message.
+      type: object
+      description: Every refusal, as RFC 9457 Problem Details. docs/operations/errors.md lists the codes, why each happens and what to do.
+      required: [type, title, status, detail, code, request_id]
+      properties:
+        type: { type: string, format: uri, description: "The kind of error as a URI: https://openkaldera.org/errors/ and the code." }
+        title: { type: string, description: "The kind of error in a few words." }
+        status: { type: integer, description: "The response's HTTP status." }
+        detail: { type: string, description: "What is wrong, for people." }
+        code: { type: string, description: "The kind of error, always with the same status.", example: invalid_field }
+        request_id: { type: string, description: "The request in the logs; also in X-Request-Id." }
+        field: { type: string, description: "The field or parameter at fault, when it is one." }
+        details: { type: object, description: "More facts for a program, for some codes.", additionalProperties: true }
     Observation:
       type: object
       description: One measured value from one channel. (station_id, channel_id, seq) identifies it; seq is strictly increasing per channel.
@@ -482,7 +498,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "413": { description: Larger than 16 MB. }
+        "413": { description: Larger than 16 MB., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "503": { $ref: "#/components/responses/Unavailable" }
   /v1/streams:append:
     post:
@@ -585,7 +601,7 @@ paths:
         "422":
           description: Not a segment stream in the inventory at that time, or the file spans too long.
           content:
-            text/plain:
+            application/problem+json:
               schema: { $ref: "#/components/schemas/Error" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /v1/waveforms/watermarks:
@@ -997,7 +1013,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "413": { description: The window spans more than 366 days. }
+        "413": { description: The window spans more than 366 days., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "502": { $ref: "#/components/responses/QueryFailed" }
   /v1/channels/{station}/{channel}/gaps:
     get:
@@ -1140,11 +1156,11 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "416": { description: The range cannot be satisfied. }
+        "416": { description: The range cannot be satisfied., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "422":
           description: The still cannot be decoded for a preview.
           content:
-            text/plain:
+            application/problem+json:
               schema: { $ref: "#/components/schemas/Error" }
         "502": { $ref: "#/components/responses/QueryFailed" }
         "503": { $ref: "#/components/responses/Unavailable" }

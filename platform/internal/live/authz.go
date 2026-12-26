@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/openkaldera/kaldera/contracts/go/resname"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 )
@@ -72,12 +73,12 @@ func authenticated(auth.Token) bool { return true }
 func (s *Service) permit(w http.ResponseWriter, r *http.Request, t auth.Token, reqs ...authz.Request) bool {
 	ok, err := s.Authz.BatchCheckToken(r.Context(), t, reqs)
 	if errors.Is(err, authz.ErrUnavailable) {
-		http.Error(w, "authorization unavailable", http.StatusServiceUnavailable)
+		apierr.Write(w, apierr.AuthorizationUnavailable, "authorization unavailable")
 		return false
 	}
 	for _, yes := range ok {
 		if !yes || err != nil {
-			http.Error(w, "forbidden", http.StatusForbidden)
+			apierr.Error(w, "forbidden", http.StatusForbidden)
 			return false
 		}
 	}

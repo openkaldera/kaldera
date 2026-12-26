@@ -11,6 +11,9 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/openkaldera/kaldera/platform/internal/api"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 )
 
 // ownBlock is a view block of the caller's conversation, and its turn.
@@ -72,31 +75,31 @@ func (c *call) viewSlots(t TurnRow, b viewBlock) ([]viewSlot, map[string]any) {
 // rights give them, deny-listed fields dropped.
 func (c *call) rerun(slots []viewSlot) map[string]any {
 	if c.s.Delegator == nil {
-		fail(http.StatusBadGateway, "", "the assistant cannot read the platform here")
+		fail(apierr.ForStatus(http.StatusBadGateway), "the assistant cannot read the platform here")
 	}
 	token := c.delegate(time.Minute)
 	ex := c.s.Executor
 	if t, ok := ex.(*Tools); ok {
-		ex = t.turn(egressPolicy{Decimals: -1}, newID("k"), nil)
+		ex = t.turn(egressPolicy{Decimals: -1}, api.NewID("k"), nil)
 	}
 	if ex == nil {
 		ex = NoTools{}
 	}
 	out := map[string]any{}
 	for _, s := range slots {
-		res := ex.Execute(c.ctx(), token, Call{ID: newID("r"), Tool: ToolDef{Name: s.Tool, Stage: "read"}, Input: marshal(s.Input)})
+		res := ex.Execute(c.ctx(), token, Call{ID: api.NewID("r"), Tool: ToolDef{Name: s.Tool, Stage: "read"}, Input: marshal(s.Input)})
 		if !res.OK {
 			switch res.Status {
 			case http.StatusUnauthorized, http.StatusForbidden:
-				fail(http.StatusForbidden, "", "you may no longer read this view's data")
+				fail(apierr.ForStatus(http.StatusForbidden), "you may no longer read this view's data")
 			case http.StatusNotFound:
 				notFound("the view's data")
 			}
-			fail(http.StatusBadGateway, "", "a service the view reads did not answer")
+			fail(apierr.ForStatus(http.StatusBadGateway), "a service the view reads did not answer")
 		}
 		v, err := decodeJSON(res.Data)
 		if err != nil {
-			fail(http.StatusBadGateway, "", "a service the view reads did not answer")
+			fail(apierr.ForStatus(http.StatusBadGateway), "a service the view reads did not answer")
 		}
 		out[s.Slot] = v
 	}
@@ -117,7 +120,7 @@ func (c *call) blockData() {
 	decimals := c.s.settings().Egress.CoordinateDecimals
 	cur, err := b.build(c.s.Catalogue, now, viewLimits)
 	if err != nil {
-		fail(http.StatusBadGateway, "", "the view's data no longer has the shape it was answered with")
+		fail(apierr.ForStatus(http.StatusBadGateway), "the view's data no longer has the shape it was answered with")
 	}
 	out := blockDataOut{blockRows: cur, Hash: rowsHash(cur, decimals)}
 	if out.Hash != b.Hash {
@@ -140,7 +143,7 @@ func (c *call) exportBlock() {
 	slots, _ := c.viewSlots(t, b)
 	rows, err := b.build(c.s.Catalogue, c.rerun(slots), csvLimits)
 	if err != nil {
-		fail(http.StatusBadGateway, "", "the view's data no longer has the shape it was answered with")
+		fail(apierr.ForStatus(http.StatusBadGateway), "the view's data no longer has the shape it was answered with")
 	}
 	body, n := blockCSV(b, rows, c.s.Catalogue.Deny)
 	c.audit("export block", conversationName(t.Conversation), "block", b.ID, "rows", n)

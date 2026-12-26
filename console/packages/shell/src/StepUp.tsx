@@ -108,7 +108,7 @@ function StepUpDialog({ onDone }: { onDone: (ok: boolean) => void }) {
                 qc.invalidateQueries({ queryKey: ["iam", "me", "mfa"] });
                 close(true);
               } catch (e) {
-                if (e instanceof ApiError && e.status === 401 && e.code !== "mfa_invalid") {
+                if (e instanceof ApiError && e.status === 401 && e.code !== "iam.mfa_invalid") {
                   close(false);
                   announceSessionExpired();
                 }

@@ -23,7 +23,7 @@ function mount(path: string) {
         return json({ results: u.searchParams.getAll("resource").flatMap((resource) => u.searchParams.getAll("permission").map((permission) => ({ resource, permission, allowed: permission === "gas.data.read" }))) });
       if (u.pathname === "/api/registry/v1/network") return json((demo as Record<string, unknown>)["/api/registry/v1/network"]);
       if (u.pathname === "/api/gas/v1/trends") trends.push(u.searchParams);
-      return gasApi(u.pathname + u.search) ?? json({ error: "not found" });
+      return gasApi(u.pathname + u.search) ?? json({ detail: "not found" });
     }),
   );
   const shell = { app: { id: "gas", basePath: "/gas" }, user: { subject: "v@kaldera.local", principal: "user:v@kaldera.local" }, navigate: vi.fn(), notify: vi.fn() } as unknown as ShellContextValue;

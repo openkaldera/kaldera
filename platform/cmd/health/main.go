@@ -74,6 +74,7 @@ import (
 	"time"
 
 	"github.com/openkaldera/kaldera/contracts/go/resname"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 	"github.com/openkaldera/kaldera/platform/internal/health"
@@ -317,7 +318,7 @@ func routes(az *authz.Authorizer, store *auth.Store, beats health.Heartbeats, re
 		}
 		name, svc := strings.CutPrefix(t.Principal, "service:")
 		if _, known := registered[name]; !svc || !known {
-			http.Error(w, "only a service the app registry declares reports a heartbeat", http.StatusForbidden)
+			apierr.Error(w, "only a service the app registry declares reports a heartbeat", http.StatusForbidden)
 			return
 		}
 		var body struct {
@@ -328,18 +329,18 @@ func routes(az *authz.Authorizer, store *auth.Store, beats health.Heartbeats, re
 			StartedAt time.Time `json:"started_at"`
 		}
 		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&body); err != nil {
-			http.Error(w, "bad heartbeat: "+err.Error(), http.StatusBadRequest)
+			apierr.Error(w, "bad heartbeat: "+err.Error(), http.StatusBadRequest)
 			return
 		}
 		if body.Instance == "" || body.Release == "" || body.StartedAt.IsZero() || len(body.Instance) > 253 {
-			http.Error(w, "instance, release and started_at are required", http.StatusBadRequest)
+			apierr.Error(w, "instance, release and started_at are required", http.StatusBadRequest)
 			return
 		}
 		h := health.Heartbeat{Service: name, Instance: body.Instance, Release: body.Release, Commit: body.Commit,
 			Inputs: body.Inputs, StartedAt: body.StartedAt, HeardAt: time.Now().UTC()}
 		if err := beats.Put(r.Context(), h); err != nil {
 			slog.Warn("heartbeat not kept", "service", name, "err", err)
-			http.Error(w, "heartbeat not kept", http.StatusServiceUnavailable)
+			apierr.Error(w, "heartbeat not kept", http.StatusServiceUnavailable)
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
@@ -351,7 +352,7 @@ func routes(az *authz.Authorizer, store *auth.Store, beats health.Heartbeats, re
 			}
 			out := view()
 			if out == nil {
-				http.Error(w, "first evaluation not finished", http.StatusServiceUnavailable)
+				apierr.Error(w, "first evaluation not finished", http.StatusServiceUnavailable)
 				return
 			}
 			w.Header().Set("Content-Type", "application/json")

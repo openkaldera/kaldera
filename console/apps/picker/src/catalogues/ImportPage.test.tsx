@@ -60,7 +60,7 @@ beforeEach(() => {
         posts.push(body);
         return json(planFor(!body.dry_run));
       }
-      return json({ error: "not found" }, 404);
+      return json({ detail: "not found" }, 404);
     }),
   );
 });

@@ -110,7 +110,7 @@ func (s *Service) laharRoutes(mux *http.ServeMux) {
 		c.write(func(t tx) {
 			l = c.laharInput(t, b, nil)
 			linkFlow(t, &l, nil)
-			t.Put(kLahars, l.ID, &l)
+			t.Add(kLahars, l.ID, &l)
 		})
 		l = out(l)
 		c.Audit("lahar recorded", l.Name)

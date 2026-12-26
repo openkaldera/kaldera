@@ -11,11 +11,11 @@ func TestSeriesStatsTool(t *testing.T) {
 	series := recorded(t, "fdsnws_get_series")
 	d := newDownstream(t, map[string]http.HandlerFunc{"fdsnws_get_series": func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("sid") == "FDSN:XX_ST09__R_S_M" {
-			http.Error(w, `{"error":"no such stream"}`, http.StatusNotFound)
+			http.Error(w, `{"detail":"no such stream"}`, http.StatusNotFound)
 			return
 		}
 		if r.URL.Query().Get("max_points") != "500" {
-			http.Error(w, `{"error":"max_points"}`, http.StatusBadRequest)
+			http.Error(w, `{"detail":"max_points"}`, http.StatusBadRequest)
 			return
 		}
 		series(w, r)

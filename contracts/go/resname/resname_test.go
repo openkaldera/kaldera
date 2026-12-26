@@ -22,7 +22,7 @@ func TestBuildParseObject(t *testing.T) {
 		{"desired_state", []string{"ST01"}, "//device.openkaldera.org/stations/ST01/desiredState", "station:ST01"},
 		{"agent_release", []string{"standard", "1.2.3", "linux-arm64"}, "//fleet.openkaldera.org/flavors/standard/releases/1.2.3/platforms/linux-arm64", "release:agent/standard/1.2.3/linux-arm64"},
 		{"program_release", []string{"tiltd", "1.0.0", "linux-arm64"}, "//fleet.openkaldera.org/programs/tiltd/releases/1.0.0/platforms/linux-arm64", "release:program/tiltd/1.0.0/linux-arm64"},
-		{"access_grant", []string{"ag-5a78c683f98636f2"}, "//access.openkaldera.org/grants/ag-5a78c683f98636f2", ""},
+		{"access_grant", []string{"ag-k3v9x2m7qdh4t8wz"}, "//access.openkaldera.org/grants/ag-k3v9x2m7qdh4t8wz", ""},
 	} {
 		name, err := Build(c.typ, c.ids...)
 		if err != nil || name != c.name {

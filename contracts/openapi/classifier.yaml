@@ -25,15 +25,24 @@ components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: signed token }
   responses:
-    BadRequest: { description: Invalid body., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    Forbidden: { description: The caller lacks the permission., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    NotFound: { description: Unknown volcano., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    Unprocessable: { description: No channel has data in the window., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    BadRequest: { description: Invalid body., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Forbidden: { description: The caller lacks the permission., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    NotFound: { description: Unknown volcano., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Unprocessable: { description: No channel has data in the window., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   schemas:
     Error:
       type: object
-      required: [error]
-      properties: { error: { type: string } }
+      description: Every refusal, as RFC 9457 Problem Details. docs/operations/errors.md lists the codes, why each happens and what to do.
+      required: [type, title, status, detail, code, request_id]
+      properties:
+        type: { type: string, format: uri, description: "The kind of error as a URI: https://openkaldera.org/errors/ and the code." }
+        title: { type: string, description: "The kind of error in a few words." }
+        status: { type: integer, description: "The response's HTTP status." }
+        detail: { type: string, description: "What is wrong, for people." }
+        code: { type: string, description: "The kind of error, always with the same status.", example: invalid_field }
+        request_id: { type: string, description: "The request in the logs; also in X-Request-Id." }
+        field: { type: string, description: "The field or parameter at fault, when it is one." }
+        details: { type: object, description: "More facts for a program, for some codes.", additionalProperties: true }
     Features:
       type: object
       description: The classifier's measures; a measure that could not be made is absent.

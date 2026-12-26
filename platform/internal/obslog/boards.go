@@ -154,7 +154,7 @@ func (s *Service) boardRoutes(mux *http.ServeMux) {
 		b.CreatedAt, b.CreatedBy = c.Now, c.Actor
 		b.UpdatedAt, b.UpdatedBy = c.Now, c.Actor
 		c.signNotes(b, nil)
-		c.write(func(t tx) { t.Put(kBoards, b.ID, b) })
+		c.write(func(t tx) { t.Add(kBoards, b.ID, b) })
 		c.Audit("create board", nameOf("board", b.ID), "kind", b.Kind, "shared", b.Shared)
 		c.Reply(201, boardOut{b, true})
 	})

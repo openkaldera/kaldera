@@ -3,7 +3,7 @@ import { z } from "zod";
 import { ApiError, apiFetch, getToken, requestStepUp, setStepUpHandler, setToken } from "./api";
 
 const mfaRequired = () =>
-  new Response(JSON.stringify({ error: "confirm it is you", code: "mfa_required", max_age: 600 }), {
+  new Response(JSON.stringify({ detail: "confirm it is you", code: "mfa_required", max_age: 600 }), {
     status: 403,
     headers: { "Content-Type": "application/json", "WWW-Authenticate": 'Bearer error="insufficient_user_authentication", max_age=600' },
   });
@@ -55,7 +55,7 @@ describe("step-up", () => {
   });
 
   it("a 403 that is not mfa_required stays a plain 403", async () => {
-    const fetch = vi.fn(async () => new Response(JSON.stringify({ error: "not allowed" }), { status: 403 }));
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ detail: "not allowed" }), { status: 403 }));
     vi.stubGlobal("fetch", fetch);
     const handler = vi.fn(async () => true);
     setStepUpHandler(handler);
@@ -64,7 +64,7 @@ describe("step-up", () => {
   });
 
   it("a 401 is not a step-up", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: "token expired" }), { status: 401 })));
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ detail: "token expired" }), { status: 401 })));
     const handler = vi.fn(async () => true);
     setStepUpHandler(handler);
     await expect(apiFetch("/x", z.unknown())).rejects.toMatchObject({ status: 401 });
@@ -92,7 +92,7 @@ describe("step-up", () => {
   });
 
   it("keeps Retry-After on a 429", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: "slow down" }), { status: 429, headers: { "Retry-After": "30" } })));
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ detail: "slow down" }), { status: 429, headers: { "Retry-After": "30" } })));
     await expect(apiFetch("/x", z.unknown())).rejects.toMatchObject({ status: 429, retryAfter: 30 });
   });
 });

@@ -4,19 +4,12 @@ the service's own Postgres database, or in memory for tests and trials."""
 from __future__ import annotations
 
 import json
-import secrets
 import threading
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from typing import Any
 
 from kaldera.service.postgres import PgPool
-
-
-def new_id(prefix: str) -> str:
-    """A short random id."""
-    alphabet = "abcdefghijkmnpqrstuvwxyz23456789"
-    return prefix + "-" + "".join(secrets.choice(alphabet) for _ in range(10))
 
 
 @dataclass

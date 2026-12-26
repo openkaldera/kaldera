@@ -16,6 +16,7 @@ import (
 
 	"github.com/openkaldera/kaldera/platform/internal/api"
 	"github.com/openkaldera/kaldera/platform/internal/apierr"
+	"github.com/openkaldera/kaldera/shared/problem"
 )
 
 // Registry is what the planner needs from the registry: which stations, places, assets and instruments exist, and
@@ -88,7 +89,7 @@ func readToken(file string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return strings.TrimSpace(string(b)), nil
+	return problem.Text(b), nil
 }
 
 func (r *HTTPRegistry) Index(ctx context.Context) (*RegistryIndex, error) {
@@ -175,7 +176,7 @@ func (r *HTTPRegistry) RecordWork(ctx context.Context, token, objectType, object
 	case res.StatusCode >= 500:
 		return "", fmt.Errorf("%w: %s", ErrRegistryUnavailable, res.Status)
 	}
-	return "", fmt.Errorf("registry: %s: %s", res.Status, strings.TrimSpace(string(b)))
+	return "", fmt.Errorf("registry: %s: %s", res.Status, problem.Text(b))
 }
 
 // index asks the registry for what exists; a registry that cannot answer refuses the change, since a reference

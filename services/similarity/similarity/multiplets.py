@@ -17,10 +17,11 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import numpy as np
+from kaldera.service.ids import new_id
 
 from . import cluster
 from .settings import Tuning
-from .store import FLOOR, EventRow, Pair, Store, Window, new_id
+from .store import FLOOR, EventRow, Pair, Store, Window
 from .waves import Request, Source, distance_km
 from .xcorr import many_cc, prepare
 

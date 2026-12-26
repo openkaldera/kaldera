@@ -4,7 +4,6 @@ lines, the summary and Mogi runs. Results are cached per data version, so any ch
 from __future__ import annotations
 
 import math
-import secrets
 import threading
 from collections import OrderedDict
 from collections.abc import Callable, Hashable
@@ -14,6 +13,7 @@ from typing import Any, TypeVar
 
 import numpy as np
 from kaldera.service.http import ApiError
+from kaldera.service.ids import new_id
 from numpy.typing import NDArray
 
 from . import __version__
@@ -922,7 +922,7 @@ class Engine:
         if not title:
             title = f"Mogi {iso(w.start)[:10]} – {iso(w.end)[:10]}"
         notes = body.get("notes") if isinstance(body.get("notes"), str) else ""
-        mid = f"mdl-{secrets.token_hex(4)}"
+        mid = new_id("mdl")
         residuals = []
         for v, p in zip(vs, fit.predicted, strict=False):
             de, dn, du = v["ve"] - p[0] * 1000, v["vn"] - p[1] * 1000, v["vu"] - p[2] * 1000

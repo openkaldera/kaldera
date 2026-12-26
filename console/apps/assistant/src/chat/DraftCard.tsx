@@ -83,17 +83,17 @@ function saveError(t: T, e: unknown, app: string) {
   if (!(e instanceof ApiError)) return t("draftErrFailed");
   const message = e.message;
   switch (e.code) {
-    case "draft_refused":
+    case "assistant.draft_refused":
       return t("draftErrRefused", { app, message });
-    case "text_refused":
+    case "assistant.text_refused":
       return t("draftErrText", { message: message.replace(/^.*?: /, "") });
-    case "owning_forbidden":
+    case "assistant.owning_forbidden":
       return t("draftErrForbidden", { app });
-    case "draft_conflict":
+    case "assistant.draft_conflict":
       return t("draftErrConflict", { app, message });
-    case "already_saved":
+    case "assistant.already_saved":
       return t("draftErrSaved");
-    case "draft_unavailable":
+    case "assistant.draft_unavailable":
       return t("draftErrUnavailable", { app });
   }
   return e.status === 403 ? t("draftErrForbidden", { app }) : t("draftErrFailed");
@@ -126,7 +126,7 @@ export function DraftCard({ block, conversation }: { block: DraftBlock; conversa
     },
     onError: (e) => {
       setConfirming(false);
-      if (e instanceof ApiError && (e.code === "text_refused" || e.code === "already_saved")) void qc.invalidateQueries({ queryKey: draftKey(block.draft) });
+      if (e instanceof ApiError && (e.code === "assistant.text_refused" || e.code === "assistant.already_saved")) void qc.invalidateQueries({ queryKey: draftKey(block.draft) });
     },
   });
   const kind = t(`draft_${block.draft_kind}`);

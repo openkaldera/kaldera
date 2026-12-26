@@ -56,7 +56,7 @@ func (s *Service) observationRoutes(mux *http.ServeMux) {
 	s.handle(mux, "POST /v1/observations", update, func(c *call) {
 		o := parseObservation(c.Object(false), c.Now)
 		o.ID, o.CreatedBy, o.CreatedAt, o.UpdatedAt = api.NewID("obs"), c.Actor, c.Now, c.Now
-		c.write(func(t tx) { t.Put(kObservations, o.ID, o) })
+		c.write(func(t tx) { t.Add(kObservations, o.ID, o) })
 		c.Audit("record observation", nameOf("plume_observation", o.ID), "volcano", o.Volcano)
 		c.Reply(201, observationOut(*o))
 	})
@@ -196,7 +196,7 @@ func (s *Service) settingsRoutes(mux *http.ServeMux) {
 		c.write(func(t tx) {
 			r = parseRecipient(t, b, "")
 			r.ID = api.NewID("rcp")
-			t.Put(kRecipients, r.ID, r)
+			t.Add(kRecipients, r.ID, r)
 		})
 		c.Audit("add recipient", nameOf("aviation_recipient", r.ID), "channel", r.Channel)
 		c.Reply(201, recipientOut(*r))

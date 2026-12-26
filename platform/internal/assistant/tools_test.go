@@ -48,7 +48,7 @@ func newDownstream(t *testing.T, routes map[string]http.HandlerFunc) *downstream
 			d.seen = append(d.seen, r.Clone(context.Background()))
 			d.mu.Unlock()
 			if r.Header.Get("Authorization") != "Bearer "+delegated {
-				http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
+				http.Error(w, `{"detail":"unauthorized"}`, http.StatusUnauthorized)
 				return
 			}
 			h(w, r)

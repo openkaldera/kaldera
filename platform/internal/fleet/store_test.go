@@ -73,11 +73,14 @@ func storeContract(t *testing.T, s Store) {
 
 	r1 := &Rollout{ID: "r1", Program: "so2", Version: "0.2.0", State: Running, CreatedAt: now, Track: Track{RingClock: now,
 		Stations: map[string]*Progress{"ST01": {Entered: true, Given: true, OKSince: &now, From: pa.Wire()}}}}
-	if err := s.PutRollout(ctx, r1); err != nil {
+	if err := s.AddRollout(ctx, r1); err != nil {
 		t.Fatal(err)
 	}
+	if err := s.AddRollout(ctx, r1); err == nil {
+		t.Fatal("a rollout was added over another one")
+	}
 	r2 := &Rollout{ID: "r2", Version: "0.2.0", State: Paused, CreatedAt: now.Add(time.Minute)}
-	if err := s.PutRollout(ctx, r2); !errors.Is(err, ErrConflict) {
+	if err := s.AddRollout(ctx, r2); !errors.Is(err, ErrConflict) {
 		t.Fatalf("two active rollouts: %v", err)
 	}
 	r2.State = Halted

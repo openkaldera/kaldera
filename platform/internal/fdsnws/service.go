@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/archive"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/dataaccess"
@@ -68,12 +69,12 @@ func (s *Service) inv() *inventory.Inventory {
 // Handler mounts the FDSN endpoints.
 func (s *Service) Handler(mux *http.ServeMux) {
 	s.mountJSON(mux)
-	mux.HandleFunc("GET /fdsnws/dataselect/1/query", s.dataselect)
-	mux.HandleFunc("POST /fdsnws/dataselect/1/query", s.dataselect)
-	mux.HandleFunc("GET /fdsnws/station/1/query", s.station)
-	mux.HandleFunc("POST /fdsnws/station/1/query", s.station)
-	mux.HandleFunc("GET /fdsnws/availability/1/query", s.availability(false))
-	mux.HandleFunc("GET /fdsnws/availability/1/extent", s.availability(true))
+	mux.HandleFunc("GET /fdsnws/dataselect/1/query", apierr.PlainText(s.dataselect, plainError))
+	mux.HandleFunc("POST /fdsnws/dataselect/1/query", apierr.PlainText(s.dataselect, plainError))
+	mux.HandleFunc("GET /fdsnws/station/1/query", apierr.PlainText(s.station, plainError))
+	mux.HandleFunc("POST /fdsnws/station/1/query", apierr.PlainText(s.station, plainError))
+	mux.HandleFunc("GET /fdsnws/availability/1/query", apierr.PlainText(s.availability(false), plainError))
+	mux.HandleFunc("GET /fdsnws/availability/1/extent", apierr.PlainText(s.availability(true), plainError))
 	for _, svc := range []string{"dataselect", "station", "availability"} {
 		mux.HandleFunc("GET /fdsnws/"+svc+"/1/version", func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "text/plain")
@@ -228,6 +229,10 @@ func fdsnError(w http.ResponseWriter, code int, detail string) {
 	detail = strings.TrimPrefix(detail, ErrBadRequest.Error()+": ")
 	fmt.Fprintf(w, "Error %d: %s\n\n%s\n\nUsage details are available from /fdsnws/{service}/1/\n\nService version: 1.1.0\n",
 		code, http.StatusText(code), detail)
+}
+
+func plainError(w http.ResponseWriter, _ *http.Request, status int, detail string) {
+	fdsnError(w, status, detail)
 }
 
 func streamReader(readable dataaccess.Set) func(inventory.Station, inventory.Stream) bool {

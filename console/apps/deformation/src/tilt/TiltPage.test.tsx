@@ -16,7 +16,7 @@ function Where() {
 }
 
 function mount(path: string) {
-  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: "not found" }), { status: 404 })));
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ detail: "not found" }), { status: 404 })));
   const shell = { app: { id: "deformation", basePath: "/deformation" }, user: { subject: "a@kaldera.local", principal: "user:a@kaldera.local" }, navigate: vi.fn(), notify: vi.fn() } as unknown as ShellContextValue;
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>

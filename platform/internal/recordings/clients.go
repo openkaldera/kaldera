@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/openkaldera/kaldera/contracts/go/wire"
+	"github.com/openkaldera/kaldera/shared/problem"
 )
 
 // StationStatus is the part of a device service status row this package reads.
@@ -68,7 +69,7 @@ func (c *Caller) do(ctx context.Context, method, path string, body any, out any)
 		return err
 	}
 	if resp.StatusCode/100 != 2 {
-		return fmt.Errorf("%s %s: %d %s", method, path, resp.StatusCode, strings.TrimSpace(string(data)))
+		return fmt.Errorf("%s %s: %d %s", method, path, resp.StatusCode, problem.Text(data))
 	}
 	if out != nil {
 		return json.Unmarshal(data, out)

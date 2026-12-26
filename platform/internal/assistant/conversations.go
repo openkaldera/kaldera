@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/openkaldera/kaldera/platform/internal/api"
 )
 
 type conversationOut struct {
@@ -143,7 +145,7 @@ func (c *call) createConversation() {
 	if b.App != "" && !appRe.MatchString(b.App) {
 		bad("app must be an app id")
 	}
-	v := Conversation{ID: newID("c"), Owner: c.token.Principal, Title: b.Title, App: b.App, CreatedAt: c.now, UpdatedAt: c.now}
+	v := Conversation{ID: api.NewID("c"), Owner: c.token.Principal, Title: b.Title, App: b.App, CreatedAt: c.now, UpdatedAt: c.now}
 	if err := c.s.Store.CreateConversation(c.ctx(), v); err != nil {
 		storeFailed(err)
 	}

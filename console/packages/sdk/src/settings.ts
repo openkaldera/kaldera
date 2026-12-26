@@ -79,14 +79,7 @@ export function useSaveSettings() {
         return await apiFetch("/api/iam/v1/settings", settingsVersionSchema, { method: "PUT", body: JSON.stringify(input) });
       } catch (e) {
         if (e instanceof ApiError && e.status === 409) {
-          const body = (() => {
-            try {
-              return JSON.parse(e.message) as { current?: unknown };
-            } catch {
-              return {};
-            }
-          })();
-          const cur = settingsVersionSchema.safeParse(body.current);
+          const cur = settingsVersionSchema.safeParse(e.details.current);
           if (cur.success) throw new SettingsConflict(cur.data);
         }
         throw e;
@@ -100,14 +93,5 @@ export function useSaveSettings() {
   });
 }
 
-/** An error's text from a JSON body ({"error": "..."}), else the message. */
-export function apiErrorText(e: unknown): string {
-  if (!(e instanceof Error)) return String(e);
-  try {
-    const b = JSON.parse(e.message) as { error?: string };
-    if (b.error) return b.error;
-  } catch {
-    /* not JSON */
-  }
-  return e.message;
-}
+/** What an error says for people. */
+export const apiErrorText = (e: unknown): string => (e instanceof Error ? e.message : String(e));

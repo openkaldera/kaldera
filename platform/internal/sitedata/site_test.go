@@ -75,7 +75,7 @@ func (f *fakeSite) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	for p := range f.stepUp {
 		if strings.HasPrefix(route, p) {
-			reply(w, 403, map[string]any{"error": "confirm it is you", "code": "mfa_required", "max_age": 600})
+			reply(w, 403, map[string]any{"detail": "confirm it is you", "code": "mfa_required", "max_age": 600})
 			return
 		}
 	}
@@ -186,7 +186,7 @@ func (f *fakeSite) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			f.colls[base] = append(recs, rec)
 		}
 		if rec == nil {
-			reply(w, 404, map[string]any{"error": "not found"})
+			reply(w, 404, map[string]any{"detail": "not found"})
 			return
 		}
 		switch {
@@ -222,7 +222,7 @@ func (f *fakeSite) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		reply(w, 200, rec)
 		return
 	}
-	reply(w, 404, map[string]any{"error": "no route " + route})
+	reply(w, 404, map[string]any{"detail": "no route " + route})
 }
 
 func fakeSiteFor(t *testing.T, f *fakeSite) *Site {

@@ -189,7 +189,7 @@ func (s *Service) createSchedule(c *call) {
 		WorkType: "inspection", Log: []MaintenanceLog{}, CreatedAt: c.Now, UpdatedAt: c.Now}
 	c.write(func(t tx) {
 		c.applySchedule(t, x, b, true)
-		putSchedule(t, x)
+		addSchedule(t, x)
 		c.feed(t, FeedEntry{Kind: "created", ObjectType: "schedule", ObjectID: x.ID, Title: x.Title})
 	})
 	c.Audit("schedule created", nameOf("maintenance_schedule", x.ID), "station", x.Station, "site", x.SiteID, "asset", x.AssetID)

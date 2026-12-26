@@ -26,7 +26,7 @@ function stub(handler: Handler, allowed: (p: string) => boolean = () => true) {
         return json({ results: u.searchParams.getAll("resource").flatMap((resource) => u.searchParams.getAll("permission").map((permission) => ({ resource, permission, allowed: allowed(permission) }))) });
       if (u.pathname === "/api/device/v1/stations/status") return json({ stations: [], checked_at: new Date().toISOString() });
       if (u.pathname === "/api/registry/v1/network") return json(NETWORK);
-      return handler(u, init) ?? json({ error: "not found" }, 404);
+      return handler(u, init) ?? json({ detail: "not found" }, 404);
     }),
   );
 }
@@ -101,7 +101,7 @@ describe("plan pages", () => {
       const p = base(u);
       if (p === "/plans/p1") return json(PLAN);
       if (p === "/plans/p1/docs") return json({ docs: [DOC] });
-      if (p === "/plans/p1/docs/d1" && init?.method === "PATCH") return json({ error: "someone saved this page since you opened it" }, 409);
+      if (p === "/plans/p1/docs/d1" && init?.method === "PATCH") return json({ detail: "someone saved this page since you opened it" }, 409);
       if (p === "/plans/p1/docs/d1") return json({ ...DOC, version: calls.some((c) => c.method === "PATCH") ? 5 : 3, updated_by: "ayu@example.org" });
       return json({ people: [], notifications: [], unread: 0, tasks: [] });
     });

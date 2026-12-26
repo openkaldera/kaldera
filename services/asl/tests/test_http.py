@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from conftest import Served
+from kaldera.service.testing import said
 
 V, R = "viewer@example.org", "reviewer@example.org"
 Q = "volcano=testvolcano&start=2026-11-01T00:00:00Z&end=2026-11-01T01:00:00Z"
@@ -13,9 +14,9 @@ def test_health_and_authorization_fail_closed(served: Served) -> None:
     assert c.call("GET", "/healthz", who=None) == (200, {"ok": True})
     assert c.call("GET", "/version", who=None) == (200, {"release": "0.0.0-dev", "commit": "", "inputs": ""})
     assert c.call("GET", "/v1/locations", who=None)[0] == 401
-    assert c.call("GET", "/v1/locations", who="nobody@example.org") == (
+    assert said(c.call("GET", "/v1/locations", who="nobody@example.org")) == (
         403,
-        {"error": "not allowed: needs asl.sources.read"},
+        "not allowed: needs asl.sources.read",
     )
     assert c.call("POST", "/v1/calibrations", who=V, body={})[0] == 403
     served.iam.down = True

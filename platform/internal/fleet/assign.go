@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/openkaldera/kaldera/contracts/go/wire"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/programcfg"
 	"github.com/openkaldera/kaldera/shared/release"
 )
@@ -26,35 +27,35 @@ func (s *Service) assign(w http.ResponseWriter, r *http.Request) {
 	}
 	var a Assignment
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&a); err != nil {
-		http.Error(w, "invalid JSON body", http.StatusBadRequest)
+		apierr.Error(w, "invalid JSON body", http.StatusBadRequest)
 		return
 	}
 	if err := release.CheckProgram(name, a.Version, AnyPlatform); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		apierr.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	cfg, err := programcfg.Normalize(a.Config)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		apierr.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	rels, err := s.Store.ProgramReleases(r.Context())
 	if err != nil {
-		http.Error(w, "releases unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "releases unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	builds := programBuilds(rels, name, a.Version)
 	if len(builds) == 0 {
-		http.Error(w, "no release "+name+" "+a.Version, http.StatusBadRequest)
+		apierr.Error(w, "no release "+name+" "+a.Version, http.StatusBadRequest)
 		return
 	}
 	row, found, err := s.station(r, id)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadGateway)
+		apierr.Error(w, err.Error(), http.StatusBadGateway)
 		return
 	}
 	if !found {
-		http.Error(w, "station "+id+" is not known to the device service", http.StatusNotFound)
+		apierr.Error(w, "station "+id+" is not known to the device service", http.StatusNotFound)
 		return
 	}
 	rel, ok := pickProgram(builds, row.Platform)
@@ -63,13 +64,13 @@ func (s *Service) assign(w http.ResponseWriter, r *http.Request) {
 		if row.Platform != "" {
 			msg = "no release of " + name + " " + a.Version + " for " + row.Platform + " or any platform"
 		}
-		http.Error(w, msg, http.StatusBadRequest)
+		apierr.Error(w, msg, http.StatusBadRequest)
 		return
 	}
 	spec := &wire.ProgramSpec{Name: name, Release: rel.Wire(), Config: cfg}
 	if err := s.Device.SetProgram(r.Context(), id, name, spec); err != nil {
 		slog.Warn("fleet: set desired program", "station", id, "program", name, "err", err)
-		http.Error(w, "the device service could not set the desired state", http.StatusBadGateway)
+		apierr.Error(w, "the device service could not set the desired state", http.StatusBadGateway)
 		return
 	}
 	slog.Info("fleet: program assigned", "station", id, "program", name, "version", a.Version, "platform", rel.Platform, "by", tok.Principal)
@@ -83,17 +84,17 @@ func (s *Service) unassign(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := release.CheckProgram(name, "0.0.0", AnyPlatform); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		apierr.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	err := s.Device.SetProgram(r.Context(), id, name, nil)
 	if errors.Is(err, ErrNotFound) {
-		http.Error(w, "station "+id+" is not known to the device service", http.StatusNotFound)
+		apierr.Error(w, "station "+id+" is not known to the device service", http.StatusNotFound)
 		return
 	}
 	if err != nil {
 		slog.Warn("fleet: remove desired program", "station", id, "program", name, "err", err)
-		http.Error(w, "the device service could not set the desired state", http.StatusBadGateway)
+		apierr.Error(w, "the device service could not set the desired state", http.StatusBadGateway)
 		return
 	}
 	slog.Info("fleet: program unassigned", "station", id, "program", name, "by", tok.Principal)

@@ -376,7 +376,7 @@ func (s *Service) doasRoutes(mux *http.ServeMux) {
 		var x Traverse
 		c.write(func(t tx) {
 			x = c.traverseInput(t, b)
-			t.Put(kTraverses, x.ID, &x)
+			t.Add(kTraverses, x.ID, &x)
 		})
 		c.Audit("traverse recorded", x.Name, "flux_t_d", x.FluxTD)
 		c.Reply(201, x)

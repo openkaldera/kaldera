@@ -1,7 +1,7 @@
 /** Reading and saving events (optimistic concurrency), and applying a change to every cached view. */
 import { keepPreviousData, useQuery, type QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-import { ApiError, apiFetch, getToken } from "@openkaldera/sdk";
+import { ApiError, refusal, apiFetch, getToken } from "@openkaldera/sdk";
 import { BASE } from "./base";
 import { withCatalogue } from "./catalogues";
 import { CatalogEvent, EventInput, eventSchema, revisionSchema } from "./schemas";
@@ -76,18 +76,10 @@ export async function send(method: string, path: string, body?: unknown, ifMatch
     throw new ApiError(0, "The event service cannot be reached.");
   }
   const text = await res.text();
-  if (res.status === 412) {
-    const parsed = z.object({ current: eventSchema }).safeParse(text ? JSON.parse(text) : null);
-    if (parsed.success) throw new ConflictError(parsed.data.current);
-  }
   if (!res.ok) {
-    let msg = text.trim();
-    try {
-      msg = (JSON.parse(text) as { error?: string }).error ?? msg;
-    } catch {
-      // plain text
-    }
-    throw new ApiError(res.status, msg || res.statusText);
+    const e = refusal(res, text);
+    const current = res.status === 412 ? eventSchema.safeParse(e.details.current) : null;
+    throw current?.success ? new ConflictError(current.data) : e;
   }
   if (!text) return null;
   return eventSchema.parse(JSON.parse(text));

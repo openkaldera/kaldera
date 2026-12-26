@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/openkaldera/kaldera/platform/internal/apierr"
@@ -17,10 +18,13 @@ func Check(t testing.TB, res *http.Response, body []byte) {
 		return
 	}
 	at := res.Request.Method + " " + res.Request.URL.Path
-	var r apierr.Reply
+	if ct := res.Header.Get("Content-Type"); ct != apierr.ContentType {
+		t.Errorf("%s: %d is sent as %q", at, res.StatusCode, ct)
+	}
+	var r apierr.Problem
 	dec := json.NewDecoder(bytes.NewReader(body))
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(&r); err != nil || r.Error == "" {
+	if err := dec.Decode(&r); err != nil || r.Detail == "" || r.Title == "" || !strings.HasSuffix(r.Type, "/"+r.Code) || r.Status != res.StatusCode {
 		t.Errorf("%s: %d is not a refusal of the catalogue's shape: %s", at, res.StatusCode, body)
 		return
 	}
@@ -32,7 +36,7 @@ func Check(t testing.TB, res *http.Response, body []byte) {
 			t.Errorf("%s: %s came with %d, not %d", at, r.Code, res.StatusCode, c.Status())
 		}
 		if (c == apierr.InvalidField || c == apierr.FieldRequired) && r.Field == "" {
-			t.Errorf("%s: %s does not name its field: %s", at, r.Code, r.Error)
+			t.Errorf("%s: %s does not name its field: %s", at, r.Code, r.Detail)
 		}
 		return
 	}

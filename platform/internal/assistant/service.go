@@ -2,7 +2,6 @@ package assistant
 
 import (
 	"context"
-	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"io"
@@ -13,6 +12,7 @@ import (
 	"time"
 
 	"github.com/openkaldera/kaldera/contracts/go/resname"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/audittrail"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
@@ -84,16 +84,15 @@ func (c *call) path(name string) string { return c.r.PathValue(name) }
 
 // apiError is a refused request; handlers panic with one and the route answers it.
 type apiError struct {
-	status int
-	code   string
-	msg    string
+	code apierr.Code
+	msg  string
 }
 
-func fail(status int, code, msg string) { panic(&apiError{status, code, msg}) }
+func fail(code apierr.Code, msg string) { panic(&apiError{code, msg}) }
 
-func bad(msg string) { fail(http.StatusBadRequest, "", msg) }
+func bad(msg string) { fail(apierr.ForStatus(http.StatusBadRequest), msg) }
 
-func notFound(what string) { fail(http.StatusNotFound, "", what+" not found") }
+func notFound(what string) { fail(apierr.ForStatus(http.StatusNotFound), what+" not found") }
 
 // storeFailed stops a request on a storage error.
 func storeFailed(err error) { panic(storeError{err}) }
@@ -114,24 +113,24 @@ func (s *Service) handle(mux *http.ServeMux, pattern, permission string, fn func
 		t, ok := s.Auth.Authenticate(r)
 		if !ok {
 			w.Header().Set("WWW-Authenticate", `Bearer realm="kaldera"`)
-			writeError(w, http.StatusUnauthorized, "", "unauthorized")
+			apierr.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
 		}
 		// Only the person, through the assistant app: never a delegated token (the assistant itself) or a service.
 		if t.Kind != signedtoken.KindExchange || authz.AppID(t.Audience) != AppID {
-			writeError(w, http.StatusForbidden, "assistant_token_required", "use a token exchanged for the assistant app")
+			apierr.Write(w, apierr.AssistantTokenRequired, "use a token exchanged for the assistant app")
 			return
 		}
 		allowed, err := s.Authz.CheckToken(r.Context(), t, permission, resname.Platform)
 		switch {
 		case errors.Is(err, authz.ErrUnavailable):
-			writeError(w, http.StatusServiceUnavailable, "", "authorization unavailable")
+			apierr.Write(w, apierr.AuthorizationUnavailable, "authorization unavailable")
 			return
 		case err != nil:
 			slog.Error("assistant: bad check", "permission", permission, "err", err)
 		}
 		if !allowed || err != nil {
-			writeError(w, http.StatusForbidden, "", "forbidden")
+			apierr.Error(w, "forbidden", http.StatusForbidden)
 			return
 		}
 		c := &call{s: s, w: w, r: r, token: t, now: s.now()}
@@ -147,10 +146,10 @@ func (c *call) recover() {
 	}
 	switch e := v.(type) {
 	case *apiError:
-		writeError(c.w, e.status, e.code, e.msg)
+		apierr.Write(c.w, e.code, e.msg)
 	case storeError:
 		slog.Error("assistant: storage", "err", e.err, "method", c.r.Method, "path", c.r.URL.Path)
-		writeError(c.w, http.StatusServiceUnavailable, "", "the assistant's storage is unavailable")
+		apierr.Write(c.w, apierr.StorageUnavailable, "the assistant's storage is unavailable")
 	default:
 		panic(v)
 	}
@@ -169,14 +168,6 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	if status != http.StatusNoContent && v != nil {
 		_ = json.NewEncoder(w).Encode(v)
 	}
-}
-
-func writeError(w http.ResponseWriter, status int, code, msg string) {
-	body := map[string]string{"error": msg}
-	if code != "" {
-		body["code"] = code
-	}
-	writeJSON(w, status, body)
 }
 
 const maxBody = 1 << 20
@@ -198,16 +189,6 @@ func (c *call) decode(v any, optional bool, limit int64) {
 	if err := d.Decode(v); err != nil {
 		bad("the body is not valid: " + err.Error())
 	}
-}
-
-func newID(prefix string) string {
-	const alphabet = "abcdefghijkmnpqrstuvwxyz23456789"
-	b := make([]byte, 12)
-	_, _ = rand.Read(b)
-	for i := range b {
-		b[i] = alphabet[int(b[i])%len(alphabet)]
-	}
-	return prefix + "-" + string(b)
 }
 
 const (

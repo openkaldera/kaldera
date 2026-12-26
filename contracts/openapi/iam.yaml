@@ -58,44 +58,52 @@ components:
       headers:
         WWW-Authenticate: { schema: { type: string } }
       content:
-        application/json:
+        application/problem+json:
           schema: { $ref: "#/components/schemas/StepUpRequired" }
     MFAError:
       description: The second factor was refused, or the ticket or set-up has expired. code says which.
       content:
-        application/json:
+        application/problem+json:
           schema: { $ref: "#/components/schemas/MFAError" }
     BadRequest:
       description: The request breaks a rule. The message says which rule.
       content:
-        application/json:
+        application/problem+json:
           schema: { $ref: "#/components/schemas/Error" }
     Unauthorized:
       description: No valid bearer token.
       content:
-        application/json:
+        application/problem+json:
           schema: { $ref: "#/components/schemas/Error" }
     Forbidden:
       description: The principal lacks the permission for this request, or the token is not of a kind this request takes.
       content:
-        application/json:
+        application/problem+json:
           schema: { $ref: "#/components/schemas/Error" }
     NotFound:
       description: The object does not exist.
       content:
-        application/json:
+        application/problem+json:
           schema: { $ref: "#/components/schemas/Error" }
     Unavailable:
       description: The database or the authorization service cannot be reached just now.
       content:
-        application/json:
+        application/problem+json:
           schema: { $ref: "#/components/schemas/Error" }
   schemas:
     Error:
       type: object
-      required: [error]
+      description: Every refusal, as RFC 9457 Problem Details. docs/operations/errors.md lists the codes, why each happens and what to do.
+      required: [type, title, status, detail, code, request_id]
       properties:
-        error: { type: string }
+        type: { type: string, format: uri, description: "The kind of error as a URI: https://openkaldera.org/errors/ and the code." }
+        title: { type: string, description: "The kind of error in a few words." }
+        status: { type: integer, description: "The response's HTTP status." }
+        detail: { type: string, description: "What is wrong, for people." }
+        code: { type: string, description: "The kind of error, always with the same status.", example: invalid_field }
+        request_id: { type: string, description: "The request in the logs; also in X-Request-Id." }
+        field: { type: string, description: "The field or parameter at fault, when it is one." }
+        details: { type: object, description: "More facts for a program, for some codes.", additionalProperties: true }
     App:
       type: object
       required: [id, name, kind, enabled, permissions]
@@ -261,18 +269,18 @@ components:
           items: { type: string, enum: [webauthn, totp, recovery] }
           description: "For verify, what the person has; for enrol, what can be set up here; empty for password."
     StepUpRequired:
-      type: object
-      required: [error, code, max_age]
-      properties:
-        error: { type: string }
-        code: { type: string, enum: [mfa_required] }
-        max_age: { type: integer, description: Seconds a second factor stays recent }
+      allOf:
+        - { $ref: "#/components/schemas/Error" }
+        - type: object
+          properties:
+            code: { type: string, enum: [mfa_required] }
+            details: { type: object, properties: { max_age: { type: integer, description: Seconds a second factor stays recent } } }
     MFAError:
-      type: object
-      required: [error, code]
-      properties:
-        error: { type: string }
-        code: { type: string, enum: [mfa_invalid, ticket_expired, challenge_expired, mfa_last_factor, mfa_exists, mfa_unavailable] }
+      allOf:
+        - { $ref: "#/components/schemas/Error" }
+        - type: object
+          properties:
+            code: { type: string, enum: [iam.mfa_invalid, iam.ticket_expired, iam.challenge_expired, iam.mfa_last_factor, iam.mfa_exists, iam.mfa_unavailable] }
     Passkey:
       type: object
       properties:
@@ -540,9 +548,9 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403":
-          description: The account has expired, or a temporary password has (code temporary_password_expired).
+          description: The account has expired, or a temporary password has (code iam.temporary_password_expired).
           content:
-            application/json:
+            application/problem+json:
               schema: { $ref: "#/components/schemas/Error" }
         "429":
           description: Too many failed attempts. Retry-After says when to try again.
@@ -551,7 +559,7 @@ paths:
               schema: { type: integer }
               description: Seconds
           content:
-            application/json:
+            application/problem+json:
               schema: { $ref: "#/components/schemas/Error" }
   /v1/auth/refresh:
     post:
@@ -679,7 +687,7 @@ paths:
           headers:
             Retry-After: { schema: { type: integer } }
           content:
-            application/json:
+            application/problem+json:
               schema: { $ref: "#/components/schemas/Error" }
         "501": { $ref: "#/components/responses/MFAError" }
   /v1/me:
@@ -772,8 +780,8 @@ paths:
           content:
             application/json:
               schema: { type: object, properties: { apps: { type: array, items: { type: string } } } }
-        "400": { description: Too many, or not an app id. }
-        "403": { description: Not a signed-in person. }
+        "400": { description: Too many, or not an app id., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: Not a signed-in person., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/me/avatar:
     put:
       operationId: putMyAvatar
@@ -797,7 +805,7 @@ paths:
         "413":
           description: The body is larger than 5 MB.
           content:
-            application/json:
+            application/problem+json:
               schema: { $ref: "#/components/schemas/Error" }
     delete:
       operationId: deleteMyAvatar
@@ -833,14 +841,14 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403":
-          description: The current password is wrong (code wrong_password), or a recent second factor is needed (code mfa_required).
+          description: The current password is wrong (code iam.wrong_password), or a recent second factor is needed (code mfa_required).
           content:
-            application/json:
+            application/problem+json:
               schema: { $ref: "#/components/schemas/Error" }
         "429":
           description: Too many wrong passwords. Retry-After says when to try again.
           content:
-            application/json:
+            application/problem+json:
               schema: { $ref: "#/components/schemas/Error" }
   /v1/me/mfa:
     get:
@@ -987,7 +995,7 @@ paths:
         "403": { $ref: "#/components/responses/StepUpRequired" }
         "409": { $ref: "#/components/responses/MFAError" }
         "410": { $ref: "#/components/responses/MFAError" }
-        "429": { description: Too many wrong codes. }
+        "429": { description: Too many wrong codes., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
     delete:
       operationId: removeTOTP
       x-step-up: true
@@ -1228,8 +1236,8 @@ paths:
         operation refuses it with 403 whatever the person did: mfa_required, or earlier where the operation takes only
         a person's own sign-in or never an app's token. It cannot be exchanged, delegated again, refreshed or used to
         manage IAM. Lifetime defaults to 5 minutes, 1 to 15, and never past the subject token's
-        or the account's expiry. Recorded as token.delegate. 403 with code not_delegator, subject_token_invalid,
-        account_inactive or app_refused.
+        or the account's expiry. Recorded as token.delegate. 403 with code iam.not_delegator,
+        iam.subject_token_invalid, iam.account_inactive or iam.app_refused.
       requestBody:
         required: true
         content:
@@ -1305,7 +1313,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "409": { description: An app with this id is already registered. }
+        "409": { description: An app with this id is already registered., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/apps/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string } }
@@ -1344,8 +1352,8 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { description: No external app with this id. }
-        "409": { description: The manifest has the version already registered. }
+        "404": { description: No external app with this id., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: The manifest has the version already registered., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
     delete:
       operationId: removeApp
       x-permission: iam.apps.manage
@@ -1355,7 +1363,7 @@ paths:
         "204": { description: Removed. }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { description: No external app with this id. }
+        "404": { description: No external app with this id., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/apps/{id}/disable:
     post:
       operationId: disableApp
@@ -1374,7 +1382,7 @@ paths:
               schema: { $ref: "#/components/schemas/App" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { description: No external app with this id. }
+        "404": { description: No external app with this id., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/apps/{id}/enable:
     post:
       operationId: enableApp
@@ -1391,7 +1399,7 @@ paths:
               schema: { $ref: "#/components/schemas/App" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { description: No external app with this id. }
+        "404": { description: No external app with this id., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/bindings:
     get:
       operationId: getBindings
@@ -1595,7 +1603,7 @@ paths:
         "409":
           description: A group with this id exists.
           content:
-            application/json:
+            application/problem+json:
               schema: { $ref: "#/components/schemas/Error" }
   /v1/groups/{id}:
     parameters:
@@ -1725,7 +1733,7 @@ paths:
         "409":
           description: A user with this email exists.
           content:
-            application/json:
+            application/problem+json:
               schema: { $ref: "#/components/schemas/Error" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /v1/users/{email}:
@@ -2025,9 +2033,10 @@ paths:
         "409":
           description: Someone else saved first.
           content:
-            application/json:
+            application/problem+json:
               schema:
-                type: object
-                properties:
-                  error: { type: string }
-                  current: { $ref: "#/components/schemas/SettingsVersion" }
+                allOf:
+                  - { $ref: "#/components/schemas/Error" }
+                  - type: object
+                    properties:
+                      details: { type: object, properties: { current: { $ref: "#/components/schemas/SettingsVersion" } } }

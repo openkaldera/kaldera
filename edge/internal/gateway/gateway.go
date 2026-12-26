@@ -53,6 +53,7 @@ import (
 	"github.com/openkaldera/kaldera/edge/internal/scream"
 	"github.com/openkaldera/kaldera/shared/durable"
 	"github.com/openkaldera/kaldera/shared/mseed3"
+	"github.com/openkaldera/kaldera/shared/problem"
 )
 
 // Source is a data server the gateway reads, as its local file names it. Its stream mapping comes from the desired
@@ -605,7 +606,7 @@ func (g *Gateway) upload(ctx context.Context, body []byte) error {
 	defer resp.Body.Close()
 	msg, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("ingest: status %d: %s", resp.StatusCode, strings.TrimSpace(string(msg)))
+		return fmt.Errorf("ingest: status %d: %s", resp.StatusCode, problem.Text(msg))
 	}
 	return nil
 }

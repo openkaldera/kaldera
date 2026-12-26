@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/dataaccess"
 	"github.com/openkaldera/kaldera/platform/internal/inventory"
 )
@@ -72,7 +73,7 @@ func (a *api) segmentStreams(w http.ResponseWriter, r *http.Request) {
 	}
 	if len(out) > 0 {
 		if err := a.fillStreamStats(r, out); err != nil {
-			http.Error(w, "query failed", http.StatusBadGateway)
+			apierr.Error(w, "query failed", http.StatusBadGateway)
 			return
 		}
 	}
@@ -140,7 +141,7 @@ func (a *api) segmentHistogram(w http.ResponseWriter, r *http.Request) {
 	}
 	from, to, err := window(r, 24*time.Hour)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		apierr.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	step, err := strconv.Atoi(r.URL.Query().Get("bucket_s"))
@@ -148,7 +149,7 @@ func (a *api) segmentHistogram(w http.ResponseWriter, r *http.Request) {
 		step = 3600
 	}
 	if int(to.Sub(from).Seconds())/step > 5000 {
-		http.Error(w, "at most 5000 buckets", http.StatusBadRequest)
+		apierr.Error(w, "at most 5000 buckets", http.StatusBadRequest)
 		return
 	}
 	raw, err := a.ch.Query(r.Context(), `SELECT formatDateTime(toStartOfInterval(start, toIntervalSecond({step:UInt32})), '%Y-%m-%dT%H:%i:%SZ') AS bucket,
@@ -157,7 +158,7 @@ func (a *api) segmentHistogram(w http.ResponseWriter, r *http.Request) {
 		GROUP BY bucket ORDER BY bucket`,
 		map[string]string{"sid": sid, "step": strconv.Itoa(step), "from": from.Format(chTime), "to": to.Format(chTime)})
 	if err != nil {
-		http.Error(w, "query failed", http.StatusBadGateway)
+		apierr.Error(w, "query failed", http.StatusBadGateway)
 		return
 	}
 	out := []bucketOut{}
@@ -199,12 +200,12 @@ func (a *api) segmentUsage(w http.ResponseWriter, r *http.Request) {
 	}
 	from, to, err := window(r, 30*24*time.Hour)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		apierr.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	step, _ := strconv.Atoi(r.URL.Query().Get("bucket_s"))
 	if step != 0 && (step < 3600 || int(to.Sub(from).Seconds())/step > 1000) {
-		http.Error(w, "bucket_s must be at least 3600, with at most 1000 buckets", http.StatusBadRequest)
+		apierr.Error(w, "bucket_s must be at least 3600, with at most 1000 buckets", http.StatusBadRequest)
 		return
 	}
 	bucket := "''"
@@ -216,7 +217,7 @@ func (a *api) segmentUsage(w http.ResponseWriter, r *http.Request) {
 		GROUP BY sid, bucket ORDER BY sid, bucket`,
 		map[string]string{"sids": chArray(sids), "step": strconv.Itoa(max(step, 1)), "from": from.Format(chTime), "to": to.Format(chTime)})
 	if err != nil {
-		http.Error(w, "query failed", http.StatusBadGateway)
+		apierr.Error(w, "query failed", http.StatusBadGateway)
 		return
 	}
 	by := map[string]*usageOut{}

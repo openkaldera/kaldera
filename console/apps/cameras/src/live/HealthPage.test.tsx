@@ -46,7 +46,7 @@ function stub(allowed: string[]) {
       if (u.pathname === "/api/data/v1/segments/content") return new Response(new Blob(["x"], { type: "image/jpeg" }));
       if (u.pathname === "/api/registry/v1/network")
         return json({ sites: [{ id: "site-st01", kind: "station", code: "ST01", display_name: "Station 1" }, { id: "site-pos", kind: "post", display_name: "Pos Alpha" }], assets: [], stations: [], links: [] });
-      return json({ error: "not found" }, 404);
+      return json({ detail: "not found" }, 404);
     }),
   );
   return writes;

@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/openkaldera/kaldera/contracts/go/wire"
+	"github.com/openkaldera/kaldera/shared/problem"
 	"github.com/openkaldera/kaldera/shared/release"
 )
 
@@ -78,7 +79,7 @@ func (c *DeviceClient) do(ctx context.Context, method, path string, body []byte)
 		return nil, err
 	}
 	if resp.StatusCode/100 != 2 {
-		err := fmt.Errorf("device service: %s %s: %d %s", method, path, resp.StatusCode, strings.TrimSpace(string(b)))
+		err := fmt.Errorf("device service: %s %s: %d %s", method, path, resp.StatusCode, problem.Text(b))
 		if resp.StatusCode == http.StatusNotFound {
 			err = fmt.Errorf("%w: %w", ErrNotFound, err)
 		}

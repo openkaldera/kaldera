@@ -26,7 +26,7 @@ function stub(allowed: string[]) {
       const u = new URL(input, "http://x");
       if (u.pathname === "/api/iam/v1/me/permissions")
         return json({ results: u.searchParams.getAll("resource").flatMap((resource) => u.searchParams.getAll("permission").map((permission) => ({ resource, permission, allowed: allowed.includes(permission) }))) });
-      return new Response(JSON.stringify({ error: "not found" }), { status: 404 });
+      return new Response(JSON.stringify({ detail: "not found" }), { status: 404 });
     }),
   );
 }

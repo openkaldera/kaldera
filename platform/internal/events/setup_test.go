@@ -17,6 +17,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/openkaldera/kaldera/platform/internal/apierr/apierrtest"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/openkaldera/kaldera/platform/internal/auth"
@@ -140,6 +142,11 @@ func (e *env) do(method, path, token string, body any, hdr ...string) (int, http
 	}
 	defer resp.Body.Close()
 	b, _ := io.ReadAll(resp.Body)
+	if !strings.HasPrefix(path, "/fdsnws/") {
+		apierrtest.Check(e.t, resp, b)
+	} else if resp.StatusCode >= 400 && !strings.HasPrefix(string(b), fmt.Sprintf("Error %d: ", resp.StatusCode)) {
+		e.t.Errorf("%s: %d is not an FDSN error: %s", path, resp.StatusCode, b)
+	}
 	return resp.StatusCode, resp.Header, b
 }
 

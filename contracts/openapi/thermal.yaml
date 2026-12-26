@@ -56,12 +56,24 @@ components:
     Sid: { name: sid, in: path, required: true, description: The camera's stream id, URL-encoded., schema: { type: string } }
     Id: { name: id, in: path, required: true, schema: { type: string } }
   responses:
-    BadRequest: { description: Invalid request., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    NotFound: { description: Not found., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    Conflict: { description: The version is no longer current., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    Unavailable: { description: Object storage did not answer., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    BadRequest: { description: Invalid request., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    NotFound: { description: Not found., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Conflict: { description: The version is no longer current., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Unavailable: { description: Object storage did not answer., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   schemas:
-    Error: { type: object, properties: { error: { type: string } }, required: [error] }
+    Error:
+      type: object
+      description: Every refusal, as RFC 9457 Problem Details. docs/operations/errors.md lists the codes, why each happens and what to do.
+      required: [type, title, status, detail, code, request_id]
+      properties:
+        type: { type: string, format: uri, description: "The kind of error as a URI: https://openkaldera.org/errors/ and the code." }
+        title: { type: string, description: "The kind of error in a few words." }
+        status: { type: integer, description: "The response's HTTP status." }
+        detail: { type: string, description: "What is wrong, for people." }
+        code: { type: string, description: "The kind of error, always with the same status.", example: invalid_field }
+        request_id: { type: string, description: "The request in the logs; also in X-Request-Id." }
+        field: { type: string, description: "The field or parameter at fault, when it is one." }
+        details: { type: object, description: "More facts for a program, for some codes.", additionalProperties: true }
     Sample:
       type: object
       properties:
@@ -447,7 +459,7 @@ paths:
         "200": { description: Dry run., content: { application/json: { schema: { $ref: "#/components/schemas/Import" } } } }
         "201": { description: Imported., content: { application/json: { schema: { $ref: "#/components/schemas/Import" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
-        "413": { description: Larger than the upload limit. }
+        "413": { description: Larger than the upload limit., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/insar/datasets:
     get:
       operationId: listInsarDatasets
@@ -475,7 +487,7 @@ paths:
       responses:
         "201": { description: The dataset., content: { application/json: { schema: { $ref: "#/components/schemas/Dataset" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
-        "413": { description: Larger than the upload limit. }
+        "413": { description: Larger than the upload limit., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "503": { $ref: "#/components/responses/Unavailable" }
   /v1/insar/datasets/{id}:
     get:

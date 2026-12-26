@@ -1,4 +1,4 @@
-<!-- Translated from ../../operations/errors.md version b1c83a2c92d9 -->
+<!-- Translated from ../../operations/errors.md version 36e4013bdb4e -->
 
 # Kode galat
 
@@ -10,12 +10,15 @@ Halaman ini dihasilkan dari [contracts/errors.yaml](../../../contracts/errors.ya
 
 ## Bentuk galat
 
-Layanan alarm, penerbangan, siaran, gas, lahar, buku catatan, dan perencana menjawab setiap permintaan yang ditolak
-dengan objek JSON yang sama:
+Setiap layanan menjawab permintaan yang ditolak dengan objek JSON yang sama: Problem Details, format dari
+[RFC 9457](https://www.rfc-editor.org/rfc/rfc9457), dikirim sebagai `application/problem+json`.
 
 ```json
 {
-  "error": "two-person rule: the report's author cannot sign it",
+  "type": "https://openkaldera.org/errors/obslog.two_person_rule",
+  "title": "Two person rule",
+  "status": 403,
+  "detail": "two-person rule: the report's author cannot sign it",
   "code": "obslog.two_person_rule",
   "request_id": "9f2c41d07be3a856"
 }
@@ -23,14 +26,22 @@ dengan objek JSON yang sama:
 
 | Isian | Arti |
 | --- | --- |
-| `error` | Apa yang salah dengan permintaan ini, untuk dibaca orang. Kalimatnya dapat berubah. |
+| `type` | Jenis galat sebagai URI. Akhirannya adalah kodenya; ini nama, bukan alamat untuk dibuka. |
+| `title` | Jenis galat dalam beberapa kata, selalu sama. |
+| `status` | Status HTTP, sama dengan status balasannya. |
+| `detail` | Apa yang salah dengan permintaan ini, untuk dibaca orang. Kalimatnya dapat berubah. |
 | `code` | Jenis galat, dari tabel di bawah. Program berpegang pada kode ini; status HTTP-nya selalu sama. |
 | `request_id` | Permintaan itu, sebagaimana dicatat di log. Header X-Request-Id memuat nilai yang sama. |
 | `field` | Isian atau parameter yang salah, jika hanya satu. |
 | `details` | Fakta tambahan untuk program, misalnya `existing_id`. Hanya sebagian kode memilikinya. |
 
+Sebagian alamat mengikuti standar yang menetapkan bentuk galatnya sendiri, dan tetap mematuhinya: layanan web FDSN
+(`/fdsnws/`) menjawab dengan teks biasa, sesuai spesifikasi FDSN, dan `/readyz` menjawab pemeriksaan
+kluster. Gerbang data di stasiun memakai bentuk ringkasnya sendiri, di
+[agent.yaml](../../../contracts/openapi/agent.yaml).
+
 Status 400 berarti ada kesalahan dalam permintaan, 403 sesuatu yang tidak boleh dilakukan orang ini, 409 aturan atau
-keadaan sekarang yang melarangnya, dan 5xx gangguan di pihak platform.
+keadaan sekarang yang melarangnya, 412 versi lebih baru yang disimpan orang lain, dan 5xx gangguan di pihak platform.
 
 ## Mencari galat di log
 
@@ -45,8 +56,10 @@ Penyebab galat 5xx hanya ada di sana: balasan tidak pernah memuatnya.
 | `already_exists` | 409 | Sudah ada yang memakai nama, kode, alamat, atau id yang sama. | Gunakan yang sudah ada, atau pilih nama lain. |
 | `authorization_unavailable` | 503 | Layanan yang menentukan siapa boleh melakukan apa tidak dapat dijangkau, sehingga permintaan ditolak demi keamanan. | Coba lagi sebentar lagi. Jika berulang, administrator perlu memeriksa OpenFGA. Permintaan yang sama dapat berhasil nanti. |
 | `body_too_large` | 413 | Isi permintaan lebih besar daripada yang diterima operasi ini. | Kirim lebih sedikit sekaligus, misalnya lebih sedikit baris atau gambar yang lebih kecil. |
+| `conflict` | 409 | Keadaan sekarang dari yang disebut permintaan ini tidak memungkinkannya. Pesan menyebut alasannya. | Muat ulang untuk melihat keadaan sekarang, lalu putuskan kembali. |
 | `edit_conflict` | 409 | Orang lain menyimpan perubahan setelah Anda membukanya. | Muat ulang untuk melihat perubahan itu, lalu ulangi perubahan Anda. |
 | `field_required` | 400 | Isian atau parameter wajib tidak ada atau kosong. field menyebut namanya. | Lengkapi isian itu, lalu kirim lagi. |
+| `gone` | 410 | Yang disebut permintaan ini pernah ada, tetapi sudah kedaluwarsa atau dihapus. | Mulai lagi dari halaman sebelumnya. |
 | `internal` | 500 | Layanan gagal dengan cara yang tidak diduga. Rinciannya ada di log, tidak pernah dalam balasan. | Coba lagi. Jika berulang, berikan ID permintaan kepada administrator untuk dicari di log. Permintaan yang sama dapat berhasil nanti. |
 | `invalid_body` | 400 | Isi permintaan bukan objek JSON, atau terputus di jalan. | Kirim satu objek JSON. Jika program yang mengirimnya, periksa Content-Type dan Content-Encoding-nya. |
 | `invalid_field` | 400 | Satu isian atau parameter salah jenisnya, atau nilainya di luar yang diperbolehkan. field menyebut namanya. | Perbaiki isian itu, lalu kirim lagi. |
@@ -54,11 +67,19 @@ Penyebab galat 5xx hanya ada di sana: balasan tidak pernah memuatnya.
 | `method_not_allowed` | 405 | Alamatnya ada, tetapi tidak untuk metode HTTP ini. Header Allow memuat metode yang diterima. | Gunakan salah satu metode dalam Allow. |
 | `mfa_required` | 403 | Tindakan penting memerlukan faktor kedua yang dikonfirmasi dalam sepuluh menit terakhir. | Konfirmasi dengan passkey atau aplikasi autentikator, lalu ulangi tindakannya. details.max_age memuat batasnya dalam detik. |
 | `not_found` | 404 | Yang disebut permintaan ini tidak ada. Mungkin sudah dihapus, atau id-nya salah. | Muat ulang daftarnya dan buka dari sana. |
+| `not_implemented` | 501 | Pemasangan ini tidak menyediakan fungsi tersebut. | Tanyakan kepada administrator apakah fungsi itu dapat diaktifkan. |
 | `permission_denied` | 403 | Akun ini tidak memiliki izin yang diperlukan. | Minta peran yang mencakup izin itu kepada administrator. |
 | `route_not_found` | 404 | Layanan tidak memiliki alamat itu. Pemanggil dan layanan mungkin berbeda rilis. | Cocokkan alamatnya dengan referensi API, dan pastikan keduanya menjalankan rilis yang sama. |
 | `storage_unavailable` | 503 | Layanan tidak dapat menjangkau basis datanya. Tidak ada yang berubah. | Coba lagi sebentar lagi. Jika berulang, administrator perlu memeriksa PostgreSQL dan log layanan. Permintaan yang sama dapat berhasil nanti. |
+| `too_many_requests` | 429 | Terlalu banyak permintaan dalam waktu singkat. | Tunggu selama detik yang disebut header Retry-After, lalu coba lagi. Permintaan yang sama dapat berhasil nanti. |
 | `unauthenticated` | 401 | Permintaan tidak membawa token, atau tokennya kedaluwarsa atau dicabut. | Masuk kembali. Program memerlukan token baru dari IAM. |
+| `unavailable` | 503 | Layanan belum dapat menjawab, misalnya karena baru mulai, sibuk, atau terputus dari yang diperlukannya. | Coba lagi sebentar. Jika berulang, administrator perlu memeriksa aplikasi Layanan. Permintaan yang sama dapat berhasil nanti. |
+| `unprocessable` | 422 | Permintaannya benar bentuknya, tetapi nilai atau datanya tidak dapat memberi hasil. | Baca pesannya, lalu pilih nilai lain, misalnya jendela waktu yang lebih panjang atau stasiun yang lebih banyak. |
 | `unsupported_encoding` | 415 | Isi permintaan dimampatkan dengan cara yang tidak dibaca platform. | Kirim dengan Content-Encoding gzip, atau tanpa pemampatan. |
+| `unsupported_media_type` | 415 | Jenis berkas atau isi permintaan tidak diterima operasi ini. | Kirim salah satu jenis yang disebut dalam pesan atau referensi API. |
+| `upstream_failed` | 502 | Sistem yang diandalkan layanan ini tidak menjawab, atau jawabannya tidak dapat dipakai. | Coba lagi sebentar. Jika berulang, administrator perlu memeriksa log layanan ini. Permintaan yang sama dapat berhasil nanti. |
+| `upstream_timeout` | 504 | Sistem yang diandalkan layanan ini terlalu lama menjawab. | Coba lagi, atau minta lebih sedikit sekaligus. Permintaan yang sama dapat berhasil nanti. |
+| `version_conflict` | 412 | Orang lain menyimpan versi yang lebih baru setelah Anda membuka yang ini. details.current memuatnya. | Lihat versi yang lebih baru itu, lalu ulangi perubahan Anda di atasnya. Program mengirim ETag-nya dalam If-Match. |
 
 ## Alarm
 
@@ -71,6 +92,25 @@ Penyebab galat 5xx hanya ada di sana: balasan tidak pernah memuatnya.
 | `alarms.not_a_person` | 403 | Kotak masuk milik seseorang, sedangkan token ini milik layanan atau perangkat. | Panggil dengan token seseorang. |
 | `alarms.team_in_use` | 409 | Sebuah aturan alarm mengirim alarmnya ke tim ini dan akan kehilangan tujuannya. | Arahkan aturan yang disebut dalam pesan ke tim lain, lalu hapus tim ini. |
 | `alarms.wrong_state` | 409 | Keadaan alarm tidak lagi mengizinkan tindakan ini, sering kali karena orang lain sudah menanganinya. | Muat ulang alarm untuk melihat siapa melakukan apa, lalu bertindak sesuai keadaannya sekarang. |
+
+## Asisten
+
+| Kode | Status | Penyebab | Yang harus dilakukan |
+| --- | --- | --- | --- |
+| `assistant.allowance_reached` | 429 | Jatah asisten Anda untuk hari ini sudah habis. | Lanjutkan besok, atau minta jatah lebih besar kepada administrator. |
+| `assistant.already_saved` | 409 | Draf ini sudah disimpan, atau sedang disimpan. | Buka catatan yang tersimpan dari kartu draf. |
+| `assistant.delegation_refused` | 403 | IAM tidak mengizinkan asisten bertindak atas nama Anda. | Keluar lalu masuk kembali. Jika berulang, tanyakan kepada administrator apakah Anda boleh memakai asisten. |
+| `assistant.draft_conflict` | 409 | Aplikasi penyimpan catatan jenis ini memiliki catatan yang berbenturan dengan draf. | Lihat catatan yang ada di aplikasi itu, lalu ubah draf atau catatannya. |
+| `assistant.draft_invalid` | 422 | Draf tidak lagi sesuai dengan formulir aplikasi tujuannya. | Minta draf baru kepada asisten. |
+| `assistant.draft_refused` | 422 | Aplikasi yang akan menyimpan catatan menolak nilai-nilai draf. Pesan memuat alasannya. | Perbaiki drafnya lalu simpan lagi. |
+| `assistant.draft_unavailable` | 503 | Aplikasi yang akan menyimpan catatan tidak dapat dihubungi, atau draf tidak dapat disimpan dari asisten di sini. | Coba lagi sebentar, atau masukkan sendiri catatannya di aplikasinya. Permintaan yang sama dapat berhasil nanti. |
+| `assistant.iam_unavailable` | 503 | IAM tidak dapat dihubungi, sehingga asisten tidak dapat bertindak atas nama Anda. | Coba lagi sebentar. Jika berulang, administrator perlu memeriksa IAM. Permintaan yang sama dapat berhasil nanti. |
+| `assistant.off` | 503 | Asisten dinonaktifkan, atau model bahasanya belum diatur. | Administrator dapat mengaktifkannya di pengaturan asisten. |
+| `assistant.owning_forbidden` | 403 | Anda tidak memiliki izin untuk membuat ini di aplikasi penyimpannya. | Minta peran di aplikasi itu kepada administrator, atau serahkan draf kepada orang yang memilikinya. |
+| `assistant.site_capped` | 429 | Anggaran asisten observatorium untuk hari ini sudah habis. | Lanjutkan besok, atau minta administrator menaikkan anggarannya. |
+| `assistant.text_refused` | 422 | Catatannya tersimpan, tetapi aplikasinya tidak menerima teks yang menyertainya. | Buka catatan yang tersimpan di aplikasinya dan masukkan teksnya di sana. |
+| `assistant.token_required` | 403 | Token dalam permintaan ini tidak ditukar untuk asisten. | Buka asisten dari konsol. Program perlu menukar tokennya untuk aplikasi assistant lebih dahulu. |
+| `assistant.turn_running` | 409 | Asisten masih menjawab pertanyaan Anda sebelumnya. | Tunggu jawabannya, atau hentikan. Permintaan yang sama dapat berhasil nanti. |
 
 ## Pemberitahuan penerbangan
 
@@ -121,6 +161,23 @@ Penyebab galat 5xx hanya ada di sana: balasan tidak pernah memuatnya.
 | `gas.results_exist` | 409 | Sampel sudah memiliki hasil, dan hasil itu tidak diganti diam-diam. | Kirim hasil baru sebagai koreksi beserta alasannya. |
 | `gas.sample_on_record` | 409 | Sampel yang sudah dianalisis tetap tercatat karena hasilnya dipakai dalam tren. | Biarkan tersimpan. Koreksi hasilnya jika keliru. |
 | `gas.sample_wrong_state` | 409 | Sampel berada pada tahap lain dalam perjalanannya dari lapangan ke laboratorium. | Muat ulang sampel dan catat tahap berikutnya. |
+
+## Masuk dan akun
+
+| Kode | Status | Penyebab | Yang harus dilakukan |
+| --- | --- | --- | --- |
+| `iam.account_inactive` | 403 | Akun ini dinonaktifkan atau sudah kedaluwarsa. | Minta administrator mengaktifkan atau memperpanjangnya. |
+| `iam.app_refused` | 403 | Orang ini tidak boleh memakai aplikasi tujuan token, atau aplikasinya dinonaktifkan. | Minta akses ke aplikasi itu kepada administrator. |
+| `iam.challenge_expired` | 410 | Konfirmasi terlalu lama, sehingga tantangannya tidak berlaku lagi. | Mulai konfirmasinya lagi. |
+| `iam.mfa_exists` | 409 | Akun ini sudah memiliki faktor kedua tersebut. | Gunakan yang sudah ada, atau hapus lebih dahulu. |
+| `iam.mfa_invalid` | 401 | Kode atau passkey tidak diterima. | Masukkan kode yang sekarang ditampilkan aplikasi autentikator, dan periksa jam perangkatnya. |
+| `iam.mfa_last_factor` | 409 | Ini satu-satunya faktor kedua akun ini, dan akun ini wajib memilikinya. | Tambahkan faktor lain lebih dahulu, lalu hapus yang ini. |
+| `iam.mfa_unavailable` | 501 | Faktor kedua, atau passkey, belum diatur di pemasangan ini. | Administrator dapat mengaturnya; lihat panduan masuk. |
+| `iam.not_delegator` | 403 | Layanan ini tidak boleh bertindak atas nama orang. | Administrator mencantumkan layanan yang boleh dalam konfigurasi IAM. |
+| `iam.subject_token_invalid` | 403 | Token orang yang diwakili kedaluwarsa, dicabut, atau salah jenisnya. | Orang itu perlu masuk kembali. |
+| `iam.temporary_password_expired` | 403 | Kata sandi sementara tidak dipakai pada waktunya. | Minta yang baru kepada administrator. |
+| `iam.ticket_expired` | 401 | Proses masuk terlalu lama di antara langkah-langkahnya. | Mulai masuk lagi dari awal. |
+| `iam.wrong_password` | 403 | Kata sandi yang sekarang tidak benar. | Masukkan kata sandi yang Anda pakai untuk masuk. |
 
 ## Lahar
 

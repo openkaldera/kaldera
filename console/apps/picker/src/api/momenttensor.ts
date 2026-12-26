@@ -1,7 +1,7 @@
 /** The moment tensor service: inversions of an event's preferred origin and their waveform fits. */
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { apiFetch, getToken, ApiError } from "@openkaldera/sdk";
+import { apiFetch, getToken, ApiError, refusal } from "@openkaldera/sdk";
 import { momentTensorSchema } from "./schemas";
 
 export const MT_BASE = "/api/momenttensor/v1";
@@ -66,15 +66,7 @@ export async function createRun(input: RunInput): Promise<MtRun> {
     throw new ApiError(0, "The moment tensor service cannot be reached.");
   }
   const text = await res.text();
-  if (!res.ok) {
-    let msg = text.trim();
-    try {
-      msg = (JSON.parse(text) as { error?: string }).error ?? msg;
-    } catch {
-      // plain text
-    }
-    throw new ApiError(res.status, msg || res.statusText);
-  }
+  if (!res.ok) throw refusal(res, text);
   return mtRunSchema.parse(JSON.parse(text));
 }
 

@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/openkaldera/kaldera/contracts/go/wire"
+	"github.com/openkaldera/kaldera/shared/problem"
 )
 
 // refusal is an install error that is the build's fault; it is remembered so the build is not tried again.
@@ -70,8 +71,8 @@ func (u *Updater) download(ctx context.Context, rel *wire.AgentRelease, w io.Wri
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
-		return fmt.Errorf("download: status %d: %s", resp.StatusCode, strings.TrimSpace(string(msg)))
+		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		return fmt.Errorf("download: status %d: %s", resp.StatusCode, problem.Text(msg))
 	}
 	if h := resp.Header.Get("X-Content-SHA256"); h != "" && !strings.EqualFold(h, rel.SHA256) {
 		return refusal("the fleet service serves a build with another hash than the signed one")

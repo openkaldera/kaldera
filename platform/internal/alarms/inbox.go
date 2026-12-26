@@ -357,7 +357,7 @@ func (s *Service) inboxRoutes(mux *http.ServeMux) {
 				m = cur // Sent twice: the first one stands.
 				return
 			}
-			t.Put(kMessages, m.ID, &m)
+			t.Add(kMessages, m.ID, &m)
 			var list []Message
 			t.List(kMessages, docstore.Query{Where: map[string]string{"owner": m.Owner}}, &list)
 			var old []string

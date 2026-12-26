@@ -27,7 +27,7 @@ function mount(body: object, mayRun = true) {
         return u.pathname.endsWith("/schedule") ? json(drillsBody.schedule) : json(running, 201);
       }
       if (u.pathname === "/api/alarms/v1/drills") return json({ ...drillsBody, blocked: "", ...body });
-      return alarmsApi(u.pathname + u.search) ?? json({ error: "not found" }, 404);
+      return alarmsApi(u.pathname + u.search) ?? json({ detail: "not found" }, 404);
     }),
   );
   const shell = { app: { id: "alarms", basePath: "/alarms" }, user: { subject: "a@x.test", principal: "user:a@x.test" }, navigate: vi.fn(), notify: vi.fn() } as unknown as ShellContextValue;

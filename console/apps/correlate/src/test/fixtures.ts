@@ -71,7 +71,7 @@ export function boardsApi(url: string, init?: RequestInit): Response | null {
   if (init?.method === "DELETE") return new Response(null, { status: 204 });
   if (!id) return json({ boards: BOARDS() });
   const one = BOARDS().find((b) => b.id === id);
-  return one ? json(one) : json({ error: "no such board" }, 404);
+  return one ? json(one) : json({ detail: "no such board" }, 404);
 }
 
 /** The volcano's measurements, from the services' own routes. */

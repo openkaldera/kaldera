@@ -16,7 +16,7 @@ info:
     device token. A session ends at its end time by itself, or early with "end".
 
     Grants, station sessions and targets are named by their full names (name), such as
-    //access.openkaldera.org/grants/ag-5a78c683f98636f2. Routes marked x-permission need that permission (see the
+    //access.openkaldera.org/grants/ag-k3v9x2m7qdh4t8wz. Routes marked x-permission need that permission (see the
     permissions table of the authorization model): asking for a certificate needs remote_access_requester on the
     target, opening or ending a station session the same on the station, revoking a grant owner on what it opens, and
     listing grants and sessions owner of the platform. Certificates are only for a person who signed in within the
@@ -37,24 +37,43 @@ components:
     BadRequest:
       description: The request breaks a rule. The message says which rule.
       content:
-        text/plain:
-          schema: { type: string }
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Error" }
     Unauthorized:
       description: No valid bearer token.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Error" }
     Forbidden:
       description: The caller lacks the permission.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Error" }
     Unavailable:
       description: The grant store is unavailable.
       content:
-        text/plain:
-          schema: { type: string }
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Error" }
   schemas:
+    Error:
+      type: object
+      description: Every refusal, as RFC 9457 Problem Details. docs/operations/errors.md lists the codes, why each happens and what to do.
+      required: [type, title, status, detail, code, request_id]
+      properties:
+        type: { type: string, format: uri, description: "The kind of error as a URI: https://openkaldera.org/errors/ and the code." }
+        title: { type: string, description: "The kind of error in a few words." }
+        status: { type: integer, description: "The response's HTTP status." }
+        detail: { type: string, description: "What is wrong, for people." }
+        code: { type: string, description: "The kind of error, always with the same status.", example: invalid_field }
+        request_id: { type: string, description: "The request in the logs; also in X-Request-Id." }
+        field: { type: string, description: "The field or parameter at fault, when it is one." }
+        details: { type: object, description: "More facts for a program, for some codes.", additionalProperties: true }
     Grant:
       type: object
       required: [name, id, subject, target, reason, fingerprint, serial, key_id, principal, issued_at, expires_at, revoked_at]
       properties:
         name: { type: string, description: "Full name, //access.openkaldera.org/grants/<id>" }
-        id: { type: string, pattern: "^ag-[0-9a-f]{16}$" }
+        id: { type: string, pattern: "^ag-[a-km-np-z2-9]{16}$" }
         subject: { type: string, description: Who asked; the email of a person signed in }
         target: { type: string }
         reason: { type: string }
@@ -113,7 +132,7 @@ components:
         join_key_ids, cleaned_at, state]
       properties:
         name: { type: string, description: "Full name, //access.openkaldera.org/stationSessions/<id>" }
-        id: { type: string, pattern: "^ss-[0-9a-f]{16}$" }
+        id: { type: string, pattern: "^ss-[a-km-np-z2-9]{16}$" }
         station: { type: string }
         grant_id: { type: string, description: The grant of the session's certificate }
         subject: { type: string }
@@ -200,11 +219,11 @@ paths:
         "401":
           description: No valid token, or the sign-in is too old. Sign in again.
           content:
-            text/plain:
-              schema: { type: string }
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "500": { description: The grant could not be recorded, so the certificate was not issued. }
-        "502": { description: OpenBao could not be reached, refused, or signed something other than what was asked. }
+        "500": { description: The grant could not be recorded, so the certificate was not issued., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "502": { description: OpenBao could not be reached, refused, or signed something other than what was asked., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/access/grants:
     get:
       operationId: listGrants
@@ -252,8 +271,8 @@ paths:
                   grant: { $ref: "#/components/schemas/Grant" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { description: No such grant. }
-        "409": { description: The certificate has already expired. }
+        "404": { description: No such grant., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: The certificate has already expired., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/access/revoked-keys:
     get:
       operationId: revokedKeys
@@ -336,12 +355,12 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/StationSessionResult" }
         "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { description: No valid token, or the sign-in is too old. }
+        "401": { description: No valid token, or the sign-in is too old., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { description: No such station. }
-        "409": { description: The station already has an active session. }
-        "502": { description: The device service or OpenBao could not be reached or refused. }
-        "503": { description: Station sessions are not configured, or the store is unavailable. }
+        "404": { description: No such station., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: The station already has an active session., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "502": { description: The device service or OpenBao could not be reached or refused., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "503": { description: Station sessions are not configured, or the store is unavailable., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
     get:
       operationId: listStationSessions
       summary: Station sessions, newest first (at most 200)
@@ -365,7 +384,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "503": { description: Station sessions are not configured, or the store is unavailable. }
+        "503": { description: Station sessions are not configured, or the store is unavailable., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/access/station-sessions/{id}/join:
     post:
       operationId: joinStationSession
@@ -383,10 +402,10 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/RemoteAccessJoin" }
         "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { description: Not that station's device credentials. }
-        "404": { description: No such session. }
-        "409": { description: The session has ended or expired. }
-        "502": { description: Headscale could not be reached or refused. }
+        "403": { description: Not that station's device credentials., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: No such session., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: The session has ended or expired., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "502": { description: Headscale could not be reached or refused., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/access/station-sessions/{id}/end:
     post:
       operationId: endStationSession
@@ -409,5 +428,5 @@ paths:
                   session: { $ref: "#/components/schemas/StationSession" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { description: No such session. }
-        "409": { description: The session has already expired. }
+        "404": { description: No such session., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: The session has already expired., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }

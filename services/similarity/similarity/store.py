@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import secrets
 import threading
 from copy import deepcopy
 from dataclasses import dataclass, field, replace
@@ -16,11 +15,6 @@ from kaldera.service.postgres import PgPool
 from .xcorr import Array
 
 FLOOR = 0.5  # pairs below this are not stored; thresholds start here
-
-
-def new_id(prefix: str) -> str:
-    """A short random id with a kind prefix."""
-    return f"{prefix}-{secrets.token_hex(5)}"
 
 
 def pack(x: Array, dtype: str = "<f4") -> bytes:

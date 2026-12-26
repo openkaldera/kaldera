@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/signedtoken"
 )
@@ -235,7 +236,7 @@ func (s *Service) changeMyPassword(w http.ResponseWriter, r *http.Request, c sig
 	err := s.ChangePassword(r.Context(), c, req.Current, req.Password, clientIP(r))
 	if errors.Is(err, ErrCurrentPassword) {
 		s.limits.fail(key, s.now())
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": err.Error(), "code": "wrong_password"})
+		apierr.Write(w, apierr.IamWrongPassword, err.Error())
 		return
 	}
 	if err != nil {

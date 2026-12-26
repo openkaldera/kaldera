@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/openkaldera/kaldera/shared/problem"
 	"github.com/openkaldera/kaldera/shared/release"
 )
 
@@ -196,6 +197,6 @@ func post(url, token, in, contentType string, headers map[string]string, stdout 
 		stdout.Write(body)
 		return nil
 	default:
-		return fmt.Errorf("%s: %s", resp.Status, strings.TrimSpace(string(body)))
+		return fmt.Errorf("%s: %s", resp.Status, problem.Text(body))
 	}
 }

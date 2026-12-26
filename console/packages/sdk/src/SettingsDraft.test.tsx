@@ -44,11 +44,11 @@ beforeEach(async () => {
   down = false;
   puts = [];
   vi.stubGlobal("fetch", async (_: string, init?: RequestInit) => {
-    if (down) return Response.json({ error: "down" }, { status: 503 });
+    if (down) return Response.json({ detail: "down" }, { status: 503 });
     if (init?.method !== "PUT") return Response.json({ scopes: [server] });
     const b = JSON.parse(String(init.body)) as { version: number; doc: string };
     puts.push(b);
-    if (b.version !== server.version) return Response.json({ error: "conflict" }, { status: 409 });
+    if (b.version !== server.version) return Response.json({ detail: "conflict" }, { status: 409 });
     return Response.json(save(b.doc, "me"));
   });
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

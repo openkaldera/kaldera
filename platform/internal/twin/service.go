@@ -18,6 +18,7 @@ import (
 
 	"github.com/openkaldera/kaldera/contracts/go/resname"
 	"github.com/openkaldera/kaldera/platform/internal/api"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/audittrail"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
@@ -126,7 +127,7 @@ func (s *Service) handle(mux *http.ServeMux, pattern, permission string, scoped 
 		if scoped {
 			v, err := s.viewFor(r.Context(), t, permission)
 			if err != nil {
-				writeError(w, http.StatusServiceUnavailable, "authorization unavailable")
+				apierr.Write(w, apierr.AuthorizationUnavailable, "authorization unavailable")
 				return
 			}
 			if v.empty() {
@@ -137,7 +138,7 @@ func (s *Service) handle(mux *http.ServeMux, pattern, permission string, scoped 
 		} else {
 			ok, err := s.Authz.CheckToken(r.Context(), t, permission, platformName)
 			if errors.Is(err, authz.ErrUnavailable) {
-				writeError(w, http.StatusServiceUnavailable, "authorization unavailable")
+				apierr.Write(w, apierr.AuthorizationUnavailable, "authorization unavailable")
 				return
 			}
 			if !ok || err != nil {
@@ -153,7 +154,7 @@ func (s *Service) handle(mux *http.ServeMux, pattern, permission string, scoped 
 			writeError(w, ae.code, ae.msg)
 		case err != nil:
 			slog.Error("twin: storage", "err", err, "method", r.Method, "path", r.URL.Path)
-			writeError(w, http.StatusServiceUnavailable, "the twin's storage is unavailable")
+			apierr.Write(w, apierr.StorageUnavailable, "the twin's storage is unavailable")
 		default:
 			api.WriteJSON(w, status, body)
 		}
@@ -396,5 +397,5 @@ func (s *Service) getSummary(c *call) (int, any, error) {
 }
 
 func writeError(w http.ResponseWriter, status int, msg string) {
-	api.WriteJSON(w, status, map[string]string{"error": msg})
+	apierr.Error(w, msg, status)
 }

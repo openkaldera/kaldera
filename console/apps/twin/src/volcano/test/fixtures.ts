@@ -68,7 +68,7 @@ export function twinVolcanoApi(url: string, init?: RequestInit, data = volcanoDa
   const method = (init?.method ?? "GET").toUpperCase();
   if (r === "") return json({ volcanoes: data.volcanoes });
   const m = /^\/([^/]+)(\/.*)?$/.exec(r)!;
-  if (decodeURIComponent(m[1]!) !== "volcano1") return json({ error: "volcano not found" }, 404);
+  if (decodeURIComponent(m[1]!) !== "volcano1") return json({ detail: "volcano not found" }, 404);
   const rest = m[2] ?? "";
   if (rest === "/state") return json(data.state);
   if (rest === "/scene") {
@@ -84,5 +84,5 @@ export function twinVolcanoApi(url: string, init?: RequestInit, data = volcanoDa
   const one = /^\/runs\/([^/]+)$/.exec(rest);
   if (one && method === "DELETE") return new Response(null, { status: 204 });
   if (one) return json(data.runs[0]);
-  return json({ error: "not found" }, 404);
+  return json({ detail: "not found" }, 404);
 }

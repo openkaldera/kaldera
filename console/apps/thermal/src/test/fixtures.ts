@@ -8,7 +8,7 @@ export function thermalApi(url: string): Response | null {
   if (!path.startsWith("/api/thermal/v1/")) return null;
   const rest = decodeURIComponent(path.slice("/api/thermal/v1".length));
   const body = REC[rest];
-  if (body === undefined) return new Response(JSON.stringify({ error: `${rest} not found` }), { status: 404, headers: { "Content-Type": "application/json" } });
+  if (body === undefined) return new Response(JSON.stringify({ detail: `${rest} not found` }), { status: 404, headers: { "Content-Type": "application/json" } });
   return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
 }
 

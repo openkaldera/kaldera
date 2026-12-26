@@ -11,6 +11,8 @@ import (
 
 	"github.com/openkaldera/kaldera/contracts/go/resname"
 	"github.com/openkaldera/kaldera/contracts/go/wire"
+	"github.com/openkaldera/kaldera/platform/internal/api"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 )
@@ -82,16 +84,16 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 
 func fail(w http.ResponseWriter, err error) {
 	if errors.Is(err, ErrNotFound) {
-		http.Error(w, "not found", http.StatusNotFound)
+		apierr.Error(w, "not found", http.StatusNotFound)
 		return
 	}
 	slog.Error("recordings: storage", "err", err)
-	http.Error(w, "recordings storage unavailable", http.StatusServiceUnavailable)
+	apierr.Error(w, "recordings storage unavailable", http.StatusServiceUnavailable)
 }
 
 func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256<<10)).Decode(v); err != nil {
-		http.Error(w, "bad request body: "+err.Error(), http.StatusBadRequest)
+		apierr.Error(w, "bad request body: "+err.Error(), http.StatusBadRequest)
 		return false
 	}
 	return true
@@ -113,7 +115,7 @@ func (a *API) putOverride(w http.ResponseWriter, r *http.Request, who caller) {
 	by := who.by
 	sid := r.PathValue("sid")
 	if !sidPattern.MatchString(sid) {
-		http.Error(w, "not a stream ID", http.StatusBadRequest)
+		apierr.Error(w, "not a stream ID", http.StatusBadRequest)
 		return
 	}
 	var in struct {
@@ -132,7 +134,7 @@ func (a *API) putOverride(w http.ResponseWriter, r *http.Request, who caller) {
 		own.DeleteAfterDays = *o.DeleteAfterDays
 	}
 	if err := own.check(); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		apierr.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	if err := a.Store.PutOverride(r.Context(), o); err != nil {
@@ -151,7 +153,7 @@ func (a *API) deleteOverride(w http.ResponseWriter, r *http.Request, who caller)
 		return
 	}
 	if !ok {
-		http.Error(w, "no override for this stream", http.StatusNotFound)
+		apierr.Error(w, "no override for this stream", http.StatusNotFound)
 		return
 	}
 	slog.Info("recordings: retention override removed", "sid", r.PathValue("sid"), "by", by)
@@ -169,7 +171,7 @@ func (a *API) buffers(w http.ResponseWriter, r *http.Request, _ caller) {
 	sts, err := a.Device.Stations(r.Context())
 	if err != nil {
 		slog.Warn("recordings: device service", "err", err)
-		http.Error(w, "the device service is unavailable", http.StatusBadGateway)
+		apierr.Error(w, "the device service is unavailable", http.StatusBadGateway)
 		return
 	}
 	out := []bufferRow{}
@@ -202,7 +204,7 @@ func (a *API) listClips(w http.ResponseWriter, r *http.Request, _ caller) {
 		if v := q.Get(name); v != "" {
 			t, err := time.Parse(time.RFC3339, v)
 			if err != nil {
-				http.Error(w, name+" must be an RFC 3339 time", http.StatusBadRequest)
+				apierr.Error(w, name+" must be an RFC 3339 time", http.StatusBadRequest)
 				return
 			}
 			*at = t
@@ -231,25 +233,25 @@ func (a *API) requestClip(w http.ResponseWriter, r *http.Request, who caller) {
 	now := a.now()
 	switch {
 	case !sidPattern.MatchString(in.SID):
-		http.Error(w, "sid must be a stream ID", http.StatusBadRequest)
+		apierr.Error(w, "sid must be a stream ID", http.StatusBadRequest)
 		return
 	case !in.To.After(in.From) || in.To.Sub(in.From) > MaxClipWindow:
-		http.Error(w, "to must be after from, within one hour", http.StatusBadRequest)
+		apierr.Error(w, "to must be after from, within one hour", http.StatusBadRequest)
 		return
 	case in.To.After(now.Add(time.Hour)):
-		http.Error(w, "the window must end within the next hour", http.StatusBadRequest)
+		apierr.Error(w, "the window must end within the next hour", http.StatusBadRequest)
 		return
 	case len(in.Note) > 500:
-		http.Error(w, "note: at most 500 characters", http.StatusBadRequest)
+		apierr.Error(w, "note: at most 500 characters", http.StatusBadRequest)
 		return
 	}
 	if in.Keep {
 		if allowed, err := a.Authz.CheckToken(r.Context(), who.tok, permManage, resname.Platform); err != nil || !allowed {
-			http.Error(w, "keeping a clip permanently needs "+permManage, http.StatusForbidden)
+			apierr.Error(w, "keeping a clip permanently needs "+permManage, http.StatusForbidden)
 			return
 		}
 	}
-	c := Clip{ID: newID("clip"), SID: in.SID, From: in.From.UTC(), To: in.To.UTC(), Reason: "manual", Title: in.Note, Keep: in.Keep,
+	c := Clip{ID: api.NewID("clip"), SID: in.SID, From: in.From.UTC(), To: in.To.UTC(), Reason: "manual", Title: in.Note, Keep: in.Keep,
 		RequestedBy: by, RequestedAt: now, State: ClipQueued, UpdatedAt: now}
 	c, _, err := a.Store.AddClip(r.Context(), c)
 	if err != nil {
@@ -290,7 +292,7 @@ func (a *API) cancelClip(w http.ResponseWriter, r *http.Request, who caller) {
 		return
 	}
 	if !OpenState(c.State) {
-		http.Error(w, "only a clip not yet finished can be cancelled", http.StatusConflict)
+		apierr.Error(w, "only a clip not yet finished can be cancelled", http.StatusConflict)
 		return
 	}
 	c.State, c.StateReason, c.Detail, c.UpdatedAt = ClipCancelled, ReasonCancelled, by, a.now()
@@ -322,7 +324,7 @@ func (a *API) putRules(w http.ResponseWriter, r *http.Request, who caller) {
 		in.Rules = []Rule{}
 	}
 	if err := CheckRules(in.Rules); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		apierr.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	rs := RuleSet{Rules: in.Rules, UpdatedBy: by, UpdatedAt: a.now()}
@@ -342,7 +344,7 @@ func (a *API) listDeletions(w http.ResponseWriter, r *http.Request, _ caller) {
 		state = "pending"
 	}
 	if !deletionStates[state] {
-		http.Error(w, "state must be pending, done, cancelled, kept or all", http.StatusBadRequest)
+		apierr.Error(w, "state must be pending, done, cancelled, kept or all", http.StatusBadRequest)
 		return
 	}
 	limit := 200
@@ -361,7 +363,7 @@ func (a *API) cancelDeletion(w http.ResponseWriter, r *http.Request, who caller)
 	by := who.by
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "not found", http.StatusNotFound)
+		apierr.Error(w, "not found", http.StatusNotFound)
 		return
 	}
 	d, err := a.Store.Deletion(r.Context(), id)
@@ -370,7 +372,7 @@ func (a *API) cancelDeletion(w http.ResponseWriter, r *http.Request, who caller)
 		return
 	}
 	if d.State != "pending" {
-		http.Error(w, "only a pending deletion can be cancelled", http.StatusConflict)
+		apierr.Error(w, "only a pending deletion can be cancelled", http.StatusConflict)
 		return
 	}
 	now := a.now()

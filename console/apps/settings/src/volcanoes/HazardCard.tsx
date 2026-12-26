@@ -13,7 +13,9 @@ const MAX_FILE = 50 * 1024 * 1024;
 const BLANK: HazardMap = { title: "", source: "", issued: "", zones: [] };
 
 type Summit = { lat?: number; lon?: number };
-type Props = { volcano: string; name: string; summit: Summit | undefined; can: boolean; reason?: string; draft: HazardMap | undefined; onDraft: (d: HazardMap | undefined) => void };
+/** A hazard map being edited, and the version it was started from. */
+export type HazardDraft = { doc: HazardMap; from: number };
+type Props = { volcano: string; name: string; summit: Summit | undefined; can: boolean; reason?: string; draft: HazardDraft | undefined; onDraft: (d: HazardDraft | undefined) => void };
 
 function countHazardChanges(a: HazardMap, b: HazardMap): number {
   const fields = (["title", "source", "issued"] as const).filter((k) => a[k] !== b[k]).length;
@@ -44,13 +46,16 @@ export function HazardCard({ volcano, name, summit, can, reason, draft, onDraft 
   const [removing, setRemoving] = useState(false);
   const entry = q.data ?? null;
   const saved = entry?.doc ?? BLANK;
-  const d = draft ?? saved;
+  const d = draft?.doc ?? saved;
+  const version = entry?.version ?? 0;
+  const from = draft?.from ?? version;
+  const edit = (doc: HazardMap) => onDraft({ doc, from });
   const underlay = useMemo(() => hazardUnderlay([d]), [d]);
   const corners = useMemo(() => zoneCorners(d), [d]);
   if (q.isPending) return <Loading label={t("loading")} />;
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
 
-  const set = (p: Partial<HazardMap>) => onDraft({ ...d, ...p });
+  const set = (p: Partial<HazardMap>) => edit({ ...d, ...p });
   const setZone = (i: number, p: Partial<HazardZone>) => set({ zones: d.zones.map((z, k) => (k === i ? { ...z, ...p } : z)) });
   const swap = (i: number, k: number) => {
     const zones = [...d.zones];
@@ -68,7 +73,7 @@ export function HazardCard({ volcano, name, summit, can, reason, draft, onDraft 
     const out = simplify(zones);
     setMoved(out.metres);
     // A new edition keeps what was written about zones of the same name.
-    onDraft({ ...d, zones: out.zones.map((z) => { const old = d.zones.find((o) => o.name === z.name); return old ? { ...z, meaning: old.meaning, color: old.color } : z; }) });
+    edit({ ...d, zones: out.zones.map((z) => { const old = d.zones.find((o) => o.name === z.name); return old ? { ...z, meaning: old.meaning, color: old.color } : z; }) });
   };
   const onFile = async (f: File | undefined) => {
     setFileError(null);
@@ -83,7 +88,7 @@ export function HazardCard({ volcano, name, summit, can, reason, draft, onDraft 
   const points: MapPoint[] = summit?.lat !== undefined && summit.lon !== undefined ? [{ id: "summit", name, kind: "volcano", status: "facility", lat: summit.lat, lon: summit.lon }] : [];
   const write = (doc: HazardMap | null, note: string) =>
     save.mutate(
-      { scope: volcano, version: entry?.version ?? 0, doc, note },
+      { scope: volcano, version: from, doc, note },
       {
         onSuccess: () => {
           onDraft(undefined);
@@ -94,6 +99,11 @@ export function HazardCard({ volcano, name, summit, can, reason, draft, onDraft 
         onError: (e) => notify({ type: "error", header: t("hzFailed"), content: e.message }),
       },
     );
+
+  // While this tab's own save is under way, the newer version is its own.
+  const newer = entry && draft && from !== version && !save.isPending
+    ? { entry, take: () => { onDraft(undefined); setMoved(0); }, keep: () => onDraft({ doc: d, from: version }) }
+    : null;
 
   return (
     <>
@@ -151,7 +161,7 @@ export function HazardCard({ volcano, name, summit, can, reason, draft, onDraft 
           </div>
         </Container>
       </div>
-      <SettingsSaveBar reach="page" changes={draft ? countHazardChanges(saved, draft) : 0} saving={save.isPending} can={can && !problem} reason={can ? problem : reason} onSave={(note) => write(d, note)} onReset={() => { onDraft(undefined); setMoved(0); }} />
+      <SettingsSaveBar reach="page" newer={newer} changes={draft ? countHazardChanges(saved, draft.doc) : 0} saving={save.isPending} can={can && !problem} reason={can ? problem : reason} onSave={(note) => write(d, note)} onReset={() => { onDraft(undefined); setMoved(0); }} />
       {file && <ChooseField file={file} onClose={() => setFile(null)} onChoose={(field) => { take(zonesFrom(file, field, t("hzUnnamed"))); setFile(null); }} />}
       <ConfirmDialog open={removing} title={t("hzRemoveTitle", { name })} description={t("hzRemoveBody")} confirmLabel={t("hzRemove")} busy={save.isPending} error={save.error} onConfirm={() => write(null, "")} onCancel={() => setRemoving(false)} />
     </>

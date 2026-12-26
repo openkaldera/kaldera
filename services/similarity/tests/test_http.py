@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from conftest import Served
+from kaldera.service.testing import said
 
 V, R = "viewer@example.org", "reviewer@example.org"
 Q = "volcano=testvolcano&start=2026-10-31T00:00:00Z&end=2026-11-02T00:00:00Z"
@@ -12,9 +13,9 @@ def test_health_and_authorization_fail_closed(served: Served) -> None:
     c = served.client
     assert c.call("GET", "/healthz", who=None) == (200, {"ok": True})
     assert c.call("GET", "/v1/families", who=None)[0] == 401
-    assert c.call("GET", "/v1/families", who="nobody@example.org") == (
+    assert said(c.call("GET", "/v1/families", who="nobody@example.org")) == (
         403,
-        {"error": "not allowed: needs similarity.families.read"},
+        "not allowed: needs similarity.families.read",
     )
     assert c.call("POST", "/v1/templates", who=V, body={})[0] == 403
     assert c.call("POST", "/v1/recluster", who=V, body={})[0] == 403

@@ -15,6 +15,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 )
 
 const permEventMomentTensor = "events.events.momentTensor"
@@ -341,7 +343,7 @@ func (a *API) prefer(w http.ResponseWriter, r *http.Request, what string) {
 		err = invalid("give %s_id (empty for the default)", what)
 	}
 	if errors.Is(err, ErrPickInUse) {
-		writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
+		apierr.Error(w, err.Error(), http.StatusConflict)
 		return
 	}
 	if err != nil {

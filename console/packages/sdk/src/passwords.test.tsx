@@ -27,7 +27,7 @@ describe("passwords", () => {
   it("sends only a password that is long enough, new and typed twice the same", async () => {
     setLocale("en");
     const onSubmit = vi.fn(async (_password: string, current: string) => {
-      if (current === "wrong") throw new ApiError(403, "x", "wrong_password");
+      if (current === "wrong") throw new ApiError(403, "x", "iam.wrong_password");
     });
     render(<NewPasswordForm askCurrent submitLabel="Save" onSubmit={onSubmit} />);
     type("Current password", "wrong");

@@ -326,7 +326,7 @@ func (c *call) onDone(t tx, x *Task) {
 		next.Watchers = slices.Clone(x.Watchers)
 		next.DependsOn = []string{}
 		c.log(&next, "recurred", x.ID, "")
-		putTask(t, &next)
+		addTask(t, &next)
 		x.Recurrence = nil
 	}
 }
@@ -339,7 +339,7 @@ func (c *call) insertTask(t tx, b map[string]any) *Task {
 	}
 	c.applyTask(t, x, b, true)
 	x.Activity = []Activity{{ID: api.NewID("a"), At: x.CreatedAt, By: c.Actor, Kind: "created"}}
-	putTask(t, x)
+	addTask(t, x)
 	c.feed(t, FeedEntry{Kind: "created", ObjectType: "task", ObjectID: x.ID, PlanID: x.PlanID, Title: x.Title})
 	return x
 }
@@ -682,7 +682,7 @@ func (s *Service) createTaskTemplate(c *call) {
 		if len(all) >= 200 {
 			api.Bad("at most 200 task templates")
 		}
-		t.Put(kTaskTemplates, x.ID, x)
+		t.Add(kTaskTemplates, x.ID, x)
 	})
 	c.Audit("task template created", nameOf("task_template", x.ID), "title", x.Title)
 	c.Reply(http.StatusCreated, x)

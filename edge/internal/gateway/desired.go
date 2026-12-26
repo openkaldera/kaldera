@@ -17,6 +17,7 @@ import (
 	"github.com/openkaldera/kaldera/edge/internal/linkprobe"
 	"github.com/openkaldera/kaldera/shared/durable"
 	"github.com/openkaldera/kaldera/shared/mseed3"
+	"github.com/openkaldera/kaldera/shared/problem"
 )
 
 const desiredFile = "desired.json"
@@ -279,6 +280,6 @@ func (g *Gateway) fetchDesired(ctx context.Context, url string) (wire.GatewayDes
 		g.setCond("DesiredStateApplied", false, "NotRegistered", "gateways/"+g.cfg.GatewayID, "acquisition",
 			"the registry has no gateway "+g.cfg.GatewayID)
 	}
-	msg, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
-	return ds, false, fmt.Errorf("desired state: status %d: %s", resp.StatusCode, strings.TrimSpace(string(msg)))
+	msg, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+	return ds, false, fmt.Errorf("desired state: status %d: %s", resp.StatusCode, problem.Text(msg))
 }

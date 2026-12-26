@@ -67,14 +67,14 @@ func TestExecutorErrors(t *testing.T) {
 		handler http.HandlerFunc
 		want    string
 	}{
-		{"bad request", status(400, `{"error":"start must be before end"}`), "the service refused the parameters: start must be before end"},
-		{"unauthorized", status(401, `{"error":"`+internal+`"}`), "session for the assistant has ended"},
-		{"forbidden", status(403, `{"error":"`+internal+`"}`), "the person may not read this"},
-		{"step-up", status(403, `{"error":"x","code":"mfa_required"}`), "cannot be done by the assistant"},
-		{"not found", status(404, `{"error":"`+internal+`"}`), `"not found"`},
+		{"bad request", status(400, `{"detail":"start must be before end"}`), "the service refused the parameters: start must be before end"},
+		{"unauthorized", status(401, `{"detail":"`+internal+`"}`), "session for the assistant has ended"},
+		{"forbidden", status(403, `{"detail":"`+internal+`"}`), "the person may not read this"},
+		{"step-up", status(403, `{"detail":"x","code":"mfa_required"}`), "cannot be done by the assistant"},
+		{"not found", status(404, `{"detail":"`+internal+`"}`), `"not found"`},
 		{"too large", status(413, `{}`), "too large"},
 		{"busy", status(429, `{}`), "busy"},
-		{"internal", status(500, `{"error":"`+internal+`"}`), "unavailable right now"},
+		{"internal", status(500, `{"detail":"`+internal+`"}`), "unavailable right now"},
 		{"unavailable", status(503, internal), "unavailable right now"},
 		{"not json", status(200, "<html>"+internal), "unavailable right now"},
 		{"oversized", func(w http.ResponseWriter, r *http.Request) {

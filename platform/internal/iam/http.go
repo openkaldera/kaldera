@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/openkaldera/kaldera/contracts/go/resname"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 	"github.com/openkaldera/kaldera/platform/internal/signedtoken"
@@ -147,7 +148,7 @@ func (s *Service) login(w http.ResponseWriter, r *http.Request) {
 		if err := s.signInFailed(r.Context(), email, ip, "temporary_password", 0, maxFailuresPerKey, now); err != nil {
 			slog.Error("iam: a failed sign-in is not in the audit trail", "err", err)
 		}
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": err.Error(), "code": "temporary_password_expired"})
+		apierr.Write(w, apierr.IamTemporaryPasswordExpired, err.Error())
 		return
 	}
 	if err != nil {
@@ -573,7 +574,7 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 }
 
 func writeError(w http.ResponseWriter, status int, msg string) {
-	writeJSON(w, status, map[string]string{"error": msg})
+	apierr.Error(w, msg, status)
 }
 
 func (s *Service) listServiceTokens(w http.ResponseWriter, r *http.Request, _ string) {

@@ -41,6 +41,19 @@ components:
     Platform: { name: platform, in: path, required: true, schema: { type: string }, example: linux-arm64 }
     RolloutId: { name: id, in: path, required: true, schema: { type: string } }
   schemas:
+    Error:
+      type: object
+      description: Every refusal, as RFC 9457 Problem Details. docs/operations/errors.md lists the codes, why each happens and what to do.
+      required: [type, title, status, detail, code, request_id]
+      properties:
+        type: { type: string, format: uri, description: "The kind of error as a URI: https://openkaldera.org/errors/ and the code." }
+        title: { type: string, description: "The kind of error in a few words." }
+        status: { type: integer, description: "The response's HTTP status." }
+        detail: { type: string, description: "What is wrong, for people." }
+        code: { type: string, description: "The kind of error, always with the same status.", example: invalid_field }
+        request_id: { type: string, description: "The request in the logs; also in X-Request-Id." }
+        field: { type: string, description: "The field or parameter at fault, when it is one." }
+        details: { type: object, description: "More facts for a program, for some codes.", additionalProperties: true }
     ResourceName:
       type: string
       description: A resource's full name, //<service>.openkaldera.org/<collection>/<id>…
@@ -176,10 +189,10 @@ paths:
       responses:
         "201": { description: Stored., content: { application/json: { schema: { $ref: "#/components/schemas/Release" } } } }
         "200": { description: Already stored (same bytes)., content: { application/json: { schema: { $ref: "#/components/schemas/Release" } } } }
-        "400": { description: Invalid version, platform or body. }
-        "403": { description: Not allowed. }
-        "409": { description: A different build is stored under this flavor, version and platform. }
-        "422": { description: The signature does not verify with a trusted release key. }
+        "400": { description: Invalid version, platform or body., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: Not allowed., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: A different build is stored under this flavor, version and platform., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "422": { description: The signature does not verify with a trusted release key., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/releases/{flavor}/{version}/{platform}:
     parameters:
       - { name: flavor, in: path, required: true, schema: { type: string } }
@@ -195,14 +208,14 @@ paths:
           content:
             application/octet-stream:
               schema: { type: string, format: binary }
-        "404": { description: No such release. }
+        "404": { description: No such release., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
     delete:
       operationId: deleteRelease
       x-permission: fleet.releases.delete
       summary: Remove a release; refused while a rollout uses it
       responses:
         "204": { description: Removed. }
-        "409": { description: A running or paused rollout uses it. }
+        "409": { description: A running or paused rollout uses it., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/rollouts:
     get:
       operationId: listRollouts
@@ -228,8 +241,8 @@ paths:
             schema: { $ref: "#/components/schemas/RolloutRequest" }
       responses:
         "201": { description: Started., content: { application/json: { schema: { $ref: "#/components/schemas/Rollout" } } } }
-        "400": { description: Invalid request, or a station in scope has no build for its platform. }
-        "409": { description: Another rollout is running or paused. }
+        "400": { description: Invalid request, or a station in scope has no build for its platform., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: Another rollout is running or paused., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/rollouts/{id}:
     parameters:
       - $ref: "#/components/parameters/RolloutId"
@@ -239,7 +252,7 @@ paths:
       summary: A rollout with its rings and stations
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Rollout" } } } }
-        "404": { description: No such rollout. }
+        "404": { description: No such rollout., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/rollouts/{id}/pause:
     parameters:
       - $ref: "#/components/parameters/RolloutId"
@@ -249,7 +262,7 @@ paths:
       summary: Stop starting new rings; stations already given the build keep it
       responses:
         "200": { description: Paused., content: { application/json: { schema: { $ref: "#/components/schemas/Rollout" } } } }
-        "409": { description: Not running. }
+        "409": { description: Not running., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/rollouts/{id}/resume:
     parameters:
       - $ref: "#/components/parameters/RolloutId"
@@ -259,7 +272,7 @@ paths:
       summary: Continue a paused or halted rollout
       responses:
         "200": { description: Running again., content: { application/json: { schema: { $ref: "#/components/schemas/Rollout" } } } }
-        "409": { description: Not paused or halted. }
+        "409": { description: Not paused or halted., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/rollouts/{id}/abort:
     parameters:
       - $ref: "#/components/parameters/RolloutId"
@@ -269,7 +282,7 @@ paths:
       summary: End the rollout and set its stations back to the version each ran before
       responses:
         "200": { description: Aborted., content: { application/json: { schema: { $ref: "#/components/schemas/Rollout" } } } }
-        "409": { description: Already completed or aborted. }
+        "409": { description: Already completed or aborted., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/programs:
     get:
       operationId: listPrograms
@@ -304,9 +317,9 @@ paths:
       responses:
         "201": { description: Stored., content: { application/json: { schema: { $ref: "#/components/schemas/ProgramRelease" } } } }
         "200": { description: Already stored (same bytes)., content: { application/json: { schema: { $ref: "#/components/schemas/ProgramRelease" } } } }
-        "400": { description: Invalid name, version, platform or bundle, or the manifest names another program or version. }
-        "409": { description: A different bundle is stored under this name, version and platform. }
-        "422": { description: The signature does not verify with a trusted release key. }
+        "400": { description: Invalid name, version, platform or bundle, or the manifest names another program or version., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: A different bundle is stored under this name, version and platform., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "422": { description: The signature does not verify with a trusted release key., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/programs/{name}/releases/{version}/{platform}:
     parameters:
       - { name: name, in: path, required: true, schema: { type: string } }
@@ -318,14 +331,14 @@ paths:
       summary: The bundle's bytes, for a station
       responses:
         "200": { description: The bundle. X-Content-SHA256 carries its hash., content: { application/gzip: { schema: { type: string, format: binary } } } }
-        "404": { description: No such release. }
+        "404": { description: No such release., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
     delete:
       operationId: deleteProgramRelease
       x-permission: fleet.releases.delete
       summary: Remove a program release; refused while assigned or in a rollout
       responses:
         "204": { description: Removed. }
-        "409": { description: A station runs it, or an unfinished rollout uses it. }
+        "409": { description: A station runs it, or an unfinished rollout uses it., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/stations/{id}/programs/{name}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string } }
@@ -341,7 +354,7 @@ paths:
             schema: { $ref: "#/components/schemas/Assignment" }
       responses:
         "200": { description: Set in the station's desired state. }
-        "400": { description: No release of that version for the station's platform, or invalid configuration. }
+        "400": { description: No release of that version for the station's platform, or invalid configuration., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
     delete:
       operationId: unassignProgram
       x-permission: fleet.assignments.update

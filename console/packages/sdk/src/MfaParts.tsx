@@ -44,9 +44,9 @@ export function mfaErrorText(e: unknown): string {
   const m = (k: keyof (typeof mfaMessages)["en"], v?: Record<string, number>) => format(mfaMessages, k, v);
   if (e instanceof PasskeyCancelled) return m("errCancelled");
   if (!(e instanceof ApiError)) return e instanceof Error ? e.message : String(e);
-  if (e.code === "mfa_invalid") return m("errInvalid");
-  if (e.code === "ticket_expired") return m("errExpired");
-  if (e.code === "mfa_last_factor") return m("errLastFactor");
+  if (e.code === "iam.mfa_invalid") return m("errInvalid");
+  if (e.code === "iam.ticket_expired") return m("errExpired");
+  if (e.code === "iam.mfa_last_factor") return m("errLastFactor");
   if (e.code === "no_passkey") return m("errNoPasskey");
   if (e.status === 429) return e.retryAfter ? m("errTooMany", { seconds: e.retryAfter }) : m("errTooManyLater");
   if (e.status === 0) return m("errUnreachable");
@@ -111,7 +111,7 @@ export function SecondFactorForm({ methods, passkey, onVerify }: { methods: stri
       try {
         await onVerify({ method: mode, code: value });
       } catch (e) {
-        if (mode === "totp" && e instanceof ApiError && e.code === "mfa_invalid") {
+        if (mode === "totp" && e instanceof ApiError && e.code === "iam.mfa_invalid") {
           setCode("");
           input.current?.focus();
         }

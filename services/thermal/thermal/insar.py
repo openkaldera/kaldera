@@ -20,11 +20,12 @@ from datetime import date, datetime
 from typing import Any
 
 import numpy as np
+from kaldera.service.ids import new_id
 from numpy.typing import NDArray
 
 from .cameras import haversine_km
 from .objstore import Objects
-from .store import Dataset, Epoch, Store, new_id, now_utc
+from .store import Dataset, Epoch, Store, now_utc
 
 GRID_MAX = 256
 MAX_FILES = 400

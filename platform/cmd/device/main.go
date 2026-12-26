@@ -60,6 +60,7 @@ import (
 
 	"github.com/openkaldera/kaldera/contracts/go/resname"
 	"github.com/openkaldera/kaldera/contracts/go/wire"
+	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 	"github.com/openkaldera/kaldera/platform/internal/devicestore"
@@ -172,16 +173,16 @@ func (s *service) requireStation(w http.ResponseWriter, r *http.Request, permiss
 	}
 	name := desiredName(station)
 	if _, known := s.reg.Get(station); !known || name == "" {
-		http.Error(w, "unknown station", http.StatusNotFound)
+		apierr.Error(w, "unknown station", http.StatusNotFound)
 		return auth.Token{}, false
 	}
 	allowed, err := s.authz.CheckToken(r.Context(), t, permission, name)
 	switch {
 	case errors.Is(err, authz.ErrUnavailable):
-		http.Error(w, "authorization unavailable", http.StatusServiceUnavailable)
+		apierr.Write(w, apierr.AuthorizationUnavailable, "authorization unavailable")
 		return auth.Token{}, false
 	case err != nil || !allowed:
-		http.Error(w, "forbidden", http.StatusForbidden)
+		apierr.Error(w, "forbidden", http.StatusForbidden)
 		return auth.Token{}, false
 	}
 	return t, true
@@ -240,13 +241,13 @@ func (s *service) getDesired(w http.ResponseWriter, r *http.Request) {
 	}
 	st, ok := s.reg.Get(id)
 	if !ok {
-		http.Error(w, "unknown station", http.StatusNotFound)
+		apierr.Error(w, "unknown station", http.StatusNotFound)
 		return
 	}
 	ds, found, err := s.store.Desired(r.Context(), id)
 	if err != nil {
 		slog.Error("desired state", "station", id, "err", err)
-		http.Error(w, "state unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "state unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	if !found {
@@ -262,17 +263,17 @@ func (s *service) putDesired(w http.ResponseWriter, r *http.Request) {
 	}
 	st, ok := s.reg.Get(id)
 	if !ok {
-		http.Error(w, "unknown station", http.StatusNotFound)
+		apierr.Error(w, "unknown station", http.StatusNotFound)
 		return
 	}
 	var in wire.DesiredState
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&in); err != nil {
-		http.Error(w, "bad desired state: "+err.Error(), http.StatusBadRequest)
+		apierr.Error(w, "bad desired state: "+err.Error(), http.StatusBadRequest)
 		return
 	}
 	in.Name = ""
 	if in.SampleIntervalMS < 10 || in.SampleIntervalMS > 3600000 {
-		http.Error(w, "sample_interval_ms must be between 10 and 3600000", http.StatusBadRequest)
+		apierr.Error(w, "sample_interval_ms must be between 10 and 3600000", http.StatusBadRequest)
 		return
 	}
 	if len(in.Channels) == 0 {
@@ -280,7 +281,7 @@ func (s *service) putDesired(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, c := range in.Channels {
 		if unit, ok := s.reg.Channel(id, c.ID); !ok || unit != c.Unit {
-			http.Error(w, "channel "+c.ID+" is not registered for "+id+" with that unit", http.StatusBadRequest)
+			apierr.Error(w, "channel "+c.ID+" is not registered for "+id+" with that unit", http.StatusBadRequest)
 			return
 		}
 	}
@@ -289,7 +290,7 @@ func (s *service) putDesired(w http.ResponseWriter, r *http.Request) {
 	if in.Agent == nil || in.Programs == nil || in.Logs == nil || in.RemoteAccess == nil || in.Clips == nil {
 		cur, found, err := s.store.Desired(r.Context(), id)
 		if err != nil {
-			http.Error(w, "state unavailable", http.StatusServiceUnavailable)
+			apierr.Error(w, "state unavailable", http.StatusServiceUnavailable)
 			return
 		}
 		if found && in.Agent == nil {
@@ -310,34 +311,34 @@ func (s *service) putDesired(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.Agent != nil {
 		if err := checkAgent(in.Agent); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			apierr.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
 	}
 	if err := checkPrograms(in.Programs); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		apierr.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	if err := checkClips(in.Clips); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		apierr.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	if in.Logs != nil {
 		if err := checkLogs(in.Logs, time.Now(), true); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			apierr.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
 	}
 	if in.RemoteAccess != nil {
 		if err := checkRemoteAccess(in.RemoteAccess, time.Now(), true); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			apierr.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
 	}
 	out, err := s.store.PutDesired(r.Context(), id, in)
 	if err != nil {
 		slog.Error("persist desired state", "station", id, "err", err)
-		http.Error(w, "could not store the desired state", http.StatusServiceUnavailable)
+		apierr.Error(w, "could not store the desired state", http.StatusServiceUnavailable)
 		return
 	}
 	writeJSON(w, named(out))
@@ -363,24 +364,24 @@ func (s *service) putAgent(w http.ResponseWriter, r *http.Request) {
 	}
 	st, ok := s.reg.Get(id)
 	if !ok {
-		http.Error(w, "unknown station", http.StatusNotFound)
+		apierr.Error(w, "unknown station", http.StatusNotFound)
 		return
 	}
 	var in *wire.AgentRelease
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&in); err != nil {
-		http.Error(w, "bad agent release: "+err.Error(), http.StatusBadRequest)
+		apierr.Error(w, "bad agent release: "+err.Error(), http.StatusBadRequest)
 		return
 	}
 	if in != nil {
 		if err := checkAgent(in); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			apierr.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
 	}
 	out, err := s.store.PutAgent(r.Context(), id, in, s.defaultDesired(st))
 	if err != nil {
 		slog.Error("persist desired agent", "station", id, "err", err)
-		http.Error(w, "could not store the desired state", http.StatusServiceUnavailable)
+		apierr.Error(w, "could not store the desired state", http.StatusServiceUnavailable)
 		return
 	}
 	version := ""
@@ -398,7 +399,7 @@ func (s *service) heartbeat(w http.ResponseWriter, r *http.Request) {
 	}
 	var hb wire.Heartbeat
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 512<<10)).Decode(&hb); err != nil {
-		http.Error(w, "bad heartbeat", http.StatusBadRequest)
+		apierr.Error(w, "bad heartbeat", http.StatusBadRequest)
 		return
 	}
 	if len(hb.Components) > maxComponents {
@@ -409,7 +410,7 @@ func (s *service) heartbeat(w http.ResponseWriter, r *http.Request) {
 		Platform: truncate(hb.Platform, 64), Flavor: truncate(hb.Flavor, 64), Update: hb.Update, Programs: heartbeatPrograms(hb.Programs),
 		RemoteAccess: heartbeatRemoteAccess(hb.RemoteAccess), Recordings: heartbeatRecordings(hb.Recordings), Clips: heartbeatClips(hb.Clips)})
 	if err != nil {
-		http.Error(w, "state unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "state unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	// Older agents ignore the body.
@@ -427,14 +428,14 @@ func (s *service) status(w http.ResponseWriter, r *http.Request) {
 	}
 	viewable, err := s.viewableStations(r.Context(), tok)
 	if err != nil {
-		http.Error(w, "authorization unavailable", http.StatusServiceUnavailable)
+		apierr.Write(w, apierr.AuthorizationUnavailable, "authorization unavailable")
 		return
 	}
 	now := time.Now().UTC()
 	desired, err1 := s.store.AllDesired(r.Context())
 	beats, err2 := s.store.Heartbeats(r.Context())
 	if err1 != nil || err2 != nil {
-		http.Error(w, "state unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "state unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	type row struct {
@@ -502,7 +503,7 @@ func (s *service) gatewayStatus(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	name, err := resname.Build("gateway", id)
 	if err != nil {
-		http.Error(w, "unknown gateway", http.StatusNotFound)
+		apierr.Error(w, "unknown gateway", http.StatusNotFound)
 		return
 	}
 	if _, ok := s.authz.Require(w, r, s.auth, "device.gateways.reportStatus", name); !ok {
@@ -510,11 +511,11 @@ func (s *service) gatewayStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	var raw json.RawMessage
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&raw); err != nil || len(raw) == 0 || raw[0] != '{' {
-		http.Error(w, "bad gateway status: a JSON object is required", http.StatusBadRequest)
+		apierr.Error(w, "bad gateway status: a JSON object is required", http.StatusBadRequest)
 		return
 	}
 	if err := s.store.PutGateway(r.Context(), devicestore.Gateway{ID: id, ReceivedAt: time.Now().UTC(), Status: raw}); err != nil {
-		http.Error(w, "state unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "state unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -557,19 +558,19 @@ func (s *service) getGatewayDesired(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	name, err := resname.Build("gateway", id)
 	if err != nil {
-		http.Error(w, "unknown gateway", http.StatusNotFound)
+		apierr.Error(w, "unknown gateway", http.StatusNotFound)
 		return
 	}
 	if _, ok := s.authz.Require(w, r, s.auth, "device.gateways.getDesiredState", name); !ok {
 		return
 	}
 	if s.reg.Network() == nil {
-		http.Error(w, "the registry has not been read yet", http.StatusServiceUnavailable)
+		apierr.Error(w, "the registry has not been read yet", http.StatusServiceUnavailable)
 		return
 	}
 	ds, ok := s.gatewayDesired(id)
 	if !ok {
-		http.Error(w, "the registry has no gateway "+id, http.StatusNotFound)
+		apierr.Error(w, "the registry has no gateway "+id, http.StatusNotFound)
 		return
 	}
 	etag := `"` + ds.Version + `"`
@@ -587,7 +588,7 @@ func (s *service) listGateways(w http.ResponseWriter, r *http.Request) {
 	}
 	list, err := s.gatewayList(r.Context())
 	if err != nil {
-		http.Error(w, "state unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "state unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	writeJSON(w, map[string]any{"gateways": list})
@@ -599,7 +600,7 @@ func (s *service) getGateway(w http.ResponseWriter, r *http.Request) {
 	}
 	list, err := s.gatewayList(r.Context())
 	if err != nil {
-		http.Error(w, "state unavailable", http.StatusServiceUnavailable)
+		apierr.Error(w, "state unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	for _, g := range list {
@@ -608,7 +609,7 @@ func (s *service) getGateway(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	http.Error(w, "unknown gateway", http.StatusNotFound)
+	apierr.Error(w, "unknown gateway", http.StatusNotFound)
 }
 
 // viewableStations returns the stations whose status the token may read, or nil for all of them.

@@ -39,12 +39,12 @@ export function aviationApi(path: string, data = aviationData()): Response | nul
   const one = /^\/notices\/([^/]+)$/.exec(r);
   if (one) {
     const n = data.notices.find((x) => x.id === decodeURIComponent(one[1]!));
-    return n ? json(n) : json({ error: "not found" }, 404);
+    return n ? json(n) : json({ detail: "not found" }, 404);
   }
   const obs = /^\/observations\/([^/]+)$/.exec(r);
   if (obs) {
     const o = data.observations.find((x) => x.id === decodeURIComponent(obs[1]!));
-    return o ? json(o) : json({ error: "not found" }, 404);
+    return o ? json(o) : json({ detail: "not found" }, 404);
   }
-  return json({ error: "not found" }, 404);
+  return json({ detail: "not found" }, 404);
 }

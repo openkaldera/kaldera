@@ -23,7 +23,7 @@ function mount(path: string) {
         series.push(u.searchParams);
         return json({ sid: u.searchParams.get("sid"), kind: "waveform", sample_rate: 100, start: u.searchParams.get("start"), end: u.searchParams.get("end"), decimated: true, points: [] });
       }
-      return json({ error: "not found" }, 404);
+      return json({ detail: "not found" }, 404);
     }),
   );
   render(

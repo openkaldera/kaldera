@@ -35,13 +35,13 @@ function stub({ draft, noTemplate = false, conflict = false }: { draft?: unknown
       if (path === "/api/assistant/v1/drafts/d-1") return json(draft);
       if (path === "/api/broadcast/v1/groups") return json({ groups: [] });
       if (path.startsWith("/api/data/")) return json({ streams: [] });
-      if (noTemplate && path.endsWith("/report-templates/volcano1") && (init?.method ?? "GET") === "GET") return json({ error: "not found" }, 404);
+      if (noTemplate && path.endsWith("/report-templates/volcano1") && (init?.method ?? "GET") === "GET") return json({ detail: "not found" }, 404);
       if (init?.method && init.method !== "GET") {
         writes.push({ method: init.method, path, body: init.body ? JSON.parse(String(init.body)) : null });
-        if (conflict && init.method === "PUT") return json({ error: "the report changed since you opened it" }, 409);
+        if (conflict && init.method === "PUT") return json({ detail: "the report changed since you opened it" }, 409);
         if (path.endsWith("/report-pictures")) return json({ id: PHOTO }, 201);
       }
-      return obslogApi(path + u.search) ?? json({ error: "not found" }, 404);
+      return obslogApi(path + u.search) ?? json({ detail: "not found" }, 404);
     }),
   );
   return { writes };

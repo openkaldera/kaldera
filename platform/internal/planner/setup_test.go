@@ -163,7 +163,7 @@ func (fx *fixture) must(want int, method, path, tok string, body any) map[string
 func (fx *fixture) refused(want int, msg, method, path, tok string, body any) {
 	fx.t.Helper()
 	out := fx.must(want, method, path, tok, body)
-	if e, _ := out["error"].(string); !strings.Contains(e, msg) {
+	if e, _ := out["detail"].(string); !strings.Contains(e, msg) {
 		fx.t.Fatalf("%s %s: error %q, want it to say %q", method, path, e, msg)
 	}
 }
