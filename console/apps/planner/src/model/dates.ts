@@ -10,8 +10,8 @@ export function dayOf(d: Date | number): Day {
   return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`;
 }
 
-/** The day it is in the display time zone. */
-export const today = (now: number = Date.now()): Day => wallTime(now).slice(0, 10);
+/** The day it is in the observatory's time zone, which the planner service counts days in; UTC when it has none. */
+export const today = (now: number = Date.now(), zone = "UTC"): Day => wallTime(now, zone).slice(0, 10);
 
 /** Local midnight of a day. */
 export function parseDay(day: Day): Date {

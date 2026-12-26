@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { Activity as ActivityIcon, CalendarCheck, FileText, SquareCheck, Wrench, type LucideIcon } from "lucide-react";
-import { useCurrentApp, useDisplayZone, wallTime } from "@openkaldera/app-sdk";
+import { useCurrentApp, wallTime } from "@openkaldera/app-sdk";
 import { EmptyState, ErrorState, Loading, Select } from "@openkaldera/ui";
 import { useActivity } from "../api/client";
 import type { FeedEntry } from "../api/schemas";
@@ -10,7 +10,7 @@ import { Avatar } from "../shared/bits";
 import { PlannerPage } from "../shared/Frame";
 import { TaskLink } from "../shared/taskActions";
 import { fmt, usePT, type PT } from "../shared/text";
-import { usePeople, useToday } from "../shared/usePlanner";
+import { usePeople, usePlannerZone, useToday } from "../shared/usePlanner";
 
 const ICON: Record<FeedEntry["object_type"], LucideIcon> = { task: SquareCheck, plan: CalendarCheck, schedule: Wrench, doc: FileText };
 const KINDS = ["task", "plan", "schedule", "doc"] as const;
@@ -40,7 +40,7 @@ export function ActivityFeed({ plan }: { plan?: string }) {
   const q = useActivity(plan, 200);
   const people = usePeople();
   const todayDay = useToday();
-  const zone = useDisplayZone();
+  const zone = usePlannerZone();
   const base = useCurrentApp()?.basePath ?? "/planner";
   const [type, setType] = useState("");
   const [who, setWho] = useState("");

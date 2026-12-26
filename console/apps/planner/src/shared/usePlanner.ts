@@ -1,6 +1,6 @@
 import { useMemo } from "react";
-import { useShell } from "@openkaldera/app-sdk";
-import { usePlatformPermissions, useStationStatus } from "@openkaldera/sdk";
+import { useShell, validZone } from "@openkaldera/app-sdk";
+import { usePlatformPermissions, usePlatformSettings, useStationStatus } from "@openkaldera/sdk";
 import { useNetwork } from "@openkaldera/registry";
 import { useNow } from "@openkaldera/ui";
 import { usePeopleQuery } from "../api/client";
@@ -21,9 +21,14 @@ export function useMe(): string {
   return useShell().user?.subject ?? "";
 }
 
+/** The zone the planner's days are in, whatever zone the person shows times in. */
+export function usePlannerZone(): string {
+  return validZone(usePlatformSettings().data?.settings.defaults.time_zone) ?? "UTC";
+}
+
 export function useToday(): string {
   const now = useNow(60_000);
-  return today(now);
+  return today(now, usePlannerZone());
 }
 
 export function usePermissionsFor() {

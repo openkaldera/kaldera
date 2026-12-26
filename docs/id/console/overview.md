@@ -1,4 +1,4 @@
-<!-- Translated from ../../console/overview.md version bdd3f3f978bb -->
+<!-- Translated from ../../console/overview.md version becc4f01bde8 -->
 
 # Konsol
 
@@ -60,7 +60,8 @@ mengimpor aplikasi lain.
   serta grafik yang sedang terbuka langsung mengikutinya. Halaman yang tidak tentang gunung api memakai zona observatorium
   dari Pengaturan. Kolom isian waktu menyebutkan zona yang dipakainya. Sebagian waktu tetap memakai zonanya sendiri apa
   pun pilihannya: pemberitahuan penerbangan dan hari yang dihitung layanan dalam UTC tetap UTC; giliran jaga, laporan,
-  jumlah kegempaan, dan papan korelasi tetap memakai zona gunung api. Ekspor tidak dikonversi. Lihat
+  jumlah kegempaan, dan papan korelasi tetap memakai zona gunung api; hari di perencana tetap
+  memakai zona observatorium. Ekspor tidak dikonversi. Lihat
   [build-an-app.md](build-an-app.md#waktu).
 - **Kotak masuk** (`/inbox`, `packages/shell/src/inbox`): notifikasi 90 hari terakhir, yang disimpan layanan alarms,
   dengan pencarian, filter, dan status baca per orang. Ikon lonceng menautkan ke sana. Semua yang dikirim aplikasi

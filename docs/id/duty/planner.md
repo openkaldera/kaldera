@@ -1,4 +1,4 @@
-<!-- Translated from ../../duty/planner.md version bef520c84e0b -->
+<!-- Translated from ../../duty/planner.md version e0af62c03f59 -->
 
 # Perencana
 
@@ -103,7 +103,8 @@ Setiap `PLANNER_JOBS_EVERY` (bawaan 15 menit), layanan:
 
 Hari (hari ini, jatuh tempo dan terlambat, hari kunjungan) dihitung dalam zona waktu observatorium, yang diatur di
 **Pengaturan**. Layanan membacanya dari IAM (`PLANNER_IAM_URL`) saat mulai dan setiap menit, dan tetap memakai zona
-terakhir yang terbaca bila IAM tidak menjawab. Tanpa zona waktu di Pengaturan, hari dihitung dalam UTC.
+terakhir yang terbaca bila IAM tidak menjawab. Tanpa zona waktu di Pengaturan, hari dihitung dalam UTC. Halaman
+perencana di konsol memakai hari yang sama, apa pun zona waktu yang dipilih seseorang untuk menampilkan waktu.
 
 ## Menjalankannya
 

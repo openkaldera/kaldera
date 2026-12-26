@@ -97,7 +97,8 @@ Every `PLANNER_JOBS_EVERY` (default 15 minutes), the service:
 
 Days (today, due and overdue, a visit's day) are counted in the observatory's time zone, set in **Settings**. The
 service reads it from IAM (`PLANNER_IAM_URL`) at start and every minute, and keeps the last one it read when IAM does
-not answer. Without a time zone in Settings, days are counted in UTC.
+not answer. Without a time zone in Settings, days are counted in UTC. The console's planner pages use the same day,
+whatever zone a person shows times in.
 
 ## Running it
 
