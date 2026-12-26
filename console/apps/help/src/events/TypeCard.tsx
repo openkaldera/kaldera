@@ -12,7 +12,7 @@ export function TypeCard({ type }: { type: CatalogType }) {
   return (
     <Link
       to={type.code}
-      className={clsx("group flex flex-col gap-2 rounded-xl border border-line bg-surface p-4 shadow-card transition-colors hover:border-accent/50 focus-visible:outline-2 focus-visible:outline-accent", !type.inUse && "opacity-70")}
+      className={clsx("group flex flex-col gap-2 rounded-xl bg-surface p-4 transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent", !type.inUse && "opacity-70")}
     >
       <div className="flex items-start gap-2">
         <span aria-hidden className="mt-1 size-3 shrink-0 rounded-sm" style={{ backgroundColor: type.color }} />

@@ -23,7 +23,7 @@ function FullLogs({ station, requestReason }: { station: StationRow; requestReas
     const level = t(`fullLogsLevelName_${station.logs.level}`);
     const time = countdown(left);
     return (
-      <div className="flex items-center gap-2 rounded-lg border border-accent bg-accent-soft py-1 ps-2.5 pe-1 text-sm">
+      <div className="flex items-center gap-2 rounded-lg bg-accent-soft py-1 ps-2.5 pe-1 text-sm">
         <Timer aria-hidden className="size-4 text-accent" />
         <span role="timer" aria-label={t("fullLogsLeftLabel", { level, time })} className="flex items-baseline gap-1.5">
           <span className="font-medium text-fg">{t("fullLogsActive", { level })}</span>

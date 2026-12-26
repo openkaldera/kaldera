@@ -14,7 +14,7 @@ export function SecuritySection({ value, onChange, disabled }: { value: Platform
         <legend className="mb-1.5 text-xs font-medium text-fg">{t("mfaPolicy")}</legend>
         <div className="flex flex-col gap-2">
           {(["optional", "required"] as const).map((p) => (
-            <label key={p} className="flex cursor-pointer items-start gap-3 rounded-lg border border-line p-3 has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
+            <label key={p} className={`flex cursor-pointer items-start gap-3 rounded-lg p-3 ${current === p ? "bg-accent-soft" : "bg-surface-2 hover:bg-tonal-hover"}`}>
               <input type="radio" name="mfa-policy" value={p} checked={current === p} onChange={() => onChange({ mfa: p })} className="mt-0.5 size-4 accent-accent" />
               <span className="flex flex-col gap-0.5">
                 <span className="text-sm font-medium text-fg">{t(p === "required" ? "mfaRequired" : "mfaOptional")}</span>

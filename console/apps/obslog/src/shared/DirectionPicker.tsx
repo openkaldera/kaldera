@@ -23,8 +23,8 @@ export function DirectionPicker<T extends string>({ legend, value, onChange, all
               <span
                 aria-hidden
                 className={clsx(
-                  "flex min-h-11 cursor-pointer items-center justify-center rounded-lg border text-sm font-semibold peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent",
-                  checked ? "border-accent bg-accent-soft text-fg" : "border-line bg-surface text-fg hover:bg-surface-2",
+                  "flex min-h-11 cursor-pointer items-center justify-center rounded-lg text-sm font-semibold peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent",
+                  checked ? "bg-accent-soft text-accent ring-2 ring-inset ring-accent" : "bg-tonal text-fg hover:bg-tonal-hover",
                 )}
               >
                 {d === "vertical" ? "↑" : d}

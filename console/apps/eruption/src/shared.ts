@@ -6,6 +6,10 @@ import { clock } from "./model";
 
 export const useET = (): T => useT(eruptionMessages);
 
+/** Text on an alert level's colour: whichever reads better. */
+export const DARK = "#0b0d11";
+export const LIGHT = "#ffffff";
+
 export type Clock = (iso: string | number) => string;
 /** Times in the volcano's zone; a day other than today is named. */
 export function useClock(tz: string, now: number): Clock {

@@ -98,14 +98,14 @@ function StationCard({ s, latest, now, selected, onSelect, brief }: { brief: boo
   const t = useGT();
   if (brief)
     return (
-      <button type="button" aria-label={`${s.display_name}: ${t("showOnlyStation")}`} onClick={onSelect} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-line bg-surface px-2 py-1.5 text-start text-xs hover:border-accent focus-visible:outline-2 focus-visible:outline-accent">
+      <button type="button" aria-label={`${s.display_name}: ${t("showOnlyStation")}`} onClick={onSelect} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-surface-2 px-2 py-1.5 text-start text-xs hover:bg-tonal-hover focus-visible:outline-2 focus-visible:outline-accent">
         <span className="text-sm font-medium text-fg">{s.display_name}</span>
         {latest && <QualityBadge q={latest.quality} />}
         <span className="ms-auto tabular-nums text-fg-muted">{latest ? RATIOS.map((r) => `${r.label} ${ratio(latest[r.key], r.key === "h2o_so2" ? 0 : 2)}`).join(" · ") : t("noReadings")}</span>
       </button>
     );
   return (
-    <div className={`flex flex-col gap-2 rounded-xl border bg-surface p-[min(1rem,var(--d-pad))] shadow-card ${selected ? "border-accent" : "border-line"}`}>
+    <div className={`flex flex-col gap-2 rounded-lg bg-surface-2 p-[min(1rem,var(--d-pad))] ${selected ? "ring-2 ring-accent" : ""}`}>
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="type-subheading text-fg">{s.display_name}</h3>
         {s.origin === "sample" && <SampleBadge />}
@@ -115,7 +115,7 @@ function StationCard({ s, latest, now, selected, onSelect, brief }: { brief: boo
         <>
           <dl className="grid grid-cols-3 gap-2">
             {RATIOS.map((r) => (
-              <div key={r.key} className="rounded-md bg-surface-2 p-2">
+              <div key={r.key} className="rounded-md bg-surface p-2">
                 <dt className="text-xs text-fg-muted">{r.label}</dt>
                 <dd className="type-figure text-lg text-fg">{ratio(latest[r.key], r.key === "h2o_so2" ? 0 : 2)}</dd>
               </div>
@@ -127,7 +127,7 @@ function StationCard({ s, latest, now, selected, onSelect, brief }: { brief: boo
           </p>
         </>
       ) : <p className="text-sm text-fg-muted">{t("noReadings")}</p>}
-      <Button size="sm" variant="ghost" aria-pressed={selected} onClick={onSelect}>{selected ? t("showAllStations") : t("showOnlyStation")}</Button>
+      <Button size="sm" variant="ghost" className="hover:bg-tonal-hover" aria-pressed={selected} onClick={onSelect}>{selected ? t("showAllStations") : t("showOnlyStation")}</Button>
     </div>
   );
 }

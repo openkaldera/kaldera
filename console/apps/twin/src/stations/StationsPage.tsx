@@ -57,7 +57,7 @@ export function StationsPage() {
                 const m = st?.metrics;
                 return (
                   <li key={s.id}>
-                    <Link to={`${base}/stations/${encodeURIComponent(s.id)}${query}`} className="block h-full rounded-xl border border-line bg-surface p-4 shadow-card hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                    <Link to={`${base}/stations/${encodeURIComponent(s.id)}${query}`} className="block h-full rounded-xl bg-surface p-4 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="font-mono text-base font-semibold text-fg">{s.label}</div>

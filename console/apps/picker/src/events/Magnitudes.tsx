@@ -18,7 +18,7 @@ export function Magnitudes({ event, order, className }: { event: CatalogEvent; o
         <li
           key={`${m.type}-${m.origin_id}-${m.evaluation_mode}`}
           title={[m.method, m.station_count ? t("magnitudeStations", { n: m.station_count }) : "", m.origin_id && names.get(m.origin_id) ? t("mbOnOrigin", { name: names.get(m.origin_id)! }) : ""].filter(Boolean).join(" · ") || undefined}
-          className={clsx("inline-flex h-6 items-center gap-1 rounded-full border px-2 text-xs tabular-nums", m.preferred ? "border-accent/40 bg-accent-soft font-semibold text-accent" : "border-line bg-surface text-fg")}
+          className={clsx("inline-flex h-6 items-center gap-1 rounded-full px-2 text-xs tabular-nums", m.preferred ? "bg-accent-soft font-semibold text-accent" : "bg-tonal text-fg")}
         >
           <span>{m.type}</span>
           <span>{formatMagnitude(m.value)}</span>

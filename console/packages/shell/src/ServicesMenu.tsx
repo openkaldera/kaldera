@@ -155,7 +155,7 @@ export function ServicesMenu({
                     <span className="min-w-0">
                       <span className="flex items-center gap-2">
                         <span className="truncate text-sm font-semibold text-link group-hover:underline">{a.name}</span>
-                        {a.kind === "external" && <span className="rounded border border-line px-1 text-xs text-fg-muted">{t("installed")}</span>}
+                        {a.kind === "external" && <span className="rounded bg-tonal px-1 text-xs text-fg-muted">{t("installed")}</span>}
                       </span>
                       <span className="mt-0.5 line-clamp-2 block text-xs text-fg-muted">{a.description}</span>
                     </span>

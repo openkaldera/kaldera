@@ -277,7 +277,7 @@ function LiveView({ channels }: { channels: Channel[] }) {
 
       <StatusLine status={status} paused={paused} now={now} onRetry={() => setAttempt((n) => n + 1)} />
       {lost !== null && (
-        <div role="status" className="mb-[var(--d-gap)] flex items-center justify-between gap-[var(--d-gap-s)] rounded-lg border border-line bg-surface-2 px-[min(1rem,var(--d-pad))] py-2 text-sm text-fg-muted">
+        <div role="status" className="mb-[var(--d-gap)] flex items-center justify-between gap-[var(--d-gap-s)] rounded-lg bg-surface px-[min(1rem,var(--d-pad))] py-2 text-sm text-fg-muted">
           <span>{t("lost", { count: lost })}</span>
           <Button size="sm" variant="ghost" onClick={() => setLost(null)}>
             {t("dismiss")}

@@ -27,7 +27,7 @@ export function AlertsPanel({ ctx }: { ctx: DockContext }) {
     <div className="flex flex-col">
       <div className={PANEL_TOP}>
         {list.length === 0 ? (
-          <p role="status" className="flex items-center gap-2 rounded-md border border-ok/30 bg-ok-soft px-2 py-1 text-sm font-semibold text-ok">
+          <p role="status" className="flex items-center gap-2 rounded-md bg-ok-soft px-2 py-1 text-sm font-semibold text-ok">
             <CheckCircle2 aria-hidden className="size-4" />
             {t("alertsNoneFiring")}
           </p>
@@ -64,7 +64,7 @@ function Firing({ alert: a, ctx }: { alert: Alert; ctx: DockContext }) {
   const sev = SEVERITY_STYLE[severityOf(a.severity)];
   const started = localTime(a.started_at, ctx.timeZone);
   return (
-    <div className={clsx("flex items-start gap-2 rounded-md border px-2 py-1", sev.box)}>
+    <div className={clsx("flex items-start gap-2 rounded-md px-2 py-1", sev.box)}>
       <sev.Icon aria-hidden className={clsx("mt-0.5 size-4 shrink-0", sev.text)} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-fg">{a.display_name}</p>

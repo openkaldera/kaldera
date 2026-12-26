@@ -23,7 +23,7 @@ export function SiteCameras({ feeds, canManage }: { feeds: LiveFeed[]; canManage
       </div>
       <ul className="grid gap-[var(--d-gap)] md:grid-cols-2">
         {feeds.map((f) => (
-          <li key={f.id} className="overflow-hidden rounded-xl border border-line bg-surface shadow-card">
+          <li key={f.id} className="overflow-hidden rounded-xl bg-surface">
             <LivePlayer feed={f} />
             <div className="px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))]">
               <p className="font-medium text-fg">{f.label}</p>

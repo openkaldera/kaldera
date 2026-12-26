@@ -15,7 +15,7 @@ import { TypeChip } from "../shared/TypeChip";
 
 function AreaCard({ to, icon: Icon, title, children }: { to: string; icon: LucideIcon; title: string; children: ReactNode }) {
   return (
-    <Link to={to} className="group flex flex-col rounded-xl border border-line bg-surface p-4 shadow-card hover:border-accent/50 focus-visible:outline-2 focus-visible:outline-accent">
+    <Link to={to} className="group flex flex-col rounded-xl bg-surface p-4 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent">
       <span className="mb-3 flex items-center gap-2">
         <Icon aria-hidden className="size-4 text-fg-muted" />
         <span className="type-subheading text-fg">{title}</span>

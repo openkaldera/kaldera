@@ -15,7 +15,7 @@ export function DesktopToggle({ state, onToggle }: { state: DesktopState; onTogg
         <button
           type="button"
           onClick={onToggle}
-          className="shrink-0 rounded-md border border-line px-2 py-1 font-semibold text-fg hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent"
+          className="shrink-0 rounded-md bg-tonal px-2 py-1 font-semibold text-fg hover:bg-tonal-hover focus-visible:outline-2 focus-visible:outline-accent"
         >
           {state === "on" ? t("turnOff") : t("turnOn")}
         </button>

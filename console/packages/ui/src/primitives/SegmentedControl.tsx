@@ -65,7 +65,7 @@ export function SegmentedControl<T extends string>({
       aria-label={label}
       aria-labelledby={labelledBy}
       className={clsx(
-        "inline-flex w-fit max-w-full shrink-0 items-center gap-0.5 overflow-x-auto rounded-control bg-surface-2 p-0.5",
+        "inline-flex w-fit max-w-full shrink-0 items-center gap-0.5 overflow-x-auto rounded-control bg-tonal p-0.5",
         className,
       )}
     >
@@ -92,7 +92,7 @@ export function SegmentedControl<T extends string>({
               "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50",
               size === "xs" ? "h-6" : "h-[calc(var(--d-control)-0.25rem)]",
               iconOnly ? "aspect-square" : size === "xs" ? "px-2 text-xs" : "px-[var(--d-field-x)] text-sm",
-              on ? "bg-surface text-fg shadow-xs" : "text-fg-muted hover:text-fg",
+              on ? "bg-chosen text-fg" : "text-fg-muted hover:text-fg",
             )}
           >
             {Icon && <Icon aria-hidden className={size === "xs" ? "size-3.5" : "size-4"} />}

@@ -7,7 +7,7 @@ export function TopBarPreview({ name, shortName, label }: { name: string; shortN
   const t = useT(settingsMessages);
   const site = shortName || name || "kaldera";
   return (
-    <figure aria-label={label} className="overflow-hidden rounded-lg border border-line">
+    <figure aria-label={label} className="overflow-hidden rounded-lg">
       <div className="flex h-9 items-center gap-2 bg-chrome px-3 text-chrome-fg">
         <Logo size={18} decorative />
         <span className="truncate text-xs font-semibold">{site}</span>

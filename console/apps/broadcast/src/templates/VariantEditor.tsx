@@ -69,7 +69,7 @@ export function VariantEditor({
   const section = (ch: ChannelKind, children: React.ReactNode, extra?: React.ReactNode) => {
     const Icon = CHANNEL_ICON[ch];
     return (
-      <section aria-label={t(`ch_${ch}`)} className="flex flex-col gap-3 rounded-lg border border-line p-3">
+      <section aria-label={t(`ch_${ch}`)} className="flex flex-col gap-3 rounded-lg bg-surface-2 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="inline-flex items-center gap-2 text-sm font-semibold text-fg">
             <Icon aria-hidden className="size-4" style={{ color: CHANNEL_HUE[ch] }} />
@@ -93,7 +93,7 @@ export function VariantEditor({
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => insert(v)}
-                className={clsx("rounded-md border px-1.5 py-0.5 font-mono text-xs hover:bg-surface-2", (CONTACT_VARIABLES as readonly string[]).includes(v) ? "border-accent/40 text-accent" : "border-line text-fg-muted")}
+                className={clsx("rounded-md bg-tonal px-1.5 py-0.5 font-mono text-xs hover:bg-tonal-hover", (CONTACT_VARIABLES as readonly string[]).includes(v) ? "text-accent" : "text-fg-muted")}
                 title={(CONTACT_VARIABLES as readonly string[]).includes(v) ? t("varFromContact") : t("varFromBroadcast")}
               >
                 {`{{${v}}}`}

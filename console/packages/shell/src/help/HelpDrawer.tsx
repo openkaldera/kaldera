@@ -120,7 +120,7 @@ export function HelpDrawer({
             <Link
               to={app ? `/help?from=${encodeURIComponent(app.summary.id)}` : "/help"}
               onClick={onClose}
-              className="mx-5 mt-4 flex items-center gap-3 rounded-xl border border-accent/30 bg-accent-soft px-4 py-3 text-accent hover:bg-accent-soft-2 focus-visible:outline-2 focus-visible:outline-accent"
+              className="mx-5 mt-4 flex items-center gap-3 rounded-xl bg-accent-soft px-4 py-3 text-accent hover:bg-accent-soft-2 focus-visible:outline-2 focus-visible:outline-accent"
             >
               <BookOpen aria-hidden className="size-5 shrink-0" />
               <span className="min-w-0 flex-1">

@@ -55,7 +55,7 @@ function Group({ title, items }: { title: string; items: Notification[] }) {
           const Icon = ICON[n.kind] ?? ClipboardCheck;
           return (
             <li key={n.id}>
-              <NoteLink note={n} className={clsx("flex items-start gap-3 px-4 py-2 hover:bg-surface-2/60", !n.read && "bg-accent-soft/30")}>
+              <NoteLink note={n} className={clsx("flex items-start gap-3 px-4 py-2 hover:bg-surface-2/60", !n.read && "bg-accent-soft/60")}>
                 {n.by ? <Avatar email={n.by} size="md" /> : <span className="size-8" />}
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm text-fg">{noteText(t, n, people.nameOf)}</span>

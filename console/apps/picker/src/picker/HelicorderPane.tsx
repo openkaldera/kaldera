@@ -8,7 +8,7 @@ import { FigureButton, IconButton, Select, shortcutTip } from "@openkaldera/ui";
 import { HelicorderView, formatInstant, type Helicorder, type WaveClient } from "@openkaldera/wavecharts";
 import { pickerMessages } from "../messages";
 import type { PickerSettings } from "../shared/util";
-import { TOOL_SELECT, TOOLBAR } from "./toolbar";
+import { actionTool, selectTool, Toolbar } from "./toolbar";
 
 export function HelicorderPane({
   client,
@@ -43,35 +43,37 @@ export function HelicorderPane({
   const drumLabel = t("helicorderLabel", { channel: shortLabel(channel), hours: settings.durationH, minutes: settings.intervalMin });
   const liveTone = live.state === "live" ? "bg-ok" : live.state === "error" ? "bg-bad" : "bg-warn";
   const liveText = live.state === "live" ? t("live") : live.state === "error" ? t("liveError") : live.state === "connecting" ? t("liveConnecting") : t("liveReconnecting");
+  const stateText = viewEnd !== null ? t("viewingUntil", { time: formatInstant(viewEnd, timeZone, false) }) : liveText;
   return (
-    <section aria-label={t("helicorder")} className="flex min-h-0 min-w-0 flex-col overflow-hidden border-line bg-surface max-lg:rounded-xl max-lg:border max-lg:shadow-card">
-      <div className={TOOLBAR}>
-        <Select aria-label={t("channel")} width="auto" className="w-44 shrink-0" value={channel.sid} onChange={(e) => setSettings({ heliSid: e.target.value })} options={channels.map((c) => ({ value: c.sid, label: shortLabel(c) }))} />
-        <select aria-label={t("duration")} className={TOOL_SELECT} value={settings.durationH} onChange={(e) => setSettings({ durationH: Number(e.target.value) })}>
-          {[3, 6, 12, 24].map((h) => (
-            <option key={h} value={h}>{t("hours", { n: h })}</option>
-          ))}
-        </select>
-        <select aria-label={t("rowLength")} className={TOOL_SELECT} value={settings.intervalMin} onChange={(e) => setSettings({ intervalMin: Number(e.target.value) })}>
-          {[10, 15, 30, 60].map((m) => (
-            <option key={m} value={m}>{t("minutes", { n: m })}</option>
-          ))}
-        </select>
-        <select aria-label={`${t("helicorder")} ${t("filter")}`} className={TOOL_SELECT} value={settings.heliFilter ?? ""} onChange={(e) => setSettings({ heliFilter: e.target.value || null })}>
-          {filterOptions.map((f) => (
-            <option key={f.value} value={f.value}>{f.label}</option>
-          ))}
-        </select>
-        <span className="ms-auto flex shrink-0 items-center">
-          <span className="inline-flex items-center gap-1.5 px-1 text-xs font-medium text-fg-muted" role="status" title={viewEnd !== null ? t("viewingUntil", { time: formatInstant(viewEnd, timeZone, false) }) : liveText}>
-            <span aria-hidden className={clsx("size-2 rounded-full", viewEnd !== null ? "bg-fg-subtle" : liveTone, viewEnd === null && live.state === "live" && "motion-safe:animate-pulse")} />
-            <span className="max-xl:sr-only">{viewEnd !== null ? t("viewingUntil", { time: formatInstant(viewEnd, timeZone, false).slice(5, 16) }) : liveText}</span>
-          </span>
-          <IconButton label={t("ampDown")} shortcut="↓" icon={Minus} onClick={() => heli?.scaleAmplitude(0.8)} />
-          <IconButton label={t("ampUp")} shortcut="↑" icon={Plus} onClick={() => heli?.scaleAmplitude(1.25)} />
-          <FigureButton always target={drum} title={drumLabel} />
-        </span>
-      </div>
+    <section aria-label={t("helicorder")} className="flex min-h-0 min-w-0 flex-col overflow-hidden bg-surface max-lg:rounded-xl">
+      <Toolbar
+        tools={[
+          {
+            id: "channel",
+            narrows: 144,
+            row: <Select aria-label={t("channel")} width="auto" className="w-full" value={channel.sid} onChange={(e) => setSettings({ heliSid: e.target.value })} options={channels.map((c) => ({ value: c.sid, label: shortLabel(c) }))} />,
+          },
+          selectTool("duration", 3, t("duration"), { label: t("duration"), value: settings.durationH, options: [3, 6, 12, 24].map((h) => ({ value: h, label: t("hours", { n: h }) })), onChange: (v) => setSettings({ durationH: Number(v) }) }),
+          selectTool("row", 2, t("rowLength"), { label: t("rowLength"), value: settings.intervalMin, options: [10, 15, 30, 60].map((m) => ({ value: m, label: t("minutes", { n: m }) })), onChange: (v) => setSettings({ intervalMin: Number(v) }) }),
+          selectTool("filter", 5, t("filter"), { label: `${t("helicorder")} ${t("filter")}`, value: settings.heliFilter ?? "", options: filterOptions, onChange: (v) => setSettings({ heliFilter: v || null }) }),
+          {
+            id: "live",
+            end: true,
+            row: (
+              <span role="status" title={stateText} className="inline-flex items-center px-1">
+                <span aria-hidden className={clsx("size-2 rounded-full", viewEnd !== null ? "bg-fg-subtle" : liveTone, viewEnd === null && live.state === "live" && "motion-safe:animate-pulse")} />
+                <span className="sr-only">{stateText}</span>
+              </span>
+            ),
+          },
+          { id: "liveText", rank: 1, end: true, row: <span aria-hidden className="px-1 text-xs font-medium text-fg-muted">{viewEnd !== null ? t("viewingUntil", { time: formatInstant(viewEnd, timeZone, false).slice(5, 16) }) : liveText}</span> },
+          actionTool("amplitude", 4, [
+            { label: t("ampDown"), shortcut: "↓", icon: Minus, onClick: () => heli?.scaleAmplitude(0.8) },
+            { label: t("ampUp"), shortcut: "↑", icon: Plus, onClick: () => heli?.scaleAmplitude(1.25) },
+          ]),
+          { id: "figure", end: true, row: <FigureButton always target={drum} title={drumLabel} /> },
+        ]}
+      />
       <div ref={drum} className="relative flex min-h-0 flex-1 flex-col">
         <HelicorderView
           client={client}
@@ -81,7 +83,7 @@ export function HelicorderPane({
           onReady={onReady}
         />
         {/* Scrolling back in time, on the drum itself so a narrow toolbar never hides it. */}
-        <div data-figure-skip className="absolute end-1.5 top-7 flex flex-col overflow-hidden rounded-lg border border-line bg-surface/95 shadow-card">
+        <div data-figure-skip className="absolute end-1.5 top-7 flex flex-col overflow-hidden rounded-lg border border-line bg-surface/95 shadow-float">
           <IconButton label={t("older")} icon={ChevronUp} onClick={() => heli?.scrollRows(-1)} />
           <IconButton label={t("newer")} icon={ChevronDown} onClick={() => heli?.scrollRows(1)} />
         </div>
@@ -90,7 +92,7 @@ export function HelicorderPane({
             type="button"
             onClick={() => heli?.goLive()}
             title={shortcutTip(t("backToLive"), "End")}
-            className="absolute bottom-2 start-1/2 inline-flex h-7 -translate-x-1/2 items-center gap-1.5 rounded-full bg-accent px-3 text-xs font-semibold text-accent-fg shadow-card hover:bg-accent-strong"
+            className="absolute bottom-2 start-1/2 inline-flex h-7 -translate-x-1/2 items-center gap-1.5 rounded-full bg-accent px-3 text-xs font-semibold text-accent-fg shadow-float hover:bg-accent-strong"
           >
             <Radio aria-hidden className="size-3.5" />
             {t("backToLive")}

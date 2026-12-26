@@ -12,7 +12,7 @@ import type { AppRegistry } from "./registry";
 import { layoutSections, type Group } from "./serviceColumns";
 
 /**
- * Console home: the panels apps contribute first (homeWidget: the situation strip), then recently
+ * Console home: the panels apps contribute first (homeWidget: the volcanoes, the situation strip), then recently
  * visited and favourite services and every service by layer. Each panel runs inside its own error boundary.
  */
 export function Home({ registry: all }: { registry: AppRegistry }) {
@@ -24,7 +24,7 @@ export function Home({ registry: all }: { registry: AppRegistry }) {
   const widgets = registry.apps.filter((a) => a.kind === "builtin" && a.def.homeWidget);
 
   return (
-    <>
+    <div>
       <Header variant="h1" description={t("homeDescription")}>
         {t("consoleHome")}
       </Header>
@@ -32,7 +32,7 @@ export function Home({ registry: all }: { registry: AppRegistry }) {
         if (a.kind !== "builtin" || !a.def.homeWidget) return null;
         const Widget = a.def.homeWidget;
         return (
-          <div key={a.summary.id} className="mb-6">
+          <div key={a.summary.id} className="mb-6 empty:hidden">
             <AppBoundary appName={a.summary.name}>
               <Suspense fallback={<Spinner label={t("loadingApp", { app: a.summary.name })} />}>
                 <Widget />
@@ -55,8 +55,7 @@ export function Home({ registry: all }: { registry: AppRegistry }) {
           <ServiceColumns groups={registry.byCategory().map((g) => ({ key: g.category, label: g.label, items: g.apps }))} />
         </Container>
       </div>
-
-    </>
+    </div>
   );
 }
 
@@ -123,7 +122,7 @@ function AppItem({ app }: { app: AppSummary }) {
     <li className="flex min-w-0 gap-2">
       <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-fg-muted" />
       <div className="min-w-0">
-        <Link to={app.basePath} className="text-sm font-medium text-link hover:underline">
+        <Link to={app.basePath} className="text-sm font-medium text-fg hover:text-link hover:underline">
           {app.name}
         </Link>
         <p className="line-clamp-2 text-xs text-fg-muted">{app.description}</p>

@@ -21,7 +21,7 @@ export function Trend({ now, before }: { now: number; before: number }) {
 
 function Tile({ label, value, children }: { label: string; value: string; children?: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-line bg-surface p-3">
+    <div className="rounded-xl bg-surface p-3">
       <div className="type-eyebrow">{label}</div>
       <div className="type-figure mt-1 text-2xl text-fg">{value}</div>
       <div className="mt-0.5 min-h-4 text-xs text-fg-muted">{children}</div>

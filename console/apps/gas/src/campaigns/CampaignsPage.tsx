@@ -26,7 +26,7 @@ export function CampaignsPage() {
         <Panel id="gs-custody" title={t("custodyTitle")}>
           <ol className="grid grid-cols-2 gap-2 sm:grid-cols-5">
             {counts.map(({ s, n }, i) => (
-              <li key={s} className="relative flex flex-col items-center gap-1 rounded-lg border border-line bg-surface-2 p-[min(0.75rem,var(--d-pad))] text-center">
+              <li key={s} className="relative flex flex-col items-center gap-1 rounded-lg bg-surface-2 p-[min(0.75rem,var(--d-pad))] text-center">
                 <span aria-hidden className="size-3 rounded-full" style={{ background: STATE_COLOR[s] }} />
                 <span className="type-figure text-2xl text-fg">{n}</span>
                 <span className="text-xs text-fg-muted">{t(`st_${s}`)}</span>
@@ -61,7 +61,7 @@ function CampaignCard({ c }: { c: Campaign }) {
     { n: s.samples - s.analysed - s.pending, color: STATE_COLOR.discarded, label: t("st_discarded") },
   ];
   return (
-    <li className="flex flex-col gap-[var(--d-gap-s)] rounded-xl border border-line bg-surface p-[min(1rem,var(--d-pad))] shadow-card">
+    <li className="flex flex-col gap-[var(--d-gap-s)] rounded-xl bg-surface p-[min(1rem,var(--d-pad))]">
       <div className="flex flex-wrap items-center gap-2">
         <Link to={`/gas/campaigns/${c.id}`} className="type-subheading text-fg hover:underline">{c.title}</Link>
         {c.origin === "sample" && <SampleBadge />}

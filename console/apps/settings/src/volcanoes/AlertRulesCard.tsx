@@ -79,7 +79,7 @@ function RuleCard({ r, taken, disabled, routes, onChange, onRemove }: { r: Rule;
   const known = types.data ?? [];
   const shown = [...known.filter((x) => x.active || r.types.includes(x.code)).map((x) => ({ code: x.code, color: x.color })), ...r.types.filter((c) => !known.some((x) => x.code === c)).map((code) => ({ code, color: "#868e96" }))];
   return (
-    <li className="rounded-lg border border-line p-3">
+    <li className="rounded-lg bg-surface-2 p-3">
       <div className="mb-3 flex flex-wrap items-end gap-2">
         <span aria-hidden className={clsx("mb-3 size-2.5 shrink-0 rounded-full", SEVERITY_DOT[r.severity] ?? "bg-info")} />
         <div className="min-w-32 flex-1">
@@ -163,7 +163,7 @@ function RuleRoutes({ volcano, rule }: { volcano: string; rule: Rule }) {
   return (
     <>
       {matching.map((r) => (
-        <Link key={r.name} to="../alert-routing" relative="path" className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 hover:border-accent">
+        <Link key={r.name} to="../alert-routing" relative="path" className="inline-flex items-center gap-1 rounded-full bg-tonal px-2 py-0.5 hover:bg-tonal-hover">
           <span className="font-medium text-fg">{r.name}</span>
           {r.channels.map((c) => {
             const kind = doc?.channels?.[c]?.kind;

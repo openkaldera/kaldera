@@ -79,7 +79,7 @@ export function VolcanoesPage() {
                     type="button"
                     aria-current={s === scope ? "page" : undefined}
                     onClick={() => s !== scope && leave.ask(() => setPicked(s))}
-                    className={clsx("rounded-full border px-3 py-1 text-sm", s === scope ? "border-accent bg-accent-soft text-fg" : "border-line text-fg-muted hover:text-fg")}
+                    className={clsx("rounded-full px-3 py-1 text-sm", s === scope ? "bg-accent-soft text-accent" : "bg-tonal text-fg-muted hover:bg-tonal-hover hover:text-fg")}
                   >
                     {d.display_name || s}
                   </button>

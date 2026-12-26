@@ -229,7 +229,7 @@ function Traverses() {
             {list.data.map((x) => (
               <li key={x.id}>
                 <button type="button" aria-pressed={chosen === x.id} onClick={() => pick(x.id)}
-                  className={`w-full rounded-lg border p-[min(0.75rem,var(--d-pad))] text-start ${chosen === x.id ? "border-accent bg-accent-soft" : "border-line bg-surface hover:bg-surface-2"}`}>
+                  className={`w-full rounded-lg p-[min(0.75rem,var(--d-pad))] text-start ${chosen === x.id ? "bg-accent-soft" : "bg-surface-2 hover:bg-tonal-hover"}`}>
                   <span className="block text-sm font-semibold text-fg">{formatDateTime(x.started_at, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}</span>
                   <span className="block text-sm text-fg-muted">{`${td(x.flux_t_d)} · ${t("km", { v: num(x.length_km, 1) })}`}</span>
                 </button>

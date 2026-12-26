@@ -136,7 +136,7 @@ function Choice({ kind, title, hint, onClick }: { kind: "passkey" | "app"; title
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-start gap-3 rounded-lg border border-line bg-surface p-3 text-start hover:border-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent"
+      className="flex w-full items-start gap-3 rounded-lg bg-surface-2 p-3 text-start hover:bg-tonal-hover focus-visible:outline-2 focus-visible:outline-accent"
     >
       <MethodArt kind={kind} size={36} />
       <span className="flex flex-col gap-0.5">

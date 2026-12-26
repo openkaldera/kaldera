@@ -58,7 +58,7 @@ function Summary({ r }: { r: ImportResult }) {
   const t = useTT();
   const per = Object.entries(r.by_volcano);
   return (
-    <div aria-live="polite" className="flex flex-col gap-2 rounded-lg border border-line bg-surface-2 p-3">
+    <div aria-live="polite" className="flex flex-col gap-2 rounded-lg bg-surface-2 p-3">
       <p className="text-sm text-fg">{t("dryRunSummary", { rows: r.rows, matched: r.matched, bad: r.rejected })}</p>
       {per.length > 0 && <p className="text-sm text-fg-muted">{per.map(([v, n]) => `${v}: ${n}`).join(" · ")}</p>}
       {r.matched === 0 && <p className="text-sm text-warn">{t("noneMatched")}</p>}

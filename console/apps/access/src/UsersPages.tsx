@@ -47,7 +47,7 @@ function UsersList() {
   if (users.isError) return <ErrorState error={users.error} onRetry={() => users.refetch()} />;
   return (
     <Container flush>
-      <div className="flex flex-wrap items-end gap-4 border-b border-line p-4">
+      <div className="flex flex-wrap items-end gap-4 p-4">
         <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm sm:max-w-xs">
           <span className="font-medium text-fg">{t("searchUsers")}</span>
           <input type="search" className={inputClass} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("searchUsersPlaceholder")} />

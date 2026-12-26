@@ -524,7 +524,7 @@ export function GeoMap({
         </g>
       </svg>
       {view && (
-        <div role="group" aria-label={format(uiMessages, "mapControls")} className="absolute left-2 top-2 flex overflow-hidden rounded-lg border border-line bg-surface shadow-card">
+        <div role="group" aria-label={format(uiMessages, "mapControls")} className="absolute left-2 top-2 flex overflow-hidden rounded-lg border border-line bg-surface shadow-float">
           <button type="button" className={controlBtn} aria-label={format(uiMessages, "mapZoomIn")} title={format(uiMessages, "mapZoomIn")} disabled={zoom.k >= MAX_ZOOM} onClick={() => zoomBy(ZOOM_STEP)}>
             <Plus className="size-4" aria-hidden />
           </button>

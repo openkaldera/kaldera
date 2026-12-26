@@ -12,7 +12,7 @@ export function Gauge({ value, threshold, op, met, noData, label }: { value: num
   const f = gaugeFill(value, threshold, op);
   return (
     <svg width={72} height={12} role="img" aria-label={label} className="shrink-0">
-      <rect x={0} y={2} width={72} height={8} rx={4} fill="var(--c-surface-2)" stroke="var(--c-line)" />
+      <rect x={0} y={2} width={72} height={8} rx={4} fill="var(--c-surface)" stroke="var(--c-line)" />
       {!noData && <rect x={0} y={2} width={Math.max(2, f * 72)} height={8} rx={4} fill={met ? "var(--c-bad)" : "var(--c-teal)"} opacity={met ? 0.85 : 0.6} />}
       <line x1={36} x2={36} y1={0} y2={12} stroke="var(--c-fg)" strokeWidth={1.5} />
     </svg>
@@ -60,7 +60,7 @@ export function RuleTile({ rule, states, firing, incomplete, lastFiredAt, unitOf
                 <span className="text-fg">{inputText(t, c)}</span> {measureText(t, c, unitOf(c.input.kind))}
               </span>
               {s && (
-                <span className={clsx("shrink-0 rounded px-1.5 py-0.5 font-medium", s.error || s.no_data ? "bg-surface-2 text-fg-muted" : s.met ? "bg-bad-soft text-bad" : "bg-ok-soft text-ok")}>
+                <span className={clsx("shrink-0 rounded px-1.5 py-0.5 font-medium", s.error || s.no_data ? "bg-surface text-fg-muted" : s.met ? clsx("text-bad", state === "firing" ? "bg-surface" : "bg-bad-soft") : "bg-ok-soft text-ok")}>
                   {s.error || s.no_data ? t("noData") : s.met ? t("met") : t("notMet")}
                 </span>
               )}
@@ -79,10 +79,11 @@ export function RuleTile({ rule, states, firing, incomplete, lastFiredAt, unitOf
   return (
     <div
       className={clsx(
-        "relative min-w-0 rounded-lg border bg-surface p-[min(0.75rem,var(--d-pad))]",
-        state === "firing" ? "border-bad/60" : "border-line",
-        selected && "ring-2 ring-accent",
-        onSelect && "hover:border-accent has-[button:focus-visible]:outline-2 has-[button:focus-visible]:outline-accent",
+        "relative min-w-0 rounded-lg p-[min(0.75rem,var(--d-pad))]",
+        state === "firing" ? "bg-bad-soft" : selected ? "bg-accent-soft" : "bg-surface-2",
+        selected && state === "firing" && "ring-2 ring-accent",
+        onSelect && !selected && (state === "firing" ? "hover:bg-bad-soft-2" : "hover:bg-tonal-hover"),
+        onSelect && "has-[button:focus-visible]:outline-2 has-[button:focus-visible]:outline-accent",
       )}
     >
       {body}

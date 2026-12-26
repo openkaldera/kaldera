@@ -46,7 +46,7 @@ export function StationNoise({ station }: { station: string }) {
                 type="button"
                 aria-pressed={c.sid === sel.sid}
                 onClick={() => select(c.sid)}
-                className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 font-mono text-sm ${c.sid === sel.sid ? "border-accent bg-accent-soft text-fg" : "border-line text-fg-muted hover:text-fg"}`}
+                className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 font-mono text-sm ${c.sid === sel.sid ? "bg-accent-soft text-fg" : "bg-surface text-fg-muted hover:bg-tonal-hover hover:text-fg"}`}
               >
                 <span aria-hidden className={`inline-block size-2 rounded-full ${s === "dead" ? "bg-bad" : s === "noisy" ? "bg-warn" : s === "ok" ? "bg-ok" : "bg-fg-muted"}`} />
                 {channelOf(c.sid).channel}
@@ -88,7 +88,7 @@ function ChannelNoise({ data, days, flags }: { data: NoisePpsd; days: number; fl
   return (
     <>
       {s.segments === 0 && (
-        <p className="rounded-md border border-line bg-surface-2 px-[min(0.75rem,var(--d-pad))] py-2 text-sm text-fg-muted">
+        <p className="rounded-md bg-surface-2 px-[min(0.75rem,var(--d-pad))] py-2 text-sm text-fg-muted">
           {data.live ? t("waitingLive", { windows: data.live.windows, from: formatDateTime(data.live.from, { timeStyle: "short" }), zone: zoneLabel(zone, Date.parse(data.live.from)) }) : t("waiting")}
         </p>
       )}

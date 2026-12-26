@@ -233,7 +233,7 @@ function TaskChip({ task, late, wrap }: { task: Task; late: boolean; wrap: boole
   const { peek } = useTaskActions();
   const Icon = STATUS_ICON[task.status];
   return (
-    <TaskLink data-compact id={task.id} title={task.title} draggable={false} className={clsx("flex gap-1 rounded px-1 text-xs hover:bg-surface-2", wrap ? "items-start py-1 leading-4 [&>svg]:mt-0.5" : "items-center leading-[1.375rem]", peek === task.id && "bg-accent-soft ring-1 ring-accent", late ? "text-bad" : task.status === "done" ? "text-fg-muted line-through" : "text-fg")}>
+    <TaskLink data-compact id={task.id} title={task.title} draggable={false} className={clsx("flex gap-1 rounded px-1 text-xs hover:bg-surface-2", wrap ? "items-start py-1 leading-4 [&>svg]:mt-0.5" : "items-center leading-[1.375rem]", peek === task.id && "bg-accent-soft", late ? "text-bad" : task.status === "done" ? "text-fg-muted line-through" : "text-fg")}>
       <Icon aria-hidden className={clsx("size-3 shrink-0", STATUS_TEXT[task.status])} />
       <span className={wrap ? "min-w-0 break-words" : "truncate"}>{task.title}</span>
     </TaskLink>

@@ -102,7 +102,7 @@ export function RegisterStation({ open, onClose }: { open: boolean; onClose: () 
     <Dialog open={open} title={t("regTitle")} description={t(`regStep_${step}`)} onClose={onClose} footer={footer}>
       <ol aria-label={t("regProgress")} className="mb-5 flex gap-2 text-xs">
         {(["station", "token", "done"] as const).map((s, i) => (
-          <li key={s} aria-current={s === step ? "step" : undefined} className="flex-1 rounded-md border border-line px-2.5 py-1.5 text-fg-muted aria-[current=step]:border-accent aria-[current=step]:bg-accent-soft aria-[current=step]:font-medium aria-[current=step]:text-fg">
+          <li key={s} aria-current={s === step ? "step" : undefined} className="flex-1 rounded-md bg-surface-2 px-2.5 py-1.5 text-fg-muted aria-[current=step]:bg-accent-soft aria-[current=step]:font-medium aria-[current=step]:text-fg">
             {i + 1}. {t(`regStepName_${s}`)}
           </li>
         ))}

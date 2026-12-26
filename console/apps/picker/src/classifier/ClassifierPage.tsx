@@ -100,7 +100,7 @@ export function ClassifierPage() {
             {a.disagreements.length === 0 ? (
               <EmptyState title={t("disagreementsEmpty")} description="" />
             ) : (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto [&_td]:whitespace-nowrap">
                 <Table label={t("disagreementsTitle")}>
                   <thead>
                     <tr>

@@ -48,7 +48,7 @@ export function Risks({ plan, canEdit }: { plan: Plan; canEdit: boolean }) {
                   const here = open.filter((r) => r.likelihood === l && r.impact === i);
                   return (
                     <td key={i} className={clsx("h-11 rounded-md text-center align-middle", CELL[riskLevel(l * i)])} title={here.map((r) => r.title).join("\n")}>
-                      {here.length > 0 && <span className="inline-flex size-6 items-center justify-center rounded-full bg-surface text-xs font-semibold text-fg shadow-card">{here.length}</span>}
+                      {here.length > 0 && <span className="inline-flex size-6 items-center justify-center rounded-full bg-surface text-xs font-semibold text-fg">{here.length}</span>}
                     </td>
                   );
                 })}

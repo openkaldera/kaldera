@@ -19,8 +19,8 @@ export function SourceFilter({ items, value, onChange }: { items: FeedItem[]; va
             aria-pressed={on}
             onClick={() => onChange(s)}
             className={clsx(
-              "rounded-full border px-2.5 py-0.5 text-xs focus-visible:outline-2 focus-visible:outline-accent max-sm:py-1.5",
-              on ? "border-accent bg-accent-soft font-semibold text-accent" : "border-line text-fg-muted hover:bg-surface-2",
+              "rounded-full px-2.5 py-0.5 text-xs focus-visible:outline-2 focus-visible:outline-accent max-sm:py-1.5",
+              on ? "bg-accent-soft font-semibold text-accent" : "bg-tonal text-fg-muted hover:bg-tonal-hover",
             )}
           >
             {s === "all" ? t("all") : t(sourceLabel[s])} <span className="tabular-nums">{n}</span>

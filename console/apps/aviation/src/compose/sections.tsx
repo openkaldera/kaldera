@@ -94,7 +94,7 @@ export function CodeSection({ f, set, problem, disabled, previous, publicLevel }
           {COLOUR_CODES.map((c) => {
             const on = f.current_code === c;
             return (
-              <label key={c} className={clsx("relative flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 px-2 py-3 text-sm font-bold uppercase tracking-wide", on ? "border-fg" : "border-transparent opacity-70 hover:opacity-100", disabled && "cursor-not-allowed")} style={{ background: CODE_COLOR[c], color: onColor(CODE_COLOR[c]) }}>
+              <label key={c} className={clsx("relative flex cursor-pointer flex-col items-center justify-center rounded-lg px-2.5 py-3.5 text-sm font-bold uppercase tracking-wide", on ? "ring-2 ring-accent ring-offset-2 ring-offset-surface" : "opacity-70 hover:opacity-100", disabled && "cursor-not-allowed")} style={{ background: CODE_COLOR[c], color: onColor(CODE_COLOR[c]) }}>
                 <input type="radio" name="current_code" value={c} checked={on} disabled={disabled} onChange={() => set({ current_code: c })} className="peer sr-only" />
                 <span className="peer-focus-visible:underline">{name(c)}</span>
                 {on && <span className="text-xs font-semibold normal-case opacity-90">{t("selected")}</span>}
@@ -128,7 +128,7 @@ export function ActivitySection({ f, set, problem, disabled, eruptionHint, onUse
         )}
       </div>
       {eruptionHint && (
-        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-line px-3 py-2 text-sm">
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg bg-surface-2 px-3 py-2 text-sm">
           <Sparkles aria-hidden className="size-4 text-accent" />
           <span className="min-w-0 flex-1 text-fg">{t("hintEvent", { type: eruptionHint.type, time: fmt.utc(eruptionHint.time), ago: fmt.ago(eruptionHint.time) })}</span>
           <Button size="sm" onClick={onUseEvent} disabled={disabled}>
@@ -178,7 +178,7 @@ export function CloudSection({ f, set, problem, disabled, observations, attached
         <legend className="mb-2 text-sm font-semibold text-fg">{t("fCloudKind")}</legend>
         <div className="flex flex-wrap gap-2">
           {(["height", "unknown", "none"] as const).map((k) => (
-            <label key={k} className={clsx("inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-sm", f.cloud_kind === k ? "border-accent bg-accent/10 text-fg" : "border-line text-fg-muted", (disabled || (k === "height" && !eruption)) && "cursor-not-allowed opacity-60")}>
+            <label key={k} className={clsx("inline-flex cursor-pointer items-center gap-2 rounded-md px-3 py-1.5 text-sm", f.cloud_kind === k ? "bg-accent-soft text-fg" : "bg-surface-2 text-fg-muted hover:bg-tonal-hover", (disabled || (k === "height" && !eruption)) && "cursor-not-allowed opacity-60")}>
               <input type="radio" name="cloud_kind" className="accent-accent" checked={f.cloud_kind === k} disabled={disabled || (k === "height" && !eruption)} onChange={() => set(k === "none" ? { cloud_kind: k, movement: "no_cloud", cloud_height_m: null, cloud_above: false } : { cloud_kind: k, movement: f.movement === "no_cloud" ? "unknown" : f.movement })} />
               {t(`cloud_${k}`)}
             </label>
@@ -194,7 +194,7 @@ export function CloudSection({ f, set, problem, disabled, observations, attached
             {observations.slice(0, 4).map((o) => {
               const Icon = SOURCE_ICON[o.source];
               return (
-                <li key={o.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-line px-3 py-2 text-sm">
+                <li key={o.id} className="flex flex-wrap items-center gap-3 rounded-lg bg-surface-2 px-3 py-2 text-sm">
                   <Icon aria-hidden className="size-4 text-fg-muted" />
                   <span className="min-w-0 flex-1">
                     <span className="font-medium text-fg">{o.height_m !== null ? t("obsHeight", { m: fmt.num(o.height_m), ref: t(`ref_${o.height_ref}`) }) : t("obsNoHeight")}</span>
@@ -264,7 +264,7 @@ export function MessageSection({ f, set, problem, disabled, assessmentHint, onUs
           <Textarea rows={4} value={f.remarks} onChange={(e) => set({ remarks: e.target.value.toUpperCase() })} disabled={disabled} className="uppercase" />
         </FormField>
         {assessmentHint && (
-          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-line px-3 py-2 text-sm">
+          <div className="flex flex-wrap items-center gap-3 rounded-lg bg-surface-2 px-3 py-2 text-sm">
             <Sparkles aria-hidden className="size-4 text-accent" />
             <span className="min-w-0 flex-1 text-fg-muted">{t("hintAssessment")}</span>
             <Button size="sm" onClick={onUseAssessment} disabled={disabled}>
@@ -300,9 +300,9 @@ export function EvidenceList({ observations, ids, onRemove, disabled }: { observ
         {ids.map((id) => {
           const o = observations.find((x) => x.id === id);
           return (
-            <li key={id} className="inline-flex items-center gap-2 rounded-full border border-line py-1 pe-1 ps-3 text-sm">
+            <li key={id} className="inline-flex items-center gap-2 rounded-full bg-surface-2 py-1 pe-1 ps-3 text-sm">
               {o ? `${t(`src_${o.source}`)} · ${o.height_m !== null ? `${fmt.num(o.height_m)} m` : t("obsNoHeight")} · ${fmt.ago(o.observed_at)}` : id}
-              <button type="button" onClick={() => onRemove(id)} disabled={disabled} aria-label={t("removeEvidence")} className="rounded-full p-1 text-fg-muted hover:bg-surface-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent">
+              <button type="button" onClick={() => onRemove(id)} disabled={disabled} aria-label={t("removeEvidence")} className="rounded-full p-1 text-fg-muted hover:bg-tonal-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-accent">
                 <X aria-hidden className="size-3.5" />
               </button>
             </li>

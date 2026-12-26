@@ -53,7 +53,7 @@ export function DetectionLanes({ detections, rois, from, to, selected, onSelect 
       {ids.length > 1 && (
         <div role="group" aria-label={t("detRegion")} className="mt-1 flex flex-wrap gap-1">
           {[null, ...ids].map((id) => (
-            <button key={id ?? "all"} type="button" aria-pressed={selected === id} onClick={() => onSelect(id)} className={`rounded-md border border-line px-2 py-0.5 text-xs ${selected === id ? "bg-accent-soft font-medium text-fg" : "text-fg-muted hover:bg-surface-2"}`}>
+            <button key={id ?? "all"} type="button" aria-pressed={selected === id} onClick={() => onSelect(id)} className={`rounded-md px-2 py-0.5 text-xs ${selected === id ? "bg-accent-soft font-medium text-fg" : "bg-surface-2 text-fg-muted hover:bg-tonal-hover"}`}>
               {id === null ? t("detAllRegions") : name(id)}
             </button>
           ))}

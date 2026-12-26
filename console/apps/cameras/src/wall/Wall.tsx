@@ -93,7 +93,7 @@ export function Wall() {
   const toolbar = (
     <>
       <Headline cams={cams} now={now} />
-      <div role="radiogroup" aria-label={t("layout")} className="inline-flex overflow-hidden rounded-md border border-line bg-surface">
+      <div role="radiogroup" aria-label={t("layout")} className="inline-flex gap-0.5 rounded-md bg-surface-2 p-0.5">
         {LAYOUTS.map((l) => (
           <button
             key={l}
@@ -103,7 +103,7 @@ export function Wall() {
             aria-label={t(`layout_${l === "1+5" ? "focus" : l}`)}
             title={t(`layout_${l === "1+5" ? "focus" : l}`)}
             onClick={() => update({ ...state, layout: l, focus: null })}
-            className={`inline-flex h-7 min-w-9 items-center justify-center px-2 text-xs tabular-nums focus-visible:relative focus-visible:outline-2 focus-visible:outline-accent ${l === layout ? "bg-accent-soft font-semibold text-fg" : "text-fg-muted hover:bg-surface-2"}`}
+            className={`inline-flex h-6.5 min-w-9 items-center justify-center rounded px-2 text-xs tabular-nums focus-visible:relative focus-visible:outline-2 focus-visible:outline-accent ${l === layout ? "bg-chosen font-semibold text-fg" : "text-fg-muted hover:text-fg"}`}
           >
             <LayoutGlyph layout={l} />
             <span className="sr-only sm:not-sr-only sm:ms-1">{LAYOUT_LABEL[l]}</span>

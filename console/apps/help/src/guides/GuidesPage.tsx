@@ -26,7 +26,7 @@ export function GuidesPage() {
               </h2>
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {list.map((g) => (
-                  <Link key={g.id} to={g.id} className="group flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-4 shadow-card hover:border-accent/50 focus-visible:outline-2 focus-visible:outline-accent">
+                  <Link key={g.id} to={g.id} className="group flex flex-col gap-1.5 rounded-xl bg-surface p-4 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent">
                     <span className="text-sm font-semibold text-fg group-hover:text-accent">{pick(g.title, locale)}</span>
                     <span className="text-sm text-fg-muted">{pick(g.summary, locale)}</span>
                     <span className="mt-auto flex gap-3 pt-1 text-xs text-fg-subtle">

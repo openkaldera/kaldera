@@ -1,17 +1,15 @@
 import { ChevronRight } from "lucide-react";
 import { clsx } from "clsx";
 import { freshnessLabel, type Freshness } from "../freshness";
-import { FRESHNESS_TEXT, StatusGlyph } from "./status";
+import { FRESHNESS_TEXT, StatusGlyph, TROUBLE_GROUND } from "./status";
 
 export type PipelineStage = { id: string; label: string; sublabel?: string; status: Freshness; href?: string; onActivate?: () => void };
-
-const BORDER: Record<Freshness, string> = { ok: "border-line", late: "border-warn", stopped: "border-bad bg-bad-soft", unknown: "border-dashed border-line" };
 
 /**
  * A row of stages on the data path (the six platform layers), as HTML: text wraps at any width, each stage is
  * a link in reading order, and its state is in its name. Use Pipeline for diagrams that branch.
  */
-export function PipelineStrip({ label, stages }: { label: string; stages: PipelineStage[] }) {
+export function PipelineStrip({ label, stages, onPage }: { label: string; stages: PipelineStage[]; /** The strip lies on the page itself, not in a section. */ onPage?: boolean }) {
   return (
     <ol aria-label={label} className="flex flex-wrap items-stretch gap-y-2">
       {stages.map((s, i) => {
@@ -24,7 +22,7 @@ export function PipelineStrip({ label, stages }: { label: string; stages: Pipeli
             </span>
           </>
         );
-        const cls = clsx("flex h-full min-w-[8.5rem] items-start gap-2 rounded-lg border-2 px-3 py-2", BORDER[s.status]);
+        const cls = clsx("flex h-full min-w-[8.5rem] items-start gap-2 rounded-lg px-3 py-2", TROUBLE_GROUND[s.status] ?? (onPage ? "bg-surface" : "bg-surface-2"));
         return (
           <li key={s.id} className="flex flex-1 items-center">
             {s.href || s.onActivate ? (
@@ -37,7 +35,7 @@ export function PipelineStrip({ label, stages }: { label: string; stages: Pipeli
                     s.onActivate();
                   }
                 }}
-                className={clsx(cls, "flex-1 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent")}
+                className={clsx(cls, "flex-1 hover-tint focus-visible:outline-2 focus-visible:outline-accent")}
               >
                 {body}
               </a>

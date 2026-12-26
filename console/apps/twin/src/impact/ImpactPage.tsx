@@ -67,10 +67,10 @@ export function ImpactPage() {
       {failed.length > 0 && (
         <ul aria-label={t("impactFailing")} className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
           {failed.map((id) => (
-            <li key={id} className="inline-flex items-center gap-1 rounded-md border border-bad/50 bg-bad-soft py-0.5 ps-2 pe-0.5 text-xs font-medium text-fg">
+            <li key={id} className="inline-flex items-center gap-1 rounded-md bg-bad-soft py-0.5 ps-2 pe-0.5 text-xs font-medium text-fg">
               <Zap aria-hidden className="size-3 text-bad" />
               {nameOf(id)}
-              <button type="button" aria-label={t("impactRemove", { name: nameOf(id) })} onClick={() => setFailed(failed.filter((x) => x !== id))} className="grid size-5 place-items-center rounded hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent">
+              <button type="button" aria-label={t("impactRemove", { name: nameOf(id) })} onClick={() => setFailed(failed.filter((x) => x !== id))} className="grid size-5 place-items-center rounded hover:bg-bad-soft-2 focus-visible:outline-2 focus-visible:outline-accent">
                 <X aria-hidden className="size-3" />
               </button>
             </li>

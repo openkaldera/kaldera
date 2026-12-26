@@ -10,7 +10,7 @@ export const CELL = "border-b border-line px-4 py-2 text-start align-middle font
 /** Every list of the app: the filters, the table and the pager in one panel. */
 export function ListPanel({ label, stages, filters, children }: { label: string; stages?: ReactNode; filters: ReactNode; children: ReactNode }) {
   return (
-    <section aria-label={label} className="min-w-0 rounded-xl border border-line bg-surface shadow-card">
+    <section aria-label={label} className="min-w-0 rounded-xl bg-surface">
       {stages}
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2.5">{filters}</div>
       {children}

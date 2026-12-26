@@ -60,7 +60,7 @@ export function UnassociatedButton({ u, anchor }: { u: Unassociated; anchor: Ref
       aria-haspopup="dialog"
       title={t("unTitle")}
       onClick={() => u.setOpen(listOpen ? null : { id: null })}
-      className={clsx("inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-2 text-xs font-semibold", n ? "border-line text-fg hover:bg-surface-2" : "border-transparent text-fg-muted")}
+      className={clsx("inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-semibold", n ? "bg-tonal text-fg hover:bg-tonal-hover" : "text-fg-muted hover:bg-surface-2")}
     >
       <svg aria-hidden width={10} height={14} className="shrink-0">
         <line x1={5} x2={5} y1={1} y2={13} stroke="var(--c-accent)" strokeOpacity={0.6} strokeWidth={2} strokeDasharray="3 2" />

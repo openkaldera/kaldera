@@ -242,7 +242,7 @@ function ActivityLog({ canVerify }: { canVerify: boolean }) {
         ]}
       />
       <Container title={t("allActivityTitle")} description={t("allActivityHint")} actions={<Integrity check={integrity.data} />} flush>
-        <div className="flex flex-wrap items-end gap-[var(--d-gap)] border-b border-line px-[var(--d-pad)] py-[min(0.75rem,var(--d-pad))]">
+        <div className="flex flex-wrap items-end gap-[var(--d-gap)] px-[var(--d-pad)] py-[min(0.75rem,var(--d-pad))]">
           <FormField label={t("service")}>
             <Select value={service} onChange={(e) => filter(() => { setService(e.target.value); setActor(""); setAction(""); })} options={options(t("anyService"), services, name)} />
           </FormField>

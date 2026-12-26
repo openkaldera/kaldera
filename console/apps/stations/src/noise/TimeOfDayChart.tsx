@@ -121,7 +121,7 @@ export function TimeOfDayChart({ data, height, mode, shift, zone }: { data: Nois
           <text x={4} y={height - 2} fontSize={12} fill="var(--c-fg-muted)">{zone}</text>
         </svg>
         {hover && cell !== null && cell !== undefined && (
-          <div aria-live="polite" className="pointer-events-none absolute top-2 right-3 z-10 rounded-md border border-line bg-surface px-2 py-1 text-xs tabular-nums shadow-card">
+          <div aria-live="polite" className="pointer-events-none absolute top-2 right-3 z-10 rounded-md border border-line bg-surface px-2 py-1 text-xs tabular-nums shadow-float">
             <div className="font-semibold text-fg">{t("todRead", { time: hhmm(hover.h), p: periodText(periods[hover.j]!) })}</div>
             <div className="text-fg-muted">{mode === "relative" ? t("todReadRelative", { v: formatNumber(cell, { maximumFractionDigits: 1, signDisplay: "exceptZero" }) }) : t("readMedian", { v: formatNumber(cell, { maximumFractionDigits: 1 }) })}</div>
           </div>

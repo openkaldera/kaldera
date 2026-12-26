@@ -21,7 +21,7 @@ export function Trust({ stations, healthState, sites, rota, rotaState, nameOf, c
   const versions = useAvatarVersions(people);
   const until = duty.map((d) => d.until).sort()[0];
   return (
-    <section aria-labelledby="trust" className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-1 rounded-xl border border-line bg-surface px-4 py-2 text-sm text-fg">
+    <section aria-labelledby="trust" className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-1 px-4 pb-1 text-sm text-fg">
       <h2 id="trust" className="font-semibold">{t("trust")}</h2>
       {healthState === "down" || healthState === "forbidden" ? (
         <span className="font-medium text-warn">{t("trustUnknown")}</span>

@@ -58,8 +58,8 @@ export function RingBoard({ rollout }: { rollout: Rollout }) {
               {i > 0 && <ChevronRight aria-hidden className="hidden size-5 shrink-0 self-center text-fg-subtle md:block" />}
               <div
                 className={clsx(
-                  "flex min-w-0 flex-1 flex-col gap-3 rounded-xl border bg-surface p-4 shadow-card",
-                  ring.state === "failed" ? "border-bad/50" : active && i === current ? "border-accent" : "border-line",
+                  "flex min-w-0 flex-1 flex-col gap-3 rounded-xl p-4",
+                  ring.state === "failed" ? "bg-bad-soft" : active && i === current ? "bg-surface ring-2 ring-accent" : "bg-surface",
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -90,8 +90,8 @@ export function RingBoard({ rollout }: { rollout: Rollout }) {
                               setOpen(s);
                             }}
                             className={clsx(
-                              "inline-flex items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-xs text-fg hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent",
-                              mark === "failed" ? "border-bad/50 bg-bad-soft" : "border-line",
+                              "inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-mono text-xs text-fg focus-visible:outline-2 focus-visible:outline-accent",
+                              mark === "failed" ? "bg-bad-soft-2 hover:bg-bad-soft-2/70" : "bg-tonal hover:bg-tonal-hover",
                             )}
                           >
                             <MarkGlyph mark={mark} />

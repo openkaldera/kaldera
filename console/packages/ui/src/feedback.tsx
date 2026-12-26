@@ -7,10 +7,10 @@ import { uiMessages } from "./messages";
 export type AlertType = "success" | "error" | "warning" | "info";
 
 const ALERT = {
-  success: { icon: CheckCircle2, box: "border-ok/40 bg-ok-soft", text: "text-ok" },
-  error: { icon: XCircle, box: "border-bad/40 bg-bad-soft", text: "text-bad" },
-  warning: { icon: AlertTriangle, box: "border-warn/40 bg-warn-soft", text: "text-warn" },
-  info: { icon: Info, box: "border-info/40 bg-info-soft", text: "text-info" },
+  success: { icon: CheckCircle2, box: "bg-ok-soft", text: "text-ok" },
+  error: { icon: XCircle, box: "bg-bad-soft", text: "text-bad" },
+  warning: { icon: AlertTriangle, box: "bg-warn-soft", text: "text-warn" },
+  info: { icon: Info, box: "bg-info-soft", text: "text-info" },
 } as const;
 
 /** An in-page message. Errors are announced to screen readers immediately; others politely. */
@@ -32,7 +32,7 @@ export function Alert({
 }) {
   const { icon: Icon, box, text } = ALERT[type];
   return (
-    <div role={announce ? (type === "error" ? "alert" : "status") : undefined} className={clsx("flex items-start gap-3 rounded-xl border px-4 py-3", box)}>
+    <div role={announce ? (type === "error" ? "alert" : "status") : undefined} className={clsx("flex items-start gap-3 rounded-xl px-4 py-3", box)}>
       <Icon aria-hidden className={clsx("mt-0.5 size-4 shrink-0", text)} />
       <div className="min-w-0 flex-1 break-words text-sm">
         {header && <div className="font-semibold text-fg">{header}</div>}

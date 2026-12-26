@@ -72,7 +72,7 @@ export function ExternalApp({
 
   return (
     <>
-      <Header variant="h1" description={manifest.description || undefined} info={<span className="rounded border border-line px-1.5 text-xs text-fg-muted">{t("installedApp", { version: manifest.version })}</span>}>
+      <Header variant="h1" description={manifest.description || undefined} info={<span className="rounded bg-tonal px-1.5 text-xs text-fg-muted">{t("installedApp", { version: manifest.version })}</span>}>
         {manifest.name}
       </Header>
       {state.kind === "checking" && <Spinner label={t("checkingIntegrity")} />}
@@ -94,7 +94,7 @@ export function ExternalApp({
           sandbox="allow-scripts allow-forms"
           referrerPolicy="no-referrer"
           allow=""
-          className="h-[calc(100vh-14rem)] min-h-96 w-full rounded-xl border border-line bg-surface"
+          className="h-[calc(100vh-14rem)] min-h-96 w-full rounded-xl bg-surface"
         />
       )}
     </>

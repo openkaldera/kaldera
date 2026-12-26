@@ -50,12 +50,12 @@ export function buttonClass(variant: ButtonVariant = "secondary", size: ButtonSi
         md: "h-[var(--d-button)] px-[var(--d-button-x)] text-sm",
         lg: "h-11 px-5 text-base",
       }[size],
-    v === "primary" && "bg-accent text-accent-fg shadow-button hover:bg-accent-strong active:bg-accent",
-    v === "secondary" && "border border-control bg-surface text-fg shadow-xs hover:border-fg-subtle hover:bg-surface-2",
+    v === "primary" && "bg-accent text-accent-fg hover:bg-accent-strong active:bg-accent",
+    v === "secondary" && "border border-transparent bg-tonal text-fg hover:bg-tonal-hover",
     v === "ghost" && "text-fg-muted hover:bg-surface-2 hover:text-fg",
     v === "link" && "min-h-6 px-1 text-sm text-link underline-offset-2 hover:underline",
-    v === "danger" && "border border-bad/45 bg-surface text-bad shadow-xs hover:border-bad hover:bg-bad-soft",
-    v === "destructive" && "bg-bad text-bad-fg shadow-button hover:bg-bad-strong active:bg-bad",
+    v === "danger" && "border border-transparent bg-bad-soft text-bad hover:bg-bad-soft-2",
+    v === "destructive" && "bg-bad text-bad-fg hover:bg-bad-strong active:bg-bad",
   );
 }
 

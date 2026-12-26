@@ -52,3 +52,25 @@ export function compactNumber(v: number): string {
   const tag = intlTag();
   return new Intl.NumberFormat(tag === "en-GB" ? "en-US" : tag, { notation: "compact", maximumFractionDigits: 1 }).format(v);
 }
+
+/** Something that happened at the volcano, drawn on every chart of the page at the same time. */
+export type ChartEvent = { at: number; label: string };
+
+/** The room above the plot for the names of events. */
+export const EVENT_H = 18;
+
+/** A line through the plot with its name above it, on whichever side has room. `px` is the canvas pixels in one CSS pixel. */
+export function drawEvent(ctx: CanvasRenderingContext2D, label: string, x: number, box: { left: number; top: number; width: number; height: number }, px: number, colours: { line: string; ground: string }): void {
+  ctx.save();
+  ctx.fillStyle = colours.ground;
+  ctx.fillRect(x - 2 * px, box.top - EVENT_H * px, 4 * px, box.height + EVENT_H * px);
+  ctx.fillStyle = colours.line;
+  ctx.fillRect(x - px, box.top - EVENT_H * px, 2 * px, box.height + EVENT_H * px);
+  ctx.font = `600 ${12 * px}px Inter Variable, system-ui, sans-serif`;
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  const w = ctx.measureText(label).width + 6 * px;
+  const at = x + w > box.left + box.width ? x - w : x + 6 * px;
+  if (at >= box.left) ctx.fillText(label, at, box.top - (EVENT_H / 2) * px);
+  ctx.restore();
+}

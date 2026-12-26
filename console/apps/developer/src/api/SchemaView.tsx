@@ -147,7 +147,7 @@ export function SchemaTree({ doc, schema, seen = [], depth = 0 }: { doc: JsonObj
         <p className="mb-1 text-xs text-fg-subtle">{t("oneOfSchemas")}</p>
         <ul className="space-y-2">
           {alts.map((a, i) => (
-            <li key={i} className="rounded-md border border-line p-2">
+            <li key={i} className="rounded-md bg-surface-2 p-2">
               <SchemaTree doc={doc} schema={a} seen={here} depth={depth + 1} />
             </li>
           ))}

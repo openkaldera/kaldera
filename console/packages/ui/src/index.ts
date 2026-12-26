@@ -3,6 +3,7 @@
 export * from "./primitives";
 export * from "./layout";
 export * from "./workspace";
+export { Panel } from "./Panel";
 export { AboutButton, type PageAbout } from "./about";
 export { SectionNav, type SectionItem, type SectionMark } from "./SectionNav";
 export { GuideButton, type Guide, type GuideTopic } from "./guide";
@@ -40,7 +41,7 @@ export { placeLabels } from "./map/layout";
 export { contrastRatio, readTokens } from "./contrast";
 // Visual-first operations: shared freshness rules and status visuals.
 export * from "./freshness";
-export { StatusBadge, StatusGlyph, StatusLegend, Verdict, FRESHNESS_COLOR, FRESHNESS_TEXT } from "./visual/status";
+export { StatusBadge, StatusGlyph, StatusLegend, Verdict, FRESHNESS_COLOR, FRESHNESS_TEXT, TROUBLE_GROUND } from "./visual/status";
 export { Pipeline, type PipelineLink, type PipelineNode } from "./visual/Pipeline";
 export { PipelineStrip, type PipelineStage } from "./visual/PipelineStrip";
 export { FlagMark, StatusMatrix, type FlagSeverity, type MatrixCell } from "./visual/StatusMatrix";

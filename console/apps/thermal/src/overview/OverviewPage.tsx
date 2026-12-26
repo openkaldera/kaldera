@@ -48,7 +48,7 @@ export function AlarmStrip({ alarms, now }: { alarms: Alarm[]; now: number }) {
   return (
     <section aria-label={t("alarmsNow")} className="grid gap-[var(--d-gap-s)] lg:grid-cols-2 2xl:grid-cols-3">
       {alarms.map((a) => (
-        <div key={a.id} className={`flex flex-col gap-1 rounded-xl border-2 bg-surface px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))] shadow-card ${a.level === "warning" ? "border-bad" : "border-warn"}`}>
+        <div key={a.id} className={`flex flex-col gap-1 rounded-xl px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))] ${a.level === "warning" ? "bg-bad-soft" : "bg-warn-soft"}`}>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="type-subheading text-fg">{t(`ak_${a.kind}`)}</h2>
             <LevelBadge level={a.level} />

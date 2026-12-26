@@ -71,7 +71,7 @@ export function BaselinesPage() {
         <EmptyState title={t("noBaselines")} description={t("noSolutionsHint")} />
       ) : (
         <div className="grid gap-[var(--d-gap)] lg:h-full lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-0">
-            <Card className="lg:col-start-1 lg:row-start-1 lg:rounded-none lg:shadow-none lg:border-0 lg:border-e">
+            <Card className="lg:col-start-1 lg:row-start-1 lg:rounded-none lg:border-line lg:border-e">
               <CardHeader title={t("matrixTitle")} description={t("matrixDescription")} />
               <div className="overflow-x-auto p-[min(1rem,var(--d-pad))]">
                 {all.length > MATRIX_MAX && (
@@ -102,7 +102,7 @@ export function BaselinesPage() {
                                 aria-pressed={on}
                                 aria-label={t("pairCell", { a: x.a, b: x.b, rate: pm(x.rate, x.rate_sigma) })}
                                 onClick={() => ws.set({ pair: x.id })}
-                                className={`h-10 w-full min-w-10 rounded-md border px-1 text-center tabular-nums focus-visible:outline-2 focus-visible:outline-accent ${on ? "border-fg ring-2 ring-fg" : "border-line"}`}
+                                className={`h-10 w-full min-w-10 rounded-md bg-surface-2 px-1 text-center tabular-nums focus-visible:outline-2 focus-visible:outline-accent ${on ? "ring-2 ring-fg" : "hover:ring-1 hover:ring-control"}`}
                                 style={cellStyle(x, max)}
                               >
                                 {signed(x.rate, 0)}
@@ -121,7 +121,7 @@ export function BaselinesPage() {
                 </p>
               </div>
             </Card>
-            <Card className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex lg:min-h-0 lg:flex-col lg:rounded-none lg:shadow-none lg:border-0">
+            <Card className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex lg:min-h-0 lg:flex-col lg:rounded-none">
               <CardHeader title={pair ? t("baselineTitle", { a: pair.a, b: pair.b }) : t("navBaselines")} description={pair ? t("baselineSummary", { length: plain(pair.length_m / 1000, 3), rate: pm(pair.rate, pair.rate_sigma), change: signed(pair.change_mm) }) : undefined} />
               <div className="p-[min(1rem,var(--d-pad))] lg:min-h-0 lg:flex-1">
                 {series.isError ? (
@@ -143,7 +143,7 @@ export function BaselinesPage() {
                 )}
               </div>
             </Card>
-          <Card className="lg:col-start-1 lg:row-start-2 lg:min-h-0 lg:overflow-y-auto lg:rounded-none lg:shadow-none lg:border-0 lg:border-e lg:border-t">
+          <Card className="lg:col-start-1 lg:row-start-2 lg:min-h-0 lg:overflow-y-auto lg:rounded-none lg:border-line lg:border-e lg:border-t">
             <CardHeader title={t("allBaselines")} actions={<ListFilter count={list.length} value={query} onChange={setQuery} className="w-36" />} />
             <div className="overflow-x-auto">
               <Table label={t("allBaselines")}>

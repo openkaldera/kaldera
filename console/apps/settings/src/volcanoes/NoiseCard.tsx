@@ -200,7 +200,7 @@ export function NoiseCard({ d, set, disabled }: Props) {
                 )}
                 <ul className="flex max-h-48 flex-wrap content-start gap-1.5 overflow-y-auto">
                   {pairs.map((p) => (
-                    <li key={p} className={`flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-xs ${p.split("-").every((s) => stations.includes(s)) ? "border-line text-fg" : "border-bad text-bad"}`}>
+                    <li key={p} className={`flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-xs ${p.split("-").every((s) => stations.includes(s)) ? "bg-surface-2 text-fg" : "bg-bad-soft text-bad"}`}>
                       {p}
                       <button type="button" disabled={disabled} aria-label={t("nzRemovePair", { pair: p })} onClick={() => patch({ pairs: pairs.filter((x) => x !== p) })} className="rounded text-fg-muted hover:text-fg disabled:opacity-50">
                         <X aria-hidden className="size-3.5" />

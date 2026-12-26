@@ -279,7 +279,7 @@ export function TimePanels({
           ))}
         </svg>
         {cursor !== null && (
-          <div className="pointer-events-none absolute top-1 z-10 max-w-[min(22rem,90%)] rounded-md border border-line bg-surface px-2 py-1 text-xs text-fg shadow-card" style={x(cursor) > width / 2 ? { right: width - x(cursor) + 8 } : { left: x(cursor) + 8 }}>
+          <div className="pointer-events-none absolute top-1 z-10 max-w-[min(22rem,90%)] rounded-md border border-line bg-surface px-2 py-1 text-xs text-fg shadow-float" style={x(cursor) > width / 2 ? { right: width - x(cursor) + 8 } : { left: x(cursor) + 8 }}>
             <p className="font-medium">{when(cursor)}</p>
             {panels.map((p) =>
               p.series.map((s) => {
@@ -405,7 +405,7 @@ function ValuesTable({ panels, epochs, valueAt, fmt, when, compact }: { panels: 
   const cols = panels.flatMap((p) => p.series.map((s) => ({ key: `${p.id}-${s.id}`, head: `${p.label}${p.series.length > 1 ? ` · ${s.label}` : ""} (${p.unit})`, s })));
   const rows = epochs.slice(-366).reverse();
   return (
-    <div className={`mt-[var(--d-gap-s)] overflow-auto rounded-md border border-line ${compact ? "max-h-[35%] shrink-0" : "max-h-80"}`}>
+    <div className={`mt-[var(--d-gap-s)] overflow-auto rounded-md ${compact ? "max-h-[35%] shrink-0" : "max-h-80"}`}>
       <Table label={t("showTable")}>
         <thead>
           <tr>

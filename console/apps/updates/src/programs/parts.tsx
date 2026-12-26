@@ -41,7 +41,7 @@ export function ProgramStatusPanel({ station, program }: { station: string; prog
   const s = q.data?.find((x) => x.station_id === station);
   const status = s?.programs.find((p) => p.name === program);
   return (
-    <section aria-label={t("programOnStation", { program })} className="flex flex-col gap-3 rounded-lg border border-line p-3">
+    <section aria-label={t("programOnStation", { program })} className="flex flex-col gap-3 rounded-lg bg-surface-2 p-3">
       <h3 className="text-sm font-semibold text-fg">{t("programOnStation", { program })}</h3>
       <ProgramStatusFacts mark={programMark(s, status)} status={status} />
     </section>
@@ -70,7 +70,7 @@ export function ProgramStatusFacts({ mark, status }: { mark: ProgramMark; status
               { label: t("programSince"), value: status.since ? fmt.ago(status.since) : "—" },
             ]}
           />
-          {status.detail && <p className="whitespace-pre-wrap break-words rounded-lg bg-surface-2 p-3 font-mono text-xs text-fg">{status.detail}</p>}
+          {status.detail && <p className="whitespace-pre-wrap break-words rounded-lg bg-tonal p-3 font-mono text-xs text-fg">{status.detail}</p>}
         </>
       ) : (
         <p className="text-sm text-fg-muted">{t("programNotReported")}</p>

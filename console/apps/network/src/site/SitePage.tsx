@@ -116,7 +116,7 @@ function SiteView({
       />
 
       {isRetired(site) && (
-        <div role="note" className="mb-[var(--d-gap-l)] flex items-start gap-[var(--d-gap-s)] rounded-lg border border-line bg-surface-2 px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))]">
+        <div role="note" className="mb-[var(--d-gap-l)] flex items-start gap-[var(--d-gap-s)] rounded-lg bg-surface px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))]">
           <Archive aria-hidden className="mt-0.5 size-4 shrink-0 text-fg-muted" />
           <p className="type-body text-fg">
             <span className="font-semibold">{t("retiredSite", { when: formatDate(site.retired_at!, { dateStyle: "medium" }) })}</span>{" "}
@@ -126,7 +126,7 @@ function SiteView({
       )}
 
       {restricted && (
-        <div role="note" className="mb-[var(--d-gap-l)] flex items-start gap-[var(--d-gap-s)] rounded-lg border border-warn/40 bg-warn-soft px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))]">
+        <div role="note" className="mb-[var(--d-gap-l)] flex items-start gap-[var(--d-gap-s)] rounded-lg bg-warn-soft px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))]">
           <EyeOff aria-hidden className="mt-0.5 size-4 shrink-0 text-warn" />
           <p className="type-body text-fg">
             <span className="font-semibold">{t("restrictedSite")}</span> {t("restrictedSiteBody")}

@@ -23,7 +23,7 @@ export function NoAccess({ app, support }: { app: string; support?: ConsoleSuppo
       <h1 className="type-title text-fg">{t("noAccessTitle")}</h1>
       <p className="text-sm text-fg-muted">{t("noAccessBody", { app })}</p>
       {contact ? (
-        <div className="w-full rounded-xl border border-line bg-surface-2 px-4 py-3 text-sm">
+        <div className="w-full rounded-xl bg-surface px-4 py-3 text-sm">
           <h2 className="font-semibold text-fg">{t("noAccessAsk")}</h2>
           <ul className="mt-1 flex flex-col items-center gap-0.5">
             {contact.name && <li className="text-fg">{contact.name}</li>}

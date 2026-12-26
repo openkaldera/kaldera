@@ -18,7 +18,7 @@ function RoleCard({ role, rel, count }: { role: string; rel: Map<string, string[
   const direct = (rel.get(role) ?? []).filter((r) => rel.has(r));
   const all = impliedBy(rel, role);
   return (
-    <div className="flex min-w-0 max-w-md flex-1 basis-64 flex-col rounded-xl border border-line bg-surface p-4 shadow-card">
+    <div className="flex min-w-0 max-w-md flex-1 basis-64 flex-col rounded-xl bg-surface p-4">
       <div className="flex items-center justify-between gap-2">
         <h2 className="type-subheading text-fg">{t(`role_${role}` as MessageKey)}</h2>
         <code translate="no" className="rounded bg-surface-2 px-1.5 font-mono text-xs text-fg-muted">{role}</code>
@@ -274,7 +274,7 @@ export function AuthorizationPage() {
 
 function Tile({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: number }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 shadow-card">
+    <div className="flex items-center gap-3 rounded-xl bg-surface px-4 py-3">
       <Icon aria-hidden className="size-5 text-accent" />
       <div>
         <div className="type-figure text-xl text-fg">{formatNumber(value)}</div>

@@ -82,7 +82,7 @@ export function TryIt({ service, op }: { service: Service; op: Operation }) {
   };
 
   return (
-    <section aria-label={t("tryIt")} className="rounded-lg border border-accent/30 bg-accent-soft/30 p-4">
+    <section aria-label={t("tryIt")} className="rounded-lg bg-surface p-4">
       <h4 className="mb-3 flex items-center gap-2 text-sm font-semibold text-fg">
         <Play aria-hidden className="size-4 text-accent" />
         {t("tryIt")}

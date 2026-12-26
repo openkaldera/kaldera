@@ -57,7 +57,7 @@ function TaskTemplates() {
       ) : (
         <ul className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
           {q.data.map((x) => (
-            <li key={x.id} className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4">
+            <li key={x.id} className="flex flex-col gap-2 rounded-lg bg-surface-2 p-4">
               <div className="flex items-start gap-2">
                 <h3 className="min-w-0 flex-1 text-sm font-semibold text-fg">{x.title}</h3>
                 <PriorityMark priority={x.priority} />
@@ -69,7 +69,7 @@ function TaskTemplates() {
                 {x.recurrence && <span className="inline-flex items-center gap-1"><Repeat aria-hidden className="size-3.5" />{t("repeatEvery", { count: x.recurrence.every, unit: t(`unit_${x.recurrence.unit}`, { count: x.recurrence.every }) })}</span>}
               </div>
               {x.description && <p className="line-clamp-2 text-sm text-fg-muted">{x.description}</p>}
-              <p className="text-xs text-fg-subtle">{t("templateBy", { who: people.nameOf(x.created_by), when: fmt.ago(x.created_at) })}</p>
+              <p className="text-xs text-fg-muted">{t("templateBy", { who: people.nameOf(x.created_by), when: fmt.ago(x.created_at) })}</p>
               <div className="mt-auto flex gap-2 pt-1">
                 <Button size="sm" onClick={() => setUsing(x)} disabled={!perms.can("planner.tasks.create")} disabledReason={perms.reason("planner.tasks.create")}>
                   <CalendarPlus aria-hidden className="size-4" />
@@ -129,14 +129,14 @@ function PlanTemplates() {
       ) : (
         <ul className="grid gap-3 p-4 lg:grid-cols-3">
           {q.data.map((p) => (
-            <li key={p.id} className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4">
+            <li key={p.id} className="flex flex-col gap-2 rounded-lg bg-surface-2 p-4">
               <h3 className="text-sm font-semibold text-fg">{p.title}</h3>
               <p className="text-xs text-fg-muted">{t(`planKind_${p.kind}`)} · {t("templateDays", { count: p.duration_days })}</p>
               <p className="text-sm text-fg-muted">{p.description}</p>
-              <ol className="flex flex-col gap-1 border-s-2 border-line ps-3 text-xs text-fg">
+              <ol className="flex flex-col gap-1 border-s-2 border-tonal-hover ps-3 text-xs text-fg">
                 {p.tasks.map((x) => (
                   <li key={x.key} className="flex items-baseline gap-2">
-                    <span className="w-12 shrink-0 tabular-nums text-fg-subtle">{t("dayOffset", { day: x.offset_days })}</span>
+                    <span className="w-12 shrink-0 tabular-nums text-fg-muted">{t("dayOffset", { day: x.offset_days })}</span>
                     <span className={x.milestone ? "font-medium" : undefined}>{x.title}</span>
                   </li>
                 ))}

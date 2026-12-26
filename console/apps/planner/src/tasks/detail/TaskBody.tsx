@@ -97,7 +97,7 @@ export function TaskBody({ task, panel }: { task: Task; panel?: boolean }) {
         {alerts}
         {description && <div className="px-4 pt-3">{description}</div>}
         <div className="px-4 py-3">{fields}</div>
-        <div className="flex flex-col [--d-header-y:0.375rem] [--d-pad:1rem] [&_section]:rounded-none [&_section]:border-x-0 [&_section]:border-b-0 [&_section]:shadow-none">{sections}</div>
+        <div className="flex flex-col [--d-header-y:0.375rem] [--d-pad:1rem] [&_section]:rounded-none [&_section]:border-t [&_section]:border-line">{sections}</div>
       </div>
     );
   return (

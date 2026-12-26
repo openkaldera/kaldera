@@ -79,7 +79,7 @@ function Answer({ r }: { r: CheckResult }) {
   const l = useAccessLabels();
   const Icon = r.allowed ? CircleCheck : CircleX;
   return (
-    <Card className={`flex flex-col gap-3 border-2 p-5 ${r.allowed ? "border-ok/50" : "border-bad/50"}`}>
+    <section className={`flex min-w-0 flex-col gap-3 rounded-xl p-5 ${r.allowed ? "bg-ok-soft" : "bg-bad-soft"}`}>
       <div className="flex items-center gap-3">
         <Icon aria-hidden className={`size-8 shrink-0 ${r.allowed ? "text-ok" : "text-bad"}`} />
         <h2 className="type-heading text-fg">{r.allowed ? t("checkYes") : t("checkNo")}</h2>
@@ -96,6 +96,6 @@ function Answer({ r }: { r: CheckResult }) {
         <dt className="text-fg-muted">{t("resource")}</dt>
         <dd className="break-all font-mono text-fg">{r.resource}</dd>
       </dl>
-    </Card>
+    </section>
   );
 }

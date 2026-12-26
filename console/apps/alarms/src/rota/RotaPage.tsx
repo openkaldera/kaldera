@@ -66,7 +66,7 @@ function TeamSection({ team: tm, from, to }: { team: TeamRota; from: number; to:
           </div>
         )}
       </div>
-      <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 shadow-card lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-8">
+      <div className="flex flex-col gap-3 rounded-xl bg-surface p-4 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-8">
         <h3 className="type-eyebrow lg:basis-full">{t("onDutyNow")}</h3>
         {d.primary ? (
           <div className="flex items-center gap-3">
@@ -124,7 +124,7 @@ function Strip({ team: tm, from, to, now, name }: { team: TeamRota; from: number
   const days = zoneTicks(from, to, 24 * HOUR).filter((d) => d > from);
   const handed = new Set(tm.handovers.map((h) => h.shift));
   return (
-    <div className="rounded-xl border border-line bg-surface p-4 shadow-card">
+    <div className="rounded-xl bg-surface p-4">
       <h3 className="type-eyebrow mb-2">{t("calendarTitle")}</h3>
       <div className="overflow-x-auto pb-1">
         <div className="relative h-24 min-w-[56rem]">
@@ -188,7 +188,7 @@ function Handovers({ team: tm, name }: { team: TeamRota; name: (e: string) => st
   const t = useAT();
   const list = [...tm.handovers].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 3);
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 shadow-card">
+    <div className="flex flex-col gap-3 rounded-xl bg-surface p-4">
       <h3 className="type-eyebrow">{t("handoverNotes")}</h3>
       {list.length === 0 ? (
         <p className="text-sm text-fg-muted">{t("noHandovers")}</p>
@@ -216,7 +216,7 @@ function Overrides({ team: tm, name, canEdit }: { team: TeamRota; name: (e: stri
   const list = (q.data ?? []).filter((o) => Date.parse(o.end) > Date.now()).sort((a, b) => a.start.localeCompare(b.start));
   if (list.length === 0) return null;
   return (
-    <div className="rounded-xl border border-line bg-surface p-4 shadow-card">
+    <div className="rounded-xl bg-surface p-4">
       <h3 className="type-eyebrow mb-2">{t("overridesTitle")}</h3>
       <ul className="flex flex-col divide-y divide-line">
         {list.map((o) => (

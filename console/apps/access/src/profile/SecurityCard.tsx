@@ -141,7 +141,7 @@ function Passkeys({ m, onAdded }: { m: MyMfa; onAdded: (r: { recovery_codes: str
         </Table>
       )}
       {adding && (
-        <div className="rounded-lg border border-line p-4">
+        <div className="rounded-lg bg-surface-2 p-4">
           <PasskeyNameForm
             autoFocus
             onCreate={async (name) => {
@@ -207,7 +207,7 @@ function AuthenticatorApp({ m, onAdded }: { m: MyMfa; onAdded: (r: { recovery_co
       <p className="text-sm text-fg">{status}</p>
       {a.error && <ErrorLine>{a.error}</ErrorLine>}
       {setup && !m.totp && (
-        <div className="rounded-lg border border-line p-4">
+        <div className="rounded-lg bg-surface-2 p-4">
           <TotpSetup
             options={setup}
             onConfirm={async (code) => {

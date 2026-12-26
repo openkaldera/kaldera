@@ -49,7 +49,7 @@ export function Resizer({ label, width, onWidth, children }: { label: string; wi
           e.preventDefault();
           onWidth(Math.min(100, Math.max(10, (width || 60) + by)));
         }}
-        className="absolute -bottom-1.5 -end-1.5 size-4 cursor-nwse-resize rounded-full border-2 border-white bg-accent opacity-0 shadow-card focus-visible:opacity-100 group-hover/pic:opacity-100"
+        className="absolute -bottom-1.5 -end-1.5 size-4 cursor-nwse-resize rounded-full border-2 border-white bg-accent opacity-0 shadow-float focus-visible:opacity-100 group-hover/pic:opacity-100"
       />
     </div>
   );

@@ -2,14 +2,15 @@ import { useEffect, useId, useMemo, useRef } from "react";
 import type uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
 import { formatNumber, useDisplayZone, useT } from "@openkaldera/app-sdk";
-import { compactNumber, fmtTime, PLOT_LEFT, PLOT_RIGHT, tickText, token, useThemeTick, useWidth } from "./chartKit";
+import { compactNumber, drawEvent, EVENT_H, fmtTime, PLOT_LEFT, PLOT_RIGHT, tickText, token, useThemeTick, useWidth, type ChartEvent } from "./chartKit";
 import { rsamMessages } from "./messages";
 import { timeTicks, type Trend } from "./spectral";
 
 export const SYNC_KEY = "rsam-spectral";
-const CAPTION_H = 20;
+const CAPTION_H = 32;
 const MARK_H = 6;
 const NONE: number[] = [];
+const NO_EVENTS: ChartEvent[] = [];
 
 /**
  * One derived stream as a line on the shared time axis, with its min–max envelope when the server decimated, and
@@ -26,6 +27,7 @@ export function TrendChart({
   height: total = 160,
   digits = 2,
   clipped = NONE,
+  events = NO_EVENTS,
 }: {
   label: string;
   trend: Trend;
@@ -39,6 +41,7 @@ export function TrendChart({
   digits?: number;
   /** Starts (s) of the minutes whose input was clipped, so their value is too low. */
   clipped?: number[];
+  events?: ChartEvent[];
 }) {
   const t = useT(rsamMessages);
   const id = useId();
@@ -58,6 +61,8 @@ export function TrendChart({
   const withMedian = median !== null;
   const clippedRef = useRef(clipped);
   clippedRef.current = clipped;
+  const eventsRef = useRef(events);
+  eventsRef.current = events;
 
   useEffect(() => {
     const el = host.current;
@@ -66,12 +71,14 @@ export function TrendChart({
     const strong = token("--c-fg", "#121735");
     const muted = token("--c-fg-muted", "#4f5772");
     const grid = token("--c-line", "#dfe3ee");
+    const surface = token("--c-surface", "#ffffff");
+    const bad = token("--c-bad", "#b3261e");
     const warn = token("--c-warn", "#b45309");
-    const axis = { stroke: muted, grid: { stroke: grid, width: 1 }, ticks: { stroke: grid, width: 1 }, font: "12px Inter Variable, system-ui, sans-serif" };
+    const axis = { stroke: muted, grid: { stroke: grid + "99", width: 1 }, ticks: { show: false }, font: "12px Inter Variable, system-ui, sans-serif" };
     const opts: uPlot.Options = {
       width,
       height,
-      padding: [8, PLOT_RIGHT, 0, 0],
+      padding: [EVENT_H, PLOT_RIGHT, 0, 0],
       legend: { show: false },
       cursor: { sync: { key: SYNC_KEY }, drag: { x: true, y: false, setScale: false }, points: { show: false } },
       select: { show: true, left: 0, top: 0, width: 0, height: 0 },
@@ -83,10 +90,12 @@ export function TrendChart({
         { stroke: accent, width: withMedian ? 1 : 1.5, alpha: withMedian ? 0.55 : 1, points: { show: false } },
         { stroke: strong, width: 2, points: { show: false }, show: withMedian },
       ],
-      bands: [{ series: [2, 1], fill: accent + "26" }],
+      bands: [{ series: [2, 1], fill: accent + "33" }],
       axes: [
         {
           ...axis,
+          grid: { show: false },
+          ticks: { show: true, stroke: grid, width: 1, size: 5 },
           size: 28,
           splits: () => timeTicks(rangeRef.current.start, rangeRef.current.end, Math.max(2, Math.floor((width - PLOT_LEFT - PLOT_RIGHT) / 110))).ticks,
           values: (_u, ticks) => {
@@ -119,6 +128,22 @@ export function TrendChart({
               u.ctx.globalAlpha = 1;
             }
             u.ctx.restore();
+            for (const e of eventsRef.current) {
+              if (e.at < rangeRef.current.start || e.at > rangeRef.current.end) continue;
+              drawEvent(u.ctx, e.label, u.valToPos(e.at, "x", true), u.bbox, px, { line: bad, ground: surface });
+            }
+            const [ts, , , vs] = u.data as [number[], unknown, unknown, (number | null)[]];
+            let last = vs.length - 1;
+            while (last >= 0 && vs[last] == null) last--;
+            if (last >= 0 && ts[last]! <= rangeRef.current.end) {
+              u.ctx.beginPath();
+              u.ctx.arc(u.valToPos(ts[last]!, "x", true), u.valToPos(vs[last]!, "y", true), 4 * px, 0, 2 * Math.PI);
+              u.ctx.fillStyle = accent;
+              u.ctx.strokeStyle = surface;
+              u.ctx.lineWidth = 2 * px;
+              u.ctx.fill();
+              u.ctx.stroke();
+            }
           },
         ],
         setSelect: [
@@ -158,30 +183,36 @@ export function TrendChart({
     if (!u) return;
     u.setData(data, false);
     u.setScale("x", { min: start, max: end });
-  }, [data, start, end, clipped]);
+  }, [data, start, end, clipped, events]);
 
-  const summary = useMemo(() => {
+  const { summary, latest, range } = useMemo(() => {
     const vals = trend.v.filter((x): x is number => x != null);
-    if (vals.length === 0) return t("trendEmpty");
+    if (vals.length === 0) return { summary: t("trendEmpty"), latest: "", range: t("trendEmpty") };
     const fmt = (v: number) => formatNumber(v, { maximumFractionDigits: digits });
     let last = trend.v.length - 1;
     while (last > 0 && trend.v[last] == null) last--;
-    const text = t("trendSummary", { min: fmt(Math.min(...vals)), max: fmt(Math.max(...vals)), latest: fmt(trend.v[last]!), time: fmtTime(trend.t[last]!) });
-    return clipped.length ? `${text} ${t("clippedMinutes", { n: clipped.length })}` : text;
+    const values = { min: fmt(Math.min(...vals)), max: fmt(Math.max(...vals)), latest: fmt(trend.v[last]!), time: fmtTime(trend.t[last]!) };
+    const more = clipped.length ? ` ${t("clippedMinutes", { n: clipped.length })}` : "";
+    return { summary: t("trendSummary", values) + more, latest: values.latest, range: t("trendRange", values) + more };
   }, [trend, digits, clipped, t, zone]);
 
   return (
     <figure aria-labelledby={`${id}-label`} className="m-0">
-      <figcaption className="flex h-5 items-center justify-between gap-x-[var(--d-gap)] overflow-hidden whitespace-nowrap text-xs text-fg-muted">
+      <figcaption className="flex h-8 items-center justify-between gap-x-[var(--d-gap)] overflow-hidden whitespace-nowrap text-xs text-fg-muted">
         <span id={`${id}-label`} className="sr-only">
           {label}
         </span>
-        <span className="min-w-0 truncate">{summary}</span>
+        <span className="flex min-w-0 items-baseline gap-2">
+          {latest && <span className="type-figure text-2xl leading-8 text-fg">{latest}</span>}
+          <span className="min-w-0 truncate">{range}</span>
+        </span>
         <span className="flex shrink-0 items-center gap-[var(--d-gap-s)]">
-          <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden className="inline-block h-0.5 w-4 bg-accent" />
-            {t("legendValue")}
-          </span>
+          {(withMedian || clipped.length > 0) && (
+            <span className="inline-flex items-center gap-1.5">
+              <span aria-hidden className="inline-block h-0.5 w-4 bg-accent" />
+              {t("legendValue")}
+            </span>
+          )}
           {clipped.length > 0 && (
             <span className="inline-flex items-center gap-1.5" title={t("clippedHint")}>
               <span aria-hidden className="inline-block h-1.5 w-2 bg-warn" />

@@ -142,7 +142,7 @@ export function DataExplorer() {
       </div>
 
       {query && (
-        <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-surface py-[min(0.75rem,var(--d-pad))] lg:min-h-0 lg:flex-1 lg:rounded-none lg:border-0">
+        <div className="flex min-w-0 flex-col gap-2 rounded-xl bg-surface py-[min(0.75rem,var(--d-pad))] lg:min-h-0 lg:flex-1 lg:rounded-none">
           <div className="px-[min(1rem,var(--d-pad))] empty:hidden">
             <SummaryStrip summary={summary} unit={unit} count={obs.data?.count ?? 0} capped={(obs.data?.count ?? 0) >= MAX_POINTS} />
           </div>

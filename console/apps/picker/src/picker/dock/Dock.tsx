@@ -70,12 +70,12 @@ export function Dock({
           }}
           className={clsx(
             "flex min-h-0 flex-col border-line bg-surface",
-            docked ? "relative shrink-0 border-s" : large ? "absolute inset-y-0 end-9 z-20 border-s shadow-xl" : "fixed bottom-0 end-10 top-12 z-40 w-[min(400px,calc(100vw-3rem))] border-x shadow-xl",
+            docked ? "relative shrink-0 border-s" : large ? "absolute inset-y-0 end-9 z-20 border-s shadow-float" : "fixed bottom-0 end-15 top-12 z-40 w-[min(400px,calc(100vw-4rem))] border-x shadow-float",
           )}
           style={large ? { width: w } : undefined}
         >
           {large && <Resizer width={w} workspace={workspace} onCommit={onWidth} label={t("dockResize")} />}
-          <header className="flex h-[var(--d-header)] shrink-0 items-center gap-1 border-b border-line ps-[var(--d-pad)] pe-0.5">
+          <header className="flex h-[var(--d-header)] shrink-0 items-center gap-1 border-b border-line ps-[var(--d-pad)] pe-0.5 max-lg:h-12">
             <def.icon aria-hidden className="size-4 text-fg-muted" />
             <h2 id={titleId} className="min-w-0 flex-1 truncate text-xs font-semibold text-fg">
               {t(def.title)}
@@ -107,7 +107,7 @@ export function Dock({
         aria-label={t("dockRail")}
         className={clsx(
           "flex flex-col items-center gap-0.5",
-          large ? "w-9 shrink-0 border-s border-line bg-surface py-1" : "fixed end-1 top-1/2 z-40 -translate-y-1/2 rounded-xl border border-line bg-surface p-1 shadow-card",
+          large ? "w-9 shrink-0 border-s border-line bg-surface py-1" : "fixed end-1 top-[calc(50%+1.5rem)] z-40 max-h-[calc(100dvh-4rem)] -translate-y-1/2 overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-float",
         )}
       >
         {PANELS.map((p) => {

@@ -66,7 +66,7 @@ export function FlowEventPage() {
     >
       <div className="flex flex-col gap-6">
         {alarm && alarm.flow_event_id === e.id && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-bad bg-bad-soft px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-bad-soft px-4 py-3">
             <p className="text-sm font-semibold text-bad">{t("detectionHoldsAlarm", { river: river.display_name })}</p>
             <AlarmActions river={river} alarm={alarm} points={points} event={e} volcano={d.volcano.name} size="md" />
           </div>

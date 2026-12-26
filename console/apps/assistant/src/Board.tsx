@@ -17,7 +17,7 @@ export function Board({ conversation, blocks }: { conversation: string; blocks: 
           {t("unpinAll")}
         </Button>
       </div>
-      <div tabIndex={0} role="group" aria-labelledby="conv-board" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
+      <div tabIndex={0} role="group" aria-labelledby="conv-board" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-3 [&>section]:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
         {blocks.map((b) => (
           <BlockView key={b.id} block={b} conversation={conversation} />
         ))}

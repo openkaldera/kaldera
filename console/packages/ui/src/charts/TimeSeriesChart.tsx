@@ -248,7 +248,7 @@ export function TimeSeriesChart({
               aria-describedby={`${id}-help`}
               onKeyDown={onCursorKey}
               onFocus={() => cursor === null && moveCursor(n - 1)}
-              className="min-w-0 flex-1 rounded-md border border-line px-3 py-1.5 font-mono text-xs text-fg focus-visible:outline-2 focus-visible:outline-accent"
+              className="min-w-0 flex-1 rounded-md bg-surface-2 px-3 py-1.5 font-mono text-xs text-fg focus-visible:outline-2 focus-visible:outline-accent"
             >
               {cursorText || "—"}
             </div>
@@ -276,7 +276,7 @@ function ChartTable({ series, fmtTime, fmtValue }: { series: ChartSeries | null;
   const rows = [];
   for (let i = 0; i < shown; i++) rows.push(i);
   return (
-    <div className="max-h-96 overflow-auto rounded-md border border-line">
+    <div className="max-h-96 overflow-auto">
       <table className="w-full border-collapse text-sm">
         <thead className="sticky top-0 bg-surface">
           <tr>

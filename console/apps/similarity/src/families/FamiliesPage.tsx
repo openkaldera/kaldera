@@ -27,7 +27,7 @@ export function FamiliesPage() {
       <div className="flex flex-col gap-[var(--d-gap)]">
         <AlarmStrip alarms={al.data?.alarms ?? []} families={f.families} volcano={volcano.id} />
         <Tiles s={sum.data} unclustered={f.unclustered} />
-        <section aria-labelledby="sm-timeline" className="min-w-0 rounded-xl border border-line bg-surface p-[min(0.75rem,var(--d-pad))] shadow-card">
+        <section aria-labelledby="sm-timeline" className="min-w-0 rounded-xl bg-surface p-[min(0.75rem,var(--d-pad))]">
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
             <h2 id="sm-timeline" className="type-heading text-fg">
               {t("timelineTitle")}
@@ -101,7 +101,7 @@ function Tiles({ s, unclustered }: { s: Summary; unclustered: number }) {
 function FamilyTable({ families, volcano }: { families: FamilySummary[]; volcano: string }) {
   const t = useST();
   return (
-    <div className="overflow-x-auto rounded-xl border border-line bg-surface shadow-card">
+    <div className="overflow-x-auto rounded-xl bg-surface">
       <table className="w-full text-sm">
         <caption className="sr-only">{t("familyTable")}</caption>
         <thead className="border-b border-line text-xs text-fg-muted">

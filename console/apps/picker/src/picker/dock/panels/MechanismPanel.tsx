@@ -155,7 +155,7 @@ export function MechanismPanel({ ctx }: { ctx: DockContext }) {
                       title={t(key)}
                       disabled={ctx.readOnly}
                       onClick={() => setPolarity(p.id, v)}
-                      className={clsx("inline-flex size-6 items-center justify-center rounded", p.polarity === v ? "bg-surface text-accent shadow-sm" : "text-fg-muted hover:text-fg")}
+                      className={clsx("inline-flex size-6 items-center justify-center rounded", p.polarity === v ? "bg-chosen text-accent" : "text-fg-muted hover:text-fg")}
                     >
                       <Icon aria-hidden className="size-3.5" />
                     </button>

@@ -119,7 +119,7 @@ export function EventPanel({
   return (
     <section
       aria-labelledby="ev-panel"
-      className={clsx("flex h-full min-h-0 w-full flex-col overflow-hidden bg-surface", !docked && "rounded-xl border border-line shadow-card")}
+      className={clsx("flex h-full min-h-0 w-full flex-col overflow-hidden bg-surface", !docked && "rounded-xl")}
     >
       <header className="flex min-h-[var(--d-header)] items-center justify-between gap-2 border-b border-line ps-[var(--d-pad)] pe-0.5">
         <div className="min-w-0">

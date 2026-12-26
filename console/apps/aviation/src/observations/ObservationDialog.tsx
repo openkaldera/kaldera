@@ -98,15 +98,15 @@ function FramePicker({ at, frames, onChange }: { at: string; frames: Frame[]; on
   const cam = cams.data?.find((c) => c.sid === sid);
   const attached = !!seg && frames.some((f) => f.sid === seg.sid && f.sha256 === seg.sha256);
   return (
-    <fieldset className="rounded-lg border border-line p-3">
-      <legend className="px-1 text-sm font-semibold text-fg">{t("framesTitle")}</legend>
+    <fieldset className="rounded-lg bg-surface-2 p-3">
+      <legend className="float-start mb-2 w-full text-sm font-semibold text-fg">{t("framesTitle")}</legend>
       <p className="mb-2 text-xs text-fg-muted">{t("framesHint")}</p>
       {frames.length > 0 && (
         <ul className="mb-3 flex flex-wrap gap-2">
           {frames.map((f) => (
             <li key={`${f.sid}-${f.sha256}`} className="relative">
               <Thumb sid={f.sid} sha={f.sha256} label={t("frameAlt", { station: f.station || f.sid, time: fmt.dateTime(f.start) })} />
-              <button type="button" onClick={() => onChange(frames.filter((x) => x !== f))} aria-label={t("removeFrame")} className="absolute end-1 top-1 rounded-full bg-surface p-1 text-fg shadow focus-visible:outline-2 focus-visible:outline-accent">
+              <button type="button" onClick={() => onChange(frames.filter((x) => x !== f))} aria-label={t("removeFrame")} className="absolute end-1 top-1 rounded-full border border-line bg-surface p-1 text-fg shadow-float focus-visible:outline-2 focus-visible:outline-accent">
                 <X aria-hidden className="size-3.5" />
               </button>
             </li>
@@ -146,7 +146,7 @@ function FramePicker({ at, frames, onChange }: { at: string; frames: Frame[]; on
 export function Thumb({ sid, sha, label }: { sid: string; sha: string; label: string }) {
   const img = useMediaObjectUrl(mediaUrl(sid, sha, { thumb: true }));
   return img.src ? (
-    <img src={img.src} alt={label} className="h-20 w-28 rounded-md border border-line object-cover" />
+    <img src={img.src} alt={label} className="h-20 w-28 rounded-md object-cover" />
   ) : (
     <span role="img" aria-label={label} className="flex h-20 w-28 items-center justify-center rounded-md border border-dashed border-line text-fg-muted">
       <ImageOff aria-hidden className="size-4" />

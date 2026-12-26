@@ -217,7 +217,7 @@ function Review({ body, mapping, onBack, onDone }: { body: string[][]; mapping: 
   const send = checks.filter((c) => !c.problem);
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-2 gap-4 rounded-xl border border-line bg-surface p-5 shadow-card sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 rounded-xl bg-surface p-5 sm:grid-cols-4">
         <Figure label={t("impRows")} value={fmt.num(checks.length)} />
         <Figure label={t("impNew")} value={fmt.num(fresh)} tone="ok" />
         <Figure label={t("impDuplicates")} value={fmt.num(dups.length)} tone={dups.length ? "warn" : undefined} />

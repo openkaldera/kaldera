@@ -23,7 +23,7 @@ function Chips<T extends string>({ label, values, options, onChange }: { label: 
               type="button"
               aria-pressed={on}
               onClick={() => onChange(on ? values.filter((v) => v !== o.value) : [...values, o.value])}
-              className={clsx("rounded-full border px-2.5 py-1 text-xs", on ? "border-accent bg-accent-soft font-medium text-accent" : "border-line text-fg hover:bg-surface-2")}
+              className={clsx("rounded-full px-2.5 py-1 text-xs", on ? "bg-accent-soft font-medium text-accent ring-2 ring-inset ring-accent" : "bg-tonal text-fg hover:bg-tonal-hover")}
             >
               {o.label}
             </button>
@@ -146,7 +146,7 @@ export function GroupForm({ open, group, kind = "static", onClose }: { open: boo
           </div>
         </fieldset>
         {d.kind === "dynamic" && d.rules && (
-          <div className="rounded-lg border border-line p-3">
+          <div className="rounded-lg bg-surface-2 p-3">
             <RulesEditor rules={d.rules} onChange={(r) => setD({ ...d, rules: r })} self={group?.id} />
             {rulesError && (
               <p role="alert" className="mt-2 text-xs font-medium text-bad">

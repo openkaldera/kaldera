@@ -82,7 +82,7 @@ export function ChannelsPage() {
               }
             />
           ))}
-          <li className="flex min-w-0 flex-col items-start gap-2 rounded-xl border border-dashed border-line p-4 text-sm text-fg-muted">
+          <li className="flex min-w-0 flex-col items-start gap-2 rounded-xl border border-dashed border-fg-subtle/40 p-4 text-sm text-fg-muted">
             <span className="inline-flex items-center gap-2 font-medium text-fg">
               <Plus aria-hidden className="size-4" />
               {t("moreChannelsTitle")}

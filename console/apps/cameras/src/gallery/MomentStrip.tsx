@@ -36,7 +36,7 @@ export function MomentStrip({ streams, at, onAt, onClose, onOpen }: { streams: M
                   type="button"
                   onClick={() => onOpen(items, items.indexOf(seg))}
                   aria-label={t("openFrame", { camera: name, time: fmt.dateTime(seg.start) })}
-                  className="block w-full overflow-hidden rounded-md border border-line text-start focus-visible:outline-2 focus-visible:outline-accent"
+                  className="block w-full overflow-hidden rounded-md bg-surface-2 text-start hover:bg-tonal-hover focus-visible:outline-2 focus-visible:outline-accent"
                 >
                   {isStill(s) ? (
                     <MediaImage sid={s.sid} sha256={seg.sha256} alt="" thumb className="aspect-video w-full" />

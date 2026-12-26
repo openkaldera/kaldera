@@ -188,7 +188,7 @@ export function LogPlot({
       {cursor !== null && readout.length > 0 && (
         <div
           aria-live="polite"
-          className="pointer-events-none absolute top-2 z-10 rounded-md border border-line bg-surface px-2 py-1 text-xs shadow-card"
+          className="pointer-events-none absolute top-2 z-10 rounded-md border border-line bg-surface px-2 py-1 text-xs shadow-float"
           style={cx > width / 2 ? { right: width - cx + 8 } : { left: cx + 8 }}
         >
           <div className="font-semibold tabular-nums text-fg">{`${formatHz(cursor)} Hz`}</div>

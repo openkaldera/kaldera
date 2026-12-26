@@ -20,7 +20,7 @@ export function RunbooksPage() {
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((r) => (
-            <Link key={r.id} to={r.id} className="group flex gap-3 rounded-xl border border-line bg-surface p-4 shadow-card hover:border-accent/50 focus-visible:outline-2 focus-visible:outline-accent">
+            <Link key={r.id} to={r.id} className="group flex gap-3 rounded-xl bg-surface p-4 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent">
               <ClipboardList aria-hidden className="mt-0.5 size-5 shrink-0 text-accent" />
               <span className="min-w-0">
                 <span className="block text-sm font-semibold text-fg group-hover:text-accent">{r.title}</span>

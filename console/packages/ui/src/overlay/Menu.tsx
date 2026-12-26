@@ -73,7 +73,7 @@ export function Menu({ label, items, children, className, onOpenChange, buttonPr
       </button>
       {at &&
         createPortal(
-          <div ref={menu} id={id} role="menu" aria-label={label} onKeyDown={onKeyDown} style={{ position: "fixed", ...at }} className="z-50 max-h-[min(28rem,80dvh)] w-64 overflow-y-auto rounded-lg border border-line bg-surface p-1 shadow-card">
+          <div ref={menu} id={id} role="menu" aria-label={label} onKeyDown={onKeyDown} style={{ position: "fixed", ...at }} className="z-50 max-h-[min(28rem,80dvh)] w-64 overflow-y-auto rounded-lg border border-line bg-surface p-1 shadow-float">
             {items.map((x) => (
               <button
                 key={x.key}

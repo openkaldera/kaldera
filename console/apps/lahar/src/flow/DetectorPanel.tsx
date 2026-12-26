@@ -21,7 +21,7 @@ export function DetectorPanel({ d, status, river, events, from, to }: { d: Detec
   const th = river.thresholds.flow;
   const markers = events.flatMap((e) => e.stations.filter((st) => st.detector_id === d.id).map((st) => ({ at: Date.parse(st.onset), label: t(`review_${e.status}`) })));
   return (
-    <article aria-labelledby={`lh-det-${d.id}`} className="min-w-0 rounded-xl border border-line bg-surface p-4 shadow-card">
+    <article aria-labelledby={`lh-det-${d.id}`} className="min-w-0 rounded-xl bg-surface p-4">
       <header className="mb-2 flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 id={`lh-det-${d.id}`} className="type-subheading text-fg">{d.display_name}</h3>

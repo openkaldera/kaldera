@@ -65,7 +65,7 @@ export function TrendPanel({ ctx }: { ctx: DockContext }) {
           const cols = q.data ? toColumns(q.data) : null;
           const st = online.get(s.station);
           return (
-            <li key={s.sid} className="rounded-md border border-line bg-surface px-2 py-1">
+            <li key={s.sid} className="rounded-md bg-surface-2 px-2 py-1">
               <div className="mb-0.5 flex items-center gap-2 text-xs">
                 {st && (
                   <span title={st === "online" ? t("dockOnline") : t("dockOffline")} className="inline-flex items-center">
@@ -77,7 +77,7 @@ export function TrendPanel({ ctx }: { ctx: DockContext }) {
                 <span className="ms-auto tabular-nums text-fg-muted">{cols && cols.max.length ? formatNumber(cols.max[cols.max.length - 1]!, { maximumFractionDigits: 0 }) : "–"}</span>
               </div>
               {q.isPending ? (
-                <div aria-hidden className="h-10 animate-pulse rounded bg-surface-2 motion-reduce:animate-none" />
+                <div aria-hidden className="h-10 animate-pulse rounded bg-surface motion-reduce:animate-none" />
               ) : q.isError ? (
                 <p className="text-xs text-bad">{t("dockSeriesFailed")}</p>
               ) : (

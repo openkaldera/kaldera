@@ -2,7 +2,7 @@
  * What the page reads. Each service answers on its own, with the person's own rights, so one that is down or not
  * theirs to read leaves a named gap and the rest of the page goes on.
  */
-import { keepPreviousData, useMutation, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { z } from "zod";
 import { activityAlertSchema, ApiError, apiFetch, useCatalogueStream } from "@openkaldera/sdk";
 
@@ -111,13 +111,27 @@ const KEY = "eruption";
 const key = (volcano: string, part: string, ...rest: string[]) => [KEY, volcano, part, ...rest] as const;
 const qs = (p: Record<string, string>) => new URLSearchParams(p).toString();
 
+function partQuery<T>(volcano: string, part: string, url: string, schema: z.ZodType<T>, seconds: number, ...rest: string[]) {
+  return { queryKey: key(volcano, part, ...rest), queryFn: () => apiFetch(url, schema), enabled: !!volcano, refetchInterval: seconds * 1000, retry: 1 };
+}
 function usePart<T>(volcano: string, part: string, url: string, schema: z.ZodType<T>, seconds: number, ...rest: string[]) {
-  return useQuery({ queryKey: key(volcano, part, ...rest), queryFn: () => apiFetch(url, schema), enabled: !!volcano, refetchInterval: seconds * 1000, retry: 1, placeholderData: keepPreviousData });
+  return useQuery({ ...partQuery(volcano, part, url, schema, seconds, ...rest), placeholderData: keepPreviousData });
 }
 
-export const useEruptions = (v: string) => usePart(v, "record", `${EVENTS}/eruptions?${qs({ volcano: v })}`, eruptionsSchema, 30);
+const recordQuery = (v: string, seconds: number) => partQuery(v, "record", `${EVENTS}/eruptions?${qs({ volcano: v })}`, eruptionsSchema, seconds);
+const levelsQuery = (v: string, seconds: number) => partQuery(v, "levels", `${EVENTS}/activity-levels?${qs({ volcano: v })}`, levelsSchema, seconds);
+
+export type Part<T> = { data: T | undefined; state: PartState };
+/** The level and the eruption record of many volcanoes, in the order asked for. */
+export function useVolcanoStates(ids: string[]): { levels: Part<Levels>; record: Part<Eruptions> }[] {
+  const levels = useQueries({ queries: ids.map((v) => levelsQuery(v, 60)) });
+  const records = useQueries({ queries: ids.map((v) => recordQuery(v, 60)) });
+  return ids.map((_, i) => ({ levels: { data: levels[i]!.data, state: partOf(levels[i]!) }, record: { data: records[i]!.data, state: partOf(records[i]!) } }));
+}
+
+export const useEruptions = (v: string) => useQuery({ ...recordQuery(v, 30), placeholderData: keepPreviousData });
 export const useNotes = (v: string, start: string) => usePart(v, "notes", `${EVENTS}/eruption-notes?${qs({ volcano: v, start })}`, z.object({ notes: list(noteSchema) }), 60, start);
-export const useLevels = (v: string) => usePart(v, "levels", `${EVENTS}/activity-levels?${qs({ volcano: v })}`, levelsSchema, 60);
+export const useLevels = (v: string) => useQuery({ ...levelsQuery(v, 60), placeholderData: keepPreviousData });
 export const useLastReport = (v: string) =>
   usePart(v, "report", `${EVENTS}/assessments?${qs({ volcano: v, status: "published", limit: "1" })}`, z.object({ assessments: list(z.object({ id: z.string(), published_at: strOrNull })) }), 60);
 export const useSeismicity = (v: string, start: string, end: string) => usePart(v, "seismicity", `${EVENTS}/seismicity?${qs({ volcano: v, start, end, bin: "hour" })}`, seismicitySchema, 60, start);

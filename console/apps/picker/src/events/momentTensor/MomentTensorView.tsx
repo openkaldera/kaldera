@@ -187,9 +187,9 @@ export function MomentTensorView({ event: e, timeZone, onChanged, compact = fals
 
       <div>
         <h3 className="mb-1 text-xs font-semibold text-fg">{t("mtListTitle", { count: list.length })}</h3>
-        <ul className="flex flex-col divide-y divide-line rounded-lg border border-line">
+        <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-lg bg-surface-2">
           {list.map((x: MomentTensor) => (
-            <li key={x.id} className={clsx("flex min-h-8 flex-wrap items-center gap-x-2 gap-y-0.5 px-2 py-0.5 text-xs", x.id === shown.id && "bg-surface-2")}>
+            <li key={x.id} className={clsx("flex min-h-8 flex-wrap items-center gap-x-2 gap-y-0.5 px-2 py-0.5 text-xs", x.id === shown.id && "bg-accent-soft")}>
               <button type="button" aria-pressed={x.id === shown.id} onClick={() => setShownId(x.id)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
                 <span className="font-mono font-semibold tabular-nums text-fg">{t("mtListMw", { mw: formatNumber(x.mw, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}</span>
                 <span className="text-fg-muted">{typeName(x.inversion_type)}</span>

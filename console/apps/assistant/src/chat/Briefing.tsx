@@ -67,7 +67,7 @@ export function Briefing({ volcano, onAsk, disabled }: { volcano: VolcanoRef; on
             type="button"
             disabled={disabled}
             onClick={() => onAsk(question)}
-            className="flex w-full items-start gap-3 rounded-xl border border-line bg-surface p-3 text-start transition-colors hover:border-fg-subtle hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60"
+            className="flex w-full items-start gap-3 rounded-xl bg-surface-2 p-3 text-start transition-colors hover:bg-tonal-hover focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60"
           >
             <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-fg-muted" />
             <span className="flex min-w-0 flex-col gap-0.5">

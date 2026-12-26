@@ -72,7 +72,7 @@ function RunBody({ r, templates }: { r: RunDetail; templates: Template[] }) {
   }
   return (
     <div className="flex flex-col gap-[var(--d-gap)]">
-      <dl className="grid grid-cols-2 gap-x-[var(--d-gap-l)] gap-y-2 rounded-xl border border-line bg-surface p-[min(0.75rem,var(--d-pad))] shadow-card sm:grid-cols-3 xl:grid-cols-6">
+      <dl className="grid grid-cols-2 gap-x-[var(--d-gap-l)] gap-y-2 rounded-xl bg-surface p-[min(0.75rem,var(--d-pad))] sm:grid-cols-3 xl:grid-cols-6">
         {facts.map(([k, v]) => (
           <div key={k} className="min-w-0">
             <dt className="text-xs text-fg-muted">{k}</dt>

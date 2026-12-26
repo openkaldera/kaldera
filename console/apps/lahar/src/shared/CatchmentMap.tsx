@@ -239,7 +239,7 @@ export function CatchmentMap({ data, hazards, selected, onSelect, now }: { data:
         })}
       </svg>
       {info && (
-        <div role="status" className="pointer-events-none absolute start-2 top-2 max-w-[80%] rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs text-fg shadow-card">
+        <div role="status" className="pointer-events-none absolute start-2 top-2 max-w-[80%] rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs text-fg shadow-float">
           {info}
         </div>
       )}

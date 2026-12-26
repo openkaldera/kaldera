@@ -130,7 +130,7 @@ export function NoticesPage() {
           }))}
         />
       </Container>
-      <div className="mb-3 grid grid-cols-1 gap-3 rounded-xl border border-line bg-surface p-4 shadow-card sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mb-3 grid grid-cols-1 gap-3 rounded-xl bg-surface p-4 sm:grid-cols-2 lg:grid-cols-5">
         <Select aria-label={t("filterVolcano")} value={volcano} onChange={(e) => setParam("volcano", e.target.value)} options={[{ value: "", label: t("allVolcanoes") }, ...volcanoes.map((v) => ({ value: v.id, label: v.display_name }))]} />
         <Select aria-label={t("filterStatus")} value={status} onChange={(e) => setParam("status", e.target.value)} options={[{ value: "", label: t("allStatuses") }, ...NOTICE_STATUSES.map((s) => ({ value: s, label: t(`status_${s}`) }))]} />
         <Select aria-label={t("filterCode")} value={code} onChange={(e) => setParam("code", e.target.value)} options={[{ value: "", label: t("allCodes") }, ...COLOUR_CODES.map((c) => ({ value: c, label: t(`code_${c}`) }))]} />

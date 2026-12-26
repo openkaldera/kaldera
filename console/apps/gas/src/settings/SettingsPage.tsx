@@ -121,8 +121,8 @@ function InstrumentDialog({ volcano, current, onClose }: { volcano: Volcano; cur
       </div>
       {place && <p className="text-sm text-fg-muted">{t("placedFrom", { km: num(place.km, 1), dir: bearingText(place.deg), volcano: volcano.name })}</p>}
       {kind === "scanning_doas" && (
-        <fieldset className="grid gap-4 rounded-lg border border-line p-3 sm:grid-cols-3">
-          <legend className="px-1 text-sm font-medium text-fg">{t("scanGeometry")}</legend>
+        <fieldset className="grid gap-4 rounded-lg bg-surface-2 p-3 sm:grid-cols-3">
+          <legend className="float-start text-sm font-medium text-fg sm:col-span-3">{t("scanGeometry")}</legend>
           <Field label={t("planeBearing")} hint={t("planeBearingHint")}><Input type="number" min={0} max={360} value={plane} onChange={(e) => setPlane(e.target.value)} /></Field>
           <Field label={t("coneAngle")}><Input type="number" min={10} max={90} value={cone} onChange={(e) => setCone(e.target.value)} /></Field>
           <Field label={t("stepAngle")}><Input type="number" step="any" value={step} onChange={(e) => setStep(e.target.value)} /></Field>

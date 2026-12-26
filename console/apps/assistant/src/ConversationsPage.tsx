@@ -67,7 +67,7 @@ export function ConversationsPage() {
   };
 
   return (
-    <div className="flex h-[calc(100dvh-7.5rem)] min-h-[24rem] bg-surface max-md:h-[calc(100dvh-4.5rem)] max-lg:overflow-hidden max-lg:rounded-xl max-lg:border max-lg:border-line lg:h-[calc(100dvh-3rem)]">
+    <div className="flex h-[calc(100dvh-7.5rem)] min-h-[24rem] bg-surface max-md:h-[calc(100dvh-4.5rem)] max-lg:overflow-hidden max-lg:rounded-xl lg:h-[calc(100dvh-3rem)]">
       <h1 className="sr-only">{t("conversationsTitle")}</h1>
       <section id="conv-pane" aria-labelledby="conv-list" hidden={!listOpen} className={clsx("min-h-0 flex-col bg-surface-2 lg:w-72 lg:shrink-0 lg:border-e lg:border-line", listOpen ? "flex max-lg:w-full" : "hidden")}>
         <div className="flex items-center gap-2 px-3 py-2">

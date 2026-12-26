@@ -7,29 +7,31 @@ import { Button, buttonClass, contrastRatio, Flashbar, GuideButton, IconButton }
 import type { AviationState, Eruptions, Levels, PartState } from "./api";
 import type { DialogState } from "./RecordDialog";
 import { colourText, directionKey, type Plume } from "./model";
-import { useET, volcanoLink, type Clock } from "./shared";
+import { DARK, LIGHT, useET, volcanoLink, type Clock } from "./shared";
 
-const DARK = "#0b0d11";
-const LIGHT = "#ffffff";
-
-export function LevelBlock({ levels, state, clock }: { levels: Levels | undefined; state: PartState; clock: Clock }) {
+function LevelBlock({ levels, state, clock }: { levels: Levels | undefined; state: PartState; clock: Clock }) {
   const t = useET();
   const cur = levels?.current;
   if (!cur)
     return (
-      <p className="flex min-h-16 items-center rounded-xl border border-dashed border-line px-4 text-sm font-semibold text-fg-muted">
+      <p className="flex min-h-20 items-center rounded-xl bg-surface px-5 text-base font-semibold text-fg-muted">
         {state === "loading" ? t("loading") : levels ? t("levelNone") : t("levelUnknown")}
       </p>
     );
   const m = ALERT_LEVELS[cur.level];
   const fg = contrastRatio(DARK, m.color) > contrastRatio(LIGHT, m.color) ? DARK : LIGHT;
+  // At the lowest level nothing asks for attention, so its colour is only a mark.
+  const calm = m.rank === 1;
   return (
-    <p className="flex min-h-16 items-center gap-4 rounded-xl px-4 py-2" style={{ backgroundColor: m.color, color: fg }}>
+    <p className={`flex min-h-20 items-center gap-4 rounded-xl px-5 py-2 ${calm ? "bg-surface text-fg" : ""}`} style={calm ? undefined : { backgroundColor: m.color, color: fg }}>
       <span className="sr-only">{t("level")}</span>
-      <span className="text-4xl font-black leading-none">{m.numeral}</span>
+      <span className="text-5xl font-bold leading-none tracking-tight">{m.numeral}</span>
       <span className="flex flex-col">
-        <span className="text-xl font-bold leading-tight">{m.name}</span>
-        <span className="text-xs font-semibold">{t("levelSince", { time: clock(cur.since) })}</span>
+        <span className="flex items-center gap-2 text-2xl font-bold leading-tight">
+          {calm && <span aria-hidden className="size-2.5 rounded-full" style={{ backgroundColor: m.color }} />}
+          {m.name}
+        </span>
+        <span className={`text-sm ${calm ? "text-fg-muted" : "font-medium"}`}>{t("levelSince", { time: clock(cur.since) })}</span>
       </span>
     </p>
   );
@@ -71,10 +73,13 @@ export function Situation({ name, volcano, tz, now, record, recordState, levels,
     <section className="grid items-center gap-x-6 gap-y-3 lg:grid-cols-[auto_minmax(0,1fr)] xl:grid-cols-[auto_minmax(0,1fr)_auto]">
       <LevelBlock levels={levels} state={levelState} clock={clock} />
       <div className="min-w-0">
-        <h1 className="type-title break-words text-fg">{record ? t(cur ? "erupting" : "quiet", { name }) : recordState === "loading" ? name : t("unknown", { name })}</h1>
-        <p className="mt-1 text-sm text-fg-muted">{text.join(" ")}</p>
+        <div className="flex flex-wrap items-baseline gap-x-4">
+          <h1 className="type-display break-words text-fg">{name}</h1>
+          {(record || recordState !== "loading") && <p className="text-base font-semibold text-fg">{t(!record ? "unknown" : cur ? "declared" : "notDeclared")}</p>}
+        </div>
+        <p className="mt-0.5 text-sm text-fg-muted">{text.join(" ")}</p>
         {record && recordState !== "ok" && <p className="mt-1 text-sm font-medium text-warn">{t("staleRecord")}</p>}
-        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted">
+        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-fg-muted">
           <span className="tabular-nums">{t("clocks", { local: formatDateTime(now, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: tz }), zone: zoneName(now, tz), utc: utc(now) })}</span>
           {rights.declare && cur && (
             <>

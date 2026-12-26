@@ -28,10 +28,10 @@ export function FaultLadder({ report, layer, onLayer }: { report: HealthReport; 
                 onClick={() => onLayer(on ? null : rung.layer)}
                 title={bad ? t(on ? "ladderShowAll" : "ladderFilter", { layer: layerName(rung.layer) }) : undefined}
                 className={clsx(
-                  "w-full rounded-lg border px-[min(0.75rem,var(--d-pad))] py-2 text-start transition-colors focus-visible:outline-2 focus-visible:outline-accent",
-                  !bad && "cursor-default border-line",
-                  bad && !on && "border-bad/40 bg-bad-soft hover:border-bad",
-                  on && "border-bad bg-bad-soft ring-2 ring-bad/40",
+                  "w-full rounded-lg px-[min(0.75rem,var(--d-pad))] py-2 text-start transition-colors focus-visible:outline-2 focus-visible:outline-accent",
+                  !bad && "cursor-default bg-surface-2",
+                  bad && !on && "bg-bad-soft hover:bg-bad-soft-2",
+                  on && "bg-bad-soft ring-2 ring-accent",
                 )}
               >
                 <span className="flex items-center gap-2">

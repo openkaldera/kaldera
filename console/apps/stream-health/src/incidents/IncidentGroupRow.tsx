@@ -32,7 +32,7 @@ export function IncidentGroupRow({ group, now, open, onToggle, streamIds, onInsp
         </span>
         <span className="flex flex-wrap justify-end gap-1 max-md:col-span-4 max-md:col-start-3 max-md:justify-start md:order-none" aria-label={t("stationsTouched", { count: group.stations.length })}>
           {group.stations.slice(0, MAX_CHIPS).map((s) => (
-            <span key={s.station} className="inline-flex items-center gap-1 rounded-md border border-line bg-surface-2 px-1.5 font-mono text-xs leading-5 text-fg">
+            <span key={s.station} className="inline-flex items-center gap-1 rounded-md bg-surface-2 px-1.5 font-mono text-xs leading-5 text-fg">
               {s.station}
               {s.count > 1 && <span className="text-fg-muted">×{s.count}</span>}
             </span>

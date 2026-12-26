@@ -1,13 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { formatNumber, useDisplayZone, useT } from "@openkaldera/app-sdk";
 import type { SeriesColumns } from "@openkaldera/sdk";
-import { compactNumber, fmtTime, PLOT_LEFT, PLOT_RIGHT, tickText, token, useThemeTick, useWidth } from "./chartKit";
+import { compactNumber, drawEvent, EVENT_H, fmtTime, PLOT_LEFT, PLOT_RIGHT, tickText, token, useThemeTick, useWidth, type ChartEvent } from "./chartKit";
 import { rsamMessages } from "./messages";
 import { COLOURMAP, colourCss, colourIndex, hzText, logLimits, timeTicks, toPixelColumns, type Band } from "./spectral";
 
 export type BandData = { columns: SeriesColumns | null; step: number };
 
-const TOP = 8;
+const TOP = EVENT_H;
 const AXIS_H = 26;
 const MIN_BAND_PX = 8;
 /** The row under the plot: the colour scale and the cursor. */
@@ -26,6 +26,7 @@ export function Spectrogram({
   end,
   height,
   onRangeChange,
+  events,
 }: {
   label: string;
   bands: Band[];
@@ -35,6 +36,7 @@ export function Spectrogram({
   /** The whole figure: the plot, its time axis and the row under it. */
   height: number;
   onRangeChange?: (r: { start: number; end: number }) => void;
+  events: ChartEvent[];
 }) {
   const t = useT(rsamMessages);
   const id = useId();
@@ -126,8 +128,11 @@ export function Spectrogram({
     }
     ctx.restore();
 
-    ctx.strokeStyle = line;
-    ctx.strokeRect(PLOT_LEFT + 0.5, top + 0.5, plotW - 1, plotH - 1);
+    for (const e of events) {
+      if (e.at < start || e.at > end) continue;
+      drawEvent(ctx, e.label, PLOT_LEFT + ((e.at - start) / (end - start)) * plotW, { left: PLOT_LEFT, top, width: plotW, height: plotH }, 1, { line: token("--c-bad", "#b3261e"), ground: token("--c-surface", "#ffffff") });
+    }
+
     ctx.fillStyle = muted;
     ctx.font = "12px Inter Variable, system-ui, sans-serif";
     ctx.textAlign = "right";
@@ -152,7 +157,7 @@ export function Spectrogram({
       ctx.stroke();
       ctx.fillText(tickText(tick, step, end - start), x, top + plotH + 7);
     }
-  }, [grid, limits, rows, bands, nb, width, plotW, plotH, cols, bandPx, start, end, theme, zone]);
+  }, [grid, limits, rows, bands, nb, width, plotW, plotH, cols, bandPx, start, end, theme, zone, events]);
 
   const colTime = (c: number) => start + ((c + 0.5) / Math.max(1, cols)) * (end - start);
   const valueText = (v: number) => (Number.isFinite(v) ? t("amplitudeValue", { value: formatNumber(v, { maximumFractionDigits: 0 }) }) : t("noData"));
@@ -288,9 +293,9 @@ export function Spectrogram({
           title={t("spectroHelp")}
           onKeyDown={onKey}
           onFocus={() => cursor === null && cols > 0 && setCursor({ col: cols - 1, band: Math.floor(nb / 2) })}
-          className="min-w-0 flex-1 rounded-md border border-line px-[min(0.75rem,var(--d-pad))] py-1.5 font-mono text-xs text-fg focus-visible:outline-2 focus-visible:outline-accent"
+          className="min-w-0 flex-1 rounded-control px-[min(0.75rem,var(--d-pad))] py-1.5 text-end text-xs tabular-nums text-fg-muted focus-visible:outline-2 focus-visible:outline-accent"
         >
-          {readout || "—"}
+          {readout || t("spectroHint")}
         </div>
       </div>
       <p id={`${id}-help`} className="sr-only">
@@ -308,7 +313,7 @@ function ColourLegend({ limits }: { limits: { lo: number; hi: number } | null })
     <div className="flex shrink-0 flex-wrap items-center gap-[var(--d-gap)]" aria-label={t("legendLabel")} role="group">
       <div className="w-52">
         <div className="text-xs leading-4 text-fg-muted">{t("legendAmplitude")}</div>
-        <div aria-hidden className="h-2.5 rounded-sm border border-line" style={{ background: `linear-gradient(to right, ${stops})` }} />
+        <div aria-hidden className="h-2 rounded-full" style={{ background: `linear-gradient(to right, ${stops})` }} />
         <div className="flex justify-between text-xs leading-4 tabular-nums text-fg-muted">
           {ticks ? ticks.map((x, i) => <span key={i}>{x}</span>) : <span>—</span>}
         </div>

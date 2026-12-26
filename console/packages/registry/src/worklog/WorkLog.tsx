@@ -36,7 +36,7 @@ export function WorkLog({ doc, objectType, objectId, canWrite, description }: { 
       <div className={`mb-6 grid gap-4 ${objectType === "site" ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
         <LastTile label={t("wlLastMaintenance")} record={last("maintenance")} />
         {objectType === "site" && <LastTile label={t("wlLastVisit")} record={last("visit")} />}
-        <div className="rounded-xl border border-line bg-surface p-4">
+        <div className="rounded-xl bg-surface p-4">
           <div className="type-eyebrow">{t("wlThisYear")}</div>
           <div className="type-figure mt-1 text-2xl text-fg">{current.filter((r) => wallTime(Date.parse(r.when)).slice(0, 4) === wallTime(Date.now()).slice(0, 4)).length}</div>
           <div className="text-xs text-fg-muted">{t("wlThisYearHint")}</div>
@@ -56,7 +56,7 @@ export function WorkLog({ doc, objectType, objectId, canWrite, description }: { 
         }
         flush
       >
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-line px-5 py-2.5">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-2.5">
           <div role="group" aria-label={t("type")} className="flex flex-wrap gap-1">
             {(["", ...WORK_KINDS] as const).map((k) => (
               <button
@@ -162,7 +162,7 @@ function dayLabel(day: string): string {
 function LastTile({ label, record }: { label: string; record: WorkRecord | undefined }) {
   const t = useT(registryMessages);
   return (
-    <div className="rounded-xl border border-line bg-surface p-4">
+    <div className="rounded-xl bg-surface p-4">
       <div className="type-eyebrow">{label}</div>
       {record ? (
         <>

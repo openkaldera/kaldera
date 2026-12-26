@@ -56,7 +56,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
         ? format(uiMessages, "serviceHint")
         : null;
   return (
-    <div role="alert" className="flex flex-wrap items-start gap-3 rounded-lg border border-bad/40 bg-bad-soft p-4 text-sm">
+    <div role="alert" className="flex flex-wrap items-start gap-3 rounded-lg bg-bad-soft p-4 text-sm">
       <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-bad" />
       <div className="min-w-48 flex-1">
         <div className="break-words font-medium text-bad">{message}</div>

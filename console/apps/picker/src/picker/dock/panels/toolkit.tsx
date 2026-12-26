@@ -85,6 +85,6 @@ export const PANEL_TOP = "flex flex-col gap-[var(--d-gap-s)] border-b border-lin
 export const ROW = "flex h-6 items-center gap-1.5 text-xs leading-none tabular-nums";
 /** A two-way choice in a panel (segmented). */
 export const SEGMENT = "inline-flex rounded-md bg-surface-2 p-0.5";
-export const segmentItem = (on: boolean) => clsx("h-6 rounded px-2 text-xs font-semibold", on ? "bg-surface text-fg shadow-sm" : "text-fg-muted hover:text-fg");
+export const segmentItem = (on: boolean) => clsx("h-6 rounded px-2 text-xs font-semibold", on ? "bg-chosen text-fg" : "text-fg-muted hover:text-fg");
 
 export const signed = (v: number, digits = 0) => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(v).toFixed(digits)}`;

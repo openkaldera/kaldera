@@ -8,7 +8,7 @@ export function FileThumb({ file, size = 64 }: { file: Attachment; size?: number
   const photo = group === "photo" && Boolean(file.sha256);
   const { url } = useBlobUrl(file.id, photo);
   return (
-    <span style={{ width: size, height: size }} className="flex items-center justify-center overflow-hidden rounded-md border border-line bg-surface-2 text-fg-muted">
+    <span style={{ width: size, height: size }} className="flex items-center justify-center overflow-hidden rounded-md bg-tonal text-fg-muted">
       {photo && url ? (
         <img src={url} alt="" className="size-full object-cover" />
       ) : group === "video" ? (

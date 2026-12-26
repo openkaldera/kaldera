@@ -71,10 +71,10 @@ export function WeekPanel({ tasks, load, todayDay }: { tasks: Task[]; load?: Wee
           const late = list.filter((x) => isOverdue(x, todayDay)).length;
           const isToday = d === todayDay;
           return (
-            <li key={d} className={clsx("group relative min-w-0 rounded-md text-center text-xs", isToday && "bg-accent-soft ring-1 ring-accent/40")}>
+            <li key={d} className={clsx("group relative min-w-0 rounded-md text-center text-xs", isToday && "bg-accent-soft")}>
               <Link data-compact to={`${base}/tasks/calendar?cal=week&day=${d}`} aria-label={t("weekDayLabel", { date: fmt.weekdayLong(d), count: list.length, late })} className="flex flex-col items-center gap-0.5 rounded-md px-0.5 py-1 hover:bg-surface-2">
                 <span className={isToday ? "font-medium text-accent" : "text-fg-muted"}>{fmt.weekday(d)}</span>
-                <span aria-hidden className="flex h-9 w-full max-w-7 flex-col-reverse overflow-hidden rounded bg-surface-2">
+                <span aria-hidden className="flex h-9 w-full max-w-7 flex-col-reverse overflow-hidden rounded bg-tonal">
                   {(["done", "in_progress", "blocked", "todo"] as const).map((s) => {
                     const n = list.filter((x) => x.status === s).length;
                     return n > 0 && <span key={s} style={{ height: `${(n / max) * 100}%`, background: STATUS_FILL[s] }} />;
@@ -83,7 +83,7 @@ export function WeekPanel({ tasks, load, todayDay }: { tasks: Task[]; load?: Wee
                 <span className={clsx("tabular-nums", late ? "font-semibold text-bad" : list.length ? "text-fg" : "text-fg-muted")}>{list.length}</span>
               </Link>
               {d >= todayDay && perms.can("planner.tasks.create") && (
-                <button type="button" onClick={() => add({ due: d })} aria-label={t("addOnDay", { date: fmt.weekdayLong(d) })} className="absolute inset-x-0 top-6 mx-auto inline-flex size-6 items-center justify-center rounded-full border border-line bg-surface text-fg opacity-0 shadow-xs focus-visible:opacity-100 group-hover:opacity-100">
+                <button type="button" onClick={() => add({ due: d })} aria-label={t("addOnDay", { date: fmt.weekdayLong(d) })} className="absolute inset-x-0 top-6 mx-auto inline-flex size-6 items-center justify-center rounded-full border border-line bg-surface text-fg opacity-0 shadow-float focus-visible:opacity-100 group-hover:opacity-100">
                   <Plus aria-hidden className="size-3.5" />
                 </button>
               )}

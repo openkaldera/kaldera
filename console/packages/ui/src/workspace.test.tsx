@@ -122,3 +122,21 @@ describe("ChartStack", () => {
     expect(screen.queryByRole("button", { name: /Enlarge/ })).toBeNull();
   });
 });
+
+describe("the bar of a workspace", () => {
+  const show = (room: number) => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(room);
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(100);
+    render(<Workspace title="Rain" controls={<><button>River</button><button>Range</button></>} actions={<button>Export</button>}>charts</Workspace>);
+    return screen.getByRole("button", { name: "River" }).parentElement!;
+  };
+  afterEach(() => vi.restoreAllMocks());
+
+  it("keeps the controls between the title and the actions where all fit", () => {
+    expect(show(1000)).not.toHaveClass("order-last");
+  });
+
+  it("puts the controls on a row of their own where they do not, so no action is left alone", () => {
+    expect(show(350)).toHaveClass("order-last", "w-full");
+  });
+});

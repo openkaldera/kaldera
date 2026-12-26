@@ -23,7 +23,7 @@ function SdkCard({ id, source }: { id: string; source: string }) {
   const { title, body } = useSdkText(id, source);
   const Icon = ICONS[id] ?? Package;
   return (
-    <Link to={id} className="group flex min-w-0 flex-col rounded-xl border border-line bg-surface p-5 shadow-card transition-colors hover:border-accent/60">
+    <Link to={id} className="group flex min-w-0 flex-col rounded-xl bg-surface p-5 transition-colors hover:bg-surface-2">
       <span aria-hidden className="mb-3 flex size-10 items-center justify-center rounded-lg bg-accent-soft text-accent">
         <Icon className="size-5" />
       </span>

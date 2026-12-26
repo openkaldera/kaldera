@@ -94,7 +94,7 @@ function Stations({ program: p, rows, stations }: { program: Program; rows: Prog
           <div className="flex flex-col gap-3 border-b border-line p-5">
             <ul aria-label={t("programStationsOf", { program: p.id })} tabIndex={0} className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
               {rows.map((r) => (
-                <li key={r.id} className="inline-flex items-center gap-1.5 rounded-md border border-line px-2 py-1 font-mono text-xs text-fg">
+                <li key={r.id} className="inline-flex items-center gap-1.5 rounded-md bg-surface-2 px-2 py-1 font-mono text-xs text-fg">
                   <ProgramGlyph mark={r.mark} />
                   <span>{r.id}</span>
                   <span className="text-fg-muted">{r.status?.version || "—"}</span>

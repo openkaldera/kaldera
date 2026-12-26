@@ -53,7 +53,7 @@ export function AddData({ spec, targets, names, can, onAdd }: { spec: Spec; targ
                             onClick={() => add(s, x)}
                             aria-label={`${t("addNamed", { name: x.name })}${has ? ` (${t("onBoard")})` : ""}`}
                             title={has ? t("onBoard") : undefined}
-                            className="flex min-h-6 max-w-full items-center gap-1 rounded-md border border-line px-1.5 py-0.5 text-start text-xs text-fg hover:border-control hover:bg-surface-2 disabled:opacity-50"
+                            className="flex min-h-6 max-w-full items-center gap-1 rounded-md bg-tonal px-1.5 py-0.5 text-start text-xs text-fg hover:bg-tonal-hover disabled:opacity-50"
                           >
                             <Icon aria-hidden className={has ? "size-3.5 shrink-0 text-ok" : "size-3.5 shrink-0 text-fg-muted"} />
                             <span className="min-w-0 break-words">{single ? t(s.label) : names.target({ source: s.id, target: x.id }) || x.name}</span>

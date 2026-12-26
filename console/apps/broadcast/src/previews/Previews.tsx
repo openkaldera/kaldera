@@ -29,7 +29,7 @@ function Rich({ text }: { text: string }) {
 
 function Phone({ children, header, tone }: { children: ReactNode; header: ReactNode; tone: "wa" | "sms" | "tg" }) {
   return (
-    <div className="mx-auto w-full max-w-[20rem] overflow-hidden rounded-[1.6rem] border-4 border-neutral-800 bg-neutral-800 shadow-card">
+    <div className="mx-auto w-full max-w-[20rem] overflow-hidden rounded-[1.6rem] border-4 border-neutral-800 bg-neutral-800 shadow-float">
       <div className={clsx("flex items-center gap-2 px-3 py-2 text-sm text-white", tone === "wa" ? "bg-[#075e54]" : tone === "tg" ? "bg-[#517da2]" : "bg-neutral-700")}>
         <ChevronLeft aria-hidden className="size-4" />
         {header}
@@ -95,7 +95,7 @@ export function SmsMeter({ text }: { text: string }) {
 export function EmailPreview({ subject, body, from, to }: { subject: string; body: string; from: string; to: string }) {
   const t = useBT();
   return (
-    <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-card">
+    <div className="overflow-hidden rounded-xl bg-surface">
       <div className="border-b border-line bg-surface-2 px-4 py-3 text-xs">
         <div className="truncate text-fg-muted">
           <span className="font-medium text-fg">{t("emailFrom")}</span> {from}

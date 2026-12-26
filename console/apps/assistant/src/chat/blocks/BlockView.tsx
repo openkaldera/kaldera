@@ -136,7 +136,7 @@ export function BlockView({ block, conversation, rows }: { block: ViewBlock; con
       : null;
 
   return (
-    <section aria-label={title === kind ? kind : `${kind}: ${title}`} aria-describedby={summary ? `${id}-summary` : undefined} data-density="compact" className="min-w-0 rounded-lg border border-line bg-surface px-3 py-2">
+    <section aria-label={title === kind ? kind : `${kind}: ${title}`} aria-describedby={summary ? `${id}-summary` : undefined} data-density="compact" className="min-w-0 rounded-lg bg-surface-2 px-3 py-2">
       <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
         <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-fg-muted" />
         <div className="min-w-0 flex-1">

@@ -161,7 +161,7 @@ export function Stage({
         )}
       </div>
       {chosen && !dragging && (
-        <div data-figure-skip className="sticky bottom-3 z-10 mx-auto flex w-fit max-w-full flex-wrap items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm shadow-card">
+        <div data-figure-skip className="sticky bottom-3 z-10 mx-auto flex w-fit max-w-full flex-wrap items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm shadow-float">
           <span className="font-medium tabular-nums text-fg">{t("selection", { from: binText(t, grid, chosen.a), to: binText(t, grid, chosen.b) })}</span>
           <Button size="sm" onClick={() => onZoom(chosen)}>
             <ZoomIn aria-hidden className="size-4" />

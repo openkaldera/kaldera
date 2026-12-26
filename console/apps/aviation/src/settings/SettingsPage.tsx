@@ -214,7 +214,7 @@ function SettingsForm({ initial }: { initial: Settings }) {
             <FormField label={t("broadcastPriority")} description={t(`prioHint_${s.broadcast_priority}`)} stretch>
               <Select value={s.broadcast_priority} onChange={(e) => set({ broadcast_priority: e.target.value as Settings["broadcast_priority"] })} disabled={!can} options={BROADCAST_PRIORITIES.map((p) => ({ value: p, label: t(`prio_${p}`) }))} />
             </FormField>
-            <div className="rounded-lg border border-line p-3">
+            <div className="rounded-lg bg-surface-2 p-3">
               <Toggle checked={s.aftn.enabled} onChange={(v) => setAftn({ enabled: v })} disabled={!can}>
                 {t("aftnGateway")}
               </Toggle>

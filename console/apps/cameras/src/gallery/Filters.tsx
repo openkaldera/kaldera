@@ -126,11 +126,11 @@ function Popover({ label, children }: { label: string; children: React.ReactNode
   }, []);
   return (
     <details ref={ref} className="relative">
-      <summary className="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-xs text-fg hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+      <summary className="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md bg-tonal px-2.5 text-xs text-fg hover:bg-tonal-hover focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
         {label}
         <ChevronDown aria-hidden className="size-3.5" />
       </summary>
-      <div className="absolute start-0 z-30 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-line bg-surface p-3 shadow-card">{children}</div>
+      <div className="absolute start-0 z-30 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-line bg-surface p-3 shadow-float">{children}</div>
     </details>
   );
 }

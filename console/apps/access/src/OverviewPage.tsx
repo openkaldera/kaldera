@@ -121,7 +121,7 @@ function AdminTiles() {
   const active = states.filter((x) => !x.revoked && x.state !== "stopped").length;
   const soon = states.filter((x) => !x.revoked && x.state === "late").length;
   const tile = (to: string, child: ReactNode) => (
-    <Link to={to} className="block rounded-xl hover:ring-2 hover:ring-accent/30 focus-visible:outline-2 focus-visible:outline-accent">
+    <Link to={to} className="block rounded-xl [&:hover>*]:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent">
       {child}
     </Link>
   );

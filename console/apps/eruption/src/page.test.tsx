@@ -46,7 +46,6 @@ function mount(scene: Scene, o: { allowed?: string[]; fail?: Record<string, numb
   return writes;
 }
 
-const heading = (name: RegExp) => screen.findByRole("heading", { level: 1, name }, { timeout: 8000 });
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 
 beforeEach(() => {
@@ -63,7 +62,7 @@ afterEach(() => {
 describe("eruption page", () => {
   it("is there when nothing erupts", async () => {
     mount("quiet");
-    await heading(/^No eruption at/);
+    await screen.findByText("No eruption declared", undefined, { timeout: 8000 });
     expect(await screen.findByText("Nothing is waiting for anyone.")).toBeTruthy();
     expect(screen.getByText(/The last one began/)).toBeTruthy();
     expect(screen.getByRole("heading", { name: /Ground shaking/ })).toBeTruthy();
@@ -71,7 +70,7 @@ describe("eruption page", () => {
 
   it("shows the eruption, what waits and what happened", async () => {
     mount("erupting");
-    await heading(/is erupting$/);
+    await screen.findByText("Eruption declared, not ended", undefined, { timeout: 8000 });
     const waits = await screen.findByRole("region", { name: /Needs someone now/ });
     await waitFor(() => expect(within(waits).getAllByRole("listitem")).toHaveLength(3));
     expect(within(waits).getByText("Station ST03 stopped sending")).toBeTruthy();
@@ -80,16 +79,26 @@ describe("eruption page", () => {
     expect(screen.getByRole("img", { name: /^Earthquakes per hour: .* 22$/ })).toBeTruthy();
   });
 
+  it("counts the new hour from its first minute", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-12-26T14:00:20Z") });
+    try {
+      mount("erupting");
+      expect(await screen.findByRole("img", { name: /^Earthquakes per hour: .* 22$/ }, { timeout: 8000 })).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("lets a viewer look and offers them nothing to change", async () => {
     mount("proposed", { allowed: [] });
-    await heading(/^No eruption at/);
+    await screen.findByText("No eruption declared", undefined, { timeout: 8000 });
     expect(screen.getByText("Has an eruption begun?")).toBeTruthy();
     for (const name of ["Declare an eruption", "Not an eruption", "Write in the log", "Add"]) expect(screen.queryByRole("button", { name })).toBeNull();
   });
 
   it("only shows, on a screen in a room", async () => {
     mount("erupting", { path: "/eruption?wall=1" });
-    await heading(/is erupting$/);
+    await screen.findByText("Eruption declared, not ended", undefined, { timeout: 8000 });
     expect(await screen.findByText("Station ST03 stopped sending", { selector: "span" })).toBeTruthy();
     expect(screen.getByText("Two people stay in the office tonight")).toBeTruthy();
     for (const name of ["End the eruption", "Write in the log", "Add", /^Acknowledge/, "Show on the whole screen"]) expect(screen.queryByRole("button", { name })).toBeNull();
@@ -188,9 +197,9 @@ describe("eruption page", () => {
 
   it.each([[500, /eruption record cannot be read now/], [403, /may not read the eruption record/]])("never says that nothing erupts when the record answers %s", async (status, why) => {
     mount("erupting", { fail: { "/api/events/v1/eruptions": status } });
-    await heading(/eruption record not available$/);
+    await screen.findByText("Eruption record not available", undefined, { timeout: 8000 });
     expect(screen.getByText(why)).toBeTruthy();
-    expect(screen.queryByText(/No eruption at/)).toBeNull();
+    expect(screen.queryByText("No eruption declared")).toBeNull();
   });
 
   it("does not call the volcano without cameras when they cannot be read", async () => {
@@ -200,7 +209,7 @@ describe("eruption page", () => {
 
   it("names the sources that are missing and never calls the list empty", async () => {
     mount("quiet", { fail: { "/api/alarms/v1/alarms": 500, "/api/obslog/v1/entries": 403 } });
-    await heading(/^No eruption at/);
+    await screen.findByText("No eruption declared", undefined, { timeout: 8000 });
     expect(await screen.findByText("Not shown: logbook (not yours to read), alarms (not answering).")).toBeTruthy();
     expect(screen.getByText("Not checked: alarms (not answering).")).toBeTruthy();
     expect(screen.queryByText("Nothing is waiting for anyone.")).toBeNull();

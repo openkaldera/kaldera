@@ -25,7 +25,7 @@ export function StreamDetail({ stream, window: linked, flags, at, now, onClose }
   }, [stream.sid, from, to]);
   useEffect(() => heading.current?.focus(), [stream.sid]);
   return (
-    <section aria-labelledby="stream-detail" className="rounded-xl border border-line bg-surface p-[var(--d-pad)]">
+    <section aria-labelledby="stream-detail" className="rounded-xl bg-surface p-[var(--d-pad)]">
       <div className="mb-[var(--d-gap-s)] flex flex-wrap items-start justify-between gap-[var(--d-gap-s)]">
         <div>
           <h2 id="stream-detail" ref={heading} tabIndex={-1} className="type-heading font-mono text-fg focus-visible:outline-2 focus-visible:outline-accent">

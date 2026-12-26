@@ -58,7 +58,7 @@ function Stage({ cam, on, playing, setPlaying, timeZone, relayDown }: { cam: Doc
   const problem = cam.feed && on ? (relayDown ? "relay" : live.state === "denied" ? "denied" : live.state === "failed" ? "failed" : null) : null;
   const connecting = !!cam.feed && on && !problem && !live.picture;
   return (
-    <figure className="overflow-hidden rounded-lg border border-line bg-black">
+    <figure className="overflow-hidden rounded-lg bg-black">
       <div className="relative aspect-video">
         {latest && cam.still && !showVideo && <MediaImg sid={cam.still.sid} sha256={latest.sha256} alt={t("dockStillOf", { name: cam.name, time: localTime(latest.start, timeZone) })} className="absolute inset-0 size-full object-contain" />}
         {!latest && !showVideo && (
@@ -93,7 +93,7 @@ function Stage({ cam, on, playing, setPlaying, timeZone, relayDown }: { cam: Doc
           </div>
         )}
       </div>
-      <figcaption className="flex items-center gap-2 bg-surface px-2 py-1.5">
+      <figcaption className="flex items-center gap-2 bg-surface-2 px-2 py-1.5">
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold text-fg">{cam.name}</span>
           {cam.station && <span className="block truncate text-xs text-fg-muted">{cam.station}</span>}
@@ -113,7 +113,7 @@ function Tile({ cam, onPick }: { cam: DockCam; onPick: () => void }) {
       onClick={onPick}
       aria-label={t("dockShowCamera", { name: cam.name })}
       title={cam.name}
-      className="group block w-full overflow-hidden rounded-md border border-line bg-surface text-start hover:border-fg-subtle"
+      className="group block w-full overflow-hidden rounded-md bg-surface-2 text-start hover:bg-tonal-hover"
     >
       <span className="relative block aspect-video bg-black">
         {latest && cam.still ? (

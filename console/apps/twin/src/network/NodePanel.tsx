@@ -49,7 +49,7 @@ export function NodePanel({ graph, id, state, states, timeline, onSelect, onClos
   const metrics = metricItems(t, state);
 
   return (
-    <aside aria-label={t("panelTitle", { name: nameOf(id) })} className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-surface p-4 shadow-card">
+    <aside aria-label={t("panelTitle", { name: nameOf(id) })} className="flex min-w-0 flex-col gap-4 rounded-xl bg-surface p-4">
       <div className="flex items-start gap-3">
         <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface-2"><Icon aria-hidden className="size-4.5 text-fg-muted" /></span>
         <div className="min-w-0 flex-1">
@@ -92,7 +92,7 @@ export function NodePanel({ graph, id, state, states, timeline, onSelect, onClos
               <li key={group} className="flex flex-wrap items-center gap-1.5 text-sm">
                 <span className="w-24 shrink-0 text-xs text-fg-muted">{t(ROLE_KEY[graph.edges.find((e) => e.from === id && e.group === group)?.role ?? "relay"])}{ids.length > 1 ? ` ${t("panelAnyOf")}` : ""}</span>
                 {ids.map((d) => (
-                  <button key={d} type="button" onClick={() => onSelect(d)} className="inline-flex items-center gap-1.5 rounded-md border border-line px-1.5 py-0.5 text-xs hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent">
+                  <button key={d} type="button" onClick={() => onSelect(d)} className="inline-flex items-center gap-1.5 rounded-md bg-tonal px-1.5 py-0.5 text-xs hover:bg-tonal-hover focus-visible:outline-2 focus-visible:outline-accent">
                     <ConditionDot condition={states.get(d)?.condition ?? "unknown"} />
                     {nameOf(d)}
                   </button>
@@ -111,7 +111,7 @@ export function NodePanel({ graph, id, state, states, timeline, onSelect, onClos
             <ul className="flex flex-wrap gap-1.5">
               {neededBy.map((s) => (
                 <li key={s.id}>
-                  <button type="button" onClick={() => onSelect(s.id)} className="inline-flex items-center gap-1.5 rounded-md border border-line px-1.5 py-0.5 text-xs hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent">
+                  <button type="button" onClick={() => onSelect(s.id)} className="inline-flex items-center gap-1.5 rounded-md bg-tonal px-1.5 py-0.5 text-xs hover:bg-tonal-hover focus-visible:outline-2 focus-visible:outline-accent">
                     <ConditionDot condition={states.get(s.id)?.condition ?? "unknown"} />
                     {s.label}
                   </button>

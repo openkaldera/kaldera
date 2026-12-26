@@ -40,7 +40,7 @@ export function StatusSwitch({ task }: { task: Task }) {
   const { setStatus } = useTaskActions();
   const canEdit = usePermissionsFor().can("planner.tasks.update");
   return (
-    <div role="group" aria-label={t("fieldStatus")} className="inline-flex flex-wrap gap-0.5 rounded-control bg-surface-2 p-0.5">
+    <div role="group" aria-label={t("fieldStatus")} className="inline-flex flex-wrap gap-0.5 rounded-control bg-tonal p-0.5">
       {TASK_STATUSES.map((s) => {
         const Icon = STATUS_ICON[s];
         const on = task.status === s;
@@ -51,7 +51,7 @@ export function StatusSwitch({ task }: { task: Task }) {
             aria-pressed={on}
             disabled={!canEdit}
             onClick={() => setStatus(task, s)}
-            className={clsx("inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-sm font-medium disabled:cursor-not-allowed", on ? "bg-surface text-fg shadow-xs" : "text-fg-muted hover:text-fg")}
+            className={clsx("inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-sm font-medium disabled:cursor-not-allowed", on ? "bg-chosen text-fg" : "text-fg-muted hover:text-fg")}
           >
             <Icon aria-hidden className={clsx("size-4", STATUS_TEXT[s])} />
             {t(`status_${s}`)}

@@ -54,7 +54,7 @@ export function SimPage({ title, description, actions, children, wide = true }: 
 
 export function Panel({ title, actions, children, id, className }: { title: string; actions?: ReactNode; children: ReactNode; id: string; className?: string }) {
   return (
-    <section aria-labelledby={id} className={`min-w-0 rounded-xl border border-line bg-surface p-[min(0.75rem,var(--d-pad))] shadow-card ${className ?? ""}`}>
+    <section aria-labelledby={id} className={`min-w-0 rounded-xl bg-surface p-[min(0.75rem,var(--d-pad))] ${className ?? ""}`}>
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <h2 id={id} className="type-heading text-fg">
           {title}

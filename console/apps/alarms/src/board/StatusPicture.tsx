@@ -143,7 +143,7 @@ export function StatusPicture({ alarms, aside }: { alarms: Alarm[]; aside?: Reac
   return (
     <section aria-labelledby="al-picture" className="grid min-w-0 items-start gap-[var(--d-gap)] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div className="flex min-w-0 flex-col gap-[var(--d-gap)]">
-        <div className="min-w-0 rounded-xl border border-line bg-surface p-[min(1rem,var(--d-pad))] shadow-card">
+        <div className="min-w-0 rounded-xl bg-surface p-[min(1rem,var(--d-pad))]">
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
             <h2 id="al-picture" className="type-heading text-fg">{t("pictureTitle")}</h2>
             <MapKey />
@@ -197,8 +197,7 @@ function chipFor(t: AT, a: Alarm) {
     <li key={a.id}>
       <Link
         to={`/alarms/a/${encodeURIComponent(a.id)}`}
-        className={clsx("flex min-w-0 items-center gap-1.5 rounded-md border px-2 py-1 text-xs hover:bg-surface-2", SEV[a.severity].soft)}
-        style={{ borderColor: SEV[a.severity].stroke }}
+        className="flex min-w-0 items-center gap-1.5 rounded-md bg-surface px-2 py-1 text-xs hover:bg-surface-2"
       >
         <span className={clsx("font-semibold", SEV[a.severity].text)}>{SEV[a.severity].short}</span>
         <span className="min-w-0 truncate text-fg">{a.subject.label || a.subject.id || a.title}</span>
@@ -212,14 +211,14 @@ function chipFor(t: AT, a: Alarm) {
 function PlatformChain({ alarms }: { alarms: Alarm[] }) {
   const t = useAT();
   return (
-    <div className="rounded-xl border border-line bg-surface p-[min(1rem,var(--d-pad))] shadow-card">
+    <div className="rounded-xl bg-surface p-[min(1rem,var(--d-pad))]">
       <h2 className="type-heading mb-[var(--d-gap-s)] text-fg">{t("platformTitle")}</h2>
       <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {LAYERS.map((l, i) => {
           const here = alarms.filter((a) => l.kinds.includes(a.subject.kind)).sort((a, b) => sevRank(b.severity) - sevRank(a.severity));
           const w = worst(here);
           return (
-            <li key={l.key} className="relative flex min-w-0 flex-col gap-2 rounded-lg border-2 p-2" style={{ borderColor: w ? SEV[w.severity].stroke : "var(--c-line)" }}>
+            <li key={l.key} className={`relative flex min-w-0 flex-col gap-2 rounded-lg p-2 ${w ? SEV[w.severity].soft : "bg-surface-2"}`}>
               <div className="flex items-center justify-between gap-1">
                 <span className="text-xs font-semibold text-fg">{t(l.key)}</span>
                 {i < LAYERS.length - 1 && <span aria-hidden className="absolute -right-2 top-3 z-10 hidden text-fg-subtle sm:block">›</span>}
@@ -250,7 +249,7 @@ function RiverColumn({ rivers, alarms }: { rivers: River[]; alarms: Alarm[] }) {
     .map((id) => ({ id, name: rivers.find((r) => r.id === id)?.display_name ?? id, alarm: worst(alarms.filter((a) => a.subject.id === id)) }))
     .sort((a, b) => (b.alarm ? sevRank(b.alarm.severity) : 0) - (a.alarm ? sevRank(a.alarm.severity) : 0) || a.name.localeCompare(b.name));
   return (
-    <div className="rounded-xl border border-line bg-surface p-[min(1rem,var(--d-pad))] shadow-card">
+    <div className="rounded-xl bg-surface p-[min(1rem,var(--d-pad))]">
       <h2 className="type-heading mb-[var(--d-gap-s)] text-fg">{t("riversTitle")}</h2>
       <ul className="grid gap-2 sm:grid-cols-2">
         {rows.map((r) => {

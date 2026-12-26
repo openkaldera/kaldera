@@ -47,7 +47,7 @@ export function Band({
         ref={ref}
         role="img"
         aria-label={label(Math.round(covered(boxes) * 100), gaps.length)}
-        className={`relative h-6 overflow-hidden rounded-sm border border-line bg-surface-2 ${onPick ? "cursor-crosshair touch-none" : ""}`}
+        className={`relative h-6 overflow-hidden rounded-sm bg-surface-2 ${onPick ? "cursor-crosshair touch-none" : ""}`}
         onPointerDown={
           onPick
             ? (e) => {

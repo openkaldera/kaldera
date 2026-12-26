@@ -227,7 +227,7 @@ function ChannelCard({ name, c, others, usedBy, disabled, testable, onChange, on
   const set = (p: Partial<Channel>) => onChange({ ...c, ...p });
   const secretLabel = c.kind === "telegram" ? t("secretToken") : c.kind === "email" ? t("secretPassword") : t("secretUrl");
   return (
-    <li className="rounded-lg border border-line p-3">
+    <li className="rounded-lg bg-surface-2 p-3">
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <span aria-hidden className="grid size-8 place-items-center rounded-full bg-accent-soft text-accent"><Icon className="size-4" /></span>
         <div className="min-w-40 flex-1">
@@ -302,7 +302,7 @@ function Chips<V extends string>({ label, all, chosen, onChange, disabled, rende
             aria-pressed={on.includes(v)}
             disabled={disabled}
             onClick={() => onChange(on.includes(v) ? on.filter((x) => x !== v) : [...on, v])}
-            className={clsx("inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs disabled:opacity-60", on.includes(v) ? "border-accent bg-accent-soft font-semibold text-fg" : "border-line text-fg-muted hover:text-fg")}
+            className={clsx("inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs disabled:opacity-60", on.includes(v) ? "bg-accent-soft font-semibold text-accent ring-1 ring-inset ring-accent" : "bg-tonal text-fg-muted hover:bg-tonal-hover hover:text-fg")}
           >
             {render(v)}
           </button>
@@ -324,7 +324,7 @@ function RouteCard({ r, channels, rules, taken, disabled, onChange, onRemove }: 
   const set = (p: Partial<Route>) => onChange({ ...r, ...p });
   const none = <V,>(v: V[]) => (v.length ? v : undefined);
   return (
-    <li className="rounded-lg border border-line p-3">
+    <li className="rounded-lg bg-surface-2 p-3">
       <div className="mb-3 flex flex-wrap items-end gap-2">
         <div className="min-w-40 flex-1">
           <Field label={t("routeName")} error={nameBad}>
@@ -421,7 +421,7 @@ function Flow({ rules, routes, channels }: { rules: RuleRef[]; routes: Route[]; 
         <ul style={{ height: h }}>
           {routes.map((r, j) => (
             <li key={j} className={clsx(cell, "font-medium", reached.has(j) ? "text-fg" : "text-fg-subtle")} style={{ height: ROW }}>
-              <span className="truncate rounded border border-line bg-surface-2 px-1.5 py-0.5">{r.name || "?"}</span>
+              <span className="truncate rounded bg-surface-2 px-1.5 py-0.5">{r.name || "?"}</span>
               {(r.escalate_after_s ?? 0) > 0 && <span className="shrink-0 text-fg-muted">{t("flowAfter", { min: formatNumber((r.escalate_after_s ?? 0) / 60) })}</span>}
             </li>
           ))}

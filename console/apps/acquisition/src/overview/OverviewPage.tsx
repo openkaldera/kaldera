@@ -71,7 +71,7 @@ function ComputerCard({ doc, group: g, live }: { doc: NetworkDocument; group: Co
   const a = g.asset;
   return (
     <Card>
-      <header className="flex flex-wrap items-start gap-x-3 gap-y-1 border-b border-line px-4 py-3">
+      <header className="flex flex-wrap items-start gap-x-3 gap-y-1 px-4 py-3">
         <Cpu aria-hidden className="mt-0.5 size-5 shrink-0 text-fg-muted" />
         <div className="min-w-0 flex-1">
           <h3 className="type-subheading text-fg">
@@ -114,7 +114,7 @@ function ComputerCard({ doc, group: g, live }: { doc: NetworkDocument; group: Co
 function AcquisitionRow({ doc, acquisition: a, live }: { doc: NetworkDocument; acquisition: Acquisition; live: Live }) {
   return (
     <li>
-      <Link to={`/acquisition/${encodeURIComponent(a.id)}`} className="flex flex-col gap-2 px-4 py-3 hover:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
+      <Link to={`/acquisition/${encodeURIComponent(a.id)}`} className="flex flex-col gap-2 px-4 py-3 hover:bg-surface-2/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
         <span className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-sm font-medium text-fg">{a.display_name}</span>
           <HealthBadge health={healthOf(a, live)} />

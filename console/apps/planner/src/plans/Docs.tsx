@@ -94,7 +94,7 @@ function Page({ plan, id, canWrite, onDeleted }: { plan: Plan; id: string; canWr
   const d = q.data;
   if (editing) return <Editor plan={plan} doc={d} onDone={() => setEditing(false)} />;
   return (
-    <article aria-labelledby={`doc-${d.id}`} className="rounded-xl border border-line bg-surface shadow-card">
+    <article aria-labelledby={`doc-${d.id}`} className="rounded-xl bg-surface">
       <header className="flex flex-wrap items-start gap-3 border-b border-line px-5 py-4">
         <div className="min-w-0 flex-1">
           <h2 id={`doc-${d.id}`} className="text-lg font-semibold text-fg">{d.title}</h2>
@@ -171,7 +171,7 @@ function Revisions({ doc, plan, canWrite }: { doc: PlanDoc; plan: Plan; canWrite
               type="button"
               aria-pressed={x.version === shown}
               onClick={() => setShown(x.version)}
-              className={clsx("flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-start text-sm", x.version === shown ? "bg-surface-2 font-medium text-fg" : "text-fg-muted hover:bg-surface-2")}
+              className={clsx("flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-start text-sm", x.version === shown ? "bg-accent-soft font-medium text-fg" : "text-fg-muted hover:bg-surface-2")}
             >
               <Avatar email={x.by} size="xs" />
               <span>
@@ -183,7 +183,7 @@ function Revisions({ doc, plan, canWrite }: { doc: PlanDoc; plan: Plan; canWrite
         ))}
       </ol>
       {r && (
-        <div className="min-w-0 rounded-lg border border-dashed border-line p-4">
+        <div className="min-w-0 rounded-lg bg-surface-2 p-4 [&_code]:bg-tonal [&_pre]:bg-tonal">
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <h3 className="flex-1 text-sm font-semibold text-fg">{r.title}</h3>
             {canWrite && (
@@ -265,7 +265,7 @@ function Editor({ plan, doc, onDone }: { plan: Plan; doc?: PlanDoc; onDone: (id?
       );
   };
   return (
-    <section aria-label={doc ? t("docEditTitle", { title: doc.title }) : t("newDoc")} className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5 shadow-card">
+    <section aria-label={doc ? t("docEditTitle", { title: doc.title }) : t("newDoc")} className="flex flex-col gap-4 rounded-xl bg-surface p-5">
       {conflict && latest.data && (
         <Flashbar tone="warn" title={t("docConflictTitle", { who: people.nameOf(latest.data.updated_by), version: latest.data.version })}>
           <span className="block">{t("docConflictBody")}</span>
@@ -284,7 +284,7 @@ function Editor({ plan, doc, onDone }: { plan: Plan; doc?: PlanDoc; onDone: (id?
           {mode === "write" ? (
             <Textarea aria-label={t("docBody")} value={body} onChange={(e) => setBody(e.target.value)} rows={18} className="font-mono text-sm" />
           ) : (
-            <div className="min-h-64 rounded-lg border border-line p-4">{body.trim() ? <Markdown source={body} base={3} /> : <p className="text-sm text-fg-subtle">{t("docEmpty")}</p>}</div>
+            <div className="min-h-64 rounded-lg bg-surface-2 p-4 [&_code]:bg-tonal [&_pre]:bg-tonal">{body.trim() ? <Markdown source={body} base={3} /> : <p className="text-sm text-fg-subtle">{t("docEmpty")}</p>}</div>
           )}
         </div>
         <p className="text-xs text-fg-muted">{t("docMarkdownHint")}</p>

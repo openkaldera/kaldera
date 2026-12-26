@@ -108,9 +108,9 @@ export function WorkRecordDialog({
     >
       <fieldset>
         <legend className="mb-2 text-xs font-medium text-fg">{t("type")}</legend>
-        <div role="radiogroup" className="inline-flex rounded-lg border border-control p-0.5">
+        <div role="radiogroup" className="inline-flex rounded-lg bg-surface-2 p-0.5">
           {WORK_KINDS.map((k) => (
-            <label key={k} className="cursor-pointer rounded-md px-3 py-1.5 text-sm text-fg-muted has-[:checked]:bg-accent has-[:checked]:font-medium has-[:checked]:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
+            <label key={k} className="cursor-pointer rounded-md px-3 py-1.5 text-sm text-fg-muted hover:text-fg has-[:checked]:bg-chosen has-[:checked]:font-medium has-[:checked]:text-fg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
               <input type="radio" name="wl-kind" value={k} checked={kind === k} onChange={() => setKind(k)} className="sr-only" />
               {t(`wlKind_${k}`)}
             </label>

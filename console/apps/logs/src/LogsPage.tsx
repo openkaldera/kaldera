@@ -89,7 +89,7 @@ function ViewOptions({ hidden, wrap, onChange }: { hidden: Column[]; wrap: boole
         <Settings2 aria-hidden className="size-4" />
         {t("viewOptions")}
       </summary>
-      <div className="absolute end-0 z-30 mt-1 flex w-56 flex-col gap-1 rounded-lg border border-line bg-surface p-[min(0.75rem,var(--d-pad))] shadow-card">
+      <div className="absolute end-0 z-30 mt-1 flex w-56 flex-col gap-1 rounded-lg border border-line bg-surface p-[min(0.75rem,var(--d-pad))] shadow-float">
         <fieldset className="flex flex-col gap-1">
           <legend className="mb-1 text-xs font-semibold text-fg-muted">{t("columns")}</legend>
           {COLUMNS.map((c) => (
@@ -433,7 +433,7 @@ export function LogsView({ station, actions }: { station?: string; actions?: Rea
     <div
       className={clsx(
         "flex flex-col overflow-hidden bg-canvas",
-        embedded ? "h-[min(80vh,60rem)] min-h-[32rem] rounded-xl border border-line" : "-mx-4 -mb-10 -mt-4 h-[calc(100dvh-3rem)] sm:-mx-6 lg:m-0",
+        embedded ? "h-[min(80vh,60rem)] min-h-[32rem] rounded-xl" : "-mx-4 -mb-10 -mt-4 h-[calc(100dvh-3rem)] sm:-mx-6 lg:m-0",
       )}
     >
       {toolbar}
@@ -460,7 +460,7 @@ export function LogsView({ station, actions }: { station?: string; actions?: Rea
                   <Button
                     size="sm"
                     variant="primary"
-                    className="pointer-events-auto shadow-card"
+                    className="pointer-events-auto shadow-float"
                     onClick={() => {
                       resume();
                       table.current?.toTop();

@@ -18,10 +18,10 @@ export function AppHelpSection({ app }: { app: RegisteredApp | undefined }) {
       {help?.topics && help.topics.length > 0 && (
         <div className="mt-3 space-y-1.5">
           {help.topics.map((tp, i) => (
-            <details key={i} className="group rounded-lg border border-line">
+            <details key={i} className="group rounded-lg bg-surface-2">
               <summary
                 {...(i === 0 ? { "data-autofocus": true } : {})}
-                className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent"
+                className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-tonal focus-visible:outline-2 focus-visible:outline-accent"
               >
                 <ChevronRight aria-hidden className="size-4 shrink-0 text-fg-muted transition-transform group-open:rotate-90" />
                 {text(tp.title)}

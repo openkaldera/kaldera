@@ -200,7 +200,7 @@ function LineDetail({ line, view, set, fixedStation }: { line: LogLine; view: Vi
 
       {line.raw && (
         <Section title={t("raw")}>
-          <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-md border border-line bg-surface-2 p-2 font-mono text-xs text-fg">{line.raw}</pre>
+          <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-md bg-surface-2 p-2 font-mono text-xs text-fg">{line.raw}</pre>
         </Section>
       )}
 
@@ -252,7 +252,7 @@ function ContextLines({ line, onShowInTable }: { line: LogLine; onShowInTable: (
   return (
     <div className="flex flex-col gap-2">
       <p className="text-xs text-fg-muted">{t("surroundingHint", { source: line.station ? `${line.station} ${line.service}` : line.service, before: before.length, after: after.length })}</p>
-      <ol aria-label={t("surrounding")} className="flex flex-col rounded-md border border-line">
+      <ol aria-label={t("surrounding")} className="flex flex-col overflow-hidden rounded-md bg-surface-2">
         {before.map((l) => row(l, false))}
         {row(line, true)}
         {after.map((l) => row(l, false))}

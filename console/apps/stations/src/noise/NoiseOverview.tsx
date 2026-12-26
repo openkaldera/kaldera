@@ -68,13 +68,13 @@ function OverviewBody({ data, order }: { data: Overview; order: SortOrder }) {
       </ul>
       {ranked.length > 48 && <Pager page={pager.page} pageSize={pager.pageSize} total={pager.total} onPage={pager.onPage} noun={t("tileChannels").toLowerCase()} />}
       {noResponse.length > 0 && (
-        <section aria-labelledby="noise-no-response" className="rounded-md border border-line bg-surface p-[min(0.75rem,var(--d-pad))]">
+        <section aria-labelledby="noise-no-response" className="rounded-xl bg-surface p-[min(0.75rem,var(--d-pad))]">
           <h2 id="noise-no-response" className="text-sm font-semibold text-fg">{t("noResponseTitle")}</h2>
           <p className="mt-1 text-sm text-fg-muted">{t("noResponseHint")}</p>
           <ul className="mt-2 flex flex-wrap gap-2">
             {noResponse.map((c) => (
               <li key={c.sid}>
-                <Link to={`/stations/inventory`} className="rounded-sm border border-line px-2 py-0.5 font-mono text-xs text-link hover:underline">{channelOf(c.sid).code}</Link>
+                <Link to={`/stations/inventory`} className="rounded-sm bg-tonal px-2 py-0.5 font-mono text-xs text-link hover:bg-tonal-hover hover:underline">{channelOf(c.sid).code}</Link>
               </li>
             ))}
           </ul>
@@ -94,7 +94,7 @@ function ChannelTile({ c, rank, data }: { c: NoiseChannel; rank: number; data: O
   return (
     <Link
       to={`/stations/${encodeURIComponent(ch.station)}?tab=noise&sid=${encodeURIComponent(c.sid)}`}
-      className="block rounded-md border border-line bg-surface p-2 hover:border-accent focus-visible:outline-2 focus-visible:outline-accent"
+      className="block rounded-lg bg-surface p-2 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent"
     >
       <div className="flex items-baseline justify-between gap-2 text-xs">
         <span className="truncate font-mono font-medium text-fg">

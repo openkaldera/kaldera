@@ -152,7 +152,7 @@ export function FigureButton({ title, target, always = false, size = "sm" }: { t
             aria-busy={state === "busy" || undefined}
             onClick={toggle}
           />
-          <span role="status" className={state === "failed" ? "absolute end-0 top-full z-20 mt-1 w-56 rounded-md border border-line bg-surface px-2 py-1 text-xs text-bad shadow-card" : "sr-only"}>
+          <span role="status" className={state === "failed" ? "absolute end-0 top-full z-20 mt-1 w-56 rounded-md border border-line bg-surface px-2 py-1 text-xs text-bad shadow-float" : "sr-only"}>
             {said[state] && format(uiMessages, said[state])}
           </span>
         </>
@@ -166,7 +166,7 @@ export function FigureButton({ title, target, always = false, size = "sm" }: { t
             aria-label={format(uiMessages, "figureMenu", { title })}
             onKeyDown={onKeyDown}
             style={{ position: "fixed", top: at.top, right: at.right }}
-            className="z-50 w-60 rounded-lg border border-line bg-surface p-1 shadow-card"
+            className="z-50 w-60 rounded-lg border border-line bg-surface p-1 shadow-float"
           >
             {canCopy() && (
               <button type="button" role="menuitem" tabIndex={-1} className={item} onClick={() => void run("copy")}>

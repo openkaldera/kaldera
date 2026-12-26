@@ -102,7 +102,7 @@ export function GroupChip({ name, colour, dynamic }: { name: string; colour: Gro
   return (
     <span
       className={clsx("inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs text-fg", dynamic && "border-dashed")}
-      style={{ background: `color-mix(in srgb, ${GROUP_HEX[colour]} 12%, transparent)`, borderColor: `color-mix(in srgb, ${GROUP_HEX[colour]} 40%, transparent)` }}
+      style={{ background: `color-mix(in srgb, ${GROUP_HEX[colour]} 12%, transparent)`, borderColor: dynamic ? `color-mix(in srgb, ${GROUP_HEX[colour]} 40%, transparent)` : "transparent" }}
     >
       <GroupDot colour={colour} className="size-2" />
       <span className="truncate">{name}</span>

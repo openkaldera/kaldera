@@ -156,7 +156,7 @@ function AssignMenu({ index, cams, current, onAssign }: { index: number; cams: C
       <summary aria-label={t("assignTile", { n: index + 1 })} title={t("assignTile", { n: index + 1 })} className={`${chip} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
         <MoreVertical aria-hidden className="size-4" />
       </summary>
-      <div className="absolute end-0 z-30 mt-1 w-60 rounded-lg border border-line bg-surface p-2 shadow-card">
+      <div className="absolute end-0 z-30 mt-1 w-60 rounded-lg border border-line bg-surface p-2 shadow-float">
         <label htmlFor={id} className="mb-1 block text-xs font-medium text-fg-muted">
           {t("assignTile", { n: index + 1 })}
         </label>

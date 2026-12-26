@@ -34,7 +34,7 @@ export function PredictionCard({ p, forecast, where, canPlan, canUpdate, planRea
   const [open, setOpen] = useState(!!defaultOpen);
   const Icon = ICON[p.kind];
   return (
-    <article id={`prediction-${p.id}`} aria-label={predictionTitle(t, p, where)} className="rounded-xl border border-line bg-surface p-4 shadow-card">
+    <article id={`prediction-${p.id}`} aria-label={predictionTitle(t, p, where)} className="rounded-xl bg-surface p-4">
       <div className="flex flex-wrap items-start gap-3">
         <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${p.severity === "fault" ? "bg-bad-soft text-bad" : "bg-warn-soft text-warn"}`}>
           <Icon aria-hidden className="size-4.5" />

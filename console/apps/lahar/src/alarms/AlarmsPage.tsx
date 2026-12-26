@@ -53,7 +53,7 @@ function AlarmsBody({ d }: { d: LaharData }) {
   const sorted = [...d.rivers].sort((a, b) => SEVERITY[stateOf(d, b.id)] - SEVERITY[stateOf(d, a.id)]);
   return (
     <div className="flex flex-col gap-6">
-      <section aria-labelledby="lh-tl" className="rounded-xl border border-line bg-surface p-4 shadow-card">
+      <section aria-labelledby="lh-tl" className="rounded-xl bg-surface p-4">
         <h2 id="lh-tl" className="type-heading mb-3 text-fg">{t("historyTitle")}</h2>
         <Timeline label={t("historyLabel")} lanes={lanes} from={from} to={now} />
         <p className="mt-2 text-xs text-fg-muted">{t("historyKey")}</p>
@@ -87,7 +87,7 @@ function AlarmCard({ d, river, alarm, now, focused }: { d: LaharData; river: Riv
     </tr>
   );
   return (
-    <article ref={ref} aria-labelledby={`lh-al-${river.id}`} className={clsx("flex min-w-0 flex-col gap-4 rounded-xl border bg-surface p-4 shadow-card", focused ? "border-accent ring-2 ring-accent" : alarm.state === "normal" ? "border-line" : alarmStyle(alarm.state).ring)}>
+    <article ref={ref} aria-labelledby={`lh-al-${river.id}`} className={clsx("flex min-w-0 flex-col gap-4 rounded-xl p-4", alarmStyle(alarm.state).ground, focused && "ring-2 ring-accent")}>
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 id={`lh-al-${river.id}`} className="type-heading text-fg">{river.display_name}</h2>
@@ -114,7 +114,7 @@ function AlarmCard({ d, river, alarm, now, focused }: { d: LaharData; river: Riv
         <p className="text-sm text-fg-muted">{t("noReasons")}</p>
       )}
       {alarm.acknowledged && (
-        <p className="rounded-md bg-surface-2 px-3 py-2 text-sm text-fg">{t("ackLine", { who: alarm.acknowledged.by, when: formatRelative(alarm.acknowledged.at, now), note: alarm.acknowledged.note })}</p>
+        <p className="rounded-md bg-tonal px-3 py-2 text-sm text-fg">{t("ackLine", { who: alarm.acknowledged.by, when: formatRelative(alarm.acknowledged.at, now), note: alarm.acknowledged.note })}</p>
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         {event ? <Link to={`/lahar/flow/events/${event.id}`} className="text-sm text-link hover:underline">{t("openDetection")}</Link> : <span />}

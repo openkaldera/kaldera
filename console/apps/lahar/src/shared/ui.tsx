@@ -4,11 +4,11 @@ import { formatNumber } from "@openkaldera/app-sdk";
 import type { AlarmState, DetectorState, GaugeState, PointKind } from "../api/schemas";
 import { useLT, type LT } from "./frame";
 
-const ALARM: Record<AlarmState, { icon: LucideIcon; pill: string; text: string; ring: string; fill: string }> = {
-  normal: { icon: CheckCircle2, pill: "bg-ok-soft text-ok", text: "text-ok", ring: "border-line", fill: "var(--c-ok)" },
-  watch: { icon: Eye, pill: "bg-warn-soft text-warn", text: "text-warn", ring: "border-warn/50", fill: "var(--c-warn)" },
-  warning: { icon: AlertTriangle, pill: "bg-bad-soft text-bad", text: "text-bad", ring: "border-bad/60", fill: "var(--c-bad)" },
-  flow: { icon: Waves, pill: "bg-bad text-bad-fg", text: "text-bad", ring: "border-bad", fill: "var(--c-bad)" },
+const ALARM: Record<AlarmState, { icon: LucideIcon; pill: string; text: string; ground: string; fill: string }> = {
+  normal: { icon: CheckCircle2, pill: "bg-ok-soft text-ok", text: "text-ok", ground: "bg-surface", fill: "var(--c-ok)" },
+  watch: { icon: Eye, pill: "bg-warn-soft text-warn", text: "text-warn", ground: "bg-warn-soft", fill: "var(--c-warn)" },
+  warning: { icon: AlertTriangle, pill: "bg-bad-soft text-bad", text: "text-bad", ground: "bg-bad-soft", fill: "var(--c-bad)" },
+  flow: { icon: Waves, pill: "bg-bad text-bad-fg", text: "text-bad", ground: "bg-bad-soft", fill: "var(--c-bad)" },
 };
 export const alarmStyle = (s: AlarmState) => ALARM[s];
 
@@ -47,7 +47,7 @@ export function ThresholdBar({ label, value, watch, warning, unit = "mm" }: { la
         aria-valuemax={Math.round(max)}
         aria-valuenow={value}
         aria-valuetext={t("thresholdValueText", { value: formatNumber(value, { maximumFractionDigits: 1 }), watch, warning, unit })}
-        className="relative mt-1 h-2 rounded-full bg-surface-2"
+        className="relative mt-1 h-2 rounded-full bg-tonal"
       >
         <div className="absolute inset-y-0 start-0 rounded-full" style={{ width: pct(value), background: state === "normal" ? "var(--lh-rain-3)" : ALARM[state].fill }} />
         <div className="absolute -inset-y-0.5 w-0.5 bg-warn" style={{ insetInlineStart: pct(watch) }} />

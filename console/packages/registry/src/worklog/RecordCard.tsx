@@ -30,10 +30,10 @@ export function RecordCard({
 
   return (
     <li className={`relative mb-3 ms-7 ${replaced ? "opacity-70" : ""}`}>
-      <span aria-hidden className={`absolute -start-[2.65rem] top-2.5 flex size-8 items-center justify-center rounded-full border ${KIND_DOT[kind]}`}>
+      <span aria-hidden className={`absolute -start-[2.65rem] top-2.5 flex size-8 items-center justify-center rounded-full ${KIND_DOT[kind]}`}>
         <Icon className="size-4" />
       </span>
-      <article className={`group relative rounded-lg border bg-surface px-4 py-3 hover:border-accent/60 hover:bg-surface-2/40 ${selected ? "border-accent ring-1 ring-accent" : "border-line"}`}>
+      <article className={`group relative rounded-lg px-4 py-3 ${selected ? "bg-accent-soft" : "bg-surface-2 hover:bg-tonal-hover"}`}>
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <h4 className="font-semibold text-fg">
@@ -44,7 +44,7 @@ export function RecordCard({
             </h4>
             <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted">
               <Badge tone={KIND_TONE[kind]}>{kindLabel(r)}</Badge>
-              {r.concern && <span className="rounded border border-line bg-surface-2 px-1.5 py-0.5 text-fg">{r.concern.label}</span>}
+              {r.concern && <span className="rounded bg-surface px-1.5 py-0.5 text-fg">{r.concern.label}</span>}
               {r.place && (
                 <span className="inline-flex items-center gap-1 text-fg">
                   <MapPin aria-hidden className="size-3.5 text-fg-muted" />
@@ -77,7 +77,7 @@ export function RecordCard({
           )}
 
         </div>
-        <p className="mt-1.5 text-xs text-fg-subtle">{t("wlRecordedBy", { who: e.actor, when: formatRelative(e.at) })}</p>
+        <p className="mt-1.5 text-xs text-fg-muted">{t("wlRecordedBy", { who: e.actor, when: formatRelative(e.at) })}</p>
       </article>
     </li>
   );

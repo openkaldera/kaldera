@@ -16,7 +16,7 @@ function GuideCard({ g, n }: { g: Guide; n: number }) {
   const foreign = g.lang !== useLocale();
   const sections = headings(g.blocks).filter((h) => h.level === 2).length;
   return (
-    <Link to={g.id} className="group flex min-w-0 flex-col rounded-xl border border-line bg-surface p-5 shadow-card transition-colors hover:border-accent/60">
+    <Link to={g.id} className="group flex min-w-0 flex-col rounded-xl bg-surface p-5 transition-colors hover:bg-surface-2">
       <div className="flex items-center gap-3">
         <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft font-mono text-sm font-bold text-accent">
           {String(n).padStart(2, "0")}
@@ -127,7 +127,7 @@ export function GuidePage() {
             footer={
               <nav aria-label={t("guideNavigation")} className="mt-12 grid max-w-[46rem] gap-3 border-t border-line pt-6 sm:grid-cols-2">
                 {prev ? (
-                  <Link to={`${base}/guides/${prev.id}`} className="group rounded-lg border border-line p-4 hover:border-accent/60">
+                  <Link to={`${base}/guides/${prev.id}`} className="group rounded-lg bg-surface p-4 hover:bg-surface-2">
                     <span className="flex items-center gap-1 text-xs text-fg-muted">
                       <ArrowLeft aria-hidden className="size-3.5" />
                       {t("previous")}
@@ -138,7 +138,7 @@ export function GuidePage() {
                   <span />
                 )}
                 {next && (
-                  <Link to={`${base}/guides/${next.id}`} className="group rounded-lg border border-line p-4 text-end hover:border-accent/60">
+                  <Link to={`${base}/guides/${next.id}`} className="group rounded-lg bg-surface p-4 text-end hover:bg-surface-2">
                     <span className="flex items-center justify-end gap-1 text-xs text-fg-muted">
                       {t("next")}
                       <ArrowRight aria-hidden className="size-3.5" />

@@ -35,7 +35,7 @@ export function OverviewPage() {
         <Tiles d={d} />
         <RiverLines d={d} now={now} />
         <section aria-label={t("mapSection")} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 sm:max-xl:[&>*:last-child:nth-child(even)]:col-span-2">
-          <div className="min-w-0 rounded-xl border border-line bg-surface p-4 shadow-card sm:col-span-2 xl:row-span-2">
+          <div className="min-w-0 rounded-xl bg-surface p-4 sm:col-span-2 xl:row-span-2">
             <CatchmentMap
               hazards={shown}
               now={now}
@@ -99,7 +99,7 @@ function ActiveAlerts({ d, now }: { d: LaharData; now: number }) {
           const next = event?.arrivals.find((x) => !x.passed && points.find((p) => p.id === x.point_id)?.kind === "village");
           const nextPoint = next ? points.find((p) => p.id === next.point_id) : null;
           return (
-            <li key={a.river_id} className={clsx("flex min-w-0 flex-col gap-3 rounded-xl border-2 bg-surface p-4 shadow-card", alarmStyle(a.state).ring)}>
+            <li key={a.river_id} className={clsx("flex min-w-0 flex-col gap-3 rounded-xl p-4", alarmStyle(a.state).ground)}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
                   <h3 className="type-subheading text-fg">{river.display_name}</h3>
@@ -108,7 +108,7 @@ function ActiveAlerts({ d, now }: { d: LaharData; now: number }) {
                 <span className="text-xs text-fg-muted">{t("since", { when: formatRelative(a.since, now) })}</span>
               </div>
               {nextPoint && next && (
-                <p className="flex items-center gap-2 rounded-md bg-bad-soft px-3 py-2 text-sm font-semibold text-bad">
+                <p className="flex items-center gap-2 rounded-md bg-surface px-3 py-2 text-sm font-semibold text-bad">
                   <Waves aria-hidden className="size-4 shrink-0" />
                   {t("frontEta", { place: nextPoint.display_name, time: minutes(Date.parse(next.eta) - now) })}
                 </p>
@@ -159,7 +159,7 @@ function RiverLines({ d, now }: { d: LaharData; now: number }) {
   const stateOf = (id: string) => d.overview.alarms.find((a) => a.river_id === id)?.state ?? "normal";
   const rivers = [...d.rivers].sort((a, b) => SEVERITY[stateOf(b.id)] - SEVERITY[stateOf(a.id)]);
   return (
-    <section aria-labelledby="lh-lines" className="rounded-xl border border-line bg-surface p-4 shadow-card">
+    <section aria-labelledby="lh-lines" className="rounded-xl bg-surface p-4">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="lh-lines" className="type-heading text-fg">{t("linesTitle")}</h2>
         <p className="text-xs text-fg-muted">{t("linesKey")}</p>

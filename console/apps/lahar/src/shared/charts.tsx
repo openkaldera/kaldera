@@ -159,7 +159,7 @@ export function TimeChart({
         {t("chartSummary", { from: fmtTime(from, true, zone), to: fmtTime(to, true, zone), latest: latest === null ? t("noData") : fmt(latest) })}
       </p>
       {table ? (
-        <div style={{ maxHeight: Math.max(height, 160) }} className="overflow-auto rounded-md border border-line">
+        <div style={{ maxHeight: Math.max(height, 160) }} className="overflow-auto rounded-md">
           <table className="w-full text-sm">
             <caption className="sr-only">{label}</caption>
             <thead className="sticky top-0 bg-surface-2 text-left text-xs text-fg-muted">
@@ -259,7 +259,7 @@ export function TimeChart({
             </svg>
           )}
           {readout && (
-            <div aria-hidden className="pointer-events-none absolute end-2 top-1 rounded-md border border-line bg-surface px-2 py-1 text-xs tabular-nums text-fg shadow-card">
+            <div aria-hidden className="pointer-events-none absolute end-2 top-1 rounded-md border border-line bg-surface px-2 py-1 text-xs tabular-nums text-fg shadow-float">
               {readout}
             </div>
           )}

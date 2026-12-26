@@ -110,7 +110,7 @@ export function ThumbGrid({
             const name = cam ? cameraName(cam) : s.sid;
             const on = selected.has(segKey(s));
             return (
-              <li key={segKey(s)} className={`group relative overflow-hidden rounded-md border bg-surface ${on ? "border-accent ring-1 ring-accent" : "border-line"}`}>
+              <li key={segKey(s)} className={`group relative overflow-hidden rounded-md bg-surface hover:bg-tonal-hover ${on ? "ring-2 ring-accent" : ""}`}>
                 <button
                   type="button"
                   data-index={i}

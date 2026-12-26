@@ -85,7 +85,7 @@ export function NetworkSettingsPage() {
               type="button"
               aria-current={s === scope ? "page" : undefined}
               onClick={() => s !== scope && leave.ask(() => setPicked(s))}
-              className={clsx("rounded-full border px-3 py-1 text-sm", s === scope ? "border-accent bg-accent-soft text-fg" : "border-line text-fg-muted hover:text-fg")}
+              className={clsx("rounded-full px-3 py-1 text-sm", s === scope ? "bg-accent-soft text-fg" : "bg-surface text-fg-muted hover:bg-tonal-hover hover:text-fg")}
             >
               {s}
             </button>
@@ -252,7 +252,7 @@ function Editor({ entry, can, reason }: { entry: SettingsEntry; can: boolean; re
             ) : (
               <ul className="grid max-h-[60dvh] gap-2 overflow-y-auto sm:grid-cols-2 xl:grid-cols-4">
                 {(d.edm ?? []).filter((l) => textMatches(lineQuery, `${l.title} ${l.benchmark.name} ${l.reflector.name}`)).map((l) => (
-                  <li key={l.id} className="flex items-end justify-between gap-3 rounded-lg border border-line px-3 py-2">
+                  <li key={l.id} className="flex items-end justify-between gap-3 rounded-lg bg-surface-2 px-3 py-2">
                     <div className="min-w-0 text-sm">
                       <div className="truncate font-medium">{l.title}</div>
                       <div className="truncate text-xs text-fg-muted">

@@ -37,7 +37,7 @@ export function FiringCard({ alert: a, tz, canAck }: { alert: Alert; tz: string;
     }
   };
   return (
-    <article className={clsx("rounded-xl border p-4 shadow-card", sev.box)} aria-label={`${sevLabel}: ${a.display_name}`}>
+    <article className={clsx("rounded-xl p-4", sev.box)} aria-label={`${sevLabel}: ${a.display_name}`}>
       <div className="flex items-start gap-3">
         <sev.Icon aria-hidden className={clsx("mt-0.5 size-6 shrink-0", sev.text)} />
         <div className="min-w-0 flex-1">

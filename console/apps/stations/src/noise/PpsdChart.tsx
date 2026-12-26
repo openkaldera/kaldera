@@ -147,7 +147,7 @@ export function PpsdChart({ data, height }: { data: NoisePpsd; height: number })
         {idx !== null && (
           <div
             aria-live="polite"
-            className="pointer-events-none absolute top-2 z-10 rounded-md border border-line bg-surface px-2 py-1 text-xs tabular-nums shadow-card"
+            className="pointer-events-none absolute top-2 z-10 rounded-md border border-line bg-surface px-2 py-1 text-xs tabular-nums shadow-float"
             style={cx > width / 2 ? { right: width - cx + 8 } : { left: cx + 8 }}
           >
             <div className="font-semibold text-fg">{t("readPeriod", { p: periodText(periods[idx]!), f: formatNumber(1 / periods[idx]!, { maximumSignificantDigits: 3 }) })}</div>

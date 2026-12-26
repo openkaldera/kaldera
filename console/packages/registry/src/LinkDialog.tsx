@@ -77,8 +77,8 @@ export function LinkDialog({ open, onClose, doc, link, from }: { open: boolean; 
       <Field label={t("linkTo")} hint={t("linkToHint")}>
         {select(toId, setToId)}
       </Field>
-      <fieldset className="flex flex-col gap-4 rounded-lg border border-line p-4">
-        <legend className="px-1 text-sm font-medium text-fg">{t("linkProbe")}</legend>
+      <fieldset className="flex flex-col gap-4 rounded-lg bg-surface-2 p-4">
+        <legend className="float-start text-sm font-medium text-fg">{t("linkProbe")}</legend>
         <p className="-mt-1 text-xs text-fg-muted">{t("linkProbeHint")}</p>
         <Field label={t("linkProbeTarget")} hint={t("linkProbeTargetHint")}>
           <input className={`${inputClass} font-mono`} value={target} onChange={(e) => setTarget(e.target.value)} placeholder="10.20.1.2:80" />

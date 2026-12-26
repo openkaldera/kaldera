@@ -227,7 +227,7 @@ function FfmForm({ volcano, form, setForm, onSubmit, busy, onSave, canSave, canR
                 type="button"
                 aria-pressed={on}
                 onClick={() => set({ types: on ? form.types.filter((x) => x !== ty) : [...form.types, ty].sort() })}
-                className={clsx("rounded border px-1.5 py-0.5 font-mono text-xs", on ? "border-accent bg-accent-soft text-fg" : "border-line text-fg-muted hover:text-fg")}
+                className={clsx("rounded px-1.5 py-0.5 font-mono text-xs", on ? "bg-accent-soft text-fg" : "bg-tonal text-fg-muted hover:bg-tonal-hover hover:text-fg")}
               >
                 {ty}
               </button>
@@ -298,7 +298,7 @@ function ResultView({ r, stored }: { r: Result; stored?: StoredFit }) {
       <div className="flex shrink-0 flex-col gap-[var(--d-gap-s)] xl:flex-row xl:*:flex-1">
         <DecisionNotice text={r.label} />
         {r.warnings.length > 0 && (
-          <ul className="rounded-lg border border-warn/40 bg-warn-soft px-[min(0.75rem,var(--d-pad))] py-2 text-xs text-fg" aria-label={t("warnings")}>
+          <ul className="rounded-lg bg-warn-soft px-[min(0.75rem,var(--d-pad))] py-2 text-xs text-fg" aria-label={t("warnings")}>
             {r.warnings.map((w) => (
               <li key={w}>{w}</li>
             ))}
@@ -334,7 +334,7 @@ function FitCard({ f, skill }: { f: Fit; skill?: Skill }) {
     </div>
   );
   return (
-    <section aria-label={t(f.method === "mle" ? "method_mle" : "method_linear")} className="rounded-lg border border-line p-[min(0.75rem,var(--d-pad))] text-xs" style={{ borderInlineStartColor: METHOD_COLOR[f.method], borderInlineStartWidth: 4 }}>
+    <section aria-label={t(f.method === "mle" ? "method_mle" : "method_linear")} className="rounded-lg bg-surface-2 p-[min(0.75rem,var(--d-pad))] text-xs" style={{ borderInlineStartColor: METHOD_COLOR[f.method], borderInlineStartWidth: 4 }}>
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <h3 className="text-sm font-medium text-fg">{t(f.method === "mle" ? "method_mle" : "method_linear")}</h3>
         <Badge tone={f.ok ? "ok" : "warn"}>{f.ok ? t("fitOk") : t("fitNotOk")}</Badge>

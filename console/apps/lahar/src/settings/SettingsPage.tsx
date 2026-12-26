@@ -472,7 +472,7 @@ function ThresholdsTab({ river }: { river: River }) {
         <fieldset className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
           <legend className="type-subheading mb-2 text-fg">{t("rainThresholds")}</legend>
           {PAIRS.map((k) => (
-            <div key={k} className="grid grid-cols-2 gap-2 rounded-lg border border-line p-3">
+            <div key={k} className="grid grid-cols-2 gap-2 rounded-lg bg-surface-2 p-3">
               <div className="col-span-2 text-sm font-medium text-fg">{t(`pair_${k}`)}</div>
               {input(`${k}.watch`, t("alarm_watch"))}
               {input(`${k}.warning`, t("alarm_warning"))}
@@ -481,12 +481,12 @@ function ThresholdsTab({ river }: { river: River }) {
         </fieldset>
         <fieldset className="grid gap-4 sm:grid-cols-2">
           <legend className="type-subheading mb-2 text-fg">{t("idCurveRow")}</legend>
-          <div className="grid grid-cols-2 gap-2 rounded-lg border border-line p-3">
+          <div className="grid grid-cols-2 gap-2 rounded-lg bg-surface-2 p-3">
             <div className="col-span-2 text-sm font-medium text-fg">{t("alarm_watch")}</div>
             {input("id.watch.a", "a", "0.1")}
             {input("id.watch.b", "b", "0.01")}
           </div>
-          <div className="grid grid-cols-2 gap-2 rounded-lg border border-line p-3">
+          <div className="grid grid-cols-2 gap-2 rounded-lg bg-surface-2 p-3">
             <div className="col-span-2 text-sm font-medium text-fg">{t("alarm_warning")}</div>
             {input("id.warning.a", "a", "0.1")}
             {input("id.warning.b", "b", "0.01")}

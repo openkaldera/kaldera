@@ -12,6 +12,10 @@
  * text-fg-muted), never raw colours. The palette comes from the mark (public/kaldera-mark.svg): indigo for
  * action and selection, teal for success and the active-place indicator, a dark indigo slate for the top bar.
  * Status colours stay semantic and always appear with a shape and a text label.
+ *
+ * The look is flat: a section is set apart by its ground (surface on canvas, surface-2 inside a surface), not by a
+ * frame or a shadow. Only what floats has a shadow (shadow-float) and an edge. Fields keep their border, actions a
+ * filled shape (tonal), and strong colour is kept for the volcano's state and the data.
  */
 /* .light-paper keeps a printed page's preview light in the dark theme. */
 .light-paper,
@@ -22,7 +26,7 @@
   --c-canvas: #f4f6fb;
   --c-surface: #ffffff;
   --c-surface-2: #eef1f8;
-  --c-line: #dfe3ee;
+  --c-line: #e8ebf3; /* hairlines inside a panel; panels themselves have no frame */
   --c-control: #727a96; /* control borders: 4.2:1 against the surface (WCAG 1.4.11 needs 3:1) */
   --c-fg: #121735;
   --c-fg-muted: #4f5772;
@@ -61,8 +65,10 @@
   --c-chrome-hover: #22262e;
   --c-chrome-focus: #8fa3ff; /* the focus ring on the bar: 7:1 against it */
   --c-link: #3b5bdb;
-  --shadow-card: 0 1px 2px rgb(18 23 53 / 0.05), 0 6px 16px -8px rgb(18 23 53 / 0.1);
-  --shadow-button: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 1px 2px rgb(18 23 53 / 0.18);
+  --c-chosen: #ffffff; /* the picked one in a row of choices */
+  --tonal: color-mix(in srgb, var(--c-fg) 7%, transparent); /* the ground of an action */
+  --tonal-hover: color-mix(in srgb, var(--c-fg) 12%, transparent);
+  --shadow-float: 0 2px 6px rgb(18 23 53 / 0.08), 0 12px 28px -10px rgb(18 23 53 / 0.24); /* only for what floats over the page */
   --scrim: rgb(13 15 20 / 0.5);
   color-scheme: light;
   /* Density: sizes the primitives read. A compact page (data-density="compact") overrides them below. */
@@ -115,7 +121,7 @@
   --c-canvas: #0b0d11;
   --c-surface: #121419;
   --c-surface-2: #1a1d23;
-  --c-line: #2a2e36;
+  --c-line: #20242b;
   --c-control: #6f7684;
   --c-fg: #e6e8ec;
   --c-fg-muted: #a3a8b3;
@@ -153,10 +159,37 @@
   --c-chrome-hover: #1c1f26;
   --c-chrome-focus: #8fa3ff;
   --c-link: #8fa3ff;
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 20px -10px rgb(0 0 0 / 0.5);
-  --shadow-button: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(0 0 0 / 0.4);
+  --c-chosen: #343a45;
+  --tonal: color-mix(in srgb, var(--c-fg) 10%, transparent);
+  --tonal-hover: color-mix(in srgb, var(--c-fg) 16%, transparent);
+  --shadow-float: 0 2px 6px rgb(0 0 0 / 0.4), 0 14px 30px -10px rgb(0 0 0 / 0.7);
   --scrim: rgb(0 0 0 / 0.6);
   color-scheme: dark;
+}
+
+/* An action over a picture or a chart needs its own ground: a tint of the text would vanish there. */
+:is(.bg-black *, .shadow-float).bg-tonal {
+  background-color: var(--c-surface);
+}
+:is(.bg-black *, .shadow-float).bg-tonal:hover {
+  background-color: var(--c-surface-2);
+}
+
+/* A badge on a block of its own state's ground would lose its shape. */
+:is(.bg-bad-soft .bg-bad-soft, .bg-warn-soft .bg-warn-soft, .bg-ok-soft .bg-ok-soft, .bg-info-soft .bg-info-soft) {
+  background-color: var(--c-surface);
+}
+
+/* A hover that keeps the ground under it, for blocks whose ground says what state they are in. */
+@utility hover-tint {
+  &:hover {
+    background-image: linear-gradient(var(--tonal), var(--tonal));
+  }
+}
+
+/* A dashed edge stands alone (nothing here yet, drop here), so it is stronger than a hairline. */
+.border-dashed.border-line {
+  border-color: color-mix(in srgb, var(--c-control) 45%, var(--c-line));
 }
 
 @theme inline {
@@ -182,12 +215,14 @@
   --color-bad-strong: var(--c-bad-strong);
   --color-bad-fg: var(--c-bad-fg);
   --color-scrim: var(--scrim);
-  --shadow-button: var(--shadow-button);
+  --color-chosen: var(--c-chosen);
+  --color-tonal: var(--tonal);
+  --color-tonal-hover: var(--tonal-hover);
   --color-chrome-line: var(--c-chrome-line);
   --color-chrome-raised: var(--c-chrome-raised);
   --color-chrome-hover: var(--c-chrome-hover);
   --color-chrome-focus: var(--c-chrome-focus);
-  --shadow-card: var(--shadow-card);
+  --shadow-float: var(--shadow-float);
   --color-brand: var(--c-brand);
   --color-ok: var(--c-ok);
   --color-ok-soft: var(--c-ok-soft);
@@ -426,8 +461,13 @@ select:not([multiple]):not([size]):hover {
   :is(.flex, .inline-flex, .grid) > a[href]:not([data-compact]):not(.sr-only) {
     min-height: 44px;
     min-width: 44px;
+  }
+  /* A link that is a card (blocks inside, or a column) keeps its own layout; the others centre their text in the 44 px. */
+  a[href]:is(.flex, .inline-flex, .block):not([data-compact], .sr-only, .flex-col, .rounded-xl, :has(> :is(div, section, article, p, ul, ol, dl, header, h2, h3, h4, .block, .flex, .grid))),
+  :is(.flex, .inline-flex, .grid) > a[href]:not([data-compact], .sr-only, .flex-col, .rounded-xl, :has(> :is(div, section, article, p, ul, ol, dl, header, h2, h3, h4, .block, .flex, .grid))) {
     display: inline-flex;
     align-items: center;
+    max-width: 100%;
   }
 }
 @media (max-width: 767px) {

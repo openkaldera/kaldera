@@ -88,7 +88,7 @@ function GroupCards({ onCreate }: { onCreate: () => void }) {
           const soon = expiringMembers(g, now);
           return (
             <li key={g.id}>
-              <Link to={`/access/groups/${encodeURIComponent(g.id)}`} className="block h-full rounded-xl hover:ring-2 hover:ring-accent/30 focus-visible:outline-2 focus-visible:outline-accent">
+              <Link to={`/access/groups/${encodeURIComponent(g.id)}`} className="block h-full rounded-xl [&:hover>section]:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent">
                 <Card className="flex h-full flex-col gap-3 p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">

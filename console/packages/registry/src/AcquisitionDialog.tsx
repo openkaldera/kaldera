@@ -131,8 +131,8 @@ export function AcquisitionDialog({
         <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} placeholder={t("acqNamePlaceholder")} />
       </Field>
 
-      <fieldset className="flex flex-col gap-2 rounded-lg border border-line p-4">
-        <legend className="px-1 text-sm font-medium text-fg">{t("acqInstruments")}</legend>
+      <fieldset className="flex flex-col gap-2 rounded-lg bg-surface-2 p-4">
+        <legend className="float-start text-sm font-medium text-fg">{t("acqInstruments")}</legend>
         {has("acqInstrumentRequired") && <p role="alert" className="text-xs text-bad">{t("acqInstrumentRequired")}</p>}
         {siteGroups.length === 0 ? (
           <p className="text-xs text-fg-muted">{t("acqNoInstruments")}</p>
@@ -202,8 +202,8 @@ export function AcquisitionDialog({
         </Field>
       </div>
 
-      <fieldset className="flex flex-col gap-2 rounded-lg border border-line p-4">
-        <legend className="px-1 text-sm font-medium text-fg">{t("acqLinks")}</legend>
+      <fieldset className="flex flex-col gap-2 rounded-lg bg-surface-2 p-4">
+        <legend className="float-start text-sm font-medium text-fg">{t("acqLinks")}</legend>
         <p className="-mt-1 text-xs text-fg-muted">{t("acqLinksHint")}</p>
         {nearLinks.length > 0 ? <ul className="flex flex-col gap-1">{nearLinks.map(linkBox)}</ul> : <p className="text-xs text-fg-muted">{t("acqNoSuggestedLinks")}</p>}
         {otherLinks.length > 0 && (

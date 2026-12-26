@@ -76,8 +76,8 @@ function Bands({ s }: { s: Summary }) {
           const st = SEV[k];
           const Icon = st.icon;
           return (
-            <li key={k} className={clsx("relative flex min-w-0 items-center gap-[var(--d-gap-s)] overflow-hidden rounded-xl border bg-surface p-[min(1rem,var(--d-pad))] shadow-card", n ? "border-transparent" : "border-line")} style={n ? { boxShadow: `inset 0 0 0 2px ${st.stroke}` } : undefined}>
-              <span aria-hidden className={clsx("hidden size-11 shrink-0 sm:flex items-center justify-center rounded-full", n ? st.soft : "bg-surface-2")}>
+            <li key={k} className={clsx("relative flex min-w-0 items-center gap-[var(--d-gap-s)] overflow-hidden rounded-xl p-[min(1rem,var(--d-pad))]", n ? st.soft : "bg-surface")}>
+              <span aria-hidden className={clsx("hidden size-11 shrink-0 sm:flex items-center justify-center rounded-full", n ? "bg-surface" : "bg-surface-2")}>
                 <Icon className={clsx("size-5", n ? st.text : "text-fg-subtle")} />
               </span>
               <div className="min-w-0">
@@ -93,7 +93,7 @@ function Bands({ s }: { s: Summary }) {
           {SEVERITIES.map((k) => <span key={k} style={{ width: `${((s.active[k] ?? 0) / total) * 100}%`, background: SEV[k].stroke }} />)}
         </div>
       )}
-      <dl className="grid grid-cols-3 gap-x-[var(--d-gap)] gap-y-2 rounded-xl border border-line bg-surface px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))] sm:grid-cols-6">
+      <dl className="grid grid-cols-3 gap-x-[var(--d-gap)] gap-y-2 rounded-xl bg-surface px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))] sm:grid-cols-6">
         {facts.map(([label, n, tone]) => (
           <div key={label} className="flex min-w-0 flex-col">
             <dt className="text-xs text-fg-muted">{label}</dt>
@@ -112,7 +112,7 @@ function DutyStrip({ s, now }: { s: Summary; now: number }) {
   const me = useMe();
   if (s.duty.length === 0) return null;
   return (
-    <section aria-labelledby="al-duty" className="rounded-xl border border-line bg-surface p-[min(1rem,var(--d-pad))] shadow-card">
+    <section aria-labelledby="al-duty" className="rounded-xl bg-surface p-[min(1rem,var(--d-pad))]">
       <div className="mb-[var(--d-gap-s)] flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="al-duty" className="type-heading text-fg">{t("onDutyNow")}</h2>
         <Link to="/alarms/rota" className="text-sm text-link hover:underline">{t("openRota")}</Link>

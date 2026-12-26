@@ -104,9 +104,9 @@ export function ShareDialog({ open, onClose, resource, label, grants }: { open: 
           </h3>
           <fieldset className="flex flex-col gap-1.5">
             <legend className="mb-1.5 text-xs font-medium text-fg">{l.t("shareKind")}</legend>
-            <div className="inline-flex w-fit rounded-lg border border-line p-0.5">
+            <div className="inline-flex w-fit rounded-lg bg-surface-2 p-0.5">
               {(["user", "group"] as const).map((k) => (
-                <label key={k} className={clsx("cursor-pointer rounded-md px-3 py-1 text-sm", draft.kind === k ? "bg-accent-soft text-accent" : "text-fg-muted")}>
+                <label key={k} className={clsx("cursor-pointer rounded-md px-3 py-1 text-sm", draft.kind === k ? "bg-chosen text-fg" : "text-fg-muted hover:text-fg")}>
                   <input type="radio" name={`${listId}-kind`} className="sr-only" checked={draft.kind === k} onChange={() => setDraft((d) => ({ ...d, kind: k, principal: "" }))} />
                   {k === "user" ? l.t("sharePerson") : l.t("shareGroup")}
                 </label>

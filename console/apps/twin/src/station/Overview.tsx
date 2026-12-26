@@ -155,5 +155,5 @@ export function PathStrip({ graph, id, states }: { graph: TwinGraph; id: string;
     const href = `${base}?view=graph&node=${encodeURIComponent(nid)}`;
     return { id: nid, label: nodeLabel(t, n, nid), sublabel: conditionText(t, c), status: FRESH[c], href, onActivate: () => navigate(href) };
   });
-  return <PipelineStrip label={t("pathLabel")} stages={stages} />;
+  return <PipelineStrip onPage label={t("pathLabel")} stages={stages} />;
 }

@@ -32,7 +32,7 @@ export function ReachIcons({ contact }: { contact: Contact }) {
         const m = MARK[r as Exclude<Reach, "none">];
         const label = `${t(`ch_${ch}`)}: ${r === "in" ? t("consentIn") : r === "out" ? t("consentOut") : t("consentNone")}`;
         return (
-          <li key={ch} title={label} className={clsx("relative inline-flex size-7 items-center justify-center rounded-md border", r === "out" ? "border-bad/40 bg-bad-soft" : r === "in" ? "border-ok/30 bg-ok-soft" : "border-line bg-surface-2")}>
+          <li key={ch} title={label} className={clsx("relative inline-flex size-7 items-center justify-center rounded-md", r === "out" ? "bg-bad-soft" : r === "in" ? "bg-ok-soft" : "bg-tonal")}>
             <Icon aria-hidden className={clsx("size-3.5", r === "out" ? "text-bad" : r === "in" ? "text-ok" : "text-fg-muted")} />
             <m.icon aria-hidden className={clsx("absolute -bottom-1 -end-1 size-3 rounded-full bg-surface", m.cls)} />
             <span className="sr-only">{label}</span>

@@ -81,7 +81,7 @@ export function TimeStack({ days, panels, markers = [], label, height }: { days:
         </Button>
       </div>
       {table ? (
-        <div className="max-h-[32rem] overflow-auto rounded-md border border-line">
+        <div className="max-h-[32rem] overflow-auto rounded-md">
           <table className="w-full text-sm">
             <caption className="sr-only">{label}</caption>
             <thead className="sticky top-0 bg-surface-2 text-xs text-fg-muted">

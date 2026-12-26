@@ -24,7 +24,7 @@ export function TaskPeek({ id }: { id: string }) {
     };
   }, []);
   return (
-    <aside aria-label={t("openTaskPanel")} data-density="compact" className="flex w-[27rem] shrink-0 flex-col border-s border-line bg-surface max-xl:absolute max-xl:inset-y-0 max-xl:end-0 max-xl:z-20 max-xl:shadow-xl">
+    <aside aria-label={t("openTaskPanel")} data-density="compact" className="flex w-[27rem] shrink-0 flex-col border-s border-line bg-surface max-xl:absolute max-xl:inset-y-0 max-xl:end-0 max-xl:z-20 max-xl:shadow-float">
       <div className="flex shrink-0 items-start gap-1 border-b border-line py-2 pe-2 ps-4">
         <h2 ref={heading} tabIndex={-1} className="min-w-0 flex-1 break-words py-0.5 text-base font-semibold text-fg focus:outline-none">
           {q.data?.title ?? t("taskTitle")}

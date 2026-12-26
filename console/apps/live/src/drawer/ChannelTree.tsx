@@ -120,7 +120,7 @@ export function ChannelTree({
       <p id="live-tree-help" className="text-xs text-fg-muted">
         {t("treeHelp")}
       </p>
-      <div ref={scroller} className="max-h-[50vh] overflow-y-auto rounded-lg border border-line">
+      <div ref={scroller} className="max-h-[50vh] overflow-y-auto rounded-lg bg-surface-2">
         <div role="tree" aria-label={t("tree")} aria-multiselectable="true" aria-describedby="live-tree-help" onKeyDown={onKey} style={{ height: v.virtual ? v.totalHeight : undefined, position: "relative" }}>
           <div style={{ transform: v.virtual ? `translateY(${v.offset}px)` : undefined }}>
             {rows.slice(v.start, v.end).map((r, k) => {
@@ -147,7 +147,7 @@ export function ChannelTree({
                     toggleRow(r);
                   }}
                   style={{ height: ROW }}
-                  className={`flex cursor-pointer items-center gap-2 border-b border-line/60 pe-2 text-sm hover:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${isStation ? "ps-2" : "ps-9"}`}
+                  className={`flex cursor-pointer items-center gap-2 border-b border-line/60 pe-2 text-sm hover:bg-tonal focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${isStation ? "ps-2" : "ps-9"}`}
                 >
                   {isStation && (
                     <span
@@ -183,7 +183,7 @@ export function ChannelTree({
                         setActive(i);
                         onApply(addAll(selected, threeComponents(r.g.channels), LIVE_MAX_STREAMS));
                       }}
-                      className="shrink-0 rounded border border-line px-1.5 py-0.5 text-xs text-fg-muted hover:border-accent hover:text-fg"
+                      className="shrink-0 rounded bg-tonal px-1.5 py-0.5 text-xs text-fg-muted hover:bg-tonal-hover hover:text-fg"
                     >
                       {t("threeComponents")}
                     </span>

@@ -71,7 +71,7 @@ export function Reader({ blocks, header, aside, footer, lang }: { /** The text's
       <div className="min-w-0">
         {header}
         {entries.length > 2 && (
-          <details className="group mb-6 rounded-lg border border-line bg-surface xl:hidden">
+          <details className="group mb-6 rounded-lg bg-surface xl:hidden">
             <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm font-medium text-fg">
               <ListTree aria-hidden className="size-4 text-fg-subtle" />
               {t("onThisPage")}
@@ -82,7 +82,7 @@ export function Reader({ blocks, header, aside, footer, lang }: { /** The text's
             </div>
           </details>
         )}
-        <article lang={lang} className="max-w-[46rem]">
+        <article lang={lang} className="max-w-[46rem] [&_figure]:bg-surface">
           <Markdown blocks={blocks} base={base} />
         </article>
         {footer}

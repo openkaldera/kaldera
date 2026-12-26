@@ -10,7 +10,7 @@ export function Preview({ text, subject, problems, aftn, problemText, onJump }: 
   const warnings = problems.filter((p) => p.level === "warning");
   const bad = aftn ? aftnOffending(text) : [];
   return (
-    <section aria-labelledby="vona-preview-title" className="min-w-0 rounded-xl border border-line bg-surface shadow-card">
+    <section aria-labelledby="vona-preview-title" className="min-w-0 rounded-xl bg-surface">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
         <div className="min-w-0">
           <h2 id="vona-preview-title" className="type-subheading text-fg">

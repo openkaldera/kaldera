@@ -35,7 +35,7 @@ export function BoardsPage() {
           {q.isError && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
           {q.data && !boards.length && <EmptyState icon={LineChart} title={t("noBoards")} description={t("noBoardsBody")} />}
           {boards.length > 0 && (
-            <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+            <ul className="divide-y divide-line rounded-xl bg-surface">
               {boards.map((b) => (
                 <li key={b.id} className="flex items-center gap-3 px-4 py-2.5">
                   <div className="min-w-0 flex-1">
@@ -57,7 +57,7 @@ export function BoardsPage() {
         <section aria-labelledby="correlate-templates" className="flex flex-col gap-3">
           <Heading id="correlate-templates" title={t("templates")} body={t("templatesBody")} />
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-            <li className="relative flex min-h-40 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-control p-4 text-center hover:bg-surface-2">
+            <li className="relative flex min-h-40 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-control p-4 text-center hover:bg-surface">
               <Plus aria-hidden className="size-5 text-fg-muted" />
               <Link to={at("new")} className="font-medium text-link after:absolute after:inset-0">{t("emptyBoard")}</Link>
               <p className="text-sm text-fg-muted">{t("emptyBoardBody")}</p>
@@ -104,7 +104,7 @@ function TemplateCard({ title, body, spec, to, badge, menu }: { title: string; b
   const t = useCT();
   const series = allSeries(spec);
   return (
-    <li className="relative flex min-h-40 flex-col gap-2 rounded-xl border border-line bg-surface p-4 hover:border-control">
+    <li className="relative flex min-h-40 flex-col gap-2 rounded-xl bg-surface p-4 hover:bg-surface-2">
       <div className="flex items-start gap-2">
         <Link to={to} aria-label={t("useTemplate", { title })} className="min-w-0 flex-1 break-words font-medium text-link after:absolute after:inset-0">{title}</Link>
         <Badge>{badge}</Badge>

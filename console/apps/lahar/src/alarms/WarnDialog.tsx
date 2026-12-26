@@ -133,7 +133,7 @@ function FormDialogBody({
           {preview && (
             <div>
               <div className="mb-1 text-xs font-medium text-fg">{t("warnPreview")}</div>
-              <p className="whitespace-pre-wrap rounded-md border border-line bg-surface-2 px-3 py-2 text-sm text-fg">{preview}</p>
+              <p className="whitespace-pre-wrap rounded-md bg-surface-2 px-3 py-2 text-sm text-fg">{preview}</p>
               <p className="mt-1 text-xs text-fg-muted">{t("warnPriority", { priority: draft?.priority ?? "" })}</p>
             </div>
           )}

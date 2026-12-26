@@ -78,7 +78,7 @@ function CameraView({ cam }: { cam: Camera }) {
             {rois.map((r) => {
               const st = roiState(r, r.latest);
               return (
-                <li key={r.id} className="flex items-center gap-[var(--d-gap-s)] rounded-lg border border-line px-[min(0.75rem,var(--d-pad))] py-2" onMouseEnter={() => setFocus(r.id)} onMouseLeave={() => setFocus(null)}>
+                <li key={r.id} className={`flex items-center gap-[var(--d-gap-s)] rounded-lg px-[min(0.75rem,var(--d-pad))] py-2 ${st === "hot" ? "bg-bad-soft" : st === "anomalous" ? "bg-warn-soft" : "bg-surface-2"}`} onMouseEnter={() => setFocus(r.id)} onMouseLeave={() => setFocus(null)}>
                   <span aria-hidden className="h-8 w-1.5 shrink-0 rounded-full" style={{ background: STATE_COLOR[st] }} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-fg">{roiName(t, r)}</p>

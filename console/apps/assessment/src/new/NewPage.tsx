@@ -115,7 +115,7 @@ export function NewPage() {
                   role="radio"
                   aria-checked={on}
                   onClick={() => choose(c.kind)}
-                  className={clsx("flex flex-col items-start gap-2 rounded-xl border p-4 text-start transition-colors", on ? "border-accent bg-accent-soft" : "border-line bg-surface hover:bg-surface-2")}
+                  className={clsx("flex flex-col items-start gap-2 rounded-xl p-4 text-start transition-colors", on ? "bg-accent-soft" : "bg-surface hover:bg-surface-2")}
                 >
                   <c.icon aria-hidden className={clsx("size-5", on ? "text-accent" : "text-fg-muted")} />
                   <span className="text-sm font-semibold text-fg">{t(c.title)}</span>

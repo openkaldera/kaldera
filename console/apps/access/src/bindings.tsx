@@ -4,7 +4,7 @@ import { Clock, Layers, UsersRound } from "lucide-react";
 import { dayEnd, formatDateTime, useInputZone, useT } from "@openkaldera/app-sdk";
 import { shareableRoles, useAccessLabels } from "@openkaldera/registry";
 import { ApiError, useApplyPreset, useChangeBindings, usePermissions, usePlatformPermissions, usePresets, usePrincipalBindings, type Preset } from "@openkaldera/sdk";
-import { Button, Card, Container, Dialog, EmptyState, ErrorState, Field, Input, Loading, Select, Textarea } from "@openkaldera/ui";
+import { Button, Container, Dialog, EmptyState, ErrorState, Field, Input, Loading, Select, Textarea } from "@openkaldera/ui";
 import { accessMessages } from "./messages";
 import { bindingsByResource, buildResource, presetParams, type PickedResource } from "./model";
 import { ResourcePicker } from "./pickers";
@@ -36,7 +36,7 @@ export function PrincipalBindings({ principal, title, description, grant = true 
       <ul className="grid gap-3 sm:grid-cols-2">
         {groups.map((g) => (
           <li key={g.resource}>
-            <Card className="flex h-full flex-col gap-2 p-3">
+            <div className="flex h-full min-w-0 flex-col gap-2 rounded-lg bg-surface-2 p-3">
               <div className="min-w-0">
                 <h3 className="truncate text-sm font-semibold text-fg">{l.resource(g.resource)}</h3>
                 <code className="block truncate font-mono text-xs text-fg-muted" title={g.resource}>
@@ -78,7 +78,7 @@ export function PrincipalBindings({ principal, title, description, grant = true 
                   );
                 })}
               </ul>
-            </Card>
+            </div>
           </li>
         ))}
       </ul>

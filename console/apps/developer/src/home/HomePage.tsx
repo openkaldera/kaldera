@@ -23,7 +23,7 @@ function Results({ hits }: { hits: Entry[] }) {
         const list = hits.filter((h) => h.kind === k).slice(0, 8);
         return (
           <Card key={k} className="overflow-hidden">
-            <h2 className="flex items-center gap-2 border-b border-line px-4 py-2.5 text-sm font-semibold text-fg">
+            <h2 className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-fg">
               <Icon aria-hidden className="size-4 text-fg-subtle" />
               {t(`kind_${k}` as MessageKey)}
               <span className="font-normal text-fg-muted">{formatNumber(hits.filter((h) => h.kind === k).length)}</span>
@@ -50,7 +50,7 @@ function Results({ hits }: { hits: Entry[] }) {
 
 function QuickLink({ to, icon: Icon, title, body }: { to: string; icon: LucideIcon; title: string; body: string }) {
   return (
-    <Link to={to} className="group flex min-w-0 gap-4 rounded-xl border border-line bg-surface p-5 shadow-card transition-colors hover:border-accent/60">
+    <Link to={to} className="group flex min-w-0 gap-4 rounded-xl bg-surface p-5 transition-colors hover:bg-surface-2">
       <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
         <Icon className="size-5" />
       </span>

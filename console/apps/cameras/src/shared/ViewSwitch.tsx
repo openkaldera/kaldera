@@ -21,14 +21,14 @@ export function ViewSwitch({ current, hrefs, compact = false }: { current: ViewI
     { id: "gallery", label: t("navGallery"), icon: Images },
   ];
   return (
-    <nav aria-label={t("views")} className="inline-flex shrink-0 overflow-hidden rounded-md border border-line bg-surface">
+    <nav aria-label={t("views")} className="inline-flex shrink-0 gap-0.5 rounded-lg bg-surface-2 p-0.5">
       {items.map(({ id, label, icon: Icon }) => (
         <Link
           key={id}
           to={path(hrefs[id])}
           aria-current={id === current ? "page" : undefined}
           title={label}
-          className={`inline-flex h-8 items-center gap-1.5 px-2.5 text-sm focus-visible:relative focus-visible:outline-2 focus-visible:outline-accent ${id === current ? "bg-accent-soft font-medium text-fg" : "text-fg-muted hover:bg-surface-2 hover:text-fg"}`}
+          className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm focus-visible:relative focus-visible:outline-2 focus-visible:outline-accent ${id === current ? "bg-chosen font-medium text-fg" : "text-fg-muted hover:text-fg"}`}
         >
           <Icon aria-hidden className="size-4" />
           <span className={compact ? "sr-only" : "max-sm:sr-only"}>{label}</span>

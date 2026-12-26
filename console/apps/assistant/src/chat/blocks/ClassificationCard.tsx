@@ -18,7 +18,7 @@ export function ClassificationCard({ block, citations }: { block: Classification
   const name = (c: ClassificationBlock["candidates"][number]) => (locale === "id" ? c.name?.id || c.name?.en : c.name?.en || c.name?.id) || c.code;
   const open = route(block.open);
   return (
-    <section aria-label={t("kind_classification")} className="rounded-lg border border-line bg-surface-2/60 px-3 py-2">
+    <section aria-label={t("kind_classification")} className="rounded-lg bg-surface-2 px-3 py-2">
       <div className="flex items-center gap-2">
         <Shapes aria-hidden className="size-4 shrink-0 text-fg-muted" />
         <h3 className="flex-1 text-sm font-semibold text-fg">{t("kind_classification")}</h3>
@@ -42,7 +42,7 @@ export function ClassificationCard({ block, citations }: { block: Classification
                 <Link
                   to={use}
                   aria-label={t("useInPickerType", { type: name(c) })}
-                  className="rounded border border-line px-1.5 py-0.5 text-xs font-medium text-link hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+                  className="rounded bg-tonal px-1.5 py-0.5 text-xs font-medium text-link hover:bg-tonal-hover focus-visible:outline-2 focus-visible:outline-accent"
                 >
                   {t("useInPicker")}
                 </Link>

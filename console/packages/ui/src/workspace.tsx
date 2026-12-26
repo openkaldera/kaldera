@@ -1,6 +1,6 @@
 import { clsx } from "clsx";
 import { ChevronDown, ChevronUp, Maximize2, Minimize2, SlidersHorizontal } from "lucide-react";
-import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { format } from "@openkaldera/i18n";
 import { AboutButton, type PageAbout } from "./about";
 import { FigureButton } from "./figure/FigureButton";
@@ -44,6 +44,30 @@ export type WorkspacePane = {
   onOpenChange?: (open: boolean) => void;
 };
 
+/** Whether a bar's title, controls and actions need more than one row; the controls then go under the other two. */
+function useStacked(): [RefObject<HTMLElement | null>, boolean] {
+  const ref = useRef<HTMLElement>(null);
+  const [stacked, setStacked] = useState(false);
+  useLayoutEffect(() => {
+    const bar = ref.current;
+    if (!bar) return;
+    const measure = () => {
+      const width = (els: Iterable<Element>, gap: number) => [...els].reduce((sum, el) => sum + (el as HTMLElement).offsetWidth + gap, -gap);
+      const px = (el: Element, name: "columnGap" | "paddingLeft" | "paddingRight") => parseFloat(getComputedStyle(el)[name]) || 0;
+      const parts = [...bar.children].map((el) => (el.hasAttribute("data-controls") ? width(el.children, px(el, "columnGap")) : (el as HTMLElement).offsetWidth));
+      const need = parts.reduce((sum, w) => sum + w, 0) + (parts.length - 1) * px(bar, "columnGap");
+      setStacked(need + parts.length > bar.clientWidth - px(bar, "paddingLeft") - px(bar, "paddingRight"));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const seen = new ResizeObserver(measure);
+    seen.observe(bar);
+    for (const el of bar.children) seen.observe(el);
+    return () => seen.disconnect();
+  }, []);
+  return [ref, stacked];
+}
+
 /**
  * A full-height analysis page, for a route with `layout: "workspace"`: a bar with the title, the controls and the
  * actions that is always in view; an optional side pane of settings with its own scrolling; the body, which takes the
@@ -72,6 +96,7 @@ export function Workspace({
   usePageTitle(title);
   const id = useId();
   const guide = useContext(GuideContext);
+  const [bar, stacked] = useStacked();
   const [sideOpen, setSideOpen] = usePane(side);
   const [bottomOpen, setBottomOpen] = usePane(bottom);
   // A folded table asks the server for nothing until it is first opened.
@@ -79,14 +104,14 @@ export function Workspace({
   bottomSeen.current ||= bottomOpen;
   return (
     <div className="flex flex-col gap-[var(--d-gap-s)] lg:h-[calc(100dvh-3rem)] lg:gap-0">
-      <header className="flex shrink-0 flex-wrap items-center gap-x-[var(--d-gap-l)] gap-y-2 lg:border-b lg:border-line lg:bg-surface lg:px-[min(1rem,var(--d-pad))] lg:py-1.5">
+      <header ref={bar} className="flex shrink-0 flex-wrap items-center gap-x-[var(--d-gap-l)] gap-y-2 lg:border-b lg:border-line lg:bg-surface lg:px-[min(1rem,var(--d-pad))] lg:py-1.5">
         <div className="flex items-center gap-1">
           <h1 className="text-lg font-semibold text-fg">{title}</h1>
           {about && <AboutButton {...about} />}
         </div>
-        {controls && <div className="flex min-w-0 flex-wrap items-center gap-x-[var(--d-gap)] gap-y-2">{controls}</div>}
+        {controls && <div data-controls="" className={clsx("flex min-w-0 flex-wrap items-center gap-x-[var(--d-gap)] gap-y-2 max-lg:order-last max-lg:w-full", stacked && "order-last w-full")}>{controls}</div>}
         {(actions || side || guide) && (
-          <div className="ms-auto flex flex-wrap items-center gap-2">
+          <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
             {actions}
             {side && (
               <Button size="sm" variant={sideOpen ? "secondary" : "ghost"} aria-expanded={sideOpen} aria-controls={`${id}-side`} onClick={() => setSideOpen(!sideOpen)}>
@@ -104,7 +129,7 @@ export function Workspace({
             id={`${id}-side`}
             aria-label={side.label}
             hidden={!sideOpen}
-            className="relative rounded-xl border border-line bg-surface p-[min(1rem,var(--d-pad))] lg:w-[22rem] lg:shrink-0 lg:overflow-y-auto lg:rounded-none lg:border-y-0 lg:border-s-0"
+            className="relative rounded-xl bg-surface p-[min(1rem,var(--d-pad))] lg:w-[22rem] lg:shrink-0 lg:overflow-y-auto lg:rounded-none lg:border-e lg:border-line"
           >
             {side.children}
           </section>
@@ -112,7 +137,7 @@ export function Workspace({
         <div className="flex min-w-0 flex-col gap-[var(--d-gap-s)] lg:min-h-0 lg:flex-1 lg:gap-0">
           <div className="relative flex min-w-0 flex-col lg:min-h-0 lg:flex-1 lg:overflow-y-auto">{children}</div>
           {bottom && (
-            <section aria-label={bottom.label} className="shrink-0 rounded-xl border border-line bg-surface lg:rounded-none lg:border-x-0 lg:border-b-0">
+            <section aria-label={bottom.label} className="shrink-0 rounded-xl bg-surface lg:rounded-none lg:border-t lg:border-line">
               <h2>
                 <button
                   type="button"
@@ -125,7 +150,7 @@ export function Workspace({
                   {bottom.label}
                 </button>
               </h2>
-              <div id={`${id}-bottom`} hidden={!bottomOpen} className="relative border-t border-line px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))] lg:max-h-[28dvh] lg:overflow-y-auto">
+              <div id={`${id}-bottom`} hidden={!bottomOpen} className="relative px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))] lg:max-h-[28dvh] lg:overflow-y-auto">
                 {bottomSeen.current && bottom.children}
               </div>
             </section>
@@ -199,7 +224,7 @@ export type StackedChart = {
 export function ChartPanel({ chart: c, enlarged = false, onEnlarge, className, style }: { chart: StackedChart; enlarged?: boolean; onEnlarge?: () => void; className?: string; style?: CSSProperties }) {
   const id = useId();
   return (
-    <section data-figure-root aria-labelledby={id} style={style} className={clsx("flex min-w-0 flex-col rounded-xl border border-line bg-surface lg:rounded-none lg:border-x-0 lg:border-t-0", className)}>
+    <section data-figure-root aria-labelledby={id} style={style} className={clsx("flex min-w-0 flex-col rounded-xl bg-surface lg:rounded-none lg:border-b lg:border-line", className)}>
       <header className="flex min-h-8 shrink-0 flex-wrap items-center justify-between gap-x-[var(--d-gap)] gap-y-1 px-[min(1rem,var(--d-pad))] pt-1">
         <h2 id={id} className="min-w-0 text-sm font-semibold text-fg">
           {c.title}

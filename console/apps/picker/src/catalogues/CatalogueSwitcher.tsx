@@ -81,9 +81,9 @@ export function CatalogueSwitcher({ current, placement = "below" }: { current: C
         aria-haspopup="dialog"
         onClick={() => setOpen((o) => !o)}
         className={clsx(
-          "inline-flex max-w-[16rem] items-center gap-1.5 rounded-md border px-2 text-xs font-semibold transition-colors",
+          "inline-flex max-w-[16rem] items-center gap-1.5 rounded-md px-2 text-xs font-semibold transition-colors",
           placement === "above" ? "h-7" : "h-[var(--d-control)]",
-          onMain ? "border-line text-fg-muted hover:bg-surface-2 hover:text-fg" : "border-warn/40 bg-warn-soft text-warn hover:border-warn",
+          onMain ? "bg-tonal text-fg-muted hover:bg-tonal-hover hover:text-fg" : "bg-warn-soft text-warn hover:text-fg",
         )}
       >
         <Icon aria-hidden className="size-3.5 shrink-0" />

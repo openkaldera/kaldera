@@ -141,9 +141,9 @@ function Schedules({ schedules }: { schedules: Schedule[] }) {
                   onClick={() => setStation(station === key ? "" : key)}
                   aria-label={t("stationTile", { station: place.label, state: t(`mstate_${worst}`), count: list.length })}
                   title={t("stationTile", { station: place.label, state: t(`mstate_${worst}`), count: list.length })}
-                  className={clsx("flex w-full flex-col gap-1 rounded-md border px-2 py-1.5 text-start", station === key ? "border-accent bg-accent-soft ring-1 ring-accent" : "border-line hover:border-accent/60 hover:bg-surface-2/60")}
+                  className={clsx("flex w-full flex-col gap-1 rounded-md px-2 py-1.5 text-start", station === key ? "bg-accent-soft text-accent" : "bg-surface-2 text-fg hover:bg-tonal-hover")}
                 >
-                  <span className={clsx("truncate text-xs text-fg", worst === "overdue" ? "font-bold" : "font-medium")}>{place.short}</span>
+                  <span className={clsx("truncate text-xs", worst === "overdue" ? "font-bold" : "font-medium")}>{place.short}</span>
                   <span aria-hidden className="flex h-1.5 gap-0.5">
                     {list.map((s) => (
                       <span key={s.id} className="h-full flex-1 rounded-sm" style={{ background: STATE_FILL[s.state] }} />

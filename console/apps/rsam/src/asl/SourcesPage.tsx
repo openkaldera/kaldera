@@ -19,8 +19,9 @@ const RANGES = [
   { id: "7d", seconds: 7 * 86400 },
 ] as const;
 
-const chip = (on: boolean) =>
-  clsx("inline-flex h-8 items-center rounded-lg border px-2.5 text-sm font-medium transition-colors", on ? "border-accent bg-accent-soft text-fg" : "border-line text-fg-muted hover:bg-surface-2 hover:text-fg");
+const TRACK = "flex items-center gap-0.5 rounded-control bg-surface-2 p-0.5";
+const segment = (on: boolean) =>
+  clsx("inline-flex items-center rounded-[calc(var(--radius-control)-2px)] px-2.5 font-medium transition-colors", on ? "bg-chosen text-fg" : "text-fg-muted hover:text-fg");
 
 export function SourcesPage() {
   const t = useAT();
@@ -44,13 +45,15 @@ export function SourcesPage() {
             <span id={groupId} className="me-1 text-xs text-fg-muted">
               {t("range")}
             </span>
-            {RANGES.map((r) => (
-              <button key={r.id} type="button" aria-pressed={r.id === range.id} className={chip(r.id === range.id)} onClick={() => set("range", r.id)}>
-                {t(`range_${r.id}`)}
-              </button>
-            ))}
+            <span className={TRACK}>
+              {RANGES.map((r) => (
+                <button key={r.id} type="button" aria-pressed={r.id === range.id} className={clsx(segment(r.id === range.id), "h-7 text-sm")} onClick={() => set("range", r.id)}>
+                  {t(`range_${r.id}`)}
+                </button>
+              ))}
+            </span>
           </div>
-          <button type="button" aria-pressed={edge} className={chip(edge)} onClick={() => set("edge", edge ? null : "1")}>
+          <button type="button" aria-pressed={edge} className={clsx("inline-flex h-8 items-center rounded-control px-2.5 text-sm font-medium text-fg transition-colors", edge ? "bg-accent-soft" : "bg-tonal hover:bg-tonal-hover")} onClick={() => set("edge", edge ? null : "1")}>
             {t("showEdge")}
           </button>
         </>
@@ -287,11 +290,13 @@ function DrCharts({ dr, start, end, alarm, marker }: { dr: Dr; start: number; en
           <span id={groupId} className="me-1 text-xs text-fg-muted">
             {t("drWave")}
           </span>
-          {(["surface", "body"] as const).map((w) => (
-            <button key={w} type="button" aria-pressed={wave === w} className={clsx(chip(wave === w), "h-7 text-xs")} onClick={() => setWave(w)}>
-              {t(`wave_${w}`)}
-            </button>
-          ))}
+          <span className={TRACK}>
+            {(["surface", "body"] as const).map((w) => (
+              <button key={w} type="button" aria-pressed={wave === w} className={clsx(segment(wave === w), "h-6 text-xs")} onClick={() => setWave(w)}>
+                {t(`wave_${w}`)}
+              </button>
+            ))}
+          </span>
         </div>
         {many && <MultiSelect label={t("drStations")} fieldSize="xs" width="auto" options={dr.stations.map((s) => ({ value: s.station, label: s.station, color: colourOf(s.station) }))} value={named} onChange={setChosen} max={STATION_COLOURS.length} />}
         <Legend

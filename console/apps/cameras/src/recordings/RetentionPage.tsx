@@ -368,9 +368,9 @@ function RuleCard({
   const secs = (v: string) => (v.trim() === "" ? NaN : Number(v));
   const title = t("ruleN", { n });
   return (
-    <fieldset disabled={!can} className={`min-w-0 rounded-lg border p-3 ${r.enabled ? "border-line" : "border-dashed border-line opacity-80"}`}>
-      <legend className="px-1 text-sm font-medium text-fg">{title}</legend>
-      <div className="mb-3 flex flex-wrap items-center gap-3">
+    <fieldset disabled={!can} className={`min-w-0 rounded-lg p-3 ${r.enabled ? "bg-surface-2" : "border border-dashed border-line opacity-80"}`}>
+      <legend className="float-start mb-2 w-full text-sm font-medium text-fg">{title}</legend>
+      <div className="clear-both mb-3 flex flex-wrap items-center gap-3">
         <Toggle checked={r.enabled} onChange={(v) => set({ ...r, enabled: v })}>
           {t("ruleEnabled")}
         </Toggle>

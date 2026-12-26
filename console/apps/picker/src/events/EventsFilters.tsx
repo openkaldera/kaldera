@@ -63,7 +63,7 @@ export function EventsFilters(p: {
                 type="button"
                 aria-pressed={on}
                 onClick={() => p.toggleType(x.code)}
-                className={clsx("inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold", on ? "border-transparent" : "border-line bg-surface text-fg hover:bg-surface-2")}
+                className={clsx("inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold", !on && "bg-tonal text-fg hover:bg-tonal-hover")}
                 style={on ? { backgroundColor: x.color, color: labelColor(x.color) } : undefined}
               >
                 {!on && <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: x.color }} />}

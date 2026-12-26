@@ -84,7 +84,7 @@ export function PlumeMap({ volcano, instruments, overview, selected }: {
   return (
     <div ref={ref} className="flex flex-col gap-2">
       {plume && (
-        <p className="flex flex-wrap items-baseline gap-x-[var(--d-gap-s)] gap-y-1 rounded-md border-s-4 bg-surface-2 px-[min(0.75rem,var(--d-pad))] py-2 text-sm text-fg-muted" style={{ borderColor: edge }}>
+        <p className="flex flex-wrap items-baseline gap-x-[var(--d-gap-s)] gap-y-1 rounded-md bg-surface-2 px-[min(0.75rem,var(--d-pad))] py-2 text-sm text-fg-muted">
           <span className="type-figure text-lg font-semibold text-fg">{td(plume.flux_t_d)}</span>
           <span>{t("plumeToward", { dir: bearingText(plume.direction_deg), speed: num(plume.speed_ms, 1) })}</span>
           <span>{t("plumeHeightAt", { m: num(plume.height_m) })}</span>

@@ -169,7 +169,7 @@ function NavigationDrawer({ open, onOpenChange, children }: { open: boolean; onO
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => onOpenChange(true)}
-        className="flex h-11 items-center gap-2 rounded-lg border border-line px-3 text-sm font-medium text-fg hover:bg-surface-2"
+        className="flex h-11 items-center gap-2 rounded-lg bg-tonal px-3 text-sm font-medium text-fg hover:bg-tonal-hover"
       >
         <Menu aria-hidden className="size-4" />
         {format(uiMessages, "openNavigation")}

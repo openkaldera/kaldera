@@ -32,7 +32,7 @@ export function SuggestionCard({ type, savedType, classification, types, disable
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3);
   return (
-    <section aria-label={t("suggestionTitle")} className="mt-1 rounded-md border border-accent/30 bg-accent-soft/40 p-2">
+    <section aria-label={t("suggestionTitle")} className="mt-1 rounded-md bg-accent-soft p-2">
       <div className="flex items-center gap-2">
         <Sparkles aria-hidden className="size-4 shrink-0 text-accent" />
         <span className="type-eyebrow">{t("suggestionTitle")}</span>
@@ -46,7 +46,7 @@ export function SuggestionCard({ type, savedType, classification, types, disable
         <span className="min-w-0 flex-1 truncate text-sm text-fg-muted">{info.name}</span>
       </div>
       <div className="mt-1.5 flex items-center gap-2 text-xs text-fg-muted">
-        <span aria-hidden className="h-1.5 w-20 overflow-hidden rounded-full bg-surface-2">
+        <span aria-hidden className="h-1.5 w-20 overflow-hidden rounded-full bg-surface">
           <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.round(Math.min(1, Math.max(0, c.confidence)) * 100)}%` }} />
         </span>
         <span className="tabular-nums">{t("suggestionConfidence", { pct: percent(c.confidence) })}</span>
@@ -79,7 +79,7 @@ export function SuggestionCard({ type, savedType, classification, types, disable
           <Button size="sm" variant="primary" onClick={onAccept} disabled={!!disabledReason} disabledReason={disabledReason} aria-keyshortcuts="A">
             {t("suggestionAccept")}
           </Button>
-          <kbd aria-hidden className="rounded border border-line bg-surface px-1.5 font-mono text-xs text-fg-muted">{t("suggestionAcceptKey")}</kbd>
+          <kbd aria-hidden className="rounded bg-surface px-1.5 font-mono text-xs text-fg-muted">{t("suggestionAcceptKey")}</kbd>
         </div>
       )}
     </section>

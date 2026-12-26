@@ -36,7 +36,7 @@ export function AboutButton({ question, body }: PageAbout) {
       <IconButton size="sm" icon={Info} label={format(uiMessages, "aboutPage")} aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)} />
       <div role="status" className="contents">
         {open && (
-          <div id={id} className="absolute start-0 top-full z-20 mt-1 w-[min(20rem,70vw)] rounded-lg border border-line bg-surface p-3 text-sm shadow-card">
+          <div id={id} className="absolute start-0 top-full z-20 mt-1 w-[min(20rem,70vw)] rounded-lg border border-line bg-surface p-3 text-sm shadow-float">
             <p className="font-semibold text-fg">{question}</p>
             {body && <p className="mt-1 text-fg-muted">{body}</p>}
           </div>

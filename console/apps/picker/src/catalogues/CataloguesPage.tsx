@@ -224,8 +224,8 @@ export function CreateCatalogueDialog({ open, onClose, volcanoes }: { open: bool
           </Field>
         </div>
         {external && (
-          <fieldset className="grid gap-[var(--d-gap)] rounded-lg border border-line p-[min(0.75rem,var(--d-pad))] sm:col-span-2 sm:grid-cols-2">
-            <legend className="px-1 text-xs font-semibold text-fg">{t("extSourceTitle")}</legend>
+          <fieldset className="grid gap-[var(--d-gap)] rounded-lg bg-surface-2 p-[min(0.75rem,var(--d-pad))] sm:col-span-2 sm:grid-cols-2">
+            <legend className="float-start text-xs font-semibold text-fg sm:col-span-2">{t("extSourceTitle")}</legend>
             <p className="text-xs text-fg-muted sm:col-span-2">{t("extCreateNote")}</p>
             <SourceFields value={source} onChange={setSource} />
             <div className="sm:col-span-2">

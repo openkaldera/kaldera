@@ -33,7 +33,7 @@ export function GuidePane({ guide, beside }: { guide: Guide; beside: boolean }) 
     <aside
       id={PANE_ID}
       aria-label={format(uiMessages, "howToRead")}
-      className={beside ? "relative flex w-80 shrink-0 flex-col overflow-y-auto border-s border-line bg-surface p-4" : "relative mb-3 rounded-xl border border-line bg-surface p-4"}
+      className={beside ? "relative flex w-80 shrink-0 flex-col overflow-y-auto border-s border-line bg-surface p-4" : "relative mb-3 rounded-xl bg-surface p-4"}
     >
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-fg">{format(uiMessages, "howToRead")}</h2>

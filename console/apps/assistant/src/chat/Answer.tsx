@@ -131,7 +131,7 @@ export function Sources({ citations }: { citations: Citation[] }) {
     <nav aria-label={t("sources")} className="flex flex-wrap items-center gap-1.5 text-xs text-fg-muted">
       <span className="font-medium">{t("sources")}:</span>
       {shown.map(({ c, n, to }) => (
-        <Link key={c.handle} to={to!} className="flex items-center gap-1.5 rounded-full border border-line px-2 py-0.5 text-fg hover:border-fg-subtle hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent">
+        <Link key={c.handle} to={to!} className="flex items-center gap-1.5 rounded-full bg-tonal px-2 py-0.5 text-fg hover:bg-tonal-hover focus-visible:outline-2 focus-visible:outline-accent">
           <span className="font-semibold text-accent">{n}</span> {c.label}
         </Link>
       ))}

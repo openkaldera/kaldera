@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { formatBytes, useT } from "@openkaldera/app-sdk";
 import { parseSid } from "@openkaldera/sdk";
 import { hasGeo, useNetwork } from "@openkaldera/registry";
-import { ageSeconds, ageText, BatteryGlyph, Container, type Freshness, GeoMap, ListFilter, Loading, type MapPoint, PageHeader, Pager, shortDuration, Sparkline, StatusGlyph, StatusLegend, textMatches, usePaged, Verdict } from "@openkaldera/ui";
+import { ageSeconds, ageText, BatteryGlyph, Container, type Freshness, GeoMap, ListFilter, Loading, type MapPoint, PageHeader, Pager, shortDuration, Sparkline, StatusGlyph, StatusLegend, textMatches, usePaged, Verdict, TROUBLE_GROUND } from "@openkaldera/ui";
 import { stationsMessages } from "./messages";
 import { batteryState, verdict, type Sample, type StationView } from "./model";
 import { flagKind } from "./flags";
@@ -85,7 +85,7 @@ function StationTile({ view: x, now, backlog }: { view: StationView; now: number
   return (
     <Link
       to={`/stations/${encodeURIComponent(x.code)}`}
-      className={`flex h-full flex-col gap-1.5 rounded-lg border-2 p-[min(0.75rem,var(--d-pad))] hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent ${x.state === "stopped" ? "border-bad" : x.state === "late" ? "border-warn" : x.state === "unknown" ? "border-dashed border-line" : "border-line"}`}
+      className={`flex h-full flex-col gap-1.5 rounded-lg p-[min(0.75rem,var(--d-pad))] focus-visible:outline-2 focus-visible:outline-accent hover-tint ${TROUBLE_GROUND[x.state] ?? "bg-surface-2"}`}
     >
       <span className="flex items-center gap-2">
         <StatusGlyph status={x.state} />

@@ -295,7 +295,7 @@ export function RecoveryCodes({ codes, onDone, doneLabel }: { codes: string[]; o
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   return (
-    <section aria-labelledby={title} className="flex flex-col gap-3 rounded-lg border border-warn/40 bg-warn-soft p-4">
+    <section aria-labelledby={title} className="flex flex-col gap-3 rounded-lg bg-warn-soft p-4">
       <div className="flex items-start gap-3">
         <MethodArt kind="codes" size={36} />
         <div>

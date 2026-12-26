@@ -175,7 +175,7 @@ function InsarBody({ d, epoch, tool, a, b, at, station, stations, summit, onMapC
   const failed = grids.find((q) => q.error);
   return (
     <div className="grid gap-[var(--d-gap)] lg:h-full lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-0">
-      <section aria-label={t("insarTitle")} className="min-w-0 rounded-xl border border-line bg-surface p-[min(0.75rem,var(--d-pad))] lg:min-h-0 lg:overflow-y-auto lg:rounded-none lg:border-0 lg:px-[min(1rem,var(--d-pad))] lg:py-[min(0.75rem,var(--d-pad))]">
+      <section aria-label={t("insarTitle")} className="min-w-0 rounded-xl bg-surface p-[min(0.75rem,var(--d-pad))] lg:min-h-0 lg:overflow-y-auto lg:rounded-none lg:px-[min(1rem,var(--d-pad))] lg:py-[min(0.75rem,var(--d-pad))]">
         <p className="mb-2 text-xs text-fg-muted">
           <span className="font-medium text-fg">{d.title || d.filename}</span>
           {" · "}
@@ -187,13 +187,13 @@ function InsarBody({ d, epoch, tool, a, b, at, station, stations, summit, onMapC
         )}
       </section>
       <aside aria-label={t("profileTitle")} className="flex min-w-0 flex-col gap-[var(--d-gap)] lg:min-h-0 lg:overflow-y-auto lg:border-s lg:border-line lg:bg-canvas lg:p-[min(0.75rem,var(--d-pad))]">
-        <div className="rounded-xl border border-line bg-surface p-[min(0.75rem,var(--d-pad))]">
+        <div className="rounded-xl bg-surface p-[min(0.75rem,var(--d-pad))]">
           <h2 className="mb-2 text-sm font-semibold text-fg">{t("profileTitle")}</h2>
           {!a || !b ? <p className="text-sm text-fg-muted">{t("profileHint")}</p> : profile.error ? <ErrorState error={profile.error} onRetry={() => profile.refetch()} /> : !profile.data ? <Loading label={t("loading")} /> : (
             <ProfileChart p={profile.data} epoch={epoch} />
           )}
         </div>
-        <div className="rounded-xl border border-line bg-surface p-[min(0.75rem,var(--d-pad))]">
+        <div className="rounded-xl bg-surface p-[min(0.75rem,var(--d-pad))]">
           <h2 className="mb-2 text-sm font-semibold text-fg">{t("pointTitle")}</h2>
           {!at ? <p className="text-sm text-fg-muted">{t("pointHint")}</p> : point.error ? <ErrorState error={point.error} onRetry={() => point.refetch()} /> : !point.data ? <Loading label={t("loading")} /> : !point.data.inside ? (
             <p className="text-sm text-fg-muted">{t("pointOutside")}</p>

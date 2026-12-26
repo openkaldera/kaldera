@@ -70,7 +70,7 @@ export function rampColor(c: number, lo: number, hi: number): string {
 
 export function Panel({ title, actions, children, id, className = "" }: { title: string; actions?: ReactNode; children: ReactNode; id?: string; className?: string }) {
   return (
-    <section aria-labelledby={id} className={`min-w-0 rounded-xl border border-line bg-surface p-[min(1rem,var(--d-pad))] shadow-card ${className}`}>
+    <section aria-labelledby={id} className={`min-w-0 rounded-xl bg-surface p-[min(1rem,var(--d-pad))] ${className}`}>
       <div className="mb-[var(--d-gap-s)] flex flex-wrap items-baseline justify-between gap-2">
         <h2 id={id} className="type-heading text-fg">{title}</h2>
         <div data-figure-actions className="flex flex-wrap items-center gap-2 empty:hidden">

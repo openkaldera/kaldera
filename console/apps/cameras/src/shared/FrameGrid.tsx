@@ -68,7 +68,7 @@ function Tile({ s, cam, many, onOpen }: { s: Segment; cam?: MediaStream; many: b
   const name = cam ? cameraName(cam) : s.sid;
   const label = t("openFrame", { camera: name, time: fmt.dateTime(s.start) });
   return (
-    <button type="button" onClick={onOpen} aria-label={label} className="group block w-full overflow-hidden rounded-lg border border-line bg-surface text-start focus-visible:outline-2 focus-visible:outline-accent">
+    <button type="button" onClick={onOpen} aria-label={label} className="group block w-full overflow-hidden rounded-lg bg-surface-2 hover:bg-tonal-hover text-start focus-visible:outline-2 focus-visible:outline-accent">
       {s.format === "mp4" ? (
         <div className="flex aspect-video w-full items-center justify-center bg-black text-white/80">
           <Film aria-hidden className="size-8" />

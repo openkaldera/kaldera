@@ -93,7 +93,7 @@ function Workbench({ volcano, entry, inputs, canWrite, reload }: { volcano: Plac
         </span>
       </div>
       {draft && allProblems.length > 0 && (
-        <ul className="rounded-lg border border-bad/40 bg-bad-soft px-3 py-2 text-xs text-bad" aria-label={t("problemsLabel")}>
+        <ul className="rounded-lg bg-bad-soft px-3 py-2 text-xs text-bad" aria-label={t("problemsLabel")}>
           {allProblems.map((p) => (
             <li key={p}>{p}</li>
           ))}

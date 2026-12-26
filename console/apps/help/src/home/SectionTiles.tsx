@@ -14,7 +14,7 @@ import { helpMessages } from "../messages";
 
 function Tile({ to, icon: Icon, title, body, count, children }: { to: string; icon: LucideIcon; title: string; body: string; count: string; children?: ReactNode }) {
   return (
-    <Link to={to} className="group flex flex-col gap-2 rounded-xl border border-line bg-surface p-4 shadow-card hover:border-accent/50 focus-visible:outline-2 focus-visible:outline-accent">
+    <Link to={to} className="group flex flex-col gap-2 rounded-xl bg-surface p-4 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent">
       <span className="flex items-center gap-2">
         <span className="flex size-8 items-center justify-center rounded-lg bg-accent-soft text-accent">
           <Icon aria-hidden className="size-4" />

@@ -89,7 +89,7 @@ function Facts({ f }: { f: Family }) {
     [t("factMaster"), f.master],
   ];
   return (
-    <dl className="grid grid-cols-2 gap-x-[var(--d-gap-l)] gap-y-2 rounded-xl border border-line bg-surface p-[min(0.75rem,var(--d-pad))] shadow-card sm:grid-cols-3 xl:grid-cols-[auto_minmax(0,1.6fr)_auto_auto_auto_minmax(0,2fr)]">
+    <dl className="grid grid-cols-2 gap-x-[var(--d-gap-l)] gap-y-2 rounded-xl bg-surface p-[min(0.75rem,var(--d-pad))] sm:grid-cols-3 xl:grid-cols-[auto_minmax(0,1.6fr)_auto_auto_auto_minmax(0,2fr)]">
       {items.map(([k, v]) => (
         <div key={k} className="min-w-0">
           <dt className="text-xs text-fg-muted">{k}</dt>

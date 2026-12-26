@@ -93,7 +93,7 @@ export function TiltPage() {
       ) : (
         <div className="flex min-w-0 flex-col gap-[var(--d-gap-s)] lg:h-full lg:flex-row lg:gap-0">
           {station.live ? <WithLive key={station.station} station={station} daily={daily!} /> : <ChartStack charts={[daily!]} enlarged={null} onEnlarge={() => undefined} />}
-          <aside aria-label={t("tiltRateTitle")} className="flex shrink-0 flex-col gap-[var(--d-gap-l)] rounded-xl border border-line bg-surface p-[min(1rem,var(--d-pad))] lg:w-[22rem] lg:overflow-y-auto lg:rounded-none lg:border-y-0 lg:border-e-0">
+          <aside aria-label={t("tiltRateTitle")} className="flex shrink-0 flex-col gap-[var(--d-gap-l)] rounded-xl bg-surface p-[min(1rem,var(--d-pad))] lg:w-[22rem] lg:overflow-y-auto lg:rounded-none lg:border-s lg:border-line">
             <section>
               <h2 className="text-sm font-semibold text-fg">{t("tiltRateTitle")}</h2>
               {q.data ? (

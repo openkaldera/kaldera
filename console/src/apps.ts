@@ -49,8 +49,8 @@ import { app as twin } from "@openkaldera/app-twin";
  * the workspace, and list it here. Third-party apps are installed at runtime from the App catalog instead.
  */
 export const FIRST_PARTY_APPS: AppDefinition[] = [
-  overview,
   eruption,
+  overview,
   network,
   twin,
   gateways,

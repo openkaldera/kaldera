@@ -97,7 +97,7 @@ function Detail({ alarm: a }: { alarm: Alarm }) {
   const who = (by: string) => (by.startsWith("user:") ? name(by.slice(5)) : by.includes("@") ? name(by) : byText(t, by));
   return (
     <div className="flex flex-col gap-6">
-      <section aria-label={t("alarmFacts")} className="relative overflow-hidden rounded-xl border border-line bg-surface p-4 shadow-card">
+      <section aria-label={t("alarmFacts")} className="relative overflow-hidden rounded-xl bg-surface p-4">
         <span aria-hidden className="absolute inset-y-0 left-0 w-1.5" style={{ background: SEV[a.severity].stroke }} />
         <div className="flex flex-wrap items-center gap-2 pl-2">
           {a.drill && <DrillBadge />}
@@ -127,7 +127,7 @@ function Detail({ alarm: a }: { alarm: Alarm }) {
         <p className="mt-3 break-all pl-2 font-mono text-xs text-fg-muted">{a.name}</p>
       </section>
       <Ladder alarm={a} now={now} />
-      <section aria-labelledby="al-timeline" className="rounded-xl border border-line bg-surface p-4 shadow-card">
+      <section aria-labelledby="al-timeline" className="rounded-xl bg-surface p-4">
         <h2 id="al-timeline" className="type-heading mb-3 text-fg">{t("timelineTitle")}</h2>
         <ol className="relative flex flex-col gap-3 border-l-2 border-line pl-5">
           {[...a.timeline].reverse().map((e, i) => (

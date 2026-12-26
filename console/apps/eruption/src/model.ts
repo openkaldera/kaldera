@@ -15,7 +15,8 @@ export const WINDOW = 6 * HOUR;
 export function clock(iso: string | number, tz: string, now: number, format: (d: string | number, o: Intl.DateTimeFormatOptions) => string): string {
   const time = format(iso, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: tz });
   const day = (t: string | number) => format(t, { year: "numeric", month: "2-digit", day: "2-digit", timeZone: tz });
-  return day(iso) === day(now) ? time : `${format(iso, { day: "numeric", month: "short", timeZone: tz })} ${time}`;
+  const year = (t: string | number) => format(t, { year: "numeric", timeZone: tz });
+  return day(iso) === day(now) ? time : `${format(iso, { day: "numeric", month: "short", ...(year(iso) === year(now) ? {} : { year: "numeric" }), timeZone: tz })} ${time}`;
 }
 
 /** A moment as a datetime-local value in a zone, and back. */

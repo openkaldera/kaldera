@@ -87,7 +87,7 @@ function EventsBody({ d }: { d: LaharData }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div role="group" aria-label={t("viewControls")} className="flex flex-wrap items-end gap-4 rounded-xl border border-line bg-surface px-4 py-3">
+      <div role="group" aria-label={t("viewControls")} className="flex flex-wrap items-end gap-4 rounded-xl bg-surface px-4 py-3">
         <div className="w-44">
           <Field label={t("season")}>
             <Select value={season} onChange={(e) => set("season", e.target.value)} options={[...seasons.map((s) => ({ value: s, label: t("seasonLabel", { s }) })), { value: "all", label: t("allSeasons") }]} />
@@ -149,7 +149,7 @@ function SeasonStrip({ d, lahars, season, startMonth }: { d: LaharData; lahars: 
   const rh = 28;
   const h = rivers.length * rh + 24;
   return (
-    <section aria-labelledby="lh-strip" className="rounded-xl border border-line bg-surface p-4 shadow-card">
+    <section aria-labelledby="lh-strip" className="rounded-xl bg-surface p-4">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h2 id="lh-strip" className="type-heading text-fg">{t("stripTitle", { s: season })}</h2>
         <span className="flex flex-wrap gap-x-3 text-xs text-fg-muted">
@@ -198,7 +198,7 @@ function LaharCard({ d, l, focused, onEdit }: { d: LaharData; l: Lahar; focused:
   const cam = l.camera ? { key: l.camera } : lowest ? nearestCamera(cams, lowest) : null;
   const lead = l.detected_at && l.warnings[0] ? Date.parse(l.warnings[0].at) - Date.parse(l.detected_at) : null;
   return (
-    <li id={`lahar-${l.id}`} className={clsx("rounded-xl border bg-surface p-4 shadow-card", focused ? "border-accent ring-2 ring-accent" : "border-line")}>
+    <li id={`lahar-${l.id}`} className={clsx("rounded-xl bg-surface p-4", focused && "ring-2 ring-accent")}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="type-subheading text-fg">{t("laharHeading", { river: river?.display_name ?? l.river_id, when: formatDateTime(l.started_at, { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) })}</h3>

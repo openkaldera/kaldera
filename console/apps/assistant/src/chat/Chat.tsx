@@ -128,7 +128,7 @@ function TurnView({ turn, conversation, compact, onReuse }: { turn: ShownTurn; c
   );
 }
 
-const CHIP = "rounded-2xl border border-line px-3 py-1.5 text-start text-fg-muted hover:bg-surface-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent";
+const CHIP = "rounded-2xl bg-tonal px-3 py-1.5 text-start text-fg-muted hover:bg-tonal-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-accent";
 
 /** The person's switch for the page's context: what is shared, and × to leave it out. */
 function ContextChip({ page, ctx, shared, onShared }: { page: AssistantPanelProps["page"]; ctx: AssistantPageContext | null; shared: boolean; onShared: (v: boolean) => void }) {
@@ -148,7 +148,7 @@ function ContextChip({ page, ctx, shared, onShared }: { page: AssistantPanelProp
     );
   }
   return (
-    <div className="flex min-w-0 items-center gap-1 self-start rounded-md border border-line bg-surface-2 py-0.5 ps-2 pe-0.5 text-xs text-fg" title={t("contextHint")}>
+    <div className="flex min-w-0 items-center gap-1 self-start rounded-md bg-surface-2 py-0.5 ps-2 pe-0.5 text-xs text-fg" title={t("contextHint")}>
       <Eye aria-hidden className="size-3.5 shrink-0 text-fg-muted" />
       <span className="sr-only">{t("contextShared")}: </span>
       <span className="min-w-0 truncate">{parts.join(" · ")}</span>
@@ -388,7 +388,7 @@ export function Chat({
               if (el) el.scrollTop = el.scrollHeight;
               composer.current?.focus();
             }}
-            className="absolute bottom-full start-1/2 z-10 mb-2 flex size-8 -translate-x-1/2 items-center justify-center rounded-full border border-line bg-surface text-fg shadow-card hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent rtl:translate-x-1/2"
+            className="absolute bottom-full start-1/2 z-10 mb-2 flex size-8 -translate-x-1/2 items-center justify-center rounded-full border border-line bg-surface text-fg shadow-float hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent rtl:translate-x-1/2"
           >
             <ArrowDown aria-hidden className="size-4" />
           </button>
@@ -412,7 +412,7 @@ export function Chat({
             "relative",
             compact
               ? "flex items-end gap-2"
-              : "flex flex-col gap-1 rounded-2xl border border-line bg-surface p-2 shadow-sm focus-within:outline-2 focus-within:outline-accent",
+              : "flex flex-col gap-1 rounded-2xl border border-control bg-surface p-2 focus-within:outline-2 focus-within:outline-accent",
           )}
         >
           {listing && <MentionList id={listId} items={mentions} active={chosen} onChoose={insert} onActive={setOption} />}
@@ -460,7 +460,7 @@ export function Chat({
             className={clsx(
               "resize-none text-fg placeholder:text-fg-subtle",
               compact
-                ? "min-h-0 flex-1 rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-accent"
+                ? "min-h-0 flex-1 rounded-md border border-control bg-surface px-2.5 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-accent"
                 : "field-sizing-content max-h-60 min-h-12 w-full bg-transparent px-2 py-1 text-base focus:outline-none",
             )}
           />

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Store } from "@openkaldera/sdk";
-import { StatusBadge, StatusGlyph, type Freshness } from "@openkaldera/ui";
+import { StatusBadge, StatusGlyph, type Freshness, TROUBLE_GROUND } from "@openkaldera/ui";
 import { ByteBars } from "./ByteBars";
 import { daysUntilFull, storeState } from "./model";
 import { useStorageText } from "./text";
@@ -86,9 +86,7 @@ export function TileFrame({
   openLabel?: string;
   children: ReactNode;
 }) {
-  const cls = `flex h-full w-full flex-col gap-1.5 rounded-xl border-2 bg-surface p-4 text-left ${
-    active ? "border-accent" : status === "stopped" ? "border-bad" : status === "late" ? "border-warn" : status === "unknown" ? "border-dashed border-line" : "border-line"
-  }`;
+  const cls = `flex h-full w-full flex-col gap-1.5 rounded-xl p-4 text-left ${TROUBLE_GROUND[status] ?? "bg-surface"} ${active ? "ring-2 ring-accent" : ""}`;
   const body = (
     <>
       <header className="flex items-start gap-2">
@@ -103,7 +101,7 @@ export function TileFrame({
     </>
   );
   return onOpen ? (
-    <button type="button" onClick={onOpen} aria-label={openLabel} aria-expanded={active} className={`${cls} hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`}>
+    <button type="button" onClick={onOpen} aria-label={openLabel} aria-expanded={active} className={`${cls} hover-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`}>
       {body}
     </button>
   ) : (

@@ -20,11 +20,11 @@ export function TemplateStatusBadge({ status }: { status: TemplateStatus }) {
   return <Status tone={T_TONE[status]}>{t(`ts_${status}`)}</Status>;
 }
 
-const WA_TONE = { not_submitted: "border-line text-fg-muted", pending: "border-warn/40 bg-warn-soft text-warn", approved: "border-ok/40 bg-ok-soft text-ok", rejected: "border-bad/40 bg-bad-soft text-bad" } as const;
+const WA_TONE = { not_submitted: "bg-surface-2 text-fg-muted", pending: "bg-warn-soft text-warn", approved: "bg-ok-soft text-ok", rejected: "bg-bad-soft text-bad" } as const;
 export function WaApprovalChip({ status, language }: { status: WaApproval; language?: string }) {
   const t = useBT();
   return (
-    <span className={clsx("inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-xs font-medium", WA_TONE[status])}>
+    <span className={clsx("inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-xs font-medium", WA_TONE[status])}>
       {language && <span className="font-semibold uppercase">{language}</span>}
       {t(`wa_${status}`)}
     </span>

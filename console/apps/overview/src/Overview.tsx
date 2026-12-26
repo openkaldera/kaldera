@@ -15,7 +15,8 @@ import {
   type Poll,
 } from "@openkaldera/sdk";
 import { hasGeo, siteLabel, useNetwork, type NetworkDocument } from "@openkaldera/registry";
-import { ageSeconds, ageText, Container, ErrorState, type Freshness, GeoMap, ListFilter, Loading, type MapLink, type MapPoint, PageHeader, Pager, PipelineStrip, shortDuration, Sparkline, StatusBadge, StatusLegend, Table, Td, textMatches, Th, Timeline, useNow, usePaged, Verdict } from "@openkaldera/ui";
+import { ChevronRight } from "lucide-react";
+import { ageSeconds, ageText, Container, ErrorState, type Freshness, FRESHNESS_TEXT, GeoMap, ListFilter, Loading, type MapLink, type MapPoint, PageHeader, Pager, PipelineStrip, shortDuration, Sparkline, StatusBadge, StatusGlyph, StatusLegend, Table, Td, textMatches, Th, Timeline, TROUBLE_GROUND, useNow, usePaged, Verdict } from "@openkaldera/ui";
 import { overviewMessages } from "./messages";
 import { incidentSpans, LAYER_APP, layerStates, siteStates, stationStates, verdict, type LayerId, type StationState } from "./situation";
 
@@ -311,18 +312,39 @@ export function SituationStrip() {
       <h2 id="situation-strip" className="sr-only">
         {t("stripTitle")}
       </h2>
-      <Verdict
-        status={v.status}
-        detail={t("stripIncidents", { count: v.open })}
-        actions={
-          <Link to="/overview" className="text-sm font-medium text-link hover:underline">
-            {t("stripOpen")}
-          </Link>
-        }
-      >
-        {verdictText(t, v)}
-      </Verdict>
-      <LayerPipeline report={health.data} />
+      <div role="status" aria-live="polite" className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl px-5 py-4 ${TROUBLE_GROUND[v.status] ?? "bg-surface"}`}>
+        <StatusGlyph status={v.status} size={18} />
+        <div className="min-w-0 grow basis-48">
+          <p className="text-lg font-semibold leading-snug text-fg">{verdictText(t, v)}</p>
+          <p className="text-sm text-fg-muted">{t("stripIncidents", { count: v.open })}</p>
+        </div>
+        <Link to="/overview" className="text-sm font-medium text-link hover:underline">
+          {t("stripOpen")}
+        </Link>
+      </div>
+      <LayerBlocks report={health.data} />
     </section>
+  );
+}
+
+/** The six layers left to right: a filled block each, with the state's mark, and an arrow to the layer it feeds. */
+function LayerBlocks({ report }: { report: HealthReport }) {
+  const t = useT(overviewMessages);
+  const layers = layerStates(report);
+  return (
+    <ol aria-label={t("layers")} className="mt-4 grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2 md:grid-cols-3 xl:grid-cols-6 xl:gap-x-6">
+      {layers.map((l, i) => (
+        <li key={l.layer} className="relative">
+          <Link to={LAYER_APP[l.layer]} data-compact="" className={`flex h-full min-h-14 items-start gap-2.5 rounded-xl px-3.5 py-2.5 hover-tint ${TROUBLE_GROUND[l.status] ?? "bg-surface"}`}>
+            <StatusGlyph status={l.status} size={14} className="mt-[3px]" />
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-fg">{layerName(l.layer)}</span>
+              <span className={`block text-sm font-medium ${FRESHNESS_TEXT[l.status]}`}>{t("layerOpen", { count: l.open })}</span>
+            </span>
+          </Link>
+          {i < layers.length - 1 && <ChevronRight aria-hidden className={`absolute -end-5 top-1/2 size-4 -translate-y-1/2 max-xl:hidden ${l.status === "ok" ? "text-fg-subtle" : FRESHNESS_TEXT[l.status]}`} />}
+        </li>
+      ))}
+    </ol>
   );
 }

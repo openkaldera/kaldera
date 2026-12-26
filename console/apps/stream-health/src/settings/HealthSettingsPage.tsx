@@ -258,7 +258,7 @@ function Owners({ draft, setDraft, disabled }: Edit) {
     <Container title={t("rulesOwnersTitle")} description={t("rulesOwnersHint")}>
       <ol className="flex flex-col gap-2">
         {LAYERS.map((layer) => (
-          <li key={layer} className="grid grid-cols-1 items-center gap-2 rounded-lg border border-line px-3 py-2 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_minmax(0,1.4fr)]">
+          <li key={layer} className="grid grid-cols-1 items-center gap-2 rounded-lg bg-surface-2 px-3 py-2 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_minmax(0,1.4fr)]">
             <span className="text-sm font-medium">{layerName(layer)}</span>
             <Input aria-label={t("rulesTeamFor", { layer: layerName(layer) })} placeholder={t("rulesTeam")} value={draft.owners[layer]?.team ?? ""} disabled={disabled} onChange={(e) => set(layer, { team: e.target.value })} />
             <Input aria-label={t("rulesWebhookFor", { layer: layerName(layer) })} placeholder={t("rulesWebhook")} value={draft.owners[layer]?.webhook ?? ""} disabled={disabled} onChange={(e) => set(layer, { webhook: e.target.value.trim() })} />

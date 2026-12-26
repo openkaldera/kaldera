@@ -3,7 +3,7 @@ import { ChevronRight, Cpu, Database, FileText, Gauge, Radio, Server } from "luc
 import { clsx } from "clsx";
 import { format } from "@openkaldera/app-sdk";
 import { osLabel, outputLabel, registryMessages, siteLocation, type Acquisition, type NetworkDocument } from "@openkaldera/registry";
-import { FRESHNESS_COLOR, StatusGlyph, type Freshness } from "@openkaldera/ui";
+import { TROUBLE_GROUND, StatusGlyph, type Freshness } from "@openkaldera/ui";
 import { chainOf, type Live } from "../model";
 import { useAcquisitionT } from "../text";
 
@@ -13,8 +13,7 @@ function Hop({ icon: Icon, title, sub, status, large }: HopProps) {
   const t = useAcquisitionT();
   return (
     <span
-      className={clsx("flex min-w-0 items-center gap-2 rounded-lg border-2 bg-surface", large ? "px-3 py-2" : "px-2 py-1")}
-      style={{ borderColor: FRESHNESS_COLOR[status] }}
+      className={clsx("flex min-w-0 items-center gap-2 rounded-lg", TROUBLE_GROUND[status] ?? "bg-surface-2", large ? "px-3 py-2" : "px-2 py-1")}
     >
       <Icon aria-hidden className={clsx("shrink-0 text-fg-muted", large ? "size-5" : "size-4")} />
       <span className="min-w-0">

@@ -173,7 +173,7 @@ function ActiveGrants({ grants, now, labelOf, onRevoke }: { grants: RemoteGrant[
             const left = timeLeft(g, now);
             const total = shortDuration(grantMinutes(g) * 60);
             return (
-              <li key={g.id} className="flex min-w-0 flex-col gap-2 rounded-lg border border-line bg-surface-2/40 p-3">
+              <li key={g.id} className="flex min-w-0 flex-col gap-2 rounded-lg bg-surface-2 p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="truncate text-sm font-medium text-fg" title={g.subject}>
@@ -193,7 +193,7 @@ function ActiveGrants({ grants, now, labelOf, onRevoke }: { grants: RemoteGrant[
                   aria-valuemax={100}
                   aria-valuenow={Math.round(left.fraction * 100)}
                   aria-label={t("raTimeLeftLabel", { subject: g.subject, time: shortDuration(left.seconds), total })}
-                  className="h-2 overflow-hidden rounded-full bg-surface-2"
+                  className="h-2 overflow-hidden rounded-full bg-tonal"
                 >
                   <div className={left.seconds <= 600 ? "h-full rounded-full bg-warn" : "h-full rounded-full bg-ok"} style={{ width: `${Math.max(2, left.fraction * 100)}%` }} />
                 </div>

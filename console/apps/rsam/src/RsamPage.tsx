@@ -6,7 +6,9 @@ import { useAssistantContext, useDisplayZone, useInputZone, useT } from "@openka
 import { downloadExport, SeriesChart, useQcMinutes, useStreams, waveformExportUrl, type StreamInfo, type WaveformExportFormat } from "@openkaldera/sdk";
 import { Button, ChartStack, EmptyState, ErrorState, IconButton, Input, Loading, Select, Workspace, type StackedChart } from "@openkaldera/ui";
 import { BAND_POINTS, TREND_POINTS, useDerivedSeries } from "./data";
+import type { ChartEvent } from "./chartKit";
 import { linkedStation } from "./deepLink";
+import { useEruptionEvents } from "./eruptions";
 import { rsamMessages } from "./messages";
 import { Spectrogram } from "./Spectrogram";
 import {
@@ -187,7 +189,7 @@ function ChartToggles({ station, drawn, onToggle }: { station: StationStreams; d
         const reason = why(c);
         const on = drawn.includes(c);
         return (
-          <Button key={c} size="sm" variant={on ? "secondary" : "ghost"} aria-pressed={on} disabled={!!reason} disabledReason={reason} onClick={() => onToggle(c)} className={clsx("px-2!", on && "border-accent! bg-accent-soft!")}>
+          <Button key={c} size="sm" variant={on ? "secondary" : "ghost"} aria-pressed={on} disabled={!!reason} disabledReason={reason} onClick={() => onToggle(c)} className={clsx("px-2!", on && "border-transparent! bg-accent-soft! text-link!")}>
             {t(`chart_${c}`)}
           </Button>
         );
@@ -196,11 +198,12 @@ function ChartToggles({ station, drawn, onToggle }: { station: StationStreams; d
   );
 }
 
+const track = "flex w-fit flex-wrap items-center gap-0.5 rounded-control bg-surface-2 p-0.5";
 const chip = (on: boolean, small = false) =>
   clsx(
-    "inline-flex items-center rounded-lg border px-2 font-medium transition-colors",
-    small ? "h-6 text-xs" : "h-7 text-sm",
-    on ? "border-accent bg-accent-soft text-fg" : "border-line text-fg-muted hover:bg-surface-2 hover:text-fg",
+    "inline-flex items-center rounded-[calc(var(--radius-control)-2px)] px-2 font-medium transition-colors",
+    small ? "h-5 text-xs" : "h-6 text-sm",
+    on ? "bg-chosen text-fg" : "text-fg-muted hover:text-fg",
   );
 
 function RangePicker({ range, now, onChange }: { range: RangeSel; now: number; onChange: (r: RangeSel) => void }) {
@@ -211,7 +214,7 @@ function RangePicker({ range, now, onChange }: { range: RangeSel; now: number; o
   return (
     <div className="flex flex-wrap items-center gap-[var(--d-gap-s)]">
       <div>
-        <div role="group" aria-label={t("range")} className="flex flex-wrap gap-1">
+        <div role="group" aria-label={t("range")} className={track}>
           {PRESETS.map((p) => {
             const on = range.kind === "preset" && range.preset === p.id && !custom;
             return (
@@ -280,7 +283,8 @@ function StationView({ station, drawn, enlarged, onEnlarge, range, now, onRange 
   const [clock] = useState(() => Date.now());
   const raw = useMemo(() => ({ start: new Date(clock - RAW_MS), end: new Date(clock) }), [clock]);
   const name = `${station.network}.${station.station}`;
-  const shared = { start, end, onZoom };
+  const events = useEruptionEvents(station.network, station.station);
+  const shared = { start, end, onZoom, events };
   const drStream = wave === "surface" ? station.drSurface : station.drBody;
 
   const chart = (id: ChartId): StackedChart => {
@@ -315,7 +319,7 @@ function StationView({ station, drawn, enlarged, onEnlarge, range, now, onRange 
               <Link to="/rsam/sources" className="text-xs text-link hover:underline">
                 {t("openSources")}
               </Link>
-              <div role="group" aria-label={t("drWave")} className="flex gap-1">
+              <div role="group" aria-label={t("drWave")} className={track}>
                 {WAVES.map((w) => (
                   <button key={w} type="button" aria-pressed={wave === w} className={chip(wave === w, true)} onClick={() => setWave(w)}>
                     {t(`drWave_${w}`)}
@@ -361,7 +365,7 @@ function StationView({ station, drawn, enlarged, onEnlarge, range, now, onRange 
   );
 }
 
-const strip = "flex shrink-0 items-center gap-2 rounded-xl border border-line bg-surface px-[min(1rem,var(--d-pad))] py-1.5 max-lg:mb-[var(--d-gap-s)] lg:rounded-none lg:border-x-0 lg:border-t-0";
+const strip = "flex shrink-0 items-center gap-2 bg-surface px-[min(1rem,var(--d-pad))] pb-1 pt-2 max-lg:mb-[var(--d-gap-s)] max-lg:rounded-xl";
 const WAVES = ["surface", "body"] as const;
 type Wave = (typeof WAVES)[number];
 
@@ -378,8 +382,8 @@ function Summary({ station, now }: { station: StationStreams; now: number }) {
 
   return (
     <div role="status" className={strip} title={t("summaryDetail")}>
-      <Activity aria-hidden className="size-4 shrink-0 text-accent" />
-      <p className="min-w-0 text-sm font-medium text-fg">
+      <Activity aria-hidden className="size-4 shrink-0 text-fg-muted" />
+      <p className="min-w-0 text-base font-semibold text-fg">
         {pending ? t("summaryLoading") : `${verdictText(t, fiPart)} ${verdictText(t, dsPart)}`}
         <span className="sr-only"> {t("summaryDetail")}</span>
       </p>
@@ -387,16 +391,16 @@ function Summary({ station, now }: { station: StationStreams; now: number }) {
   );
 }
 
-type Shared = { start: number; end: number; height: number; onZoom: (r: { start: number; end: number }) => void };
+type Shared = { start: number; end: number; height: number; events: ChartEvent[]; onZoom: (r: { start: number; end: number }) => void };
 
-function SsamChart({ station, start, end, height, onZoom }: Shared & { station: StationStreams }) {
+function SsamChart({ station, start, end, height, onZoom, events }: Shared & { station: StationStreams }) {
   const t = useT(rsamMessages);
   const bands = useMemo(() => bandEdges(station.bands), [station.bands]);
   const ssam = useDerivedSeries(station.bands, start, end, BAND_POINTS);
   const error = ssam.items.find((i) => i.error)?.error;
   if (error) return <ErrorState error={error} onRetry={ssam.refetch} />;
   if (ssam.items.some((i) => i.pending) && ssam.items.every((i) => !i.columns)) return <Loading label={t("loadingSpectra")} />;
-  return <Spectrogram label={t("spectroChart", { station: `${station.network}.${station.station}` })} bands={bands} data={ssam.items} start={start} end={end} height={height} onRangeChange={onZoom} />;
+  return <Spectrogram label={t("spectroChart", { station: `${station.network}.${station.station}` })} bands={bands} data={ssam.items} start={start} end={end} height={height} onRangeChange={onZoom} events={events} />;
 }
 
 /** RSAM, with the minutes in which its channel was clipped marked. Without quality control nothing is marked. */
@@ -408,7 +412,7 @@ function RsamTrend({ station, ...rest }: Shared & { label: string; station: Stat
 }
 
 /** One derived stream over the page's range, divided by the scale it is stored with. */
-function StreamTrend({ label, stream, scale, median = "off", digits, clipped, start, end, height, onZoom }: Shared & { label: string; stream: StreamInfo | null; scale: number; median?: MedianId; digits?: number; clipped?: number[] }) {
+function StreamTrend({ label, stream, scale, median = "off", digits, clipped, start, end, height, onZoom, events }: Shared & { label: string; stream: StreamInfo | null; scale: number; median?: MedianId; digits?: number; clipped?: number[] }) {
   const t = useT(rsamMessages);
   const { items, refetch } = useDerivedSeries([stream], start, end, TREND_POINTS);
   const item = items[0]!;
@@ -417,21 +421,23 @@ function StreamTrend({ label, stream, scale, median = "off", digits, clipped, st
   const smoothed = useMemo(() => (win.seconds ? rollingMedian(trend.t, trend.v, win.seconds) : null), [trend, win.seconds]);
   if (item.error) return <ErrorState error={item.error} onRetry={refetch} />;
   if (item.pending) return <Loading label={t("loadingTrend", { what: label })} />;
-  return <TrendChart label={label} trend={trend} median={smoothed} medianLabel={win.id === "off" ? undefined : t(`medianLegend_${win.id}`)} start={start} end={end} onRangeChange={onZoom} height={height} digits={digits} clipped={clipped} />;
+  return <TrendChart label={label} trend={trend} median={smoothed} medianLabel={win.id === "off" ? undefined : t(`medianLegend_${win.id}`)} start={start} end={end} onRangeChange={onZoom} height={height} digits={digits} clipped={clipped} events={events} />;
 }
 
 function MedianPicker({ what, value, onChange }: { what: string; value: MedianId; onChange: (m: MedianId) => void }) {
   const t = useT(rsamMessages);
   return (
-    <div role="group" aria-label={t("medianLabel", { what })} className="flex flex-wrap items-center gap-1">
-      <span aria-hidden className="me-1 text-xs text-fg-muted">
+    <div className="flex items-center gap-2">
+      <span aria-hidden className="text-xs text-fg-muted">
         {t("median")}
       </span>
-      {MEDIANS.map((m) => (
-        <button key={m.id} type="button" aria-pressed={value === m.id} className={chip(value === m.id, true)} onClick={() => onChange(m.id)}>
-          {t(`median_${m.id}`)}
-        </button>
-      ))}
+      <div role="group" aria-label={t("medianLabel", { what })} className={track}>
+        {MEDIANS.map((m) => (
+          <button key={m.id} type="button" aria-pressed={value === m.id} className={chip(value === m.id, true)} onClick={() => onChange(m.id)}>
+            {t(`median_${m.id}`)}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

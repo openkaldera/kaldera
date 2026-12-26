@@ -87,7 +87,7 @@ export function RoiEditor({ cam, onDone }: { cam: Camera; onDone: () => void }) 
             {list.map((r, i) => (
               <li key={i}>
                 <button type="button" aria-pressed={i === sel} onClick={() => { setSel(i); setDrawing(false); }}
-                  className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-start text-sm ${i === sel ? "border-accent bg-accent-soft" : "border-line"}`}>
+                  className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm ${i === sel ? "bg-accent-soft" : "bg-surface-2 hover:bg-tonal-hover"}`}>
                   <span className="min-w-0 flex-1 truncate font-medium text-fg">{r.label || r.id}</span>
                   <span className="text-xs text-fg-muted">{t(`kind_${r.kind}`)} · {t("pointsCount", { n: r.polygon.length })}</span>
                 </button>
@@ -95,8 +95,8 @@ export function RoiEditor({ cam, onDone }: { cam: Camera; onDone: () => void }) 
             ))}
           </ul>
           {cur && (
-            <fieldset className="flex flex-col gap-3 rounded-lg border border-line p-3">
-              <legend className="px-1 text-sm font-semibold text-fg">{cur.label || cur.id}</legend>
+            <fieldset className="flex flex-col gap-3 rounded-lg bg-surface-2 p-3">
+              <legend className="float-start text-sm font-semibold text-fg">{cur.label || cur.id}</legend>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label={t("regionLabel")}>
                   <Input value={cur.label} maxLength={60} onChange={(e) => set(sel, { label: e.target.value, ...(rois === null || cam.rois.some((x) => x.id === cur.id) ? {} : { id: slug(e.target.value) || cur.id }) })} />

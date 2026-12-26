@@ -18,7 +18,7 @@ export function FilterChip({ on, onClick, children }: { on: boolean; onClick: ()
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`inline-flex h-7 items-center gap-1 rounded-md border px-2.5 text-xs focus-visible:outline-2 focus-visible:outline-accent ${on ? "border-accent bg-accent-soft font-medium text-fg" : "border-line text-fg-muted hover:text-fg"}`}
+      className={`inline-flex h-7 items-center gap-1 rounded-md px-2.5 text-xs focus-visible:outline-2 focus-visible:outline-accent ${on ? "bg-accent-soft font-medium text-fg" : "bg-tonal text-fg-muted hover:bg-tonal-hover hover:text-fg"}`}
     >
       {on && <Check aria-hidden className="size-3" />}
       {children}

@@ -77,12 +77,12 @@ export function NewPlanDialog({ onClose, initialTemplate = "" }: { onClose: () =
           <legend className="mb-2 text-sm font-semibold text-fg">{t("startFrom")}</legend>
           <div className="grid gap-2 sm:grid-cols-2">
             {[{ id: "", title: t("blankPlan"), description: t("blankPlanBody"), tasks: 0 }, ...(templates.data ?? []).map((x) => ({ id: x.id, title: x.title, description: x.description, tasks: x.tasks.length }))].map((x) => (
-              <label key={x.id || "blank"} className={clsx("flex cursor-pointer gap-3 rounded-lg border p-3 text-sm", template === x.id ? "border-accent bg-accent-soft/60" : "border-line hover:bg-surface-2/60")}>
+              <label key={x.id || "blank"} className={clsx("flex cursor-pointer gap-3 rounded-lg p-3 text-sm", template === x.id ? "bg-accent-soft" : "bg-surface-2 hover:bg-tonal-hover")}>
                 <input type="radio" name="template" className="mt-0.5 accent-accent" checked={template === x.id} onChange={() => pick(x.id)} />
                 <span className="min-w-0">
                   <span className="block font-medium text-fg">{x.title}</span>
                   <span className="line-clamp-2 text-xs text-fg-muted">{x.description}</span>
-                  {x.tasks > 0 && <span className="mt-1 block text-xs text-fg-subtle">{t("templateTasks", { count: x.tasks })}</span>}
+                  {x.tasks > 0 && <span className="mt-1 block text-xs text-fg-muted">{t("templateTasks", { count: x.tasks })}</span>}
                 </span>
               </label>
             ))}

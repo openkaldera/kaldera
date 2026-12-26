@@ -99,7 +99,7 @@ export function Popover({
         }
       }}
       style={pos ?? { left: 0, top: 0, visibility: "hidden" }}
-      className={clsx("absolute z-30 rounded-xl border border-line bg-surface shadow-xl", className)}
+      className={clsx("absolute z-30 rounded-xl border border-line bg-surface shadow-float", className)}
     >
       {children}
     </div>

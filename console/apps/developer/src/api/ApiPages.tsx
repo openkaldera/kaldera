@@ -41,7 +41,7 @@ function ServiceCard({ s }: { s: Service }) {
   const t = useT(messages);
   const { summary } = summarise(s.description);
   return (
-    <Link to={s.id} className="group flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-surface p-5 shadow-card transition-colors hover:border-accent/60">
+    <Link to={s.id} className="group flex min-w-0 flex-col gap-3 rounded-xl bg-surface p-5 transition-colors hover:bg-surface-2">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="type-subheading text-fg group-hover:text-accent">{shortTitle(s.title, false)}</h2>
@@ -209,7 +209,7 @@ export function ServicePage() {
               )}
             </Card>
             {s.error && (
-              <div role="alert" className="mb-6 flex items-start gap-2 rounded-lg border border-bad/40 bg-bad-soft p-4 text-sm text-bad">
+              <div role="alert" className="mb-6 flex items-start gap-2 rounded-lg bg-bad-soft p-4 text-sm text-bad">
                 <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0" />
                 {t("specFailedDetail", { error: s.error })}
               </div>
@@ -234,7 +234,7 @@ export function ServicePage() {
                 {groups.length === 0 && <EmptyState title={t("noEndpoints")} description={t("noEndpointsBody", { query: filter })} icon={Search} />}
                 {groups.map((g) => (
                   <Card key={g.name} className="overflow-hidden">
-                    <h2 id={`grp-${g.name}`} className="flex scroll-mt-24 items-center justify-between gap-3 border-b border-line px-5 py-3">
+                    <h2 id={`grp-${g.name}`} className="flex scroll-mt-24 items-center justify-between gap-3 px-5 py-3">
                       <span className="type-heading font-mono text-fg">{g.name}</span>
                       <span className="text-xs font-normal text-fg-muted">{t("endpointCount", { count: g.operations.length })}</span>
                     </h2>

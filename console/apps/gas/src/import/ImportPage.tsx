@@ -49,7 +49,7 @@ export function ImportPage() {
               <legend className="mb-2 text-sm font-medium text-fg">{t("importKind")}</legend>
               <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
                 {KINDS.map((k) => (
-                  <label key={k} className={`flex cursor-pointer flex-col gap-1 rounded-lg border p-3 ${kind === k ? "border-accent bg-accent-soft" : "border-line bg-surface"}`}>
+                  <label key={k} className={`flex cursor-pointer flex-col gap-1 rounded-lg p-3 ${kind === k ? "bg-accent-soft" : "bg-surface-2 hover:bg-tonal-hover"}`}>
                     <span className="flex items-center gap-2 text-sm font-semibold text-fg">
                       <input type="radio" name="gs-kind" value={k} checked={kind === k} onChange={() => { setKind(k); setChecked(null); run.reset(); }} className="accent-[var(--c-accent)]" />
                       {t(`ik_${k}`)}

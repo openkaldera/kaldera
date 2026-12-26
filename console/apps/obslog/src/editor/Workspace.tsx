@@ -177,7 +177,7 @@ export function DocumentDesk({ mode, editable, data, known, onChange, notice, si
 function PageSheet({ n, of, doc, draft }: { n: number; of: number; doc: ReportDocument; draft: boolean }) {
   const w = WORDS[doc.language];
   return (
-    <div aria-hidden className="absolute inset-x-0 border border-line bg-white text-[8pt] text-[#444] shadow-card" style={{ top: (n - 1) * (PAGE.height + PAGE.gap), height: PAGE.height }}>
+    <div aria-hidden className="absolute inset-x-0 border border-line bg-white text-[8pt] text-[#444] shadow-float" style={{ top: (n - 1) * (PAGE.height + PAGE.gap), height: PAGE.height }}>
       {draft && <span className="absolute top-[7mm] end-[20mm]">{w.draft}</span>}
       <span className="absolute bottom-[8mm] start-[20mm] max-w-[130mm] truncate">{doc.footer}</span>
       <span className="absolute bottom-[8mm] end-[20mm]">{`${w.page} ${n} ${w.of} ${of}`}</span>

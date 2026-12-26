@@ -4,6 +4,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
+import { SeparatorVertical } from "lucide-react";
 import { formatDateTime, setZoneChoice, snapshotCanvases, useAssistantContext, useAssistantSnapshot, useDisplayZone, useLocale, useT, useZoneChoice } from "@openkaldera/app-sdk";
 import { useChosenVolcano, useRecordVolcano, VolcanoMissing } from "@openkaldera/registry";
 import { ApiError, useStreams } from "@openkaldera/sdk";
@@ -31,6 +32,7 @@ import { suggestionState } from "./suggestion";
 import { useAcceptShortcut } from "./useAcceptShortcut";
 import { useChannels, usePickerSettings } from "./settings";
 import { Splitter } from "./Splitter";
+import { MoreAction } from "./toolbar";
 import { AlertsIndicator } from "./statusbar/AlertsIndicator";
 import { StatusBar } from "./statusbar/StatusBar";
 import { ZoneSwitcher } from "./statusbar/ZoneSwitcher";
@@ -262,12 +264,12 @@ export function PickerPage() {
   const formLabel = ds.draft?.id ? t("editEvent") : t("newEvent");
 
   return (
-    <div ref={setRootEl} className="flex flex-col gap-2 lg:min-h-[520px] lg:gap-0" style={fitHeight ? { height: fitHeight } : undefined}>
+    <div ref={setRootEl} className="flex flex-col gap-2 max-lg:pe-14 lg:min-h-[520px] lg:gap-0" style={fitHeight ? { height: fitHeight } : undefined}>
       <h1 className="sr-only">{t("pickerTitle")} · {volcano?.display_name}</h1>
       {(eventsDown || noVolcano || dataError) && (
         <div className="flex flex-col gap-2 lg:p-2">
           {(eventsDown || noVolcano) && (
-            <p role="status" className="rounded-lg border border-warn/30 bg-warn-soft px-3 py-2 text-sm text-warn">
+            <p role="status" className="rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">
               <strong className="font-semibold">{noVolcano ? t("noVolcano") : t("eventsUnavailable")}.</strong> {noVolcano ? t("noVolcanoBody") : t("eventsUnavailableBody")}
             </p>
           )}
@@ -275,13 +277,13 @@ export function PickerPage() {
         </div>
       )}
       {linkedNotice && (
-        <p role="status" className="mx-2 mb-1 rounded-md border border-accent/30 bg-accent-soft px-2 py-1 text-xs text-fg">
+        <p role="status" className="mx-2 mb-1 rounded-md bg-accent-soft px-2 py-1 text-xs text-fg">
           {t("assistantTypePreselected", { type: typeInfo(types.data, linkedNotice, locale).name || linkedNotice })}
         </p>
       )}
 
       {/* The charts take everything below: helicorder | splitter | seismogram, then the side panel and its rail. */}
-      <div ref={workRef} className="relative flex min-h-0 flex-1 flex-col gap-3 max-lg:pe-14 lg:flex-row lg:gap-0">
+      <div ref={workRef} className="relative flex min-h-0 flex-1 flex-col gap-3 lg:flex-row lg:gap-0">
         <div
           ref={splitRef}
           className="relative flex min-h-0 flex-1 flex-col gap-3 lg:grid lg:min-w-0 lg:gap-0"
@@ -323,7 +325,24 @@ export function PickerPage() {
             loading={sg.loading}
             onChannels={() => setChannelsOpen(true)}
             rotation={{ on: settings.rotateZrt, pairs: rot.pairs, missing: rot.missing, basis: rot.basis, toggle: () => setSettings({ rotateZrt: !settings.rotateZrt }) }}
-            tools={<UnassociatedButton u={unassoc} anchor={unassocAnchor} />}
+            tools={[
+              {
+                id: "unassociated",
+                rank: 7,
+                row: <UnassociatedButton u={unassoc} anchor={unassocAnchor} />,
+                more: ({ button, close }) => (
+                  <MoreAction
+                    label={unassoc.error ? t("unError") : t("unCount", { count: unassoc.list.length })}
+                    icon={SeparatorVertical}
+                    onClick={() => {
+                      close();
+                      unassocAnchor.current = button;
+                      unassoc.setOpen({ id: null });
+                    }}
+                  />
+                ),
+              },
+            ]}
             overlay={<UnassociatedPopover u={unassoc} anchor={unassocAnchor} tracks={rot.tracks} timeZone={tz} canTake={!!ds.draft && !draftLocked} takeReason={!ds.draft ? t("unNeedEvent") : t("unReadOnly")} onTake={takeUnassociated} />}
             form={ds.draft && !panelCollapsed ? <EventPanel docked onCollapse={() => setPanelCollapsed(true)} {...panelProps} /> : null}
             reopenForm={ds.draft && panelCollapsed ? { label: formLabel, open: () => setPanelCollapsed(false) } : null}

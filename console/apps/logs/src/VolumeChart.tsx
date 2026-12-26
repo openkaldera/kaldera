@@ -96,7 +96,7 @@ export function VolumeChart({
         </span>
         <p
           aria-hidden
-          className={clsx("pointer-events-none absolute end-0 top-0 z-10 max-w-[80%] truncate rounded bg-surface/90 px-1.5 text-end text-xs text-fg shadow-xs", shown === null && "invisible")}
+          className={clsx("pointer-events-none absolute end-0 top-0 z-10 max-w-[80%] truncate rounded bg-surface/90 px-1.5 text-end text-xs text-fg", shown === null && "invisible")}
         >
           {shown !== null ? bucketText(t, chart, shown, labelOf) : "\u00a0"}
         </p>

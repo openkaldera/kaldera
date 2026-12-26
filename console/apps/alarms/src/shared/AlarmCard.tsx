@@ -13,7 +13,7 @@ export function AlarmCard({ alarm: a, now }: { alarm: Alarm; now: number }) {
   const next = a.ladder.find((r) => r.state === "next");
   const open = a.state === "raised" || a.state === "acknowledged";
   return (
-    <li className="relative flex min-w-0 overflow-hidden rounded-lg border border-line bg-surface shadow-card">
+    <li className="relative flex min-w-0 overflow-hidden rounded-lg bg-surface hover:bg-surface-2">
       <span aria-hidden className="w-1.5 shrink-0" style={{ background: SEV[a.severity].stroke, opacity: open ? 1 : 0.35 }} />
       <div className="flex min-w-0 flex-1 flex-col gap-2 p-[min(0.75rem,var(--d-pad))] sm:flex-row sm:items-center sm:gap-[var(--d-gap)]">
         <div className="flex min-w-0 flex-1 flex-col gap-1">

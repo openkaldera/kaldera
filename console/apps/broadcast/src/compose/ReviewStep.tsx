@@ -199,7 +199,7 @@ export function ReviewStep({
           </fieldset>
         </Container>
         <TestSend persist={persist} draft={draft} />
-        <section aria-label={t("finish")} className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5 shadow-card">
+        <section aria-label={t("finish")} className="flex flex-col gap-3 rounded-xl bg-surface p-5">
           <div className="flex items-center gap-2">
             <PriorityBadge priority={draft.priority} size="md" />
             <span className="text-sm text-fg-muted">{approval ? (approved ? t("approvedBy", { who: existing!.review?.by ?? "" }) : t("needsApprovalNote")) : t("noApprovalNote")}</span>

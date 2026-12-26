@@ -81,7 +81,7 @@ function Attention({ summary, broadcasts, notReady }: { summary: Summary; broadc
     { key: "c", icon: PlugZap, n: notReady, label: t("lblChannels"), name: t("attChannels", { count: notReady }), to: "/broadcast/channels", tone: "bad" },
   ];
   return (
-    <section aria-label={t("attention")} className="overflow-hidden rounded-xl border border-line bg-surface shadow-card">
+    <section aria-label={t("attention")} className="overflow-hidden rounded-xl bg-surface">
       <ul className="-mb-px -me-px grid grid-cols-[repeat(2,minmax(0,1fr))] sm:grid-cols-3 lg:grid-cols-5">
         {items.map((i) => (
           <li key={i.key} className="border-b border-e border-line">

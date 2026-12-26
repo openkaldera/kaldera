@@ -264,7 +264,7 @@ export default function Hypocentres3D(p: Hypocentres3DProps) {
 
   if (broken) {
     return (
-      <div role="alert" className="flex flex-col items-start gap-3 rounded-lg border border-line bg-surface-2 p-4 text-sm text-fg" style={{ maxWidth: "44rem" }}>
+      <div role="alert" className="flex flex-col items-start gap-3 rounded-lg bg-surface-2 p-4 text-sm text-fg" style={{ maxWidth: "44rem" }}>
         <p className="font-semibold">{t(broken === "none" ? "noWebgl" : "lostWebgl")}</p>
         <p className="text-fg-muted">{t(broken === "none" ? "noWebglBody" : "lostWebglBody")}</p>
         <div className="flex flex-wrap gap-2">
@@ -303,15 +303,15 @@ export default function Hypocentres3D(p: Hypocentres3DProps) {
           <canvas key={attempt} ref={canvas} role="img" aria-label={p.label} className="block size-full touch-none" />
           <div className="pointer-events-none absolute start-2 top-2 flex max-w-[70%] flex-col items-start gap-1.5">
             {chosen && <EventCard event={chosen} origin={origin ?? chosen} tz={p.tz} onClose={() => setSelected(null)} />}
-            {noModel && <p className="rounded-md border border-line bg-surface/90 px-2 py-1 text-xs text-fg-muted">{t(flat ? "noTerrain" : "terrainFailed")}</p>}
+            {noModel && <p className="rounded-md border border-line bg-surface/90 px-2 py-1 text-xs text-fg-muted shadow-float">{t(flat ? "noTerrain" : "terrainFailed")}</p>}
           </div>
-          <div data-figure-skip className="absolute end-2 top-2 flex flex-col rounded-md border border-line bg-surface/90">
+          <div data-figure-skip className="absolute end-2 top-2 flex flex-col rounded-md border border-line bg-surface/90 shadow-float">
             <IconButton size="xs" icon={ZoomIn} label={t("zoomIn")} shortcut="+" onClick={() => stage?.zoom(0.8)} />
             <IconButton size="xs" icon={ZoomOut} label={t("zoomOut")} shortcut="−" onClick={() => stage?.zoom(1.25)} />
             <IconButton size="xs" icon={RotateCcw} label={t("resetView3d")} shortcut="0" onClick={() => stage?.view("perspective")} />
           </div>
           {hovered && tip && (
-            <div className="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-line bg-surface px-2 py-1 text-xs text-fg shadow-card" style={{ left: tip.x, top: tip.y, transform: `translate(${tip.x > (frame.current?.clientWidth ?? 0) / 2 ? "calc(-100% - 12px)" : "12px"}, 12px)` }}>
+            <div className="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-line bg-surface px-2 py-1 text-xs text-fg shadow-float" style={{ left: tip.x, top: tip.y, transform: `translate(${tip.x > (frame.current?.clientWidth ?? 0) / 2 ? "calc(-100% - 12px)" : "12px"}, 12px)` }}>
               <span className="font-mono tabular-nums">{localTime(hovered.t, p.tz)}</span> · {hovered.type}
               <br />
               {t("depth3d", { depth: km(hovered.depth_km, 2) })}
@@ -414,7 +414,7 @@ function EventCard({ event: e, origin, tz, onClose }: { event: Placed; origin: U
   const km = (v: number) => t("km", { n: formatNumber(v, { maximumFractionDigits: 2 }) });
   const u = ellipsoidOf(origin);
   return (
-    <section aria-label={t("chosen3d")} className="pointer-events-auto rounded-md border border-line bg-surface/95 px-2.5 py-2 text-xs text-fg shadow-card">
+    <section aria-label={t("chosen3d")} className="pointer-events-auto rounded-md border border-line bg-surface/95 px-2.5 py-2 text-xs text-fg shadow-float">
       <div className="flex items-start justify-between gap-2">
         <h3 className="flex items-center gap-1.5 font-semibold">
           <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: e.color }} />

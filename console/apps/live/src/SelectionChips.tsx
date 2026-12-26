@@ -55,7 +55,7 @@ export function SelectionChips({ sids, byCode, onRemove, after }: { sids: string
                 onFocus={() => setActive(i)}
                 onKeyDown={(e) => onKey(e, i)}
                 onClick={() => onRemove(sid)}
-                className="inline-flex h-7 items-center gap-1 rounded-md border border-line bg-surface-2 ps-2.5 pe-1.5 font-mono text-xs text-fg hover:border-bad/50 focus-visible:outline-2 focus-visible:outline-accent"
+                className="inline-flex h-7 items-center gap-1 rounded-md bg-tonal ps-2.5 pe-1.5 font-mono text-xs text-fg hover:bg-bad-soft focus-visible:outline-2 focus-visible:outline-accent"
               >
                 {c ? shortLabel(c) : sid}
                 <X aria-hidden className="size-3.5 text-fg-muted" />

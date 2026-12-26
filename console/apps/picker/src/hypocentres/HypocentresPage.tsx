@@ -315,13 +315,15 @@ export function HypocentresPage() {
             options={ORIGIN_VIEWS.map((v) => ({ value: v, label: t(`view_${v}`) }))}
             onChange={(v) => set({ origin: v === "preferred" ? "" : v })}
           />
-          <SegmentedControl<"2d" | "3d">
-            label={t("showAs")}
-            value={in3d ? "3d" : "2d"}
-            options={[{ value: "2d", label: t("show2d") }, { value: "3d", label: t("show3d") }]}
-            onChange={(v) => set(v === "3d" ? { show: "3d", relocate: "", run: "" } : { show: "", event: "" })}
-          />
         </>
+      }
+      actions={
+        <SegmentedControl<"2d" | "3d">
+          label={t("showAs")}
+          value={in3d ? "3d" : "2d"}
+          options={[{ value: "2d", label: t("show2d") }, { value: "3d", label: t("show3d") }]}
+          onChange={(v) => set(v === "3d" ? { show: "3d", relocate: "", run: "" } : { show: "", event: "" })}
+        />
       }
       side={
         summit
@@ -370,7 +372,7 @@ export function HypocentresPage() {
                 aria-pressed={on}
                 title={info.name}
                 onClick={() => set({ type: (on ? typeFilter.filter((x) => x !== code) : [...typeFilter, code]).join(",") })}
-                className={clsx("inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold", on ? "border-transparent" : "border-line bg-surface text-fg hover:bg-surface-2")}
+                className={clsx("inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold", !on && "bg-tonal text-fg hover:bg-tonal-hover")}
                 style={on ? { backgroundColor: info.color, color: labelColor(info.color) } : undefined}
               >
                 {!on && <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: info.color }} />}

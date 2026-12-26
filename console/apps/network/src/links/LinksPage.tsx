@@ -66,7 +66,7 @@ function Links({ doc, probes, now }: NetworkData) {
 
       <Container flush>
         <FilterBar label={t("filterLinks")} value={f.q} onChange={(v) => setF("q", v)} placeholder={t("filterLinksPlaceholder")} count={rows.length} />
-        <div className="flex flex-wrap items-center gap-x-[min(1.25rem,var(--d-gap-l))] gap-y-2 border-b border-line px-[var(--d-pad)] py-2.5">
+        <div className="flex flex-wrap items-center gap-x-[min(1.25rem,var(--d-gap-l))] gap-y-2 px-[var(--d-pad)] py-2.5">
           <FilterSelect label={t("kind")} value={f.kind} onChange={(v) => setF("kind", v)} options={[{ value: "", label: t("any") }, ...LINK_KINDS.map((k) => ({ value: k, label: kindLabel(k) }))]} />
           <FilterSelect
             label={t("status")}

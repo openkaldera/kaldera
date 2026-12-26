@@ -62,7 +62,7 @@ function OverviewBody({ reports, now, polls }: { reports: GatewayReport[]; now: 
             {t("allHealthy")}
           </p>
         ) : (
-          <ul className="flex max-h-96 flex-col gap-2 overflow-y-auto rounded-xl border border-bad/40 bg-bad-soft p-[min(1rem,var(--d-pad))]">
+          <ul className="flex max-h-96 flex-col gap-2 overflow-y-auto rounded-xl bg-bad-soft p-[min(1rem,var(--d-pad))]">
             {probs.map((p) => (
               <li key={`${p.gatewayId}-${p.type}`} className="flex flex-wrap items-baseline gap-x-[var(--d-gap-s)] gap-y-0.5 text-sm">
                 <StatusGlyph status="stopped" className="self-center" />

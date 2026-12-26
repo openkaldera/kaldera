@@ -34,32 +34,34 @@ export function Needs({ items, moreAlarms, missing, volcano, rights, now, clock 
   };
   const total = items.length + moreAlarms;
   return (
-    <section aria-labelledby="needs-now">
-      <h2 id="needs-now" className="type-subheading text-fg">
-        {t("needsNow")} {total > 0 && <span className="font-normal tabular-nums text-fg-muted">{total}</span>}
-      </h2>
+    <section aria-labelledby="needs-now" className={total > 0 ? "rounded-xl bg-surface px-4 py-3" : undefined}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id="needs-now" className="text-sm font-semibold text-fg">
+          {t("needsNow")} {total > 0 && <span className="type-figure ms-1 text-xl leading-none">{total}</span>}
+        </h2>
+        {moreAlarms > 0 && (
+          <p className="text-sm text-fg-muted">
+            {t("moreAlarms", { count: moreAlarms })}. <Link to="/alarms" className="text-link hover:underline">{t("openAlarms")}</Link>
+          </p>
+        )}
+      </div>
       {missing && <p className="mt-1 text-sm text-warn">{t("needsUnknown", { parts: missing })}</p>}
       {total === 0 && !missing && <p className="mt-1 text-sm text-fg-muted">{t("needsNothing")}</p>}
       {items.length > 0 && (
-        <ul className="mt-2 grid gap-2 md:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-2 grid gap-x-8 gap-y-3 md:grid-cols-2 lg:grid-cols-3">
           {items.map((n) => {
             const r = row(n);
             return (
-              <li key={n.id} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-3 py-2">
+              <li key={n.id} className="flex items-center justify-between gap-3">
                 <span className="min-w-0">
-                  <span className={`block text-xs font-semibold ${r.bad ? "text-bad" : "text-warn"}`}>{r.why}</span>
                   <span className="block break-words text-sm font-medium text-fg">{r.what}</span>
+                  <span className={`block text-sm ${r.bad ? "text-bad" : "text-warn"}`}>{r.why}</span>
                 </span>
                 {r.action}
               </li>
             );
           })}
         </ul>
-      )}
-      {moreAlarms > 0 && (
-        <p className="mt-2 text-sm text-fg-muted">
-          {t("moreAlarms", { count: moreAlarms })}. <Link to="/alarms" className="text-link hover:underline">{t("openAlarms")}</Link>
-        </p>
       )}
       {ack.error && <FieldError id="ack-error">{ack.error.message}</FieldError>}
     </section>

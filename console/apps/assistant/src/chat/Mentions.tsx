@@ -50,7 +50,7 @@ export function MentionList({ id, items, active, onChoose, onActive }: { id: str
     void document.getElementById(`${id}-${active}`)?.scrollIntoView?.({ block: "nearest" });
   }, [id, active]);
   return (
-    <ul id={id} role="listbox" aria-label={t("mentionList")} className="absolute inset-x-0 bottom-full z-20 mb-1 max-h-64 overflow-y-auto rounded-xl border border-line bg-surface p-1 text-start shadow-card">
+    <ul id={id} role="listbox" aria-label={t("mentionList")} className="absolute inset-x-0 bottom-full z-20 mb-1 max-h-64 overflow-y-auto rounded-xl border border-line bg-surface p-1 text-start shadow-float">
       {items.map((m, i) => {
         const Icon = m.kind === "volcano" ? MountainSnow : RadioTower;
         return (

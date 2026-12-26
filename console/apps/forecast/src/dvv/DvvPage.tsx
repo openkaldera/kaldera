@@ -308,7 +308,7 @@ function PairList({ pairs, lookback, selected, onSelect }: { pairs: Pair[]; look
       {pairs.filter((p) => textMatches(query, p.pair)).map((p) => {
         const cov = Math.max(0, Math.min(1, p.days / Math.max(lookback, 1)));
         return (
-          <li key={p.pair} className={clsx("rounded-md border px-2 py-1.5", selected === p.pair ? "border-accent bg-accent-soft" : "border-line")}>
+          <li key={p.pair} className={clsx("rounded-md px-2 py-1.5", selected === p.pair ? "bg-accent-soft" : "bg-surface-2")}>
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <button type="button" aria-pressed={selected === p.pair} onClick={() => onSelect(p.pair)} className="font-mono text-sm text-fg hover:underline">
                 {p.pair}
@@ -318,7 +318,7 @@ function PairList({ pairs, lookback, selected, onSelect }: { pairs: Pair[]; look
             </div>
             <div className="mt-1 flex items-center gap-2 text-xs text-fg-muted">
               <svg width={80} height={8} role="img" aria-label={t("coverageAria", { days: p.days, lookback })} className="shrink-0">
-                <rect width={80} height={8} rx={2} fill="var(--c-surface-2)" />
+                <rect width={80} height={8} rx={2} fill="var(--c-surface)" />
                 <rect width={Math.max(1, cov * 80)} height={8} rx={2} fill="var(--c-teal)" />
               </svg>
               <span>{t("pairDays", { n: p.days, last: dayText(p.last_day) })}</span>

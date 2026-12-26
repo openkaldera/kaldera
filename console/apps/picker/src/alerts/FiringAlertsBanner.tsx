@@ -14,7 +14,7 @@ export function FiringAlertsBanner({ volcano, href }: { volcano: string | null; 
   const worst = list.some((a) => severityOf(a.severity) === "critical") ? "critical" : list.some((a) => severityOf(a.severity) === "warning") ? "warning" : "info";
   const sev = SEVERITY_STYLE[worst];
   return (
-    <div role="status" className={clsx("flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-2 text-sm", sev.box)}>
+    <div role="status" className={clsx("flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-3 py-2 text-sm", sev.box)}>
       <sev.Icon aria-hidden className={clsx("size-4", sev.text)} />
       <span className={clsx("font-semibold", sev.text)}>{t("bannerFiring", { count: list.length })}</span>
       <span className="min-w-0 truncate text-fg">{list.map((a) => `${a.display_name} (${formatMeasure(a.measure, a.value)})`).join(" · ")}</span>

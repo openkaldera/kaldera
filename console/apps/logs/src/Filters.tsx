@@ -10,14 +10,14 @@ import { levelLabel, rangePhrase, useLogsT } from "./text";
 
 const seg = (on: boolean) =>
   clsx(
-    "inline-flex h-8 items-center gap-1.5 whitespace-nowrap px-2.5 text-sm tabular-nums focus-visible:relative focus-visible:outline-2 focus-visible:outline-accent",
-    on ? "bg-accent-soft font-semibold text-accent" : "text-fg hover:bg-surface-2",
+    "inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-sm tabular-nums focus-visible:relative focus-visible:outline-2 focus-visible:outline-accent",
+    on ? "bg-chosen font-semibold text-fg" : "text-fg-muted hover:text-fg",
   );
 
 const chip = (on: boolean) =>
   clsx(
-    "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-sm font-medium transition-colors",
-    on ? "border-accent bg-accent-soft text-fg" : "border-line text-fg-muted hover:bg-surface-2 hover:text-fg",
+    "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium transition-colors",
+    on ? "bg-accent-soft text-accent" : "bg-tonal text-fg-muted hover:bg-tonal-hover hover:text-fg",
   );
 
 /** Closes an open <details> popover on a click outside it or on Escape. */
@@ -49,7 +49,7 @@ export function RangePicker({ range, onChange }: { range: Range; onChange: (r: R
   useDismiss(custom);
   return (
     <div role="group" aria-label={t("rangeLabel")} className="flex items-center">
-      <div className="inline-flex overflow-hidden rounded-s-lg border border-line">
+      <div className="inline-flex gap-0.5 rounded-s-lg bg-surface-2 p-0.5">
         {PRESETS.map((p) => {
           const on = range.kind === "preset" && range.preset === p.id;
           return (
@@ -59,17 +59,17 @@ export function RangePicker({ range, onChange }: { range: Range; onChange: (r: R
           );
         })}
       </div>
-      <details ref={custom} className="relative">
+      <details ref={custom} className="relative rounded-e-lg bg-surface-2 p-0.5">
         <summary
           className={clsx(
             seg(range.kind === "custom"),
-            "-ms-px cursor-pointer list-none rounded-e-lg border border-line [&::-webkit-details-marker]:hidden",
+            "cursor-pointer max-sm:h-11 pointer-coarse:h-11 list-none [&::-webkit-details-marker]:hidden",
           )}
         >
           <CalendarRange aria-hidden className="size-4" />
           <span className="max-w-56 truncate">{range.kind === "custom" ? rangePhrase(t, range) : t("presetCustom")}</span>
         </summary>
-        <div className="absolute start-0 z-30 mt-1 w-max max-w-[calc(100vw-2rem)] rounded-lg border border-line bg-surface p-[min(0.75rem,var(--d-pad))] shadow-card max-sm:fixed max-sm:inset-x-4 max-sm:w-auto">
+        <div className="absolute start-0 z-30 mt-1 w-max max-w-[calc(100vw-2rem)] rounded-lg border border-line bg-surface p-[min(0.75rem,var(--d-pad))] shadow-float max-sm:fixed max-sm:inset-x-4 max-sm:w-auto">
           <CustomRange
             range={range}
             onApply={(r) => {
@@ -131,7 +131,7 @@ function CustomRange({ range, onApply }: { range: Range; onApply: (r: Range) => 
 export function LevelChips({ levels, counts, onChange }: { levels: LogLevel[]; counts: LevelCounts | null; onChange: (l: LogLevel[]) => void }) {
   const t = useLogsT();
   return (
-    <div role="group" aria-label={t("levels")} className="inline-flex overflow-hidden rounded-lg border border-line">
+    <div role="group" aria-label={t("levels")} className="inline-flex gap-0.5 rounded-lg bg-surface-2 p-0.5">
       {LOG_LEVELS.map((l) => {
         const on = levelOn(levels, l);
         return (
@@ -142,8 +142,8 @@ export function LevelChips({ levels, counts, onChange }: { levels: LogLevel[]; c
             title={levelLabel(t, l)}
             onClick={() => onChange(toggleLevel(levels, l))}
             className={clsx(
-              "inline-flex h-8 items-center gap-1.5 border-line px-2 text-xs tabular-nums [&:not(:first-child)]:border-s focus-visible:relative focus-visible:outline-2 focus-visible:outline-accent",
-              on ? "bg-surface text-fg" : "bg-surface-2 text-fg-subtle line-through",
+              "inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs tabular-nums focus-visible:relative focus-visible:outline-2 focus-visible:outline-accent",
+              on ? "bg-chosen text-fg" : "text-fg-subtle line-through hover:text-fg",
             )}
           >
             <SeriesGlyph by="level" k={l} size={10} className={clsx(!on && "opacity-40")} />
@@ -170,7 +170,7 @@ export function NamePicker({ all, selected, onChange, text, className }: { all: 
         <span className="max-w-40 truncate">{selected.length === 0 ? text.all : selected.length <= 2 ? selected.join(", ") : text.some(selected.length)}</span>
         <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" />
       </summary>
-      <div className="absolute start-0 z-30 mt-1 max-h-80 w-64 overflow-y-auto rounded-lg border border-line bg-surface p-2 shadow-card">
+      <div className="absolute start-0 z-30 mt-1 max-h-80 w-64 overflow-y-auto rounded-lg border border-line bg-surface p-2 shadow-float">
         <fieldset>
           <legend className="sr-only">{text.legend}</legend>
           {names.length === 0 ? (

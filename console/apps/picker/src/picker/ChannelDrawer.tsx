@@ -47,7 +47,7 @@ export function ChannelDrawer({ open, onClose, channels, selected, onChange }: {
             {selected.length === 0 ? (
               <p className="rounded-lg border border-dashed border-line px-3 py-2 text-sm text-fg-muted">{t("channelsNone")}</p>
             ) : (
-              <ol className="divide-y divide-line overflow-hidden rounded-lg border border-line">
+              <ol className="divide-y divide-line overflow-hidden rounded-lg bg-surface-2">
                 {selected.map((sid, i) => (
                   <li key={sid} className="flex items-center gap-2 py-1 pe-1 ps-3 text-sm">
                     <span className="w-5 shrink-0 text-end text-xs tabular-nums text-fg-subtle">{i + 1}</span>

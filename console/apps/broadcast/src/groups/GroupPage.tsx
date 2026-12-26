@@ -194,7 +194,7 @@ function AddMembers({ open, group, contacts, onClose }: { open: boolean; group: 
           <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-fg-subtle" />
           <input type="search" aria-label={t("searchContacts")} placeholder={t("searchContactsPlaceholder")} value={q} onChange={(e) => setQ(e.target.value)} className={clsx(inputClass, "ps-9")} />
         </div>
-        <ul className="max-h-80 overflow-y-auto rounded-lg border border-line">
+        <ul className="max-h-80 overflow-y-auto rounded-lg bg-surface-2">
           {candidates.map((c) => (
             <li key={c.id} className="border-b border-line px-3 py-1.5 last:border-b-0">
               <Checkbox checked={picked.includes(c.id)} onChange={(v) => setPicked(v ? [...picked, c.id] : picked.filter((x) => x !== c.id))}>

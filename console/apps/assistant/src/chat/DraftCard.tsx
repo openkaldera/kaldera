@@ -134,7 +134,7 @@ export function DraftCard({ block, conversation }: { block: DraftBlock; conversa
   const savable = SAVABLE.has(block.draft_kind) && !!conv;
 
   return (
-    <section aria-labelledby={headingId} className="rounded-lg border border-line bg-surface-2/60 px-3 py-2">
+    <section aria-labelledby={headingId} className="rounded-lg bg-surface-2 px-3 py-2">
       <div className="flex items-start gap-2">
         <FileText aria-hidden className="mt-0.5 size-4 shrink-0 text-fg-muted" />
         <div className="min-w-0 flex-1">

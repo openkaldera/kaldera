@@ -26,7 +26,7 @@ export function LevelPicker({ current, value, onChange, disabled }: { current: L
           role="radio"
           aria-checked={value === null}
           onClick={() => onChange(null)}
-          className={clsx("flex h-14 flex-col items-center justify-center rounded-lg border text-xs font-semibold disabled:cursor-not-allowed", value === null ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-fg-muted hover:bg-surface-2")}
+          className={clsx("flex h-14 flex-col items-center justify-center rounded-lg text-xs font-semibold disabled:cursor-not-allowed", value === null ? "bg-accent-soft text-accent" : "bg-surface-2 text-fg-muted hover:bg-tonal-hover")}
         >
           <Equal aria-hidden className="size-4" />
           {t("levelKeep")}
@@ -42,7 +42,7 @@ export function LevelPicker({ current, value, onChange, disabled }: { current: L
               aria-checked={on}
               aria-label={`${name(l)}: ${t(m.gloss)}`}
               onClick={() => onChange(l)}
-              className={clsx("flex h-14 flex-col items-center justify-center rounded-lg border-2 text-xs font-bold disabled:cursor-not-allowed", on ? "border-fg shadow-sm" : "border-transparent opacity-70 hover:opacity-100")}
+              className={clsx("flex h-14 flex-col items-center justify-center rounded-lg text-xs font-bold disabled:cursor-not-allowed", on ? "ring-2 ring-accent ring-offset-2 ring-offset-surface" : "opacity-70 hover:opacity-100")}
               style={{ backgroundColor: m.color, color: onLevel(l) }}
             >
               <span className="text-base leading-none">{m.numeral}</span>

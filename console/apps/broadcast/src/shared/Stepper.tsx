@@ -17,7 +17,7 @@ export function Stepper({ steps, current, onSelect }: { steps: { id: string; lab
               <span
                 className={clsx(
                   "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-                  done ? "bg-accent text-accent-fg" : active ? "border-2 border-accent text-accent" : "border border-line text-fg-muted",
+                  done ? "bg-accent text-accent-fg" : active ? "border-2 border-accent text-accent" : "bg-tonal text-fg-muted",
                 )}
               >
                 {done ? <Check aria-hidden className="size-3.5" /> : i + 1}

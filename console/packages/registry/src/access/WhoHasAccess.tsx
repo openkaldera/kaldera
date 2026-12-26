@@ -52,7 +52,7 @@ function SourceChip({ s, groupNames }: { s: AccessGrant; groupNames: Names }) {
   const l = useAccessLabels();
   const Icon = s.kind === "direct" ? null : SOURCE_ICON[s.kind];
   return (
-    <span className="inline-flex max-w-full items-center gap-1 rounded-md border border-line bg-surface-2 px-1.5 py-0.5 text-xs text-fg-muted">
+    <span className="inline-flex max-w-full items-center gap-1 rounded-md bg-surface-2 px-1.5 py-0.5 text-xs text-fg-muted">
       {Icon && <Icon aria-hidden className="size-3 shrink-0" />}
       <span className="min-w-0 break-words">
         {!s.gives.includes(s.role) && <span className="font-medium text-fg">{l.role(s.role)} · </span>}
@@ -175,7 +175,7 @@ function Matrix({ list, roles, groupNames }: { list: PrincipalAccess[]; roles: s
   const l = useAccessLabels();
   return (
     <div className="flex flex-col gap-2">
-      <div role="region" aria-label={l.t("whoMatrixLabel")} tabIndex={0} className="overflow-x-auto rounded-lg border border-line">
+      <div role="region" aria-label={l.t("whoMatrixLabel")} tabIndex={0} className="overflow-x-auto">
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr>
@@ -256,7 +256,7 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
           onClick={() => onChange(o.value)}
           className={clsx(
             "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium",
-            value === o.value ? "bg-surface text-fg shadow-sm" : "text-fg-muted hover:text-fg",
+            value === o.value ? "bg-chosen text-fg" : "text-fg-muted hover:text-fg",
           )}
         >
           {o.label}
@@ -357,8 +357,8 @@ export function WhoHasAccess({ resource, label }: { resource: string | null | un
                   title={l.roleHint(r.role) || undefined}
                   onClick={() => set({ role: on ? null : r.role })}
                   className={clsx(
-                    "inline-flex h-8 items-center gap-2 rounded-lg border px-2.5 text-xs font-medium transition-colors",
-                    on ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface-2 text-fg hover:border-fg-subtle",
+                    "inline-flex h-8 items-center gap-2 rounded-lg px-2.5 text-xs font-medium transition-colors",
+                    on ? "bg-accent-soft text-accent" : "bg-tonal text-fg hover:bg-tonal-hover",
                   )}
                 >
                   <span aria-hidden>{l.role(r.role)}</span>

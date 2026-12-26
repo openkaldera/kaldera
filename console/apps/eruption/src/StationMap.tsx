@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "react-router";
 import { useMemo, useState } from "react";
 import { hasGeo, hazardUnderlay, HazardFailed, HazardLegend, HazardToggle, useHazardMaps, zoneAt, type NetworkDocument } from "@openkaldera/registry";
-import { ageText, Card, CardHeader, FillHeight, freshnessLabel, GeoMap, StatusLegend, type Freshness, type MapPoint } from "@openkaldera/ui";
+import { ageText, FillHeight, freshnessLabel, GeoMap, Panel, StatusLegend, type Freshness, type MapPoint } from "@openkaldera/ui";
 import type { Station } from "./model";
 import { useET, volcanoLink } from "./shared";
 
@@ -22,10 +22,9 @@ export function StationMap({ doc, volcano, name, stations, wall }: { doc: Networ
   const drawn = points.length > 0;
   if (summit && hasGeo(summit)) points.push({ id: volcano, name, kind: "volcano", lon: summit.lon, lat: summit.lat, status: "facility" });
   return (
-    <Card className="flex flex-col overflow-hidden lg:min-h-0 lg:flex-1">
-      <CardHeader title={t("mapTitle")} actions={<span className="flex items-center gap-3">{!wall && hazards.maps.length > 0 && <HazardToggle on={zones} onChange={setZones} />}<Link to={volcanoLink("/network", volcano)} className="text-sm text-link hover:underline">{t("openMap")}</Link></span>} />
+    <Panel className="flex flex-col overflow-hidden lg:min-h-0 lg:flex-1" title={t("mapTitle")} actions={<span className="flex items-center gap-3">{!wall && hazards.maps.length > 0 && <HazardToggle on={zones} onChange={setZones} />}<Link to={volcanoLink("/network", volcano)} className="text-sm text-link hover:underline">{t("openMap")}</Link></span>}>
       {drawn ? (
-        <div className="flex flex-col gap-2 p-3 lg:min-h-0 lg:flex-1">
+        <div className="flex flex-col gap-2 px-4 pb-4 pt-2 lg:min-h-0 lg:flex-1">
           <FillHeight fallback={0} min={120}>
             {(height) => <GeoMap height={height || undefined} label={t("mapLabel", { name })} points={points} links={[]} underlay={underlay} hiddenCount={stations.length - (points.length - (summit && hasGeo(summit) ? 1 : 0))} onSelect={(id) => id !== volcano && navigate(`/network/sites/${encodeURIComponent(id)}`)} />}
           </FillHeight>
@@ -34,8 +33,8 @@ export function StationMap({ doc, volcano, name, stations, wall }: { doc: Networ
           <HazardLegend maps={shown} compact />
         </div>
       ) : (
-        <p className="px-4 py-3 text-sm text-fg-muted">{doc ? t("noMap") : t("loading")}</p>
+        <p className="px-4 pb-4 pt-1 text-sm text-fg-muted">{doc ? t("noMap") : t("loading")}</p>
       )}
-    </Card>
+    </Panel>
   );
 }

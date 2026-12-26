@@ -20,7 +20,7 @@ export function RecipientsTable({ recipients, excluded }: { recipients: Recipien
   const { rows, pager } = usePaged(list, `${q}|${channel}|${status}`, 25);
   return (
     <div className="flex flex-col gap-4">
-      <section aria-label={t("recipientsTitle")} className="rounded-xl border border-line bg-surface shadow-card">
+      <section aria-label={t("recipientsTitle")} className="rounded-xl bg-surface">
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
           <div className="relative min-w-48 flex-1 md:max-w-sm">
             <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-fg-subtle" />
@@ -84,7 +84,7 @@ export function RecipientsTable({ recipients, excluded }: { recipients: Recipien
         {list.length > 0 && <Pager {...pager} noun={t("recipientsNoun")} />}
       </section>
       {excluded.length > 0 && (
-        <details className="rounded-xl border border-line bg-surface shadow-card">
+        <details className="rounded-xl bg-surface">
           <summary className="cursor-pointer px-5 py-3 text-sm font-medium text-fg">{t("excludedTitle", { count: excluded.length })}</summary>
           <ul className="divide-y divide-line border-t border-line">
             {excluded.map((x) => (

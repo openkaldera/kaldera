@@ -74,7 +74,7 @@ function ProgramTile({ program: p, stations }: { program: Program; stations: Fle
   const rows = programStations(p, stations);
   const counts = countProgramMarks(rows);
   return (
-    <li className={clsx("flex min-w-0 flex-col gap-3 rounded-xl border bg-surface p-4 shadow-card", counts.failing ? "border-bad/50" : "border-line")}>
+    <li className={clsx("flex min-w-0 flex-col gap-3 rounded-xl p-4", counts.failing ? "bg-bad-soft" : "bg-surface")}>
       <div className="flex items-start justify-between gap-2">
         <h2 className="type-heading min-w-0 truncate">
           <Link to={`/updates/programs/${encodeURIComponent(p.id)}`} className="font-mono text-link hover:underline">
@@ -91,7 +91,7 @@ function ProgramTile({ program: p, stations }: { program: Program; stations: Fle
       {latest && (
         <ul aria-label={t("platformsOf", { program: p.id, version: latest.version })} className="flex flex-wrap gap-1">
           {latest.platforms.map((pl) => (
-            <li key={pl} className="rounded border border-line px-1.5 py-0.5 font-mono text-xs text-fg-muted">
+            <li key={pl} className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-xs text-fg-muted">
               {pt.platform(pl)}
             </li>
           ))}

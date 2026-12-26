@@ -50,7 +50,7 @@ function Calibrations({ volcano }: { volcano: Volcano }) {
                     type="button"
                     aria-current={c.id === chosen ? "true" : undefined}
                     onClick={() => choose(c.id)}
-                    className={clsx("flex w-full flex-wrap items-center gap-2 rounded-lg border px-2.5 py-1.5 text-start text-sm", c.id === chosen ? "border-accent bg-accent-soft" : "border-line hover:bg-surface-2")}
+                    className={clsx("flex w-full flex-wrap items-center gap-2 rounded-lg px-2.5 py-1.5 text-start text-sm", c.id === chosen ? "bg-accent-soft" : "bg-surface-2 hover:bg-tonal-hover")}
                   >
                     <span className="font-medium text-fg">{when(c.created_at)}</span>
                     <span className="text-fg-muted">{t("calEvents", { n: c.events })}</span>
@@ -113,9 +113,9 @@ function NewCalibration({ volcano, onQueued }: { volcano: Volcano; onQueued: (id
       id="cal-new"
       title={t("calNewTitle")}
       actions={
-        <div role="group" aria-label={t("calSpan")} className="flex gap-1">
+        <div role="group" aria-label={t("calSpan")} className="flex w-fit items-center gap-0.5 rounded-control bg-surface-2 p-0.5">
           {DAYS.map((d) => (
-            <button key={d} type="button" aria-pressed={d === days} onClick={() => setDays(d)} className={clsx("inline-flex h-7 items-center rounded-lg border px-2 text-xs font-medium", d === days ? "border-accent bg-accent-soft text-fg" : "border-line text-fg-muted hover:bg-surface-2")}>
+            <button key={d} type="button" aria-pressed={d === days} onClick={() => setDays(d)} className={clsx("inline-flex h-6 items-center rounded-[calc(var(--radius-control)-2px)] px-2 text-xs font-medium", d === days ? "bg-chosen text-fg" : "text-fg-muted hover:text-fg")}>
               {t("lastDays", { n: d })}
             </button>
           ))}
@@ -142,7 +142,7 @@ function NewCalibration({ volcano, onQueued }: { volcano: Volcano; onQueued: (id
               </button>
             </span>
           </div>
-          <ul aria-label={t("calEventList")} className="max-h-72 overflow-y-auto rounded-lg border border-line">
+          <ul aria-label={t("calEventList")} className="max-h-72 overflow-y-auto rounded-lg bg-surface-2">
             {rows.map((r) => (
               <li key={r.id} className="border-b border-line px-2 py-1 text-sm last:border-b-0">
                 <Checkbox checked={picked.has(r.id)} onChange={(on) => toggle(r.id, on)}>
@@ -286,7 +286,7 @@ function PerEvent({ cal }: { cal: Calibration }) {
   const t = useAT();
   if (!cal.per_event.length) return null;
   return (
-    <details className="rounded-lg border border-line">
+    <details className="rounded-lg bg-surface-2">
       <summary className="cursor-pointer px-[min(0.75rem,var(--d-pad))] py-1.5 text-sm font-medium text-fg">{t("perEventTitle", { used: cal.per_event.filter((e) => e.used).length, n: cal.per_event.length })}</summary>
       <div role="group" tabIndex={0} aria-label={t("calEventList")} className="max-h-96 overflow-auto">
         <table className="w-full text-sm">
@@ -327,7 +327,7 @@ function Decide({ cal }: { cal: Calibration }) {
   const go = (decision: "accepted" | "rejected") =>
     review.mutate({ cal, decision, note }, { onSuccess: () => notify({ type: "success", header: t(decision === "accepted" ? "calAccepted" : "calRejected") }) });
   return (
-    <div className="grid gap-2 rounded-lg border border-line bg-surface-2 p-[min(0.75rem,var(--d-pad))]">
+    <div className="grid gap-2 rounded-lg bg-surface-2 p-[min(0.75rem,var(--d-pad))]">
       <p className="text-sm text-fg">{t("decideBody")}</p>
       <Field label={t("note")}>
         <Textarea value={note} maxLength={500} rows={2} onChange={(e) => setNote(e.target.value)} />

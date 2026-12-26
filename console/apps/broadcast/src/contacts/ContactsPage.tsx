@@ -117,7 +117,7 @@ export function ContactsPage() {
         <Loading />
       ) : (
         <div className="flex flex-col gap-4">
-          <section aria-label={t("reachTitle")} className="rounded-xl border border-line bg-surface px-5 py-3 shadow-card">
+          <section aria-label={t("reachTitle")} className="rounded-xl bg-surface px-5 py-3">
             <ReachStrip contacts={filtered} title={t("reachTitle")} />
           </section>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
@@ -190,7 +190,7 @@ function GroupSidebar({
       </div>
     );
   return (
-    <nav aria-label={t("filterByGroup")} className="hidden min-w-0 self-start rounded-xl border border-line bg-surface p-2 shadow-card lg:sticky lg:top-4 lg:block">
+    <nav aria-label={t("filterByGroup")} className="hidden min-w-0 self-start rounded-xl bg-surface p-2 lg:sticky lg:top-4 lg:block">
       <button type="button" aria-pressed={!value && !quality} className={item(!value && !quality)} onClick={() => (onGroup(""), onQuality(""))}>
         <Users aria-hidden className="size-4 text-fg-muted" />
         <span className="flex-1">{t("allContacts")}</span>
@@ -271,7 +271,7 @@ function ContactList(props: {
     );
 
   return (
-    <section aria-label={t("contactsTitle")} className="min-w-0 rounded-xl border border-line bg-surface shadow-card">
+    <section aria-label={t("contactsTitle")} className="min-w-0 rounded-xl bg-surface">
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
         <div className="relative min-w-48 flex-1">
           <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-fg-subtle" />

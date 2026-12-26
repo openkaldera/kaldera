@@ -37,7 +37,7 @@ export function EventsTable({ events, types, tz, selection }: { events: CatalogE
   const locale = useLocale();
   const navigate = useNavigate();
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto [&_td]:whitespace-nowrap">
       <Table label={t("tableLabel")}>
         <thead>
           <tr>

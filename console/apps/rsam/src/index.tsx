@@ -13,7 +13,7 @@ export const app = defineApp({
   category: "applications",
   layer: "applications",
   version: "1.1.0",
-  permissions: ["fdsnws.streams.read", "asl.sources.read", "asl.calibrations.run", "events.settings.update", "events.catalogues.get", "lahar.status.read", "obslog.log.read"],
+  permissions: ["fdsnws.streams.read", "asl.sources.read", "asl.calibrations.run", "events.settings.update", "events.catalogues.get", "events.eruptions.read", "lahar.status.read", "obslog.log.read"],
   icon: Signal,
   keywords: ["rsam", "ssam", "amplitude", "spectral", "spectrogram", "frequency index", "dsar", "seismic", "tremor", "unrest", "asl", "source location", "reduced displacement", "site factor", "coda", "amplitudo", "spektrum", "spektrogram", "lokasi sumber", "perpindahan tereduksi"],
   density: "compact",

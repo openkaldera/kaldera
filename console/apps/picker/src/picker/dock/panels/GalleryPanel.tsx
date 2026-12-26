@@ -97,7 +97,7 @@ export function GalleryPanel({ ctx }: { ctx: DockContext }) {
                   onClick={() => setOpenKey(keyOf(f))}
                   aria-label={t("dockOpenFrame", { time })}
                   aria-current={i === near ? "time" : undefined}
-                  className={clsx("block w-full overflow-hidden rounded-md border text-start", i === near ? "border-accent ring-2 ring-accent" : i === open ? "border-fg ring-1 ring-fg" : "border-line hover:border-fg-subtle")}
+                  className={clsx("block w-full overflow-hidden rounded-md text-start", i === near ? "ring-2 ring-accent" : i === open ? "bg-surface-2 ring-2 ring-fg" : "bg-surface-2 hover:bg-tonal-hover")}
                 >
                   <span className="relative block aspect-video bg-black">
                     {still ? (
@@ -124,7 +124,7 @@ function Viewer(p: { frame: Segment; still: boolean; name: string; timeZone: str
   const time = localTime(p.frame.start, p.timeZone);
   return (
     <figure
-      className="shrink-0 overflow-hidden rounded-lg border border-line bg-black"
+      className="shrink-0 overflow-hidden rounded-lg bg-black"
       onKeyDown={(e) => {
         if (e.key === "ArrowLeft" && p.canPrev) p.onStep(-1);
         else if (e.key === "ArrowRight" && p.canNext) p.onStep(1);

@@ -2,9 +2,9 @@
 import { useId, type ReactNode } from "react";
 import { clsx } from "clsx";
 
-const chip = "flex min-h-11 cursor-pointer select-none items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent";
-const off = "border-line bg-surface text-fg hover:bg-surface-2";
-const on = "border-accent bg-accent-soft text-fg";
+const chip = "flex min-h-11 cursor-pointer select-none items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent";
+const off = "bg-tonal text-fg hover:bg-tonal-hover";
+const on = "bg-accent-soft text-accent ring-2 ring-inset ring-accent";
 
 export function RadioChips<T extends string>({ legend, value, options, onChange, columns, hint }: { legend: string; value: T; options: { value: T; label: ReactNode }[]; onChange: (v: T) => void; columns?: number; hint?: string }) {
   const name = useId();

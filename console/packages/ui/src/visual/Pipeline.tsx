@@ -28,6 +28,8 @@ const GAP_Y = 22;
 const PAD = 16;
 const HEAD = 28;
 
+const NODE_FILL: Record<Freshness, string> = { ok: "fill-surface-2", late: "fill-warn-soft", stopped: "fill-bad-soft", unknown: "fill-surface-2" };
+
 /**
  * A data-path diagram (the "which layer is broken" view): nodes in columns, links styled by state with a
  * note on unhealthy ones. Nodes are focusable column by column; arrows move, Enter opens. Every link's state is also
@@ -144,7 +146,6 @@ export function Pipeline({
         })}
         {order.map((n) => {
           const p = pos.get(n.id)!;
-          const color = FRESHNESS_COLOR[n.status];
           const nodeLabel = `${n.label}${n.sublabel ? `, ${n.sublabel}` : ""}: ${freshnessLabel(n.status)}`;
           return (
             <g
@@ -160,7 +161,7 @@ export function Pipeline({
               onClick={n.onActivate}
               className={`outline-none [&:focus-visible>rect:first-child]:stroke-accent [&:focus-visible>rect:first-child]:[stroke-width:3px] ${n.onActivate ? "cursor-pointer" : ""}`}
             >
-              <rect x={p.x} y={p.y} width={NODE_W} height={NODE_H} rx={10} className="fill-surface" stroke={color} strokeWidth={n.status === "ok" ? 1.5 : 2.5} />
+              <rect x={p.x} y={p.y} width={NODE_W} height={NODE_H} rx={10} className={NODE_FILL[n.status]} />
               <svg x={p.x + 10} y={p.y + NODE_H / 2 - 7} width={14} height={14} viewBox="0 0 12 12" overflow="visible">
                 <StatusGlyph status={n.status} size={12} />
               </svg>

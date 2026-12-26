@@ -8,7 +8,7 @@ export function StatusBar({ hint, cursorRef, children }: { hint: string; cursorR
   const t = useT(pickerMessages);
   const shell = useShell();
   return (
-    <div className="relative flex h-7 shrink-0 items-center gap-[var(--d-gap)] border-t border-line bg-surface px-[var(--d-pad)] text-xs text-fg-muted max-lg:rounded-lg max-lg:border">
+    <div className="relative flex h-7 shrink-0 items-center gap-[var(--d-gap)] border-t border-line bg-surface px-[var(--d-pad)] text-xs text-fg-muted max-lg:rounded-lg max-lg:border-t-0">
       <span className="min-w-0 truncate" title={hint}>{hint}</span>
       <div ref={cursorRef} aria-live="off" className="ms-auto shrink-0 truncate font-mono tabular-nums text-fg" />
       <span className="flex shrink-0 items-center gap-0.5 border-s border-line ps-2">

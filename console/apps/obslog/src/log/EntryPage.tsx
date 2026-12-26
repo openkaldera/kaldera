@@ -172,9 +172,9 @@ function EntryForm({ id, initial, assistant }: { id: string | null; initial: Ent
             </div>
             {v.activity.length === 0 && <p className="text-sm text-fg-muted">{t("noActivity")}</p>}
             {v.activity.map((a, i) => (
-              <fieldset key={i} className="rounded-lg border border-line p-3">
-                <legend className="px-1 text-sm font-semibold text-fg">{t("activityN", { n: i + 1 })}</legend>
-                <div className="flex flex-col gap-3">
+              <fieldset key={i} className="rounded-lg bg-surface-2 p-3">
+                <legend className="float-start mb-2 w-full text-sm font-semibold text-fg">{t("activityN", { n: i + 1 })}</legend>
+                <div className="clear-both flex flex-col gap-3">
                   <RadioChips legend={t("fKind")} value={a.kind} columns={3} onChange={(kind) => setActivity(i, { kind })} options={ACTIVITY_KINDS.map((k) => ({ value: k, label: t(`kind_${k}`) }))} />
                   <div className="flex flex-wrap items-start gap-6">
                     <DirectionPicker legend={t("fDirection")} value={a.direction} onChange={(direction) => setActivity(i, { direction })} />

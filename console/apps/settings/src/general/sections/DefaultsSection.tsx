@@ -31,7 +31,7 @@ export function DefaultsSection({ value, onChange, disabled }: { value: Platform
                 role="radio"
                 aria-checked={on}
                 onClick={() => onChange({ theme: th })}
-                className={on ? "h-7 rounded-md bg-surface px-3 text-xs font-semibold text-fg shadow-sm" : "h-7 rounded-md px-3 text-xs font-semibold text-fg-muted hover:text-fg disabled:cursor-not-allowed"}
+                className={on ? "h-7 rounded-md bg-chosen px-3 text-xs font-semibold text-fg" : "h-7 rounded-md px-3 text-xs font-semibold text-fg-muted hover:text-fg disabled:cursor-not-allowed"}
               >
                 {t(th === "system" ? "themeSystem" : th === "light" ? "themeLight" : "themeDark")}
               </button>

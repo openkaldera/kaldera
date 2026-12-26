@@ -125,7 +125,7 @@ export function GnssPage() {
         <ErrorState error={net.error} onRetry={() => net.refetch()} />
       ) : (
         <div className="grid gap-[var(--d-gap)] lg:h-full lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-0">
-          <section aria-label={chartTitle} className="min-w-0 rounded-xl border border-line bg-surface p-[min(0.75rem,var(--d-pad))] lg:flex lg:min-h-0 lg:flex-col lg:rounded-none lg:border-0 lg:px-[min(1rem,var(--d-pad))] lg:py-[min(0.75rem,var(--d-pad))]">
+          <section aria-label={chartTitle} className="min-w-0 rounded-xl bg-surface p-[min(0.75rem,var(--d-pad))] lg:flex lg:min-h-0 lg:flex-col lg:rounded-none lg:px-[min(1rem,var(--d-pad))] lg:py-[min(0.75rem,var(--d-pad))]">
             <p className="mb-2 text-xs text-fg-muted">
               <span className="font-medium text-fg">{chartTitle}</span>
               {" · "}
@@ -188,9 +188,9 @@ function PressGroup({ label, items, onToggle }: { label: string; items: { id: st
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <span className="text-xs font-medium text-fg">{label}</span>
-      <div role="group" aria-label={label} className="inline-flex w-fit overflow-hidden rounded-lg border border-line">
-        {items.map((it, i) => (
-          <button key={it.id} type="button" aria-pressed={it.on} onClick={() => onToggle(it.id)} className={`h-8 px-2.5 text-sm focus-visible:outline-2 focus-visible:outline-accent ${i > 0 ? "border-s border-line" : ""} ${it.on ? "bg-accent-soft font-semibold text-accent" : "text-fg hover:bg-surface-2"}`}>
+      <div role="group" aria-label={label} className="inline-flex w-fit gap-0.5 rounded-lg bg-surface-2 p-0.5">
+        {items.map((it) => (
+          <button key={it.id} type="button" aria-pressed={it.on} onClick={() => onToggle(it.id)} className={`h-7 rounded-md px-2.5 text-sm focus-visible:outline-2 focus-visible:outline-accent ${it.on ? "bg-chosen font-semibold text-fg" : "text-fg-muted hover:text-fg"}`}>
             {it.label}
           </button>
         ))}
@@ -205,7 +205,7 @@ function VelocityCard({ station, color, v, skipped, events, sol, loading }: { st
   const az = v ? ((Math.atan2(v.ve, v.vn) * 180) / Math.PI + 360) % 360 : 0;
   return (
     <Card>
-      <header className="flex items-center justify-between gap-2 border-b border-line px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))]">
+      <header className="flex items-center justify-between gap-2 px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))]">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-fg">
           {color && <span aria-hidden className="inline-block size-3 rounded-full" style={{ background: color }} />}
           {t("velocityOf", { station })}
@@ -215,9 +215,9 @@ function VelocityCard({ station, color, v, skipped, events, sol, loading }: { st
       {loading ? (
         <Loading label={t("loading")} />
       ) : !v ? (
-        <p className="px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))] text-sm text-fg-muted">{skipped === "reference_station" ? t("skippedReference") : skipped === "too_few_epochs" ? t("skippedFew") : t("noData")}</p>
+        <p className="px-[min(1rem,var(--d-pad))] pb-[min(0.75rem,var(--d-pad))] text-sm text-fg-muted">{skipped === "reference_station" ? t("skippedReference") : skipped === "too_few_epochs" ? t("skippedFew") : t("noData")}</p>
       ) : (
-        <div className="px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))] text-sm">
+        <div className="px-[min(1rem,var(--d-pad))] pb-[min(0.75rem,var(--d-pad))] text-sm">
           <dl className="grid grid-cols-3 gap-2">
             {(["ve", "vn", "vu"] as const).map((k) => (
               <div key={k}>

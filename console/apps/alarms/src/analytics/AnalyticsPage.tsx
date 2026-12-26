@@ -41,7 +41,7 @@ function Report({ a }: { a: Analytics }) {
         <Chattering a={a} />
         <div className="flex min-w-0 flex-col gap-6">
           <Standing a={a} />
-          <section aria-labelledby="an-src" className="rounded-xl border border-line bg-surface p-4 shadow-card">
+          <section aria-labelledby="an-src" className="rounded-xl bg-surface p-4">
             <h2 id="an-src" className="type-heading mb-3 text-fg">{t("bySourceTitle")}</h2>
             {a.total === 0 ? <p className="text-sm text-fg-muted">{t("noAlarmsPeriod")}</p> : (
               <BarList label={t("bySourceTitle")} items={Object.entries(a.by_source).map(([k, n]) => ({ key: k, label: sourceLabel(t, k), count: n }))} />
@@ -64,7 +64,7 @@ function HourBars({ a, manageable, flood }: { a: Analytics; manageable: number; 
   const y = (v: number) => P.t + (H - P.t - P.b) * (1 - v / max);
   const ticks = a.hours.filter((_, i) => i % Math.max(1, Math.round(a.hours.length / 8)) === 0);
   return (
-    <section aria-labelledby="an-hours" className="rounded-xl border border-line bg-surface p-4 shadow-card">
+    <section aria-labelledby="an-hours" className="rounded-xl bg-surface p-4">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="an-hours" className="type-heading text-fg">{t("hoursTitle")}</h2>
         <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-fg-muted">
@@ -113,7 +113,7 @@ function Chattering({ a }: { a: Analytics }) {
   const t = useAT();
   const max = Math.max(1, ...a.chattering.map((c) => c.raises));
   return (
-    <section aria-labelledby="an-chat" className="rounded-xl border border-line bg-surface p-4 shadow-card">
+    <section aria-labelledby="an-chat" className="rounded-xl bg-surface p-4">
       <h2 id="an-chat" className="type-heading text-fg">{t("chatterTitle")}</h2>
       <p className="mb-3 text-xs text-fg-muted">{t("chatterBody", { n: a.benchmarks.chatter_raises ?? 3 })}</p>
       {a.chattering.length === 0 ? <p className="text-sm text-ok">{t("noChatter")}</p> : (
@@ -140,7 +140,7 @@ function Chattering({ a }: { a: Analytics }) {
 function Standing({ a }: { a: Analytics }) {
   const t = useAT();
   return (
-    <section aria-labelledby="an-stand" className="rounded-xl border border-line bg-surface p-4 shadow-card">
+    <section aria-labelledby="an-stand" className="rounded-xl bg-surface p-4">
       <h2 id="an-stand" className="type-heading text-fg">{t("standingTitle")}</h2>
       <p className="mb-3 text-xs text-fg-muted">{t("standingBody", { n: a.benchmarks.standing_hours ?? 24 })}</p>
       {a.standing.length === 0 ? <p className="text-sm text-ok">{t("noStanding")}</p> : (

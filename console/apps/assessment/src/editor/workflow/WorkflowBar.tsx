@@ -12,7 +12,7 @@ import type { Actions } from "./actions";
 export function WorkflowBar({ a, actions, dirty, busy, onSave, onStep, printHref, problem }: { a: Assessment; actions: Actions; dirty: boolean; busy: string | null; onSave: () => void; onStep: (s: Step) => void; printHref: string; problem: string | null }) {
   const t = useT(assessmentMessages);
   return (
-    <div className="sticky bottom-0 z-10 -mx-4 mt-6 flex flex-wrap items-center gap-3 border-t border-line bg-surface/95 px-4 py-3 shadow-[0_-4px_12px_rgb(0_0_0/0.04)] backdrop-blur sm:-mx-6 sm:px-6">
+    <div className="sticky bottom-0 z-10 -mx-4 mt-6 flex flex-wrap items-center gap-3 border-t border-line bg-surface/95 px-4 py-3 shadow-float backdrop-blur sm:-mx-6 sm:px-6">
       <StatusPill status={a.status} />
       <span className="text-xs text-fg-muted">{t("versionN", { n: a.version })}</span>
       {dirty && <span role="status" className="text-xs font-semibold text-warn">{t("unsaved")}</span>}

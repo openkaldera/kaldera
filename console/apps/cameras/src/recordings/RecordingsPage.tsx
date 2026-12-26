@@ -46,7 +46,7 @@ export function RecordingsPage() {
   };
   return (
     <div className="flex flex-col gap-[var(--d-gap-s)] p-[min(0.75rem,var(--d-pad))]">
-      <header className="flex flex-wrap items-center gap-x-[var(--d-gap-s)] gap-y-2 border-b border-line pb-2">
+      <header className="flex flex-wrap items-center gap-x-[var(--d-gap-s)] gap-y-2 pb-2">
         <h1 className="text-lg font-semibold text-fg">{t("recTitle")}</h1>
         <p className="text-xs text-fg-muted">{t("recDescription")}</p>
         <div className="ms-auto flex flex-wrap items-center gap-2">
@@ -164,7 +164,7 @@ function Legend() {
   return (
     <p className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-[var(--d-pad)] py-2 text-xs text-fg-muted">
       {item("bg-accent/75", t("legendRecorded"))}
-      {item("border border-line bg-surface-2", t("legendGap"), { backgroundImage: "repeating-linear-gradient(135deg, transparent 0 3px, var(--c-line) 3px 4px)" })}
+      {item("bg-surface-2", t("legendGap"), { backgroundImage: "repeating-linear-gradient(135deg, transparent 0 3px, var(--c-line) 3px 4px)" })}
       {item("bg-info", t("legendClipActive"))}
       {item("bg-ok", t("legendClipDone"))}
       {item("bg-bad", t("legendClipFailed"))}

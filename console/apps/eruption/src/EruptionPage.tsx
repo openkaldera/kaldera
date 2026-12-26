@@ -152,7 +152,7 @@ function Board({ id, name }: { id: string; name: string }) {
   );
   const camera = <Camera sites={sites} stations={stations} clock={clock} />;
   return (
-    <div data-density="compact" className={`flex flex-col gap-3 ${wall ? "clear-both h-[calc(100dvh/1.2-2rem-28px)]" : "lg:h-[calc(100dvh-3rem)] lg:p-3"}`}>
+    <div data-density="compact" className={`flex flex-col gap-4 ${wall ? "clear-both h-[calc(100dvh/1.2-2rem-28px)]" : "lg:h-[calc(100dvh-3rem)] lg:p-3"}`}>
       <Situation
         name={name} volcano={id} tz={own} now={now} record={record.data} recordState={P(record)} levels={levels.data} levelState={P(levels)}
         aviation={colour} plume={plume.filter((p) => Date.parse(p.at) >= from).at(-1)} rights={rights} clock={clock} onDialog={setDialog} onWrite={write} onWall={wall ? undefined : showWall}
@@ -177,12 +177,12 @@ function Board({ id, name }: { id: string; name: string }) {
         </>
       ) : (
         // The log is taken out of the flow: it scrolls inside, and never makes its column longer than the others.
-        <div className="grid shrink-0 gap-3 md:grid-cols-2 lg:min-h-[36rem] lg:flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1fr)]">
-          <div className="flex min-w-0 flex-col gap-3 max-lg:order-1 max-lg:col-span-full lg:order-2 lg:min-h-0">
+        <div className={`grid shrink-0 gap-4 md:grid-cols-2 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1fr)] ${wall ? "" : "lg:min-h-[36rem]"}`}>
+          <div className="flex min-w-0 flex-col gap-4 max-lg:order-1 max-lg:col-span-full lg:order-2 lg:min-h-0">
             <Shaking tz={tz} picks={strips} pending={streams.isPending || net.isPending} />
             {sixHours}
           </div>
-          <div className="flex min-w-0 flex-col gap-3 max-lg:order-2 lg:order-1 lg:min-h-0">
+          <div className="flex min-w-0 flex-col gap-4 max-lg:order-2 lg:order-1 lg:min-h-0">
             {camera}
             <StationMap doc={doc} volcano={id} name={name} stations={stations} wall={wall} />
           </div>

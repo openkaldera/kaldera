@@ -121,7 +121,7 @@ function StreamStrip({ view: x, now }: { view: StationView; now: number }) {
                 to={`/live?ch=${encodeURIComponent(p?.code ?? s.sid)}`}
                 aria-label={t("streamCell", { channel: p?.channel ?? s.sid, state: t(LEGEND[st]), age: ageText(age, st) })}
                 title={s.archive_last_end ? formatDateTime(s.archive_last_end) : undefined}
-                className="flex items-center gap-1.5 rounded-md border border-line px-2 py-1 text-xs hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent"
+                className="flex items-center gap-1.5 rounded-md bg-tonal px-2 py-1 text-xs hover:bg-tonal-hover focus-visible:outline-2 focus-visible:outline-accent"
               >
                 <StatusGlyph status={st} />
                 <span className="font-mono">{p ? `${p.location ? `${p.location}.` : ""}${p.channel}` : s.sid}</span>
@@ -186,7 +186,7 @@ function AgentChannelChip({ station, channel }: { station: string; channel: stri
     <Link
       to={`/data?station=${encodeURIComponent(station)}&channel=${encodeURIComponent(channel)}`}
       aria-label={t("streamCell", { channel, state: t(LEGEND[st]), age: word })}
-      className="flex items-center gap-1.5 rounded-md border border-line px-2 py-1 text-xs hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent"
+      className="flex items-center gap-1.5 rounded-md bg-tonal px-2 py-1 text-xs hover:bg-tonal-hover focus-visible:outline-2 focus-visible:outline-accent"
     >
       <StatusGlyph status={st} />
       <span className="font-mono">{channel}</span>

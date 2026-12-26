@@ -280,7 +280,7 @@ export function PlanView({ plan, tz, summit, leftLabel, rightLabel }: { plan: Im
         <div className="flex min-w-0 flex-col gap-4">
           <ul aria-label={t("extPlanCounts", { count: plan.counts.incoming })} className="grid grid-cols-3 gap-2 2xl:grid-cols-6">
             {tiles.map((x) => (
-              <li key={x.key} className="rounded-lg border border-line bg-surface px-3 py-2">
+              <li key={x.key} className="rounded-lg bg-surface px-3 py-2">
                 <span className="block truncate text-xs text-fg-muted">{x.label}</span>
                 <span className={`type-figure block text-2xl tabular-nums ${x.value === 0 ? "text-fg-muted" : TONE_TEXT[x.tone]}`}>{formatNumber(x.value)}</span>
               </li>

@@ -165,7 +165,7 @@ function Stepper({ plan }: { plan: Plan }) {
         return (
           <li key={s} aria-current={current ? "step" : undefined} className="flex items-center">
             {i > 0 && <span aria-hidden className={clsx("mx-1 h-px w-4", i <= at ? "bg-accent" : "bg-line")} />}
-            <span className={clsx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium", done ? "bg-ok-soft text-ok" : current ? "bg-accent text-accent-fg" : "bg-surface-2 text-fg-muted")}>
+            <span className={clsx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium", done ? "bg-ok-soft text-ok" : current ? "bg-accent text-accent-fg" : "bg-tonal text-fg-muted")}>
               {done && <Check aria-hidden className="size-3.5" />}
               {t(`planStatus_${s}`)}
             </span>

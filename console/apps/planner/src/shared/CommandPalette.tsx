@@ -70,7 +70,7 @@ export function CommandPalette({ open, onClose, onQuickAdd }: { open: boolean; o
   let lastGroup = "";
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 px-4 pt-[12vh]" onMouseDown={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={t("paletteTitle")} className="w-full max-w-xl overflow-hidden rounded-xl border border-line bg-surface shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label={t("paletteTitle")} className="w-full max-w-xl overflow-hidden rounded-xl border border-line bg-surface shadow-float" onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-3 border-b border-line px-5 focus-within:shadow-[inset_0_-2px_0_var(--c-accent)]">
           <Search aria-hidden className="size-5 shrink-0 text-fg-muted" />
           <input

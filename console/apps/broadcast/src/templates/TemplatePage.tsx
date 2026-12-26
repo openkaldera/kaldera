@@ -204,7 +204,7 @@ function Editor({ tpl }: { tpl: Template | undefined }) {
             )}
           </Container>
           {canEdit && (
-            <div className={clsx("z-10 -mx-1 flex flex-wrap items-end gap-3 rounded-xl border border-line bg-surface p-3 shadow-card", dirty && "sticky bottom-0")}>
+            <div className={clsx("z-10 -mx-1 flex flex-wrap items-end gap-3 rounded-xl border bg-surface p-3", dirty ? "sticky bottom-0 border-line shadow-float" : "border-transparent")}>
               {tpl && (
                 <div className="min-w-48 flex-1">
                   <Field label={t("changeNote")} hint={t("changeNoteHint")}>
@@ -235,7 +235,7 @@ function Editor({ tpl }: { tpl: Template | undefined }) {
           <Container title={t("previewTitle")}>
             <div className="flex flex-col gap-4">
               {vars.length > 0 && (
-                <details className="rounded-lg border border-line p-3">
+                <details className="rounded-lg bg-surface-2 p-3">
                   <summary className="cursor-pointer text-sm font-medium text-fg">{t("sampleValues", { count: vars.length })}</summary>
                   <div className="mt-3 grid gap-2">
                     {vars.map((v) => (

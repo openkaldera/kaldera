@@ -121,7 +121,7 @@ export function DataTable<T>({
   const allOnPage = result.items.length > 0 && result.items.every((it) => selectedIds.has(trackBy(it)));
 
   return (
-    <section className="min-w-0 rounded-xl border border-line bg-surface shadow-card">
+    <section className="min-w-0 rounded-xl bg-surface">
       {(title || actions) && (
         <header className="flex flex-wrap items-start justify-between gap-[var(--d-gap-s)] px-[var(--d-pad)] pb-[min(0.5rem,var(--d-gap-s))] pt-[min(1rem,var(--d-pad))]">
           <div className="min-w-0">
@@ -157,7 +157,7 @@ export function DataTable<T>({
         )}
         <Pagination page={result.page} pageCount={result.pageCount} onChange={setPage} label={label} />
       </div>
-      <div className="relative overflow-x-auto border-t border-line">
+      <div className="relative overflow-x-auto">
         <table aria-label={label} className="w-full border-collapse text-sm">
           <thead>
             <tr>

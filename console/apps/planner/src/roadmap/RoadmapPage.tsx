@@ -116,7 +116,7 @@ function Roadmap({ plans, tasks }: { plans: Plan[]; tasks: Task[] }) {
           { label: t("roadmapSlip"), value: t("slipValue", { days: slip }), tone: slip > 0 ? "warn" : "neutral" },
         ]}
       />
-      <section aria-label={t("roadmapTimeline")} className="min-w-0 overflow-hidden rounded-xl border border-line bg-surface shadow-card">
+      <section aria-label={t("roadmapTimeline")} className="min-w-0 overflow-hidden rounded-xl bg-surface">
         <Gantt rows={rows} range={range} todayDay={todayDay} label={t("roadmapTimeline")} />
         <div className="border-t border-line px-4 py-1.5">
           <GanttLegend

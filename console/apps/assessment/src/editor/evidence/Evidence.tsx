@@ -42,7 +42,7 @@ export function Evidence({ s, tz, volcano, types, canRefresh, refreshing, onRefr
         )}
       </div>
       {s.seismicity.awaiting_review > 0 && (
-        <p role="status" className="flex items-start gap-2 rounded-lg border border-warn/30 bg-warn-soft px-3 py-2 text-sm text-warn">
+        <p role="status" className="flex items-start gap-2 rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">
           <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0" />
           <span>
             <strong className="font-semibold">{t("awaitingTitle", { count: s.seismicity.awaiting_review })}</strong> {t("awaitingBody")}{" "}

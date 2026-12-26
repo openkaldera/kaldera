@@ -177,7 +177,7 @@ function CompareBody({ name, id, tz, locale, comparison: c, diffs, rows, types }
         {rows.length === 0 ? (
           <EmptyState title={t("unmatchedEmpty")} description="" tone="ok" />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto [&_td]:whitespace-nowrap">
             <Table label={t("unmatchedTitle")}>
               <thead>
                 <tr>

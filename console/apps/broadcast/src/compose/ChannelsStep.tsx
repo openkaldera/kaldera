@@ -30,7 +30,7 @@ export function ChannelsStep({ draft, onChange }: { draft: BroadcastInput; onCha
             const r = preview?.channels[ch.id];
             return (
               <li key={ch.id}>
-                <label className={clsx("flex h-full flex-col gap-3 rounded-xl border p-4 shadow-card", !ready ? "cursor-not-allowed border-dashed border-line opacity-70" : on ? "cursor-pointer border-accent bg-accent-soft/40 ring-1 ring-accent" : "cursor-pointer border-line bg-surface hover:bg-surface-2")}>
+                <label className={clsx("flex h-full flex-col gap-3 rounded-xl border p-4", !ready ? "cursor-not-allowed border-dashed border-fg-subtle/40 opacity-70" : on ? "cursor-pointer border-transparent bg-accent-soft" : "cursor-pointer border-transparent bg-surface hover:bg-surface-2")}>
                   <span className="flex items-center gap-3">
                     <input type="checkbox" className="size-4 accent-accent" checked={on} disabled={!ready && !on} onChange={() => toggle(ch.id)} />
                     <Icon aria-hidden className="size-5" style={{ color: CHANNEL_HUE[ch.id] }} />
@@ -45,7 +45,7 @@ export function ChannelsStep({ draft, onChange }: { draft: BroadcastInput; onCha
                             <span className="type-figure text-2xl text-fg">{fmt.num(r.reachable)}</span>
                             <span className="text-sm text-fg-muted">{t("reachableOf", { total })}</span>
                           </span>
-                          <span role="img" aria-label={t("reachBarLabel", { channel: t(`ch_${ch.id}`), reachable: r.reachable, total })} className="flex h-2 overflow-hidden rounded-full bg-surface-2">
+                          <span role="img" aria-label={t("reachBarLabel", { channel: t(`ch_${ch.id}`), reachable: r.reachable, total })} className="flex h-2 overflow-hidden rounded-full bg-tonal">
                             {total > 0 && <span style={{ width: `${(100 * r.reachable) / total}%`, background: CHANNEL_HUE[ch.id] }} />}
                             {EXCLUSION_REASONS.map((x) => (r[x] ? <span key={x} style={{ width: `${(100 * r[x]) / total}%`, background: EX_COLOR[x] }} /> : null))}
                           </span>

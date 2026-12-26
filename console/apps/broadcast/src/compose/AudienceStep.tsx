@@ -31,7 +31,7 @@ export function AudienceStep({ draft, onChange }: { draft: BroadcastInput; onCha
     ? contacts.data.filter((c) => !a.contacts.includes(c.id) && `${c.display_name} ${c.organisation_name}`.toLowerCase().includes(personQ.trim().toLowerCase())).slice(0, 8)
     : [];
   const shown = resolved.filter((c) => !listQ.trim() || `${c.display_name} ${c.organisation_name}`.toLowerCase().includes(listQ.trim().toLowerCase()));
-  const chip = (on: boolean) => clsx("flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-start text-sm", on ? "border-accent bg-accent-soft font-medium text-fg" : "border-line text-fg hover:bg-surface-2");
+  const chip = (on: boolean) => clsx("flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm", on ? "bg-accent-soft font-medium text-accent" : "bg-surface-2 text-fg hover:bg-tonal-hover");
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div className="flex min-w-0 flex-col gap-6">
@@ -86,10 +86,10 @@ export function AudienceStep({ draft, onChange }: { draft: BroadcastInput; onCha
             <input type="search" aria-label={t("audAddPerson")} placeholder={t("audAddPerson")} value={personQ} onChange={(e) => setPersonQ(e.target.value)} className={clsx(inputClass, "ps-9")} />
           </div>
           {people.length > 0 && (
-            <ul className="mt-2 rounded-lg border border-line">
+            <ul className="mt-2 rounded-lg bg-surface-2">
               {people.map((c) => (
                 <li key={c.id} className="border-b border-line last:border-b-0">
-                  <button type="button" onClick={() => (set({ contacts: [...a.contacts, c.id] }), setPersonQ(""))} className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm hover:bg-surface-2">
+                  <button type="button" onClick={() => (set({ contacts: [...a.contacts, c.id] }), setPersonQ(""))} className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm hover:bg-tonal-hover">
                     <Avatar name={c.display_name} size="sm" />
                     <span className="min-w-0 flex-1 truncate">{c.display_name}</span>
                     <span className="truncate text-xs text-fg-muted">{c.organisation_name}</span>
@@ -101,7 +101,7 @@ export function AudienceStep({ draft, onChange }: { draft: BroadcastInput; onCha
           {a.contacts.length > 0 && (
             <ul className="mt-3 flex flex-wrap gap-2">
               {a.contacts.map((id) => (
-                <li key={id} className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 py-0.5 ps-2.5 pe-1 text-sm">
+                <li key={id} className="inline-flex items-center gap-1 rounded-full bg-surface-2 py-0.5 ps-2.5 pe-1 text-sm">
                   {byId.get(id)?.display_name ?? id}
                   <IconButton label={t("removeName", { name: byId.get(id)?.display_name ?? id })} icon={X} className="size-6" onClick={() => toggle("contacts", id)} />
                 </li>

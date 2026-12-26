@@ -55,7 +55,7 @@ function FlowBody({ d }: { d: LaharData }) {
   const to = new Date(end).toISOString();
   return (
     <div className="flex flex-col gap-6">
-      <div role="group" aria-label={t("viewControls")} className="flex flex-wrap items-end gap-4 rounded-xl border border-line bg-surface px-4 py-3">
+      <div role="group" aria-label={t("viewControls")} className="flex flex-wrap items-end gap-4 rounded-xl bg-surface px-4 py-3">
         <div className="w-full sm:w-60">
           <Field label={t("river")}>
             <Select value={river.id} onChange={(e) => set("river", e.target.value)} options={d.rivers.map((r) => ({ value: r.id, label: r.display_name }))} />

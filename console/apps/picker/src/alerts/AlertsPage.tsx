@@ -48,7 +48,7 @@ export function AlertsPage() {
         ) : firing.isPending ? (
           <Loading label={t("loading")} />
         ) : firingList.length === 0 ? (
-          <div className="flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 shadow-card">
+          <div className="flex items-center gap-3 rounded-xl bg-surface px-4 py-3">
             <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-ok-soft text-ok"><Check className="size-4" /></span>
             <div>
               <p className="font-semibold">{t("alertsNoneFiring")}</p>
@@ -98,7 +98,7 @@ export function AlertsPage() {
         ) : (history.data ?? []).length === 0 ? (
           <p className="p-4 text-sm text-fg-muted">{t("alertsHistoryEmpty")}</p>
         ) : (
-          <div>
+          <div className="[&_td]:whitespace-nowrap">
             <Table label={t("alertsHistory")}>
               <thead>
                 <tr>

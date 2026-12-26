@@ -72,7 +72,7 @@ function DrillDetail({ drill: d, latest, can }: { drill: Drill; latest: boolean;
   const [stopping, setStopping] = useState(false);
   const running = d.result === "running";
   return (
-    <section aria-labelledby="dr-shown" className="rounded-xl border border-line bg-surface p-4 shadow-card">
+    <section aria-labelledby="dr-shown" className="rounded-xl bg-surface p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-[1_1_24rem] flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2">
@@ -174,7 +174,7 @@ function History({ drills, shown, onChoose }: { drills: Drill[]; shown?: string;
     return d.failed_at ? t("drillStoppedAt", { step: t(STEP[d.failed_at as DrillStep["step"]]) }) : "";
   };
   return (
-    <section aria-labelledby="dr-history" className="rounded-xl border border-line bg-surface p-4 shadow-card">
+    <section aria-labelledby="dr-history" className="rounded-xl bg-surface p-4">
       <h2 id="dr-history" className="type-heading mb-3 text-fg">{t("drillHistory")}</h2>
       <ul className="flex max-h-[28rem] flex-col gap-1 overflow-y-auto">
         {drills.map((d) => (
@@ -203,7 +203,7 @@ function Schedule({ schedule: s, can }: { schedule: DrillSchedule; can: boolean 
   const t = useAT();
   const [editing, setEditing] = useState(false);
   return (
-    <section aria-labelledby="dr-schedule" className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 shadow-card">
+    <section aria-labelledby="dr-schedule" className="flex flex-col gap-3 rounded-xl bg-surface p-4">
       <h2 id="dr-schedule" className="type-heading text-fg">{t("drillSchedule")}</h2>
       {s.enabled ? (
         <>

@@ -142,7 +142,7 @@ export function FileGallery({ files, source, texts, canUpload }: { files: Galler
         }
         flush
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-2.5">
           <div role="group" aria-label={t("galleryShow")} className="flex flex-wrap gap-1">
             {filters.map((f) => (
               <button
@@ -202,9 +202,9 @@ function Tile({ a, fetchUrl, onOpen }: { a: GalleryItem; fetchUrl: GallerySource
       type="button"
       onClick={onOpen}
       aria-label={t("galleryOpen", { name: a.filename })}
-      className="group block w-full overflow-hidden rounded-lg border border-line bg-surface text-left hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      className="group block w-full overflow-hidden rounded-lg bg-surface-2 text-left hover:bg-tonal-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
-      <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-surface-2 text-fg-muted">
+      <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-tonal text-fg-muted">
         {restricted ? (
           <span className="flex items-center gap-1.5 text-xs">
             <EyeOff aria-hidden className="size-4" />

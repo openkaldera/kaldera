@@ -25,7 +25,7 @@ export function ProcessingRow({ notch, onNotch, mainsHz, resampleHz, onResample,
   const t = useT(workbenchMessages);
   const valid = notch.hz > 0 && notch.hz < rate / 2;
   return (
-    <fieldset className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-line px-2 py-0.5 text-xs">
+    <fieldset className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-surface-2 px-2 py-0.5 text-xs">
       <legend className="sr-only">{t("processing")}</legend>
       <Checkbox size="xs" checked={notch.on} onChange={(on) => onNotch({ ...notch, on })}>
         {t("notch")}

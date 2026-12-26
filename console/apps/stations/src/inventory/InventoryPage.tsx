@@ -123,7 +123,7 @@ function NetworkEpochs({ network: n }: { network: Network }) {
                     type="button"
                     aria-expanded={open.has(r.key)}
                     onClick={() => toggle(r.key)}
-                    className="rounded-full border border-line px-2 py-0.5 text-xs text-fg-muted hover:border-accent hover:text-fg"
+                    className="rounded-full bg-tonal px-2 py-0.5 text-xs text-fg-muted hover:bg-tonal-hover hover:text-fg"
                   >
                     {t(open.has(r.key) ? "invRunCollapse" : "invRunExpand", { run: r.label })}
                   </button>

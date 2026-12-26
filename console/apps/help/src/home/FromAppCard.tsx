@@ -25,8 +25,8 @@ export function FromAppCard({ help }: { help: ResolvedAppHelp }) {
         {help.topics.length > 0 && (
           <div className="space-y-1.5">
             {help.topics.map((tp, i) => (
-              <details key={i} className="group rounded-lg border border-line" open={i === 0}>
-                <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-surface-2">
+              <details key={i} className="group rounded-lg bg-surface-2" open={i === 0}>
+                <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-tonal">
                   <ChevronRight aria-hidden className="size-4 shrink-0 text-fg-muted transition-transform group-open:rotate-90" />
                   {tp.title}
                 </summary>

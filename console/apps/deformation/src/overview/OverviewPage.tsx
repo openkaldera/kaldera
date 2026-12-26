@@ -210,7 +210,7 @@ function StateBanner({ s }: { s: Summary }) {
   const Icon = s.state === "inflating" ? TrendingUp : s.state === "deflating" ? TrendingDown : Minus;
   const color = s.state === "inflating" ? UP : s.state === "deflating" ? DOWN : "var(--c-fg-muted)";
   return (
-    <section role="status" aria-live="polite" aria-label={t("stateLabel")} className="mb-[var(--d-gap-l)] flex flex-wrap items-center gap-x-[min(1.25rem,var(--d-gap-l))] gap-y-[var(--d-gap-s)] rounded-xl border border-line bg-surface px-[var(--d-pad)] py-[min(1rem,var(--d-pad))]" style={{ borderInlineStartWidth: 6, borderInlineStartColor: color }}>
+    <section role="status" aria-live="polite" aria-label={t("stateLabel")} className="mb-[var(--d-gap-l)] flex flex-wrap items-center gap-x-[min(1.25rem,var(--d-gap-l))] gap-y-[var(--d-gap-s)] rounded-xl bg-surface px-[var(--d-pad)] py-[min(1rem,var(--d-pad))]">
       <Icon aria-hidden className="size-9 shrink-0" style={{ color }} />
       <div className="min-w-0 flex-1">
         <p className="text-xs font-medium uppercase tracking-wide text-fg-muted">{t("stateLabel")}</p>

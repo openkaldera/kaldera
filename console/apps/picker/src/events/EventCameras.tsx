@@ -83,9 +83,9 @@ function Pictures(p: { event: CatalogEvent; cams: MediaStream[]; start: number; 
               type="button"
               aria-pressed={c === cam}
               onClick={() => p.choose(c.sid)}
-              className="w-40 shrink-0 overflow-hidden rounded-md border border-line bg-surface text-start sm:w-auto hover:border-fg-subtle aria-pressed:border-accent aria-pressed:ring-1 aria-pressed:ring-accent"
+              className="w-40 shrink-0 overflow-hidden rounded-md bg-surface-2 text-start sm:w-auto hover:bg-tonal-hover aria-pressed:bg-accent-soft aria-pressed:ring-2 aria-pressed:ring-accent"
             >
-              <span className="flex aspect-video items-center justify-center bg-surface-2 text-xs text-fg-muted">
+              <span className="flex aspect-video items-center justify-center bg-tonal text-xs text-fg-muted">
                 {!f ? t("evcNothing") : c.kind === "image" ? <MediaImg thumb sid={f.sid} sha256={f.sha256} alt="" className="size-full" /> : <Film aria-hidden className="size-6" />}
               </span>
               <span className="block px-2 py-1.5">
@@ -128,7 +128,7 @@ function Frames({ event, cam, start, from, to, timeZone }: { event: CatalogEvent
   return (
     <div className="flex flex-col gap-2">
       <figure
-        className="overflow-hidden rounded-lg border border-line bg-black"
+        className="overflow-hidden rounded-lg bg-black"
         onKeyDown={(e) => {
           if (e.target instanceof HTMLVideoElement) return;
           const d = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
@@ -140,7 +140,7 @@ function Frames({ event, cam, start, from, to, timeZone }: { event: CatalogEvent
         <div className="h-[min(60vh,32rem)] max-sm:h-auto max-sm:aspect-video">
           {still ? <MediaImg sid={f.sid} sha256={f.sha256} alt={label} className="size-full !object-contain" /> : <MediaClip sid={f.sid} sha256={f.sha256} label={label} className="size-full" />}
         </div>
-        <figcaption className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-surface px-3 py-2">
+        <figcaption className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-surface-2 px-3 py-2">
           <span className="flex items-center gap-1">
             <IconButton label={t("dockPrevFrame")} icon={ChevronLeft} disabled={at === 0} onClick={() => step(-1)} />
             <IconButton label={t("dockNextFrame")} icon={ChevronRight} disabled={at === frames.length - 1} onClick={() => step(1)} />
@@ -166,9 +166,9 @@ function Frames({ event, cam, start, from, to, timeZone }: { event: CatalogEvent
                   aria-label={t("evcOpenFrame", { name: stillName(cam), offset })}
                   aria-current={i === at ? "true" : undefined}
                   onClick={() => setChosen(x.sha256)}
-                  className={clsx("block w-full overflow-hidden rounded-md border", i === at ? "border-accent ring-1 ring-accent" : "border-line hover:border-fg-subtle")}
+                  className={clsx("block w-full overflow-hidden rounded-md", i === at ? "bg-accent-soft ring-2 ring-accent" : "bg-surface-2 hover:bg-tonal-hover")}
                 >
-                  <span className="flex aspect-video items-center justify-center bg-surface-2 text-fg-muted">
+                  <span className="flex aspect-video items-center justify-center bg-tonal text-fg-muted">
                     {still ? <MediaImg thumb sid={x.sid} sha256={x.sha256} alt="" className="size-full" /> : <Film aria-hidden className="size-5" />}
                   </span>
                   <span className={clsx("block py-0.5 text-center text-xs tabular-nums", i === near ? "font-semibold text-fg" : "text-fg-muted")}>{offset}</span>

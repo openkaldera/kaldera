@@ -110,12 +110,12 @@ function ConditionRow({ n, c, inputs, pairs, onChange, onRemove, invalid }: {
   const stationList = c.input.kind === "tilt" ? inputs.tilt_stations : inputs.stations;
   const types = new Set(c.input.types ?? []);
   return (
-    <fieldset className="min-w-0 rounded-lg border border-line bg-surface-2/40 p-2">
-      <legend className="flex items-center gap-2 px-1 text-xs font-medium text-fg">
+    <fieldset className="min-w-0 rounded-lg bg-surface-2 p-2">
+      <legend className="float-start mb-1 flex w-full items-center gap-2 text-xs font-medium text-fg">
         {t("conditionN", { n })}
         {source && source !== "ok" && <span className="font-normal text-warn">{t(`source_${source === "not_configured" ? "not_configured" : "unavailable"}`)}</span>}
       </legend>
-      <div className="flex items-end gap-2">
+      <div className="clear-both flex items-end gap-2">
       <div className="grid min-w-0 flex-1 grid-cols-2 items-end gap-2 sm:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]">
         <Field label={t("input")}>
           <Select
@@ -191,7 +191,7 @@ function ConditionRow({ n, c, inputs, pairs, onChange, onRemove, invalid }: {
                   const next = on ? [...types].filter((x) => x !== ty) : [...types, ty];
                   setInput({ types: next.length ? next.sort() : undefined });
                 }}
-                className={clsx("rounded border px-1.5 py-0.5 font-mono text-xs", on ? "border-accent bg-accent-soft text-fg" : "border-line text-fg-muted hover:text-fg")}
+                className={clsx("rounded px-1.5 py-0.5 font-mono text-xs", on ? "bg-accent-soft text-fg" : "bg-tonal text-fg-muted hover:bg-tonal-hover hover:text-fg")}
               >
                 {ty}
               </button>

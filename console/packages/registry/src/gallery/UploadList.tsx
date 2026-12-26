@@ -19,7 +19,7 @@ export function UploadList({ uploads, typeError, onClear }: { uploads: Upload[];
     return u.error;
   };
   return (
-    <section aria-label={t("uploadsTitle")} className="border-b border-line bg-surface-2/40 px-5 py-3">
+    <section aria-label={t("uploadsTitle")} className="bg-surface-2 px-5 py-3">
       <div className="mb-2 flex items-center justify-between gap-3">
         <h3 className="text-xs font-semibold text-fg-muted">{t("uploadsTitle")}</h3>
         {finished && (

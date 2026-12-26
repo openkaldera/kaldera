@@ -19,7 +19,7 @@ export function SearchResults({ hits, q }: { hits: Hit[]; q: string }) {
   return (
     <section aria-label={t("searchResults", { count: hits.length })}>
       <p role="status" className="mb-2 text-xs text-fg-muted">{t("searchResults", { count: hits.length })}</p>
-      <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+      <ul className="divide-y divide-line overflow-hidden rounded-xl bg-surface">
         {hits.map(({ entry, snippet }) => {
           const k = KIND[entry.kind];
           return (

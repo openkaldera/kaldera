@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { RefreshCw } from "lucide-react";
 import { useT } from "@openkaldera/app-sdk";
 import { usePlatformPermissions, useServiceHealth } from "@openkaldera/sdk";
-import { Button, Container, PageHeader, Pipeline, Sparkline, StatusBadge, StatusGlyph, Table, Td, Th, Verdict } from "@openkaldera/ui";
+import { Button, Container, PageHeader, Pipeline, Sparkline, StatusBadge, StatusGlyph, Table, Td, Th, Verdict, TROUBLE_GROUND } from "@openkaldera/ui";
 import { servicesMessages } from "./messages";
 import { appendLatency, DATA_PATH, downstream, GROUPS, linkState, probeState, type GroupKey, type LatencySample } from "./model";
 
@@ -206,7 +206,7 @@ function ServiceTile({ h, samples }: { h: Health; samples: LatencySample[] }) {
   return (
     <article
       aria-labelledby={`svc-${h.service.id}`}
-      className={`flex h-full flex-col gap-1.5 rounded-lg border-2 p-[min(0.75rem,var(--d-pad))] ${st === "stopped" ? "border-bad" : st === "unknown" ? "border-dashed border-line" : "border-line"}`}
+      className={`flex h-full flex-col gap-1.5 rounded-lg p-[min(0.75rem,var(--d-pad))] ${TROUBLE_GROUND[st] ?? "bg-surface-2"}`}
     >
       <header className="flex items-center gap-2">
         <StatusGlyph status={st} />

@@ -148,7 +148,7 @@ export function TimelineStrip({
             {hover && (
               <div
                 aria-hidden
-                className="pointer-events-none absolute bottom-full z-20 mb-2 w-44 -translate-x-1/2 overflow-hidden rounded-md border border-line bg-surface shadow-card"
+                className="pointer-events-none absolute bottom-full z-20 mb-2 w-44 -translate-x-1/2 overflow-hidden rounded-md border border-line bg-surface shadow-float"
                 style={{ left: Math.max(88, Math.min(hover.x, (track.current?.clientWidth ?? 0) - 88)) }}
               >
                 {still && (shownStill ? <MediaImage sid={still.sid} sha256={shownStill.sha256} alt="" thumb className="aspect-video w-full" /> : <div className="aspect-video w-full bg-surface-2" />)}

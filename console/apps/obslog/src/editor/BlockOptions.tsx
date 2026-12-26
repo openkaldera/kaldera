@@ -42,7 +42,7 @@ function OwnOptions({ ed, doc }: { ed: Editor; doc: ReportDocument }) {
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1.5 text-sm font-semibold text-fg">{t("fFill")}</legend>
           {FILLS.map((f: Fill) => (
-            <label key={f} className="flex cursor-pointer items-start gap-2 rounded-md border border-line p-2 text-sm has-checked:border-accent has-checked:bg-accent-soft">
+            <label key={f} className="flex cursor-pointer items-start gap-2 rounded-md bg-surface-2 p-2 text-sm hover:bg-tonal-hover has-checked:bg-accent-soft">
               <input type="radio" name="fill" className="mt-0.5 accent-accent" checked={a.fill === f} onChange={() => ed.run(setFill(f))} />
               <span><span className="block font-medium text-fg">{t(`fill_${f}`)}</span><span className="block text-xs text-fg-muted">{t(`fill_${f}_hint`)}</span></span>
             </label>

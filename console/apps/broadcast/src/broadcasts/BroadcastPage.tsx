@@ -138,7 +138,7 @@ function Detail({ b }: { b: Broadcast }) {
       </div>
       <Banners b={b} onDecide={setDeciding} />
       {launched && b.totals.total > 0 && (
-        <section aria-label={t("tabDelivery")} className="mb-5 flex flex-col gap-4 rounded-xl border border-line bg-surface px-5 py-4 shadow-card">
+        <section aria-label={t("tabDelivery")} className="mb-5 flex flex-col gap-4 rounded-xl bg-surface px-5 py-4">
           <KeyFigures b={b} />
           <div className="flex flex-col gap-2">
             <DeliveryBar stats={b.totals} label={b.title} height="h-2.5" />

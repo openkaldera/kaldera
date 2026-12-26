@@ -253,7 +253,7 @@ function Composer({ draft, initial, initialObs, notice, prefilled }: { draft: No
           <EvidenceList observations={obs.data ?? []} ids={obsIds} onRemove={(id) => (setDirty(true), setObsIds((x) => x.filter((y) => y !== id)))} />
         </div>
         <div className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-4 xl:self-start">
-          <section aria-labelledby="vona-drawing-title" className="min-w-0 rounded-xl border border-line bg-surface p-4 shadow-card">
+          <section aria-labelledby="vona-drawing-title" className="min-w-0 rounded-xl bg-surface p-4">
             <h2 id="vona-drawing-title" className="type-subheading mb-2 text-fg">
               {t("plumeLiveTitle")}
             </h2>
@@ -272,7 +272,7 @@ function Composer({ draft, initial, initialObs, notice, prefilled }: { draft: No
             />
           </section>
           <Preview text={text} subject={subj} problems={problems} aftn={aftn} problemText={problemText} onJump={jump} />
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface p-4 shadow-card">
+          <div className="flex flex-wrap items-center gap-2 rounded-xl bg-surface p-4">
             <p className="w-full text-xs text-fg-muted">{twoPerson ? t("twoPersonOn", { count: active.length }) : t("twoPersonOff", { count: active.length })}</p>
             <Button variant="primary" onClick={() => setConfirm("issue")} disabled={busy || !canIssue || !!blockReason} disabledReason={!canIssue ? t("noIssuePermission") : blockReason}>
               {twoPerson ? <ShieldCheck aria-hidden className="size-4" /> : <Send aria-hidden className="size-4" />}

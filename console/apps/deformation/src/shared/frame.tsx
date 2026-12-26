@@ -21,7 +21,7 @@ export function DfmPage({ title, description, actions, toolbar, children }: { ti
     <>
       <PageHeader title={title} description={description} actions={actions} />
       {toolbar && (
-        <div role="group" aria-label={t("viewControls")} className="mb-[min(1.25rem,var(--d-gap-l))] flex flex-wrap items-end gap-x-[var(--d-gap)] gap-y-[var(--d-gap-s)] rounded-xl border border-line bg-surface px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))]">
+        <div role="group" aria-label={t("viewControls")} className="mb-[min(1.25rem,var(--d-gap-l))] flex flex-wrap items-end gap-x-[var(--d-gap)] gap-y-[var(--d-gap-s)] rounded-xl bg-surface px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))]">
           {toolbar}
         </div>
       )}
@@ -64,7 +64,7 @@ export function ViewSwitcher() {
               <Link
                 to={`${base}${v.path ? `/${v.path}` : ""}${q}`}
                 aria-current={on ? "page" : undefined}
-                className={`block whitespace-nowrap rounded-md px-2.5 py-1 text-sm focus-visible:outline-2 focus-visible:outline-accent ${on ? "bg-surface font-semibold text-fg shadow-card" : "text-fg-muted hover:text-fg"}`}
+                className={`block whitespace-nowrap rounded-md px-2.5 py-1 text-sm focus-visible:outline-2 focus-visible:outline-accent ${on ? "bg-chosen font-semibold text-fg" : "text-fg-muted hover:text-fg"}`}
               >
                 {t(v.text)}
               </Link>
@@ -98,7 +98,7 @@ export function DfmWorkspace({ title, about, actions, toolbar, busy, children }:
         </div>
       </header>
       {toolbar && (
-        <div role="group" aria-label={t("viewControls")} className="flex flex-wrap items-end gap-x-[var(--d-gap)] gap-y-[var(--d-gap-s)] rounded-xl border border-line bg-surface px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))] lg:rounded-none lg:border-x-0 lg:border-t-0 lg:py-2">
+        <div role="group" aria-label={t("viewControls")} className="flex flex-wrap items-end gap-x-[var(--d-gap)] gap-y-[var(--d-gap-s)] rounded-xl bg-surface px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))] lg:rounded-none lg:border-b lg:border-line lg:py-2">
           {toolbar}
         </div>
       )}
@@ -213,7 +213,7 @@ export function ExportMenu({ items }: { items: ExportItem[] }) {
         {t("export")}
       </Button>
       {open && (
-        <div id={menuId} role="menu" aria-label={t("export")} className="absolute end-0 top-9 z-20 min-w-48 rounded-lg border border-line bg-surface p-1 shadow-card">
+        <div id={menuId} role="menu" aria-label={t("export")} className="absolute end-0 top-9 z-20 min-w-48 rounded-lg border border-line bg-surface p-1 shadow-float">
           {items.map((it) => (
             <button
               key={it.label}

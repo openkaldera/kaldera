@@ -10,7 +10,7 @@ export function MilestoneItem({ m }: { m: Milestone }) {
   const what = m.to === "created" ? t("wlMilestoneCreated") : lifecycleLabel(m.to);
   return (
     <li className="relative mb-3 ms-7 flex min-h-8 items-center">
-      <span aria-hidden className="absolute -start-[2.4rem] flex size-6 items-center justify-center rounded-full border border-line bg-surface text-fg-muted">
+      <span aria-hidden className="absolute -start-[2.4rem] flex size-6 items-center justify-center rounded-full bg-surface-2 text-fg-muted">
         <ArrowRightLeft className="size-3.5" />
       </span>
       <p className="text-sm text-fg-muted">

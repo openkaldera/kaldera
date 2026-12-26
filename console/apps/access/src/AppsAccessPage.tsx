@@ -34,8 +34,8 @@ export function AppsAccessPage() {
                     aria-pressed={selected?.id === a.id}
                     onClick={() => pick(a.id)}
                     className={clsx(
-                      "flex min-h-9 w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-start text-sm focus-visible:outline-2 focus-visible:outline-accent",
-                      selected?.id === a.id ? "border-accent/50 bg-accent/10 text-fg" : "border-line text-fg-muted hover:text-fg",
+                      "flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-start text-sm focus-visible:outline-2 focus-visible:outline-accent",
+                      selected?.id === a.id ? "bg-accent-soft text-accent" : "bg-surface-2 text-fg-muted hover:bg-tonal-hover hover:text-fg",
                     )}
                   >
                     <AppIconOf app={a} />

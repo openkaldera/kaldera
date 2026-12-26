@@ -29,15 +29,15 @@ export function FramePicker({ at, frames, onChange, preferred }: { at: string; f
   const cam = cams.data?.find((c) => c.sid === sid);
   const attached = !!seg && frames.some((f) => f.sid === seg.sid && f.sha256 === seg.sha256);
   return (
-    <fieldset className="rounded-lg border border-line p-3">
-      <legend className="px-1 text-sm font-semibold text-fg">{t("framesTitle")}</legend>
+    <fieldset className="rounded-lg bg-surface-2 p-3">
+      <legend className="float-start mb-2 w-full text-sm font-semibold text-fg">{t("framesTitle")}</legend>
       <p className="mb-2 text-xs text-fg-muted">{t("framesHint")}</p>
       {frames.length > 0 && (
         <ul className="mb-3 flex flex-wrap gap-2">
           {frames.map((f) => (
             <li key={`${f.sid}-${f.sha256}`} className="relative">
               <Thumb frame={f} />
-              <button type="button" onClick={() => onChange(frames.filter((x) => x !== f))} aria-label={t("removeFrame")} className="absolute end-1 top-1 flex size-8 items-center justify-center rounded-full bg-surface text-fg shadow focus-visible:outline-2 focus-visible:outline-accent">
+              <button type="button" onClick={() => onChange(frames.filter((x) => x !== f))} aria-label={t("removeFrame")} className="absolute end-1 top-1 flex size-8 items-center justify-center rounded-full border border-line bg-surface text-fg shadow-float focus-visible:outline-2 focus-visible:outline-accent">
                 <X aria-hidden className="size-4" />
               </button>
             </li>
@@ -78,7 +78,7 @@ export function Thumb({ frame, large = false }: { frame: Frame; large?: boolean 
   const label = t("frameAlt", { station: frame.station || frame.sid, time: fmt.dateTime(frame.start) });
   const size = large ? "h-40 w-56" : "h-20 w-28";
   return img.src ? (
-    <img src={img.src} alt={label} className={`${size} rounded-md border border-line object-cover`} />
+    <img src={img.src} alt={label} className={`${size} rounded-md object-cover`} />
   ) : (
     <span role="img" aria-label={label} className={`flex ${size} items-center justify-center rounded-md border border-dashed border-line text-fg-muted`}>
       <ImageOff aria-hidden className="size-4" />

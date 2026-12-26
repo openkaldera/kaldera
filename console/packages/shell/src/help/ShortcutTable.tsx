@@ -16,10 +16,10 @@ export function ShortcutTable({ rows, label, headingLevel = 5 }: { rows: readonl
       {groups.map((g, i) => (
         <div key={g.name ?? i}>
           {g.name && <H className="mb-1 text-xs font-semibold text-fg-muted">{label(g.name)}</H>}
-          <dl className="grid grid-cols-[8.5rem_1fr] overflow-hidden rounded-lg border border-line text-sm">
+          <dl className="grid grid-cols-[8.5rem_1fr] overflow-hidden rounded-lg bg-surface-2 text-sm">
             {g.rows.map((r, j) => (
-              <div key={j} className="contents [&>*]:border-line [&:not(:first-child)>*]:border-t">
-                <dt className="bg-surface-2 px-2.5 py-1.5">
+              <div key={j} className="contents [&>*]:border-tonal [&:not(:first-child)>*]:border-t">
+                <dt className="px-2.5 py-1.5">
                   <Keys keys={r.keys} />
                 </dt>
                 <dd className="px-3 py-1.5 text-fg">{label(r.action)}</dd>

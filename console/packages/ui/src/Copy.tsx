@@ -45,7 +45,7 @@ export function CopyButton({ text, label, variant = "secondary" }: { text: strin
  */
 export function OneTimeSecret({ title, secret, children }: { title: ReactNode; secret: string; children?: ReactNode }) {
   return (
-    <div className="rounded-lg border border-warn/40 bg-warn-soft p-4 text-sm">
+    <div className="rounded-lg bg-warn-soft p-4 text-sm">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
         <span role="status" className="font-medium text-fg">
           {title}

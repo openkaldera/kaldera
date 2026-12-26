@@ -37,7 +37,7 @@ function PermissionPanel({ op }: { op: Operation }) {
       {op.permissions.map((name) => {
         const info = PERMISSION_INFO[name];
         return (
-          <div key={name} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-line bg-surface px-3 py-2">
+          <div key={name} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-surface px-3 py-2">
             <Link to={`${base}/authorization?tab=permissions&q=${encodeURIComponent(name)}`} className="font-mono text-sm font-semibold text-link hover:underline">
               {name}
             </Link>
@@ -68,7 +68,7 @@ function MediaBlock({ service, m }: { service: Service; m: Media }) {
       </div>
       <div className="grid gap-3 2xl:grid-cols-2">
         {m.schema && (
-          <div className="min-w-0 rounded-lg border border-line bg-surface px-3 py-1">
+          <div className="min-w-0 rounded-lg bg-surface px-3 py-1">
             <SchemaTree doc={service.doc} schema={m.schema} />
           </div>
         )}
@@ -103,9 +103,9 @@ export function OperationDetail({ service, op }: { service: Service; op: Operati
   const link = `${typeof window === "undefined" ? "" : window.location.origin}${base}/api/${service.id}?op=${encodeURIComponent(op.key)}`;
   const params = op.params.filter((p) => p.in !== "cookie");
   return (
-    <div className="space-y-5 border-t border-line px-4 py-4 sm:px-5">
+    <div className="space-y-5 px-4 py-4 sm:px-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 max-w-[46rem] flex-1">
+        <div className="min-w-0 max-w-[46rem] flex-1 [&_figure]:bg-surface">
           {op.description ? <Markdown blocks={parseMarkdown(op.description)} base={base} top={5} /> : op.summary && <p className="text-sm text-fg-muted">{op.summary}</p>}
         </div>
         <div className="flex items-center gap-2">
@@ -118,7 +118,7 @@ export function OperationDetail({ service, op }: { service: Service; op: Operati
       </Section>
       {params.length > 0 && (
         <Section title={t("parameters")}>
-          <ul className="divide-y divide-line rounded-lg border border-line bg-surface px-3">
+          <ul className="divide-y divide-line rounded-lg bg-surface px-3">
             {params.map((p) => {
               const unit = unitOf(p.description);
               return (
@@ -144,7 +144,9 @@ export function OperationDetail({ service, op }: { service: Service; op: Operati
         <Section title={op.body.required ? t("requestBodyRequired") : t("requestBody")}>
           {op.body.description && <p className="text-sm text-fg-muted">{op.body.description}</p>}
           {op.body.content.map((m) => (
-            <MediaBlock key={m.type} service={service} m={m} />
+            <div key={m.type} className="rounded-lg bg-surface p-3">
+              <MediaBlock service={service} m={m} />
+            </div>
           ))}
         </Section>
       )}
@@ -153,14 +155,14 @@ export function OperationDetail({ service, op }: { service: Service; op: Operati
           <ul className="space-y-2">
             {op.responses.map((r) => (
               <li key={r.status}>
-                <details className="group rounded-lg border border-line bg-surface" open={r.status.startsWith("2") && r.content.length > 0}>
+                <details className="group rounded-lg bg-surface" open={r.status.startsWith("2") && r.content.length > 0}>
                   <summary className="flex cursor-pointer list-none items-center gap-3 px-3 py-2 [&::-webkit-details-marker]:hidden">
                     <ChevronRight aria-hidden className={clsx("size-4 shrink-0 text-fg-subtle transition-transform group-open:rotate-90", !r.content.length && "invisible")} />
                     <Badge tone={statusTone(r.status)}>{r.status}</Badge>
                     <span className="min-w-0 text-sm text-fg-muted">{r.description}</span>
                   </summary>
                   {r.content.length > 0 && (
-                    <div className="space-y-3 border-t border-line p-3">
+                    <div className="space-y-3 px-3 pb-3 pt-1">
                       {r.content.map((m) => (
                         <MediaBlock key={m.type} service={service} m={m} />
                       ))}
@@ -182,7 +184,7 @@ export function OperationRow({ service, op, open, onToggle }: { service: Service
   const t = useT(messages);
   const panel = `op-${service.id}-${op.key}`;
   return (
-    <li id={`sec-${op.key}`} className={clsx("scroll-mt-24", open && "bg-surface-2/40")}>
+    <li id={`sec-${op.key}`} className={clsx("scroll-mt-24", open && "bg-surface-2")}>
       <h3>
         <button
           type="button"

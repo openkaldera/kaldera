@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { formatNumber, formatSeconds } from "@openkaldera/app-sdk";
 import { ChannelBuffer, openLive, resumeBackfill, StripDecimator, type LiveStatus, type StreamInfo } from "@openkaldera/sdk";
-import { Card, CardHeader, FillHeight, LiveStrip, type LiveStripHandle } from "@openkaldera/ui";
+import { FillHeight, LiveStrip, Panel, type LiveStripHandle } from "@openkaldera/ui";
 import type { Station } from "./model";
 import { useET } from "./shared";
 
@@ -70,22 +70,21 @@ export function Shaking({ picks, pending, tz }: { picks: { station: Station; str
   const problem =
     status.state === "reconnecting" ? t("liveReconnecting") : status.state === "error" ? (status.status === 403 ? t("liveDenied") : t("liveError", { message: status.message || String(status.status) })) : status.state === "connecting" ? t("liveConnecting") : "";
   return (
-    <Card className={`flex flex-col ${picks.length > 2 ? "lg:flex-[3_1_0px]" : "lg:flex-[2_1_0px]"}`}>
-      <CardHeader title={t("shaking")} actions={<Link to={liveLink(picks)} className="text-sm text-link hover:underline">{t("openLive")}</Link>} />
+    <Panel title={t("shaking")} actions={<Link to={liveLink(picks)} className="text-sm text-link hover:underline">{t("openLive")}</Link>} className={`flex flex-col ${picks.length > 2 ? "lg:flex-[3_1_0px]" : "lg:flex-[2_1_0px]"}`}>
       {picks.length === 0 ? (
-        <p className="px-4 py-3 text-sm text-fg-muted">{pending ? t("loading") : t("shakingNone")}</p>
+        <p className="px-4 pb-4 pt-1 text-sm text-fg-muted">{pending ? t("loading") : t("shakingNone")}</p>
       ) : (
         <>
           <p role="status" className="px-4 pt-2 text-sm text-warn empty:hidden">{problem}</p>
-          <ul className="flex flex-col divide-y divide-line lg:flex-1">
+          <ul className="flex flex-col pb-2 lg:flex-1">
             {picks.map(({ station, stream }, i) => {
               const axis = i === picks.length - 1 ? AXIS : 0;
               const end = buffers.current.get(stream.sid)?.end ?? null;
               const id = `shaking-${i}`;
               return (
                 <li key={stream.sid} style={{ flexBasis: axis }} className="flex min-h-min grow items-center gap-3 px-4 py-1">
-                  <div className="w-32 shrink-0">
-                    <p className="text-sm font-semibold text-fg">{station.code}</p>
+                  <div className="w-32 shrink-0 lg:w-44">
+                    <p className="text-base font-semibold leading-tight text-fg">{station.code}</p>
                     <p className="text-xs text-fg-muted">{station.km === null ? t("vertical") : t("kmVertical", { km: formatNumber(station.km, { maximumFractionDigits: 1 }) })}</p>
                     <p id={id} className="text-xs tabular-nums text-fg-muted">{end === null ? t("stripEmpty") : t("stripBehind", { time: formatSeconds(Math.max(0, Math.round(now / 1000 - end))) })}</p>
                   </div>
@@ -100,7 +99,7 @@ export function Shaking({ picks, pending, tz }: { picks: { station: Station; str
           </ul>
         </>
       )}
-    </Card>
+    </Panel>
   );
 }
 

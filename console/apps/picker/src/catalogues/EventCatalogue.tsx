@@ -27,7 +27,7 @@ export function EventCatalogue({ e, catalogue, rights, names }: { e: CatalogEven
   if (e.catalogue === MAIN && !p) return null;
   const nameOf = (id: string) => (id === MAIN ? t("officialName") : (names.get(id) ?? id));
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-line bg-surface px-4 py-3 text-sm">
+    <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-surface px-4 py-3 text-sm">
       {e.catalogue !== MAIN && (
         <>
           <span className="font-medium text-fg">{t("eventInCatalogue", { name: catalogue ? catalogueName(t, catalogue) : e.catalogue })}</span>

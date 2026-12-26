@@ -89,9 +89,9 @@ function VolcanoForm({ volcano, name }: { volcano: string; name: string }) {
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <fieldset className="rounded-lg border border-line p-3">
-      <legend className="px-1 text-sm font-semibold text-fg">{title}</legend>
-      <div className="grid gap-3 sm:grid-cols-2">{children}</div>
+    <fieldset className="rounded-lg bg-surface-2 p-3">
+      <legend className="float-start mb-2 w-full text-sm font-semibold text-fg">{title}</legend>
+      <div className="clear-both grid gap-3 sm:grid-cols-2">{children}</div>
     </fieldset>
   );
 }
@@ -165,7 +165,7 @@ function CameraForm({ cam, onDone }: { cam: Camera; onDone: () => void }) {
     save.mutate({ sid: cam.sid, change: { version: s.data!.version, doc: body, note } }, { onSuccess: () => { notify({ type: "success", header: t("saved") }); onDone(); } });
   };
   return (
-    <div className="mt-3 flex flex-col gap-3 rounded-lg border border-line p-3">
+    <div className="mt-3 flex flex-col gap-3 rounded-lg bg-surface-2 p-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t("cameraLabel")}><Input value={f.label} maxLength={80} disabled={!can} placeholder={cam.sensor} onChange={(x) => set({ label: x.target.value })} /></Field>
         <div className="flex items-end"><Toggle checked={f.enabled} disabled={!can} onChange={(v) => set({ enabled: v })}>{t("cameraEnabled")}</Toggle></div>

@@ -19,7 +19,7 @@ const TONE = { ok: "text-ok", warn: "text-warn", bad: "text-bad", info: "text-in
 /** A page's key figures in one row, in the height of a table header instead of a row of cards. */
 export function StatStrip({ label, stats }: { label: string; stats: Stat[] }) {
   return (
-    <ul aria-label={label} className="grid shrink-0 grid-cols-3 overflow-hidden rounded-xl border border-line bg-surface shadow-card lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
+    <ul aria-label={label} className="grid shrink-0 grid-cols-3 overflow-hidden rounded-xl bg-surface lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
       {stats.map((s) => {
         const body = (
           <>

@@ -73,7 +73,7 @@ export function IdChart({ events, th, height: h }: { events: RainEvent[]; th: Th
           </svg>
         )}
         {sel && (
-          <div aria-hidden className="pointer-events-none absolute end-2 top-1 rounded-md border border-line bg-surface px-2 py-1 text-xs tabular-nums text-fg shadow-card">
+          <div aria-hidden className="pointer-events-none absolute end-2 top-1 rounded-md border border-line bg-surface px-2 py-1 text-xs tabular-nums text-fg shadow-float">
             {t("idTip", { when: formatDateTime(sel.start, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }), mm: sel.total_mm, h: sel.duration_h, i: sel.mean_mm_h })}
           </div>
         )}

@@ -33,6 +33,19 @@ const TEXT_PAIRS: [string, string][] = [
   ["c-warn", "c-warn-soft"],
   ["c-info", "c-info-soft"],
   ["c-link", "c-canvas"],
+  // Blocks inside a panel, and blocks whose ground says what state they are in.
+  ["c-link", "c-surface-2"],
+  ["c-ok", "c-surface-2"],
+  ["c-bad", "c-surface-2"],
+  ["c-warn", "c-surface-2"],
+  ["c-fg-muted", "c-bad-soft"],
+  ["c-fg-muted", "c-warn-soft"],
+  ["c-fg-muted", "c-info-soft"],
+  ["c-link", "c-bad-soft"],
+  ["c-link", "c-warn-soft"],
+  ["c-warn", "c-bad-soft"],
+  ["c-bad", "c-warn-soft"],
+  ["c-fg", "c-chosen"],
   ["c-fg-subtle", "c-surface"], // placeholders and subtle captions
   ["c-fg-subtle", "c-canvas"],
   ["c-bad-fg", "c-bad"], // solid destructive button labels

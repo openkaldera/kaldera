@@ -56,7 +56,7 @@ export function InboxPage() {
                     type="button"
                     aria-pressed={on}
                     onClick={() => set("kind", on ? "" : k)}
-                    className={clsx("flex w-full flex-col gap-1 rounded-xl border p-3 text-start shadow-card", on ? "border-accent bg-accent-soft" : "border-line bg-surface hover:bg-surface-2")}
+                    className={clsx("flex w-full flex-col gap-1 rounded-xl p-3 text-start", on ? "bg-accent-soft" : "bg-surface hover:bg-surface-2")}
                   >
                     <span className="inline-flex items-center gap-1.5 text-sm font-medium text-fg">
                       <K.icon aria-hidden className={clsx("size-4", K.cls)} />
@@ -69,7 +69,7 @@ export function InboxPage() {
               );
             })}
           </ul>
-          <section aria-label={t("inboxTitle")} className="rounded-xl border border-line bg-surface shadow-card">
+          <section aria-label={t("inboxTitle")} className="rounded-xl bg-surface">
             <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
               <Select
                 width="auto"

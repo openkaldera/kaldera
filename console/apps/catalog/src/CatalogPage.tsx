@@ -85,9 +85,9 @@ export function CatalogPage() {
                 <span className="text-fg-subtle">—</span>
               ) : (
                 <span className="flex items-center gap-1 whitespace-nowrap" title={a.permissions.join("\n")}>
-                  <code className="rounded border border-line bg-surface-2 px-1 font-mono text-xs">{a.permissions[0]}</code>
+                  <code className="rounded bg-surface-2 px-1 font-mono text-xs">{a.permissions[0]}</code>
                   {a.permissions.length > 1 && (
-                    <span className="rounded border border-line px-1 text-xs text-fg-muted" aria-label={t("morePermissions", { count: a.permissions.length - 1 })}>
+                    <span className="rounded bg-surface-2 px-1 text-xs text-fg-muted" aria-label={t("morePermissions", { count: a.permissions.length - 1 })}>
                       +{a.permissions.length - 1}
                     </span>
                   )}

@@ -84,7 +84,7 @@ export function FcWorkspace({ title, actions, side, bottom, children }: { title:
 export function DecisionNotice({ text }: { text?: string }) {
   const t = useFT();
   return (
-    <div role="note" className="flex items-start gap-2 rounded-lg border border-warn/40 bg-warn-soft px-[min(0.75rem,var(--d-pad))] py-2 text-sm text-fg">
+    <div role="note" className="flex items-start gap-2 rounded-lg bg-warn-soft px-[min(0.75rem,var(--d-pad))] py-2 text-sm text-fg">
       <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-warn" />
       <p>
         <strong className="font-semibold">{t("decisionSupport")}</strong> {text ?? t("decisionBody")}
@@ -95,7 +95,7 @@ export function DecisionNotice({ text }: { text?: string }) {
 
 export function Panel({ title, actions, children, id, className }: { title: string; actions?: ReactNode; children: ReactNode; id: string; className?: string }) {
   return (
-    <section aria-labelledby={id} className={`min-w-0 rounded-xl border border-line bg-surface p-[min(0.75rem,var(--d-pad))] shadow-card ${className ?? ""}`}>
+    <section aria-labelledby={id} className={`min-w-0 rounded-xl bg-surface p-[min(0.75rem,var(--d-pad))] ${className ?? ""}`}>
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <h2 id={id} className="type-heading text-fg">
           {title}

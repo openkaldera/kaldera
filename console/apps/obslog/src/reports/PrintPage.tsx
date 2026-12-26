@@ -44,11 +44,11 @@ export function PrintPage() {
       {r.document ? (
         <>
           <p className="mb-3 text-sm text-fg-muted print:hidden">{t("pdfHint")}</p>
-          <div className="light-paper mx-auto w-full max-w-[210mm] border border-line bg-white p-5 shadow-card sm:px-[20mm] sm:py-[18mm]"><Paper doc={r.document} report={r} /></div>
+          <div className="light-paper mx-auto w-full max-w-[210mm] border border-line bg-white p-5 shadow-float sm:px-[20mm] sm:py-[18mm]"><Paper doc={r.document} report={r} /></div>
           <PrintSheet doc={r.document} report={r} name={name} />
         </>
       ) : (
-      <article className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-6 text-fg print:gap-3 print:border-0 print:p-0 [&_section]:break-inside-avoid">
+      <article className="flex flex-col gap-4 rounded-xl bg-surface p-6 text-fg print:gap-3 print:p-0 [&_section]:break-inside-avoid">
         <header className="border-b border-line pb-3">
           <p className="text-xs uppercase tracking-wider text-fg-muted">{r.volcano_name || r.volcano}</p>
           <h2 className="type-title">{t("reportTitle", { kind: t(`rkind_${r.kind}`), period: periodText(t, r) })}</h2>

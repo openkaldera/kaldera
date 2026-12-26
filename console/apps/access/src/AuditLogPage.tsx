@@ -49,7 +49,7 @@ function AuditLog() {
   const { events, total, actors, actions } = audit.data;
   return (
     <Container flush>
-      <div className="flex flex-wrap items-end gap-4 border-b border-line p-4">
+      <div className="flex flex-wrap items-end gap-4 p-4">
         <label className="flex flex-col gap-1.5 text-sm">
           <span className="font-medium text-fg">{t("filterActor")}</span>
           <Select value={actor} onChange={(e) => filter(() => setActor(e.target.value))} options={[{ value: "", label: t("anyActor") }, ...actors.map((a) => ({ value: a, label: auditName(a) }))]} />

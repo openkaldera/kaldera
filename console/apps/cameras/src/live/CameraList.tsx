@@ -44,7 +44,7 @@ export function CameraList({
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={t("findCamera")}
-            className="h-8 w-full rounded-md border border-line bg-surface ps-8 pe-2 text-sm text-fg placeholder:text-fg-subtle focus-visible:border-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+            className="h-8 w-full rounded-md border border-control bg-surface ps-8 pe-2 text-sm text-fg placeholder:text-fg-subtle focus-visible:border-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
           />
         </div>
       </div>

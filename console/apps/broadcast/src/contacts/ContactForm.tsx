@@ -212,8 +212,8 @@ export function ContactForm({ open, contact, onClose, onSaved, defaultOrganisati
         </fieldset>
 
         {!contact && (
-          <fieldset className="flex flex-col gap-3 rounded-lg border border-line p-3">
-            <legend className="px-1 text-sm font-semibold text-fg">{t("fConsent")}</legend>
+          <fieldset className="flex flex-col gap-3 rounded-lg bg-surface-2 p-3">
+            <legend className="float-start text-sm font-semibold text-fg">{t("fConsent")}</legend>
             <p className="text-xs text-fg-muted">{t("fConsentHint")}</p>
             <div className="grid gap-3 sm:grid-cols-2">
               {CHANNEL_KINDS.map((ch) => (

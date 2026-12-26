@@ -72,7 +72,7 @@ export function ActivityFeed({ plan }: { plan?: string }) {
       {days.length === 0 ? (
         <EmptyState headingLevel={2} icon={ActivityIcon} title={t("activityEmptyTitle")} description={t("activityEmptyBody")} />
       ) : (
-        <div className="rounded-xl border border-line bg-surface shadow-card">
+        <div className="rounded-xl bg-surface">
         {days.map(([d, list]) => (
           <section key={d} aria-labelledby={`feed-${d}`} className="group/day">
             <h2 id={`feed-${d}`} className="border-b border-line bg-surface-2/60 px-4 py-1.5 text-xs font-semibold text-fg group-first/day:rounded-t-xl group-not-first/day:border-t">{dayTitle(d)}</h2>

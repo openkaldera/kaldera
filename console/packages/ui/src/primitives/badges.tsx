@@ -12,7 +12,7 @@ const TONES = {
   warn: "bg-warn-soft text-warn",
   bad: "bg-bad-soft text-bad",
   info: "bg-info-soft text-info",
-  neutral: "bg-surface-2 text-fg-muted",
+  neutral: "bg-tonal text-fg-muted",
 } as const;
 
 export type Tone = keyof typeof TONES;

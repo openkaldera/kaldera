@@ -17,7 +17,7 @@ const SEARCH_FROM = 9;
 const LEVELS_SHOWN = 30;
 
 const NAME = "max-w-48 truncate max-sm:line-clamp-2 max-sm:whitespace-normal max-sm:text-start max-sm:text-xs max-sm:leading-tight";
-const pageButton = "flex h-11 max-w-full items-center gap-2 rounded-lg border border-line px-3 text-sm font-medium text-fg hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent";
+const pageButton = "flex h-11 max-w-full items-center gap-2 rounded-lg bg-tonal px-3 text-sm font-medium text-fg hover:bg-tonal-hover focus-visible:outline-2 focus-visible:outline-accent";
 
 const levelSchema = z.object({ current: z.object({ level: z.string() }).nullish() });
 
@@ -89,7 +89,7 @@ function VolcanoMenu({ volcanoes, current, inPage, onChoose }: { volcanoes: { id
   return (
     <div className={clsx(menuPanel, inPage ? "start-0 top-12" : "w-72 max-sm:fixed max-sm:inset-x-2 max-sm:top-12 max-sm:w-auto")}>
       {searchable ? (
-        <label className="mb-1 flex h-9 items-center gap-2 rounded-lg border border-line px-2.5 focus-within:outline-2 focus-within:outline-accent">
+        <label className="mb-1 flex h-9 items-center gap-2 rounded-lg border border-control px-2.5 focus-within:outline-2 focus-within:outline-accent">
           <Search aria-hidden className="size-4 shrink-0 text-fg-muted" />
           <input
             ref={search}

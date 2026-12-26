@@ -55,7 +55,7 @@ export function SuggestList({ ed, doc }: { ed: Editor; doc: ReportDocument }) {
   }, [at]);
   if (!open) return null;
   return createPortal(
-    <div ref={list} role="listbox" aria-label={t(s!.kind === "block" ? "insert" : "insertValue")} style={{ position: "fixed", left: place?.left ?? -9999, top: place?.top ?? 0 }} className="z-50 max-h-72 w-80 overflow-y-auto rounded-lg border border-line bg-surface p-1 shadow-card">
+    <div ref={list} role="listbox" aria-label={t(s!.kind === "block" ? "insert" : "insertValue")} style={{ position: "fixed", left: place?.left ?? -9999, top: place?.top ?? 0 }} className="z-50 max-h-72 w-80 overflow-y-auto rounded-lg border border-line bg-surface p-1 shadow-float">
       {items.map((x, i) => (
         <div
           key={x.key}

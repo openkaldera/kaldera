@@ -63,7 +63,7 @@ export function RainMatrix({ rows, from, onPick, selected }: { rows: MatrixRow[]
         </svg>
       )}
       {tip && hover && (
-        <div aria-hidden className="pointer-events-none absolute end-2 top-0 rounded-md border border-line bg-surface px-2 py-1 text-xs tabular-nums text-fg shadow-card">
+        <div aria-hidden className="pointer-events-none absolute end-2 top-0 rounded-md border border-line bg-surface px-2 py-1 text-xs tabular-nums text-fg shadow-float">
           {tip.label} · {formatDateTime(from + hover.c * 3_600_000, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })} · {tipV === null ? t("noData") : t("valueMm", { v: mm(tipV) })}
         </div>
       )}

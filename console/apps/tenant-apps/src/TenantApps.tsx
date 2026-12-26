@@ -40,7 +40,7 @@ export function Apps() {
         </div>
       )}
 
-      <Card className="mt-8 border-dashed p-5">
+      <Card className="mt-8 p-5">
         <div className="flex items-start gap-4">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-surface-2 text-fg-muted">
             <AppWindow aria-hidden className="size-4" />
@@ -108,7 +108,7 @@ function PortList({ title, ports }: { title: string; ports: TenantApp["inputs"] 
   const t = useT(tenantAppsMessages);
   const kinds = Object.entries(ports);
   return (
-    <div className="min-w-0 rounded-md border border-line bg-surface-2 p-2">
+    <div className="min-w-0 rounded-md bg-surface-2 p-2">
       <h3 className="text-xs font-medium uppercase tracking-wide text-fg-muted">{title}</h3>
       {kinds.length === 0 ? (
         <p className="mt-1 text-xs text-fg-subtle">{t("nothing")}</p>
@@ -134,5 +134,5 @@ function PortList({ title, ports }: { title: string; ports: TenantApp["inputs"] 
 }
 
 function Chip({ value }: { value: string }) {
-  return <span className="rounded border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-xs text-fg">{value}</span>;
+  return <span className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-xs text-fg">{value}</span>;
 }

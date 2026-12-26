@@ -624,7 +624,7 @@ function Patterns({ d, eff, set, disabled, report }: Edit) {
           {pat("gps", "locked_re", t("qcGpsLocked"))}
           {pat("gps", "unlocked_re", t("qcGpsUnlocked"), t("qcGpsUnlockedHint"))}
           {gps.length > 0 && (
-            <ul aria-label={t("qcGpsLive")} className="flex flex-col gap-1 rounded-lg border border-line p-2 text-xs">
+            <ul aria-label={t("qcGpsLive")} className="flex flex-col gap-1 rounded-lg bg-surface-2 p-2 text-xs">
               {gps.slice(0, 8).map((g) => {
                 const v = verdict(g.text);
                 return (

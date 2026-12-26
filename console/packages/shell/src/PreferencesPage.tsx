@@ -56,10 +56,10 @@ function Choices<T extends string>({ label, value, options, onChange }: {
   onChange: (v: T) => void;
 }) {
   return (
-    <fieldset className="max-w-md divide-y divide-line rounded-lg border border-line">
+    <fieldset className="max-w-md divide-y divide-tonal overflow-hidden rounded-lg bg-surface-2">
       <legend className="sr-only">{label}</legend>
       {options.map((o) => (
-        <label key={o.value} className="flex min-h-10 cursor-pointer items-center gap-2.5 px-3 py-2 text-sm hover:bg-surface-2 max-sm:min-h-11">
+        <label key={o.value} className="flex min-h-10 cursor-pointer items-center gap-2.5 px-3 py-2 text-sm hover:bg-tonal max-sm:min-h-11">
           <input type="radio" name={label} className="size-4 shrink-0 accent-accent" checked={value === o.value} onChange={() => onChange(o.value)} />
           <span lang={o.lang} className="min-w-0 flex-1">{o.label}</span>
           {o.note && <span className="shrink-0 text-xs tabular-nums text-fg-muted">{o.note}</span>}

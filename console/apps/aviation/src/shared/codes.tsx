@@ -60,7 +60,7 @@ export function LevelBlock({ level, caption, empty }: { level: PublicLevel | nul
     );
   const bg = LEVEL_COLOR[level];
   return (
-    <div className="flex min-h-24 min-w-0 flex-col justify-between rounded-lg border-2 px-4 py-3" style={{ borderColor: bg }}>
+    <div className="flex min-h-24 min-w-0 flex-col justify-between rounded-lg px-4 py-3" style={{ background: `color-mix(in srgb, ${bg} 18%, transparent)` }}>
       <span className="text-xs font-semibold uppercase tracking-wider text-fg-muted">{caption}</span>
       <span className="flex items-center gap-2">
         <span aria-hidden className="inline-flex size-7 items-center justify-center rounded-full text-xs font-bold" style={{ background: bg, color: onColor(bg) }}>

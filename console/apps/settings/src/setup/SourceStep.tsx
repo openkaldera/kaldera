@@ -145,7 +145,7 @@ function Snippet({ title, text }: { title: string; text: string }) {
         <span className="font-mono text-xs text-fg-muted">{title}</span>
         <CopyButton text={text} label={t("setupCopy", { what: title })} />
       </div>
-      <pre tabIndex={0} aria-label={title} translate="no" className="overflow-x-auto rounded-md bg-surface-2 p-3 font-mono text-xs text-fg">{text}</pre>
+      <pre tabIndex={0} aria-label={title} translate="no" className="overflow-x-auto rounded-md bg-surface p-3 font-mono text-xs text-fg">{text}</pre>
     </div>
   );
 }
@@ -175,7 +175,7 @@ function Install({ station, carrier, addr }: { station: StationState; carrier: N
     ? [`GATEWAY_TLS_CERT=/etc/kaldera/pki/${gateway.id}.crt`, `GATEWAY_TLS_KEY=/etc/kaldera/pki/${gateway.id}.key`, "GATEWAY_TLS_CA=/etc/kaldera/pki/region-ca.pem"].join("\n")
     : `GATEWAY_TOKEN=${placeholder("setupTokenPlaceholder")}`;
   return (
-    <details open={!station.arrived} className="rounded-lg border border-line p-4">
+    <details open={!station.arrived} className="rounded-lg bg-surface-2 p-4">
       <summary className="type-subheading cursor-pointer text-fg">{t("setupInstall")}</summary>
       <ol className="mt-3 flex list-decimal flex-col gap-4 ps-5 text-sm text-fg">
         <li>

@@ -101,7 +101,7 @@ export function StartRolloutDialog({ onClose }: { onClose: () => void }) {
             {known.length === 0 ? (
               <p className="text-xs text-fg-muted">{program ? t("canaryNoneProgram", { program }) : t("canaryNone")}</p>
             ) : (
-              <div className="grid max-h-48 grid-cols-2 gap-x-4 gap-y-1.5 overflow-y-auto rounded-lg border border-line p-3 sm:grid-cols-3">
+              <div className="grid max-h-48 grid-cols-2 gap-x-4 gap-y-1.5 overflow-y-auto rounded-lg bg-surface-2 p-3 sm:grid-cols-3">
                 {known.map((s) => (
                   <Checkbox
                     key={s.station_id}

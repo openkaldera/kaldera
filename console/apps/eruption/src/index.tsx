@@ -4,6 +4,7 @@ import { defineApp } from "@openkaldera/app-sdk";
 import { eruptionMessages } from "./messages";
 
 const EruptionPage = lazy(() => import("./EruptionPage").then((m) => ({ default: m.EruptionPage })));
+const Volcanoes = lazy(() => import("./Volcanoes").then((m) => ({ default: m.Volcanoes })));
 
 export const app = defineApp({
   id: "eruption",
@@ -31,4 +32,5 @@ export const app = defineApp({
     ],
   },
   routes: [{ path: "", element: <EruptionPage />, layout: "workspace", density: "compact" }],
+  homeWidget: () => <Volcanoes />,
 });

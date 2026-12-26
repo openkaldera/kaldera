@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { Clock, HardDrive, RadioTower, RotateCcw, Waves } from "lucide-react";
 import { formatBytes, formatNumber, useT } from "@openkaldera/app-sdk";
 import type { GatewayLink, GatewayReport } from "@openkaldera/sdk";
-import { ageSeconds, Container, countStates, shortDuration, Sparkline, StatTile, StatusBadge, StatusGlyph, Table, Td, Th } from "@openkaldera/ui";
+import { ageSeconds, Container, countStates, shortDuration, Sparkline, StatTile, StatusBadge, StatusGlyph, Table, Td, Th, TROUBLE_GROUND } from "@openkaldera/ui";
 import { gatewaysMessages } from "../messages";
 import { appendLinkSample, lossPercent, pendingRecovery, probeState, SEEDLINK, sortLinks, sourceState, streamStates, type LinkSample, type Poll, type SourceStatus } from "../model";
 import { GatewayTopology, RateSparklines, sourceKindName } from "../shared";
@@ -172,7 +172,7 @@ function LinkCard({ link: l, now, rtt, num }: { link: GatewayLink; now: number; 
   const since = l.since ? shortDuration(ageSeconds(l.since, now) ?? 0) : null;
   const loss = lossPercent(l.loss);
   return (
-    <article aria-labelledby={`link-${l.link_id}`} className={`flex h-full flex-col gap-2 rounded-lg border-2 p-[min(0.75rem,var(--d-pad))] ${state === "stopped" ? "border-bad" : "border-line"}`}>
+    <article aria-labelledby={`link-${l.link_id}`} className={`flex h-full flex-col gap-2 rounded-lg p-[min(0.75rem,var(--d-pad))] ${TROUBLE_GROUND[state] ?? "bg-surface-2"}`}>
       <header className="flex flex-wrap items-center gap-2">
         <RadioTower aria-hidden className="size-4 text-fg-muted" />
         <h3 id={`link-${l.link_id}`} className="font-mono text-sm font-semibold text-fg">{l.link_id}</h3>

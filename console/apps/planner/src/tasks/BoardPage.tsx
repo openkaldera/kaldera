@@ -95,7 +95,7 @@ function Columns({ tasks, byId, todayDay, older = 0, fill = false }: { tasks: Ta
             onDragOver={canMove ? (e) => (e.preventDefault(), setOver(s)) : undefined}
             onDragLeave={() => setOver((o) => (o === s ? null : o))}
             onDrop={canMove ? drop(s) : undefined}
-            className={clsx("flex min-w-0 flex-col rounded-lg border transition-colors", fill ? "min-h-40 lg:min-h-0" : "min-h-16", over === s ? "border-accent bg-accent-soft/40" : "border-transparent bg-surface-2/60")}
+            className={clsx("flex min-w-0 flex-col rounded-lg transition-colors", fill ? "min-h-40 lg:min-h-0" : "min-h-16", over === s ? "bg-accent-soft ring-2 ring-inset ring-accent" : "bg-surface-2")}
           >
             <header className="flex min-h-9 shrink-0 items-center gap-2 ps-3 pe-1.5">
               <Icon aria-hidden className={clsx("size-4", STATUS_TEXT[s])} />
@@ -143,7 +143,7 @@ function Card({ task, byId, todayDay, canMove }: { task: Task; byId: Map<string,
         e.dataTransfer.setData("text/plain", task.id);
         e.dataTransfer.effectAllowed = "move";
       }}
-      className={clsx("relative rounded-lg border bg-surface py-1.5 pe-2.5 ps-1.5 shadow-xs hover:border-accent/60", canMove && "cursor-grab active:cursor-grabbing", peek === task.id ? "border-accent ring-1 ring-accent" : task.status === "blocked" ? "border-bad/40" : "border-line")}
+      className={clsx("relative rounded-lg py-1.5 pe-2.5 ps-1.5", canMove && "cursor-grab active:cursor-grabbing", task.status === "blocked" ? "bg-bad-soft hover:bg-bad-soft-2" : "bg-surface hover:bg-tonal-hover", peek === task.id && "ring-2 ring-accent")}
     >
       <div className="flex items-start gap-1">
         <span className="relative z-[1] inline-flex"><StatusMenu task={task} /></span>

@@ -15,7 +15,7 @@ export function Ladder({ alarm: a, now }: { alarm: Alarm; now: number }) {
   const name = usePeople();
   if (!a.notify || a.ladder.length === 0) {
     return (
-      <section aria-labelledby="al-ladder" className="rounded-xl border border-line bg-surface p-4 shadow-card">
+      <section aria-labelledby="al-ladder" className="rounded-xl bg-surface p-4">
         <h2 id="al-ladder" className="type-heading text-fg">{t("ladderTitle")}</h2>
         <p className="mt-1 text-sm text-fg-muted">{a.team_id ? t("ladderNoNotify") : t("ladderUnrouted")}</p>
       </section>
@@ -24,7 +24,7 @@ export function Ladder({ alarm: a, now }: { alarm: Alarm; now: number }) {
   const from = Date.parse(a.escalate_from);
   const status = a.state !== "raised" ? t("ladderStopped") : a.shelved ? t("ladderShelved") : t("ladderRunning");
   return (
-    <section aria-labelledby="al-ladder" className="rounded-xl border border-line bg-surface p-4 shadow-card">
+    <section aria-labelledby="al-ladder" className="rounded-xl bg-surface p-4">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="al-ladder" className="type-heading text-fg">{t("ladderTitle")}</h2>
         <span className="text-xs text-fg-muted">{status}</span>

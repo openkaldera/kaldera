@@ -8,9 +8,9 @@ import { pickerMessages } from "../messages";
 import { ChannelIcon } from "./ChannelIcon";
 
 const STATUS = {
-  sent: { cls: "border-ok/30 bg-ok-soft text-ok", Icon: Check, key: "deliverySent" },
-  pending: { cls: "border-line bg-surface text-fg-muted", Icon: Clock, key: "deliveryPending" },
-  failed: { cls: "border-bad/40 bg-bad-soft text-bad", Icon: X, key: "deliveryFailed" },
+  sent: { cls: "text-ok", Icon: Check, key: "deliverySent" },
+  pending: { cls: "text-fg-muted", Icon: Clock, key: "deliveryPending" },
+  failed: { cls: "text-bad", Icon: X, key: "deliveryFailed" },
 } as const;
 
 export function statusOf(d: Pick<Delivery, "status">): keyof typeof STATUS {
@@ -33,7 +33,7 @@ export function Deliveries({ alertId, tz }: { alertId: string; tz: string }) {
           const when = d.sent_at ? formatInstant(Date.parse(d.sent_at), tz, false) : "";
           const detail = [t(s.key), d.transition, when, d.attempts > 1 ? t("deliveryAttempts", { n: d.attempts }) : "", d.error].filter(Boolean).join(" · ");
           return (
-            <li key={`${d.channel}/${d.transition}/${i}`} title={detail} className={clsx("inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-medium", s.cls)}>
+            <li key={`${d.channel}/${d.transition}/${i}`} title={detail} className={clsx("inline-flex items-center gap-1 rounded-md bg-surface px-1.5 py-0.5 text-xs font-medium", s.cls)}>
               <ChannelIcon kind={d.kind} className="size-3.5" />
               <span>{d.channel}</span>
               {d.escalation && <ArrowUpRight aria-label={t("deliveryEscalation")} className="size-3.5" />}

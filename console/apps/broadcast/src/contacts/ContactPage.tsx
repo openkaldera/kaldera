@@ -104,7 +104,7 @@ function ConsentCard({ contact: c, channel }: { contact: Contact; channel: Chann
   const consent = c.consent[channel];
   const Icon = CHANNEL_ICON[channel];
   return (
-    <li className={clsx("flex min-w-0 flex-col gap-2 rounded-lg border p-3", !has ? "border-dashed border-line" : consent?.status === "opted_out" ? "border-bad/40" : "border-line")}>
+    <li className={clsx("flex min-w-0 flex-col gap-2 rounded-lg border p-3", !has ? "border-dashed border-line" : consent?.status === "opted_out" ? "border-transparent bg-bad-soft" : "border-transparent bg-surface-2")}>
       <div className="flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-2 text-sm font-semibold text-fg">
           <Icon aria-hidden className="size-4" style={{ color: CHANNEL_HUE[channel] }} />
@@ -338,7 +338,7 @@ function ActivityItem({ a }: { a: Activity }) {
   }
   return (
     <li className="relative flex gap-3">
-      <span className="z-10 flex size-7 shrink-0 items-center justify-center rounded-full border border-line bg-surface">
+      <span className="z-10 flex size-7 shrink-0 items-center justify-center rounded-full bg-surface-2">
         <Icon aria-hidden className={clsx("size-3.5", tone)} />
       </span>
       <div className="min-w-0 flex-1 pt-0.5 text-sm text-fg">

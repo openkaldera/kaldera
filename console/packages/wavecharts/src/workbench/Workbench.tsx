@@ -225,7 +225,7 @@ export function Workbench({ client, timeZone, channels, available, sid, onSid, r
       <ResponseNote kind={kind} resp={resp} label={label} pending={loaded.status === "loading"} />
 
       {output !== "counts" && (
-        <details className="rounded-md border border-line bg-surface-2/40 px-2 py-1">
+        <details className="rounded-md bg-surface-2 px-2 py-1">
           <summary className="cursor-pointer text-xs font-semibold text-fg-muted">{t("correctionSummary", { corners: pre.map((v) => formatHz(v)).join(" / "), level: waterLevel })}</summary>
           <CorrectionForm pre={pre} custom={!!customPre} nyquist={rate / 2} onPre={setCustomPre} waterLevel={waterLevel} onWaterLevel={setWaterLevel} />
         </details>
@@ -234,7 +234,7 @@ export function Workbench({ client, timeZone, channels, available, sid, onSid, r
       <ProcessingRow notch={notch} onNotch={setNotch} mainsHz={mainsHz} resampleHz={resampleHz} onResample={setResampleHz} rate={resp?.sample_rate ?? 100} />
 
       {loaded.status === "error" ? (
-        <p role="alert" className="rounded-md border border-bad/30 bg-bad-soft px-2 py-1 text-bad">
+        <p role="alert" className="rounded-md bg-bad-soft px-2 py-1 text-bad">
           {t("loadError", { error: loaded.error ?? "" })}
         </p>
       ) : (
@@ -248,7 +248,7 @@ export function Workbench({ client, timeZone, channels, available, sid, onSid, r
             <FigureButton target={root} title={t("trace", { channel: label, output: outputName })} size="xs" />
           </div>
           {trace.data?.status === "no-data" ? (
-            <p className="rounded-md border border-line px-3 py-6 text-center text-fg-muted">{t("noData", { channel: label })}</p>
+            <p className="rounded-md bg-surface-2 px-3 py-6 text-center text-fg-muted">{t("noData", { channel: label })}</p>
           ) : (
             <TraceStrip
               trace={trace.data}
@@ -402,7 +402,7 @@ export function Workbench({ client, timeZone, channels, available, sid, onSid, r
 
 function Stat({ label, value, sub, swatch, inline }: { label: string; value: string; sub?: string; swatch?: string; inline?: boolean }) {
   return (
-    <div className={`min-w-0 rounded-md border border-line bg-surface px-2 py-1 ${inline ? "flex items-baseline justify-between gap-2" : ""}`}>
+    <div className={`min-w-0 rounded-md bg-surface-2 px-2 py-1 ${inline ? "flex items-baseline justify-between gap-2" : ""}`}>
       <dt className="flex items-center gap-1.5 truncate text-xs text-fg-muted">
         {swatch && <span aria-hidden className="inline-block size-2 shrink-0 rounded-full" style={{ background: swatch }} />}
         {label}
@@ -427,7 +427,7 @@ function Legend({
   return (
     <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
       {items.map((i) => (
-        <li key={i.id} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface py-0.5 ps-2 pe-1 text-xs text-fg">
+        <li key={i.id} className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 py-0.5 ps-2 pe-1 text-xs text-fg">
           <svg aria-hidden width="14" height="4">
             <line x1="0" x2="14" y1="2" y2="2" stroke={i.color} strokeWidth={2.5} strokeDasharray={i.dashed ? "4 2" : undefined} />
           </svg>
@@ -455,13 +455,13 @@ function ResponseNote({ kind, resp, label, pending }: { kind: ReturnType<typeof 
   if (kind === "sensitivity") {
     const sv = resp?.sensitivity ?? (resp?.response ? { value: resp.response.sensitivity, input_units: resp.response.input_units } : { value: 0, input_units: "" });
     return (
-      <div role="status" className="rounded-md border border-warn/30 bg-warn-soft px-2 py-1 text-xs text-warn">
+      <div role="status" className="rounded-md bg-warn-soft px-2 py-1 text-xs text-warn">
         <strong className="font-semibold">{t("respSensitivityTitle")}.</strong> {t("respSensitivity", { sensitivity: sens(sv.value), unit: siUnit(sv.input_units) })}
       </div>
     );
   }
   return (
-    <div role="alert" className="rounded-md border border-bad/30 bg-bad-soft px-2 py-1 text-xs text-bad">
+    <div role="alert" className="rounded-md bg-bad-soft px-2 py-1 text-xs text-bad">
       <strong className="font-semibold">{t("respNoneTitle")}.</strong> {t("respNone", { channel: label })}
     </div>
   );
@@ -633,7 +633,7 @@ function ResponseView({ resp, label, pre, waterLevel, rate, height }: { resp: Ch
       {resp.response && (
         <ol className="m-0 flex list-none flex-col gap-1 p-0 text-xs">
           {resp.response.stages.map((st, i) => (
-            <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-3 rounded-md border border-line px-2.5 py-1.5">
+            <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-3 rounded-md bg-surface-2 px-2.5 py-1.5">
               <span className="font-medium text-fg">{t("stage", { n: i + 1, name: st.name || st.kind.toUpperCase() })}</span>
               <span className="tabular-nums text-fg-muted">{`${siUnit(st.input_units)} → ${siUnit(st.output_units)} · ×${scientific(st.gain)}${st.kind === "paz" ? ` · ${st.poles?.length ?? 0}p ${st.zeros?.length ?? 0}z` : ""}`}</span>
             </li>

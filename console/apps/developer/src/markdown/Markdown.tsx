@@ -61,7 +61,7 @@ function inline(text: string, key: string): ReactNode[] {
     if (m.index > last) out.push(text.slice(last, m.index));
     const k = `${key}-${n++}`;
     if (m[1]) out.push(m[1].slice(1));
-    else if (m[2]) out.push(<code key={k} className="rounded bg-surface-2 px-1 py-px font-mono text-[0.88em] text-fg">{m[3]!.replace(/^ (.*) $/, "$1")}</code>);
+    else if (m[2]) out.push(<code key={k} className="rounded bg-tonal px-1 py-px font-mono text-[0.88em] text-fg">{m[3]!.replace(/^ (.*) $/, "$1")}</code>);
     else if (m[4]) out.push(<strong key={k} className="font-semibold text-fg">{inline(m[5]!, k)}</strong>);
     else if (m[6]) out.push(<em key={k}>{inline(m[7]!, k)}</em>);
     else if (m[8] !== undefined) out.push(<DocLink key={k} href={m[9]!}>{inline(m[8], k)}</DocLink>);
@@ -84,8 +84,8 @@ export function Code({ text, lang, label }: { text: string; lang: string; label?
   const t = useT(messages);
   const tokens = tokenize(text, lang);
   return (
-    <figure className="group relative min-w-0 overflow-hidden rounded-lg border border-line bg-surface-2">
-      <figcaption className="flex items-center justify-between gap-2 border-b border-line px-3 py-1.5">
+    <figure className="group relative min-w-0 overflow-hidden rounded-lg bg-surface-2">
+      <figcaption className="flex items-center justify-between gap-2 px-3 py-1.5">
         <span className="font-mono text-xs text-fg-muted">{label ?? (lang ? language(lang) : t("codeBlock"))}</span>
         <CopyButton text={text} label={t("copyCode")} variant="ghost" />
       </figcaption>
@@ -99,11 +99,11 @@ export function Code({ text, lang, label }: { text: string; lang: string; label?
 }
 
 const CALLOUTS: Record<Callout, { icon: LucideIcon; box: string; text: string }> = {
-  note: { icon: Info, box: "border-info/40 bg-info-soft", text: "text-info" },
-  tip: { icon: Lightbulb, box: "border-ok/40 bg-ok-soft", text: "text-ok" },
-  important: { icon: Info, box: "border-accent/40 bg-accent-soft", text: "text-accent" },
-  warning: { icon: AlertTriangle, box: "border-warn/40 bg-warn-soft", text: "text-warn" },
-  caution: { icon: OctagonAlert, box: "border-bad/40 bg-bad-soft", text: "text-bad" },
+  note: { icon: Info, box: "bg-info-soft", text: "text-info" },
+  tip: { icon: Lightbulb, box: "bg-ok-soft", text: "text-ok" },
+  important: { icon: Info, box: "bg-accent-soft", text: "text-accent" },
+  warning: { icon: AlertTriangle, box: "bg-warn-soft", text: "text-warn" },
+  caution: { icon: OctagonAlert, box: "bg-bad-soft", text: "text-bad" },
 };
 
 function Heading({ level, text, id }: { level: number; text: string; id: string }) {
@@ -171,7 +171,7 @@ function Blocks({ blocks, depth, shift }: { blocks: Block[]; depth: number; shif
             return <hr key={i} className="my-6 border-line" />;
           case "table":
             return (
-              <div key={i} className="overflow-x-auto rounded-lg border border-line" tabIndex={0} role="region" aria-label={t("tableRegion", { n: b.n, columns: b.header.map(plain).filter(Boolean).join(", ") })}>
+              <div key={i} className="overflow-x-auto rounded-lg bg-surface" tabIndex={0} role="region" aria-label={t("tableRegion", { n: b.n, columns: b.header.map(plain).filter(Boolean).join(", ") })}>
                 <table className="w-full border-collapse text-[0.8125rem]">
                   <thead className="bg-surface-2">
                     <tr>
@@ -205,7 +205,7 @@ function Blocks({ blocks, depth, shift }: { blocks: Block[]; depth: number; shif
               );
             const c = CALLOUTS[b.callout];
             return (
-              <aside key={i} className={clsx("flex gap-3 rounded-lg border px-4 py-3", c.box)}>
+              <aside key={i} className={clsx("flex gap-3 rounded-lg px-4 py-3", c.box)}>
                 <c.icon aria-hidden className={clsx("mt-0.5 size-4 shrink-0", c.text)} />
                 <div className="min-w-0 space-y-2">
                   <div className={clsx("text-xs font-semibold uppercase tracking-wide", c.text)}>{t(`callout_${b.callout}` as MessageKey)}</div>

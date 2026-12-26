@@ -13,7 +13,7 @@ import { inputClass } from "./Field";
 const TONE_TEXT: Record<Tone, string> = { ok: "text-ok", warn: "text-warn", bad: "text-bad", info: "text-info", neutral: "text-fg" };
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={clsx("min-w-0 rounded-xl border border-line bg-surface shadow-card", className)}>{children}</section>;
+  return <section className={clsx("min-w-0 rounded-xl bg-surface", className)}>{children}</section>;
 }
 
 export function CardHeader({
@@ -26,7 +26,7 @@ export function CardHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className={`flex min-h-[var(--d-header)] flex-wrap content-center ${description ? "items-start" : "items-center"} justify-between gap-[var(--d-gap-s)] border-b border-line px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-header-y))]`}>
+    <header className={`flex min-h-[var(--d-header)] flex-wrap content-center ${description ? "items-start" : "items-center"} justify-between gap-[var(--d-gap-s)] px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-header-y))]`}>
       <div className="min-w-0">
         <h2 className="type-subheading break-words text-fg">{title}</h2>
         {description && <p className="mt-0.5 text-xs text-fg-muted">{description}</p>}
@@ -80,9 +80,9 @@ export function Container({
   className?: string;
 }) {
   return (
-    <section className={clsx("min-w-0 rounded-xl border border-line bg-surface shadow-card", className)}>
+    <section className={clsx("min-w-0 rounded-xl bg-surface", className)}>
       {(title || actions) && (
-        <header className="flex min-h-[var(--d-header)] flex-wrap items-center justify-between gap-[var(--d-gap-s)] border-b border-line px-[var(--d-pad)] py-[var(--d-header-y)]">
+        <header className="flex min-h-[var(--d-header)] flex-wrap items-center justify-between gap-[var(--d-gap-s)] px-[var(--d-pad)] py-[var(--d-header-y)]">
           <div className="min-w-0">
             {title && <h2 className="type-heading break-words text-fg">{title}</h2>}
             {description && <p className="type-caption mt-0.5 text-fg-muted">{description}</p>}
@@ -90,7 +90,7 @@ export function Container({
           {actions && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-[min(0.5rem,var(--d-gap-s))]">{actions}</div>}
         </header>
       )}
-      <div className={flush ? "" : "p-[var(--d-pad)]"}>{children}</div>
+      <div className={flush ? "" : clsx("px-[var(--d-pad)] pb-[var(--d-pad)]", title || actions ? "pt-1" : "pt-[var(--d-pad)]")}>{children}</div>
     </section>
   );
 }
@@ -98,14 +98,14 @@ export function Container({
 /** Banner for attention items at the top of a page. */
 export function Flashbar({ tone, title, children }: { tone: "warn" | "bad" | "info" | "ok"; title: string; children?: ReactNode }) {
   const map = {
-    warn: { icon: AlertTriangle, box: "border-warn/40 bg-warn-soft", text: "text-warn" },
-    bad: { icon: XCircle, box: "border-bad/40 bg-bad-soft", text: "text-bad" },
-    info: { icon: Info, box: "border-info/40 bg-info-soft", text: "text-info" },
-    ok: { icon: CheckCircle2, box: "border-ok/40 bg-ok-soft", text: "text-ok" },
+    warn: { icon: AlertTriangle, box: "bg-warn-soft", text: "text-warn" },
+    bad: { icon: XCircle, box: "bg-bad-soft", text: "text-bad" },
+    info: { icon: Info, box: "bg-info-soft", text: "text-info" },
+    ok: { icon: CheckCircle2, box: "bg-ok-soft", text: "text-ok" },
   } as const;
   const { icon: Icon, box, text } = map[tone];
   return (
-    <div role="status" className={clsx("flex items-start gap-3 rounded-lg border px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))]", box)}>
+    <div role="status" className={clsx("flex items-start gap-3 rounded-lg px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))]", box)}>
       <Icon aria-hidden className={clsx("mt-0.5 size-4 shrink-0", text)} />
       <div className="min-w-0 flex-1">
         <div className="type-subheading text-fg">{title}</div>
@@ -132,7 +132,7 @@ export function FilterBar({
   actions?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-[var(--d-gap-s)] border-b border-line px-[var(--d-pad)] py-[min(0.75rem,var(--d-pad))]">
+    <div className="flex flex-wrap items-center gap-[var(--d-gap-s)] px-[var(--d-pad)] py-[min(0.75rem,var(--d-pad))]">
       <div className="relative min-w-0 flex-1 md:max-w-md">
         <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-fg-subtle" />
         <input

@@ -35,7 +35,7 @@ export function PrintPage() {
           }
         />
       </div>
-      <article className="rounded-xl border border-line bg-surface p-8 text-fg print:border-0 print:p-0 print:shadow-none">
+      <article className="rounded-xl bg-surface p-8 text-fg print:p-0">
         <header className="mb-6 border-b border-line pb-4">
           <p className="text-xs uppercase tracking-wider text-fg-muted">{n.svo}</p>
           <h2 className="type-title">{n.subject}</h2>

@@ -51,7 +51,7 @@ export function DomePage() {
   if (cams.isPending) return <Loading label={t("loading")} />;
   return (
     <div className="flex flex-col gap-[var(--d-gap-s)] p-[min(0.75rem,var(--d-pad))]">
-      <header className="flex flex-wrap items-center gap-x-[var(--d-gap-s)] gap-y-2 border-b border-line pb-2">
+      <header className="flex flex-wrap items-center gap-x-[var(--d-gap-s)] gap-y-2 pb-2">
         <h1 className="text-lg font-semibold text-fg">{t("title")}</h1>
         {options.length > 0 && (
           <label className="flex items-center gap-2 text-sm text-fg-muted">

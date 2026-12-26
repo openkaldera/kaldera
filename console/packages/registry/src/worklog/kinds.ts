@@ -6,9 +6,9 @@ import type { WorkKind, WorkRecord } from "./model";
 /** The icon and colours of each kind of work record, shared by the timeline and the details panel. */
 export const KIND_ICON = { maintenance: Wrench, visit: Footprints, note: StickyNote } as const;
 export const KIND_DOT: Record<WorkKind, string> = {
-  maintenance: "bg-warn-soft text-warn border-warn/40",
-  visit: "bg-accent-soft text-accent border-accent/40",
-  note: "bg-surface-2 text-fg-muted border-line",
+  maintenance: "bg-warn-soft text-warn",
+  visit: "bg-accent-soft text-accent",
+  note: "bg-surface-2 text-fg-muted",
 };
 export const KIND_TONE = { maintenance: "warn", visit: "info", note: "neutral" } as const;
 

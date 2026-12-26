@@ -290,7 +290,7 @@ export function SettingsSaveBar({
   const newer = reach === "page" ? (given ?? null) : outer;
   const blocked = !can ? reason : newer ? t("settingsNewerFirst") : dirty ? undefined : t("settingsNothingToSave");
   return (
-    <div className="sticky bottom-0 z-10 -mx-1 mt-4 flex flex-wrap items-end gap-3 rounded-lg border border-line bg-surface px-4 py-3 shadow-card">
+    <div className="sticky bottom-0 z-10 -mx-1 mt-4 flex flex-wrap items-end gap-3 rounded-lg border border-line bg-surface px-4 py-3 shadow-float">
       {newer && (
         <div role="alert" className="flex w-full flex-wrap items-center gap-3 border-b border-line pb-3 text-sm">
           <p className="min-w-48 flex-1">

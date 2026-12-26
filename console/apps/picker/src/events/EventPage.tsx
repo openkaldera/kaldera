@@ -157,7 +157,7 @@ export function EventPage() {
         </div>
       )}
 
-      {e.note && <p className="mb-4 rounded-lg border border-line bg-surface px-4 py-3 text-sm text-fg">{e.note}</p>}
+      {e.note && <p className="mb-4 rounded-lg bg-surface px-4 py-3 text-sm text-fg">{e.note}</p>}
 
       <Card className="mb-4">
         <CardHeader title={t("waveform")} description={t("panHint")} />
@@ -273,7 +273,7 @@ export function EventPage() {
           <ol className="relative m-4 border-s border-line ps-5">
             {[...(revisions.data ?? [])].reverse().map((r) => (
               <li key={r.seq} className="mb-4 last:mb-0">
-                <span aria-hidden className="absolute -start-[7px] mt-1 flex size-3.5 items-center justify-center rounded-full border border-line bg-surface">
+                <span aria-hidden className="absolute -start-[7px] mt-1 flex size-3.5 items-center justify-center rounded-full bg-surface-2">
                   <History className="size-2.5 text-fg-subtle" />
                 </span>
                 <div className="text-sm font-medium text-fg">

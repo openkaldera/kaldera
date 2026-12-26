@@ -5,7 +5,7 @@ import type { Condition, TwinGraph } from "../api/schemas";
 import { dependents as dependentsMap, upstreamOf } from "../model/graph";
 import type { Effect } from "../model/impact";
 import { layoutDiagram, NODE_H, NODE_W } from "../model/layout";
-import { conditionColor, ConditionGlyph, conditionText, kindText, nodeLabel, useTT } from "./condition";
+import { ConditionGlyph, conditionText, kindText, nodeLabel, useTT } from "./condition";
 import { KIND_ICON } from "./icons";
 
 function downstreamOf(g: TwinGraph, id: string): string[] {
@@ -121,12 +121,12 @@ export function DependencyGraph({
                 title={name}
                 onClick={() => onSelect?.(p.id)}
                 className={clsx(
-                  "absolute flex items-center gap-2 rounded-lg border bg-surface px-2 text-start shadow-card transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                  selected === p.id ? "border-accent ring-2 ring-accent" : c === "down" ? "border-bad" : c === "degraded" ? "border-warn" : "border-line",
-                  isFailed && "bg-bad-soft",
+                  "absolute flex items-center gap-2 rounded-lg pe-2 ps-3 text-start transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                  isFailed ? "bg-bad-soft-2" : c === "down" ? "bg-bad-soft" : c === "degraded" ? "bg-warn-soft" : "bg-surface-2",
+                  selected === p.id ? "ring-2 ring-accent" : "hover:ring-1 hover:ring-control",
                   dim && "opacity-35",
                 )}
-                style={{ left: p.x, top: p.y, width: NODE_W, height: NODE_H, borderLeftWidth: 4, borderLeftColor: conditionColor(c) }}
+                style={{ left: p.x, top: p.y, width: NODE_W, height: NODE_H }}
               >
                 <Icon aria-hidden className="size-4 shrink-0 text-fg-muted" />
                 <span className="min-w-0 flex-1">

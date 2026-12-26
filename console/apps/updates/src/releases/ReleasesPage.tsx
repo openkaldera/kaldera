@@ -98,7 +98,7 @@ function VersionCard({ group: g, newest, inUse, onRemove }: { group: VersionGrou
       <div className="flex flex-col gap-5">
         <ul aria-label={t("buildsLabel", { version: g.key })} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {g.builds.map((b) => (
-            <li key={b.platform} className="flex flex-col gap-2 rounded-lg border border-line p-3">
+            <li key={b.platform} className="flex flex-col gap-2 rounded-lg bg-surface-2 p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-mono text-sm font-medium text-fg">{b.platform}</span>
                 <span className="type-caption tabular-nums text-fg-muted">{fmt.bytes(b.size)}</span>
@@ -148,7 +148,7 @@ function StationChips({ stations, label, withVersion }: { stations: FleetStation
               <Link
                 to={`/stations/${encodeURIComponent(s.station_id)}`}
                 title={s.platform || t("noPlatform")}
-                className="inline-flex items-center gap-1.5 rounded-md border border-line px-2 py-1 font-mono text-xs text-fg hover:bg-surface-2"
+                className="inline-flex items-center gap-1.5 rounded-md bg-tonal px-2 py-1 font-mono text-xs text-fg hover:bg-tonal-hover"
               >
                 <span aria-hidden className={`size-2 rounded-full ${s.status === "online" ? "bg-ok" : "bg-fg-subtle"}`} />
                 {withVersion ? t("onVersion", { station: s.station_id, version: agentLabel(s.flavor, s.agent_version) }) : s.station_id}

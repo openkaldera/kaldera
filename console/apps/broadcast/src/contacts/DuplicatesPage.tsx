@@ -56,7 +56,7 @@ function Suggestion({ d, contacts }: { d: Duplicate; contacts: Contact[] }) {
   const can = perms.can("broadcast.contacts.update");
   const name = contacts[0]?.display_name ?? "";
   return (
-    <li className="rounded-xl border border-line bg-surface shadow-card">
+    <li className="rounded-xl bg-surface">
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-5 py-3">
         <h2 className="type-subheading mr-2 text-fg">{t("dupTitle", { name, count: contacts.length })}</h2>
         {d.reasons.map((r) => (
@@ -68,7 +68,7 @@ function Suggestion({ d, contacts }: { d: Duplicate; contacts: Contact[] }) {
       <fieldset className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-3">
         <legend className="sr-only">{t("keepWhich", { name })}</legend>
         {contacts.map((c) => (
-          <label key={c.id} className={clsx("flex cursor-pointer flex-col gap-2 rounded-lg border p-3", primary === c.id ? "border-accent bg-accent-soft/50" : "border-line")}>
+          <label key={c.id} className={clsx("flex cursor-pointer flex-col gap-2 rounded-lg p-3", primary === c.id ? "bg-accent-soft" : "bg-surface-2 hover:bg-tonal-hover")}>
             <span className="flex items-center gap-3">
               <input type="radio" name={`p-${d.contacts.join()}`} checked={primary === c.id} onChange={() => setPrimary(c.id)} className="size-4 accent-accent" disabled={!can} />
               <Avatar name={c.display_name} size="sm" />

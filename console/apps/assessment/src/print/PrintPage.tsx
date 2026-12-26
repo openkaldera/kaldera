@@ -57,7 +57,7 @@ export function PrintPage() {
         <span className="text-xs text-fg-muted">{t("printHint")}</span>
       </div>
 
-      <article id="assessment-report" className="report relative mx-auto max-w-[210mm] bg-white p-[14mm] text-[#111] shadow-card print:shadow-none" lang="id">
+      <article id="assessment-report" className="report relative mx-auto max-w-[210mm] bg-white p-[14mm] text-[#111] shadow-float print:shadow-none" lang="id">
         {stamp && (
           <div aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
             <span className="-rotate-[30deg] whitespace-nowrap text-5xl font-black tracking-widest text-[#e03131]/20">{stamp}</span>

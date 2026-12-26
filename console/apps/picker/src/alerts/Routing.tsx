@@ -42,7 +42,7 @@ function Routes({ doc }: { doc: RoutingDoc }) {
       <h3 id="routes-h" className="type-eyebrow mb-2">{t("routingRoutes")}</h3>
       <ul className="flex flex-col gap-2">
         {doc.routes.map((r) => (
-          <li key={r.name} className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2">
+          <li key={r.name} className="flex flex-wrap items-center gap-2 rounded-lg bg-surface-2 px-3 py-2">
             <span className="min-w-[7rem] font-semibold">{r.name}</span>
             <span className="flex flex-wrap gap-1 text-xs">
               <Cond label={t("routingSeverities")} values={r.severities} any={any} />
@@ -74,7 +74,7 @@ function Routes({ doc }: { doc: RoutingDoc }) {
 
 function Cond({ label, values, any }: { label: string; values: string[]; any: string }) {
   return (
-    <span className="rounded-md bg-surface-2 px-1.5 py-0.5">
+    <span className="rounded-md bg-surface px-1.5 py-0.5">
       <span className="text-fg-muted">{label}: </span>
       <span className="font-medium">{values.length ? values.join(", ") : any}</span>
     </span>
@@ -96,7 +96,7 @@ function Channels({ doc, canTest }: { doc: RoutingDoc; canTest: boolean }) {
         {doc.channels.map((c) => {
           const s = state[c.name];
           return (
-            <li key={c.name} className="rounded-lg border border-line bg-surface px-3 py-2">
+            <li key={c.name} className="rounded-lg bg-surface-2 px-3 py-2">
               <div className="flex items-center gap-2">
                 <span aria-hidden className="flex size-7 items-center justify-center rounded-full bg-accent-soft text-accent"><ChannelIcon kind={c.kind} className="size-4" /></span>
                 <div className="min-w-0 flex-1">

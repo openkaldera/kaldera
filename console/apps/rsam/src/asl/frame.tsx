@@ -58,7 +58,7 @@ export function AslPage({ title, description, actions, children }: { title: stri
 
 export function Tile({ label, value, detail, tone }: { label: string; value: ReactNode; detail?: ReactNode; tone?: "bad" | "warn" }) {
   return (
-    <div className={`min-w-0 rounded-xl border bg-surface px-[min(0.75rem,var(--d-pad))] py-2 shadow-card ${tone === "bad" ? "border-bad" : tone === "warn" ? "border-warn" : "border-line"}`}>
+    <div className={`min-w-0 rounded-xl px-[min(0.75rem,var(--d-pad))] py-2 ${tone === "bad" ? "bg-bad-soft" : tone === "warn" ? "bg-warn-soft" : "bg-surface"}`}>
       <div className="text-xs text-fg-muted">{label}</div>
       <div className="type-heading truncate text-fg">{value}</div>
       {detail && <div className="text-xs text-fg-muted">{detail}</div>}
@@ -68,7 +68,7 @@ export function Tile({ label, value, detail, tone }: { label: string; value: Rea
 
 export function Panel({ id, title, actions, children, className }: { id: string; title: string; actions?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section aria-labelledby={id} className={`min-w-0 rounded-xl border border-line bg-surface p-[min(0.75rem,var(--d-pad))] shadow-card ${className ?? ""}`}>
+    <section aria-labelledby={id} className={`min-w-0 rounded-xl bg-surface p-[min(0.75rem,var(--d-pad))] ${className ?? ""}`}>
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <h2 id={id} className="type-heading text-fg">
           {title}

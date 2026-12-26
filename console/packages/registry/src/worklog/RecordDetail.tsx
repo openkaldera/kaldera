@@ -42,7 +42,7 @@ export function RecordDetail({
     <Drawer open title={t("wlDetailTitle")} onClose={onClose} width="32rem">
       <div className="flex flex-col gap-5 p-5">
         <header className="flex items-start gap-3">
-          <span aria-hidden className={`flex size-9 shrink-0 items-center justify-center rounded-full border ${KIND_DOT[kind]}`}>
+          <span aria-hidden className={`flex size-9 shrink-0 items-center justify-center rounded-full ${KIND_DOT[kind]}`}>
             <Icon className="size-4" />
           </span>
           <div className="min-w-0">
@@ -125,7 +125,7 @@ export function RecordDetail({
                     type="button"
                     onClick={() => onSelect(v.entry.id)}
                     aria-current={v.entry.id === id}
-                    className="w-full rounded-md border border-line px-3 py-2 text-left text-sm hover:bg-surface-2 aria-[current=true]:border-accent aria-[current=true]:bg-accent-soft"
+                    className="w-full rounded-md bg-surface-2 px-3 py-2 text-left text-sm aria-[current=false]:hover:bg-tonal-hover aria-[current=true]:bg-accent-soft"
                   >
                     <span className="flex items-center justify-between gap-2 text-xs text-fg-muted">
                       <span>{t("wlVersion", { n: i + 1 })}</span>

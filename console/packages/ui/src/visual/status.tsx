@@ -65,8 +65,8 @@ export function Verdict({ status, children, detail, actions }: { status: Freshne
       role="status"
       aria-live="polite"
       className={clsx(
-        "mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-3 [.flex>&]:mb-0 [.grid>&]:mb-0",
-        status === "stopped" ? "border-bad/40 bg-bad-soft" : status === "late" ? "border-warn/40 bg-warn-soft" : "border-line bg-surface",
+        "mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl px-4 py-3 [.flex>&]:mb-0 [.grid>&]:mb-0",
+        TROUBLE_GROUND[status] ?? "bg-surface",
       )}
     >
       <Icon aria-hidden className={clsx("size-6 shrink-0", FRESHNESS_TEXT[status])} />
@@ -78,6 +78,9 @@ export function Verdict({ status, children, detail, actions }: { status: Freshne
     </div>
   );
 }
+
+/** The ground of a block that stands for something with a state; add your own ground for ok and unknown. */
+export const TROUBLE_GROUND: Partial<Record<Freshness, string>> = { late: "bg-warn-soft", stopped: "bg-bad-soft" };
 
 /** A legend that names each state with its shape, so the meaning never depends on colour. */
 export function StatusLegend({ items, label }: { items: { status: Freshness; text: string }[]; label: string }) {

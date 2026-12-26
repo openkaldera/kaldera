@@ -84,7 +84,7 @@ export function EditorPage() {
         </div>
       )}
       {a.status === "withdrawn" && (
-        <p role="status" className="mb-4 rounded-lg border border-bad/30 bg-bad-soft px-3 py-2 text-sm text-bad">
+        <p role="status" className="mb-4 rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">
           <strong className="font-semibold">{t("withdrawnBanner")}</strong> {a.withdraw_reason}
         </p>
       )}

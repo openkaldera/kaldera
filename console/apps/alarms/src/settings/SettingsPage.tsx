@@ -41,7 +41,7 @@ function Teams() {
       {q.error ? <ErrorState error={q.error} /> : !q.data ? <Loading label={t("loading")} /> : (
         <ul className="grid gap-3 lg:grid-cols-2">
           {q.data.map((tm) => (
-            <li key={tm.id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-surface p-4 shadow-card">
+            <li key={tm.id} className="flex min-w-0 flex-col gap-3 rounded-xl bg-surface p-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <h3 className="type-subheading text-fg">{tm.display_name}</h3>
@@ -192,7 +192,7 @@ function Rules() {
       {q.error ? <ErrorState error={q.error} /> : !q.data ? <Loading label={t("loading")} /> : (
         <ol className="flex flex-col gap-2">
           {q.data.map((r) => (
-            <li key={r.id} className={clsx("flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface p-3", !r.enabled && "opacity-60")}>
+            <li key={r.id} className={clsx("flex flex-wrap items-center gap-3 rounded-lg bg-surface p-3", !r.enabled && "opacity-60")}>
               <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs font-semibold text-fg">{r.order}</span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-fg">{r.display_name}{!r.enabled && ` · ${t("disabled")}`}</p>
@@ -285,7 +285,7 @@ function Sources() {
           {q.data.sources.map((s) => {
             const ok = !s.error_at || (s.last_ok && s.last_ok > s.error_at);
             return (
-              <li key={s.source} className="flex flex-col gap-1 rounded-lg border border-line bg-surface p-3">
+              <li key={s.source} className={clsx("flex flex-col gap-1 rounded-lg p-3", ok ? "bg-surface" : "bg-bad-soft")}>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-semibold text-fg">{sourceLabel(t, s.source)}</span>
                   <span className={clsx("inline-flex items-center gap-1 text-xs font-medium", ok ? "text-ok" : "text-bad")}>

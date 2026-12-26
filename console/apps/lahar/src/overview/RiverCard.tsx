@@ -21,7 +21,7 @@ export function RiverCard({ d, river, selected, onSelect }: { d: LaharData; rive
   if (!status || !alarm) return null;
   const r = status.rain;
   return (
-    <article ref={ref} aria-labelledby={`lh-card-${river.id}`} className={clsx("min-w-0 rounded-xl border bg-surface p-4 shadow-card", selected ? "border-accent ring-2 ring-accent" : alarm.state === "normal" ? "border-line" : alarmStyle(alarm.state).ring)}>
+    <article ref={ref} aria-labelledby={`lh-card-${river.id}`} className={clsx("min-w-0 rounded-xl p-4", alarmStyle(alarm.state).ground, selected && "ring-2 ring-accent")}>
       <header className="mb-3 flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 id={`lh-card-${river.id}`} className="type-subheading text-fg">

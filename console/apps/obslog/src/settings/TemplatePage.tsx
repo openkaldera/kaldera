@@ -176,7 +176,7 @@ function TemplateEditor({ volcano, saved, start }: { volcano: Volcano; saved: Te
             </Button>
             <Menu
               label={t("moreActions")}
-              className="flex size-8 items-center justify-center rounded-control border border-control text-fg hover:bg-surface-2"
+              className="flex size-8 items-center justify-center rounded-control bg-tonal text-fg hover:bg-tonal-hover"
               items={[
                 { key: "in", icon: Upload, label: t("importTemplate"), onSelect: () => file.current?.click() },
                 { key: "out", icon: Download, label: t("exportTemplate"), onSelect: download },

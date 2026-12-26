@@ -65,7 +65,7 @@ export function SetupPage() {
           const blocked = !done && need !== null && !s.done[need];
           const shown = open === k && !blocked;
           return (
-            <li key={k} className="rounded-xl border border-line bg-surface shadow-card">
+            <li key={k} className="rounded-xl bg-surface">
               <h2>
                 <button
                   type="button"
@@ -88,7 +88,7 @@ export function SetupPage() {
                 </button>
               </h2>
               {shown && (
-                <div id={`setup-${k}`} className="border-t border-line p-4">
+                <div id={`setup-${k}`} className="px-4 pb-4 pt-1">
                   {body[k]()}
                 </div>
               )}

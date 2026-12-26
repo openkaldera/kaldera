@@ -109,7 +109,7 @@ function PlanCard({ plan: p, todayDay }: { plan: Plan; todayDay: string }) {
   const high = p.risks.filter((r) => r.status === "open" && riskScore(r) >= 10).length;
   return (
     <li>
-      <Link data-compact to={`${base}/plans/${encodeURIComponent(p.id)}`} className="flex h-full flex-col gap-2 rounded-xl border border-line bg-surface p-4 shadow-card transition-colors hover:border-accent/60">
+      <Link data-compact to={`${base}/plans/${encodeURIComponent(p.id)}`} className="flex h-full flex-col gap-2 rounded-xl bg-surface p-4 transition-colors hover:bg-surface-2">
         <span className="flex items-start justify-between gap-2">
           <span className="min-w-0">
             <span className="block text-sm font-semibold text-fg">{p.title}</span>

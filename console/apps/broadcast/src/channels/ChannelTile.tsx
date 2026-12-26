@@ -55,8 +55,8 @@ export function ChannelTile({ channel, footer, headingLevel = 3 }: { channel: Ch
   return (
     <li
       className={clsx(
-        "flex min-w-0 flex-col gap-3 rounded-xl border bg-surface p-4 shadow-card",
-        channel.status === "error" ? "border-bad/50" : channel.status === "not_configured" ? "border-dashed border-line" : "border-line",
+        "flex min-w-0 flex-col gap-3 rounded-xl p-4",
+        channel.status === "error" ? "bg-bad-soft" : channel.status === "not_configured" ? "border border-dashed border-fg-subtle/40" : "bg-surface",
       )}
     >
       <div className="flex items-center gap-2.5">
