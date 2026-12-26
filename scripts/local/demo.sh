@@ -6,8 +6,8 @@
 #
 # Data: a simulated Scream! server publishes 18 seismic streams at 100 Hz; two gateways deliver them through
 # ingest to the archive; FDSN web services and SeedLink serve them; a station agent sends telemetry. A simulated crater
-# camera sends stills and clips through the same agent. RSAM and the spectral measures run live when SCI_PYTHON points
-# to a Python with ObsPy, NumPy and SciPy.
+# camera sends stills and clips through the same agent. The analysis services (RSAM, detection, location, deformation
+# and more) run on the Python that make sci-python sets up, or the one SCI_PYTHON names.
 #
 # Console: http://localhost:5173, sign in as admin@kaldera.local / dev-admin-password-123, or as one of the people
 # scripts/local/demo-access.py sets up. The second step's code: scripts/local/mfa-signin.py --code <email>.
@@ -20,7 +20,7 @@ set -uo pipefail
 cd "$(dirname "$0")/../.."
 ROOT=$(pwd)
 D="$ROOT/.state/demo"
-# The scientific Python (NumPy, SciPy, ObsPy, psycopg) for the analysis services, when one was set up there.
+# The analysis services' Python, from make sci-python.
 [[ -z ${SCI_PYTHON:-} && -x $ROOT/.state/sci/bin/python ]] && SCI_PYTHON="$ROOT/.state/sci/bin/python"
 BIN="$ROOT/bin"
 CONFIG="$ROOT/deploy/local/config"
@@ -344,7 +344,8 @@ EOF
         KALDERA_EVENTS_URL=http://localhost:8099 KALDERA_HEALTH_URL=http://localhost:8095 MLPICKER_SEEDLINK=127.0.0.1:18000 "$SCI_PYTHON" services/mlpicker/app.py
     fi
   else
-    echo "RSAM, spectral, magnitude, classifier and detector not started: set SCI_PYTHON to a Python with ObsPy, NumPy, SciPy and scikit-learn"
+    echo "the analysis services are not started (RSAM, spectral, magnitude, classifier, detector, locator, similarity,"
+    echo "moment tensors, ASL, forecast, infrasound): run make sci-python once, then make demo again"
   fi
   # Storage sizes PostgreSQL as the iam role, which owns the dev container; production uses a pg_monitor role.
   start health HEALTH_ADDR=:8095 HEALTH_IAM_URL=http://localhost:8091 HEALTH_TOKEN=dev-service-health-0000000000011 \
@@ -431,7 +432,7 @@ EOF
       KALDERA_DATA_URL=http://localhost:8085 KALDERA_REGISTRY_URL=http://localhost:8082 SHUTDOWN_DRAIN_DELAY=1 \
       "$DPY" services/deformation/app.py serve
   else
-    echo "deformation not started: set SCI_PYTHON to a Python with NumPy, SciPy and psycopg (services/deformation)"
+    echo "deformation not started: $DPY lacks NumPy, SciPy or psycopg; run make sci-python once"
   fi
   # Waveform similarity: multiplet families of the located events and template matching, as service:similarity.
   if [[ -n "${SCI_PYTHON:-}" ]]; then
@@ -516,7 +517,7 @@ EOF
       ) >"$D/logs/thermal-samples.log" 2>&1 &
     fi
   else
-    echo "thermal not started: set SCI_PYTHON to a Python with NumPy, Pillow and psycopg (services/thermal)"
+    echo "thermal not started: $DPY lacks NumPy, Pillow or psycopg; run make sci-python once"
   fi
   # Observation log and periodic reports: its own token (service:obslog, issued by IAM) reads each report's data from
   # the owning services and publishes signed reports through Broadcast. obslog seed writes sample posts, observations

@@ -1,4 +1,4 @@
-<!-- Translated from ../../getting-started/running.md version c8c65f63306a -->
+<!-- Translated from ../../getting-started/running.md version 0702a6d3dd98 -->
 
 # Menjalankan platform secara lokal
 
@@ -8,6 +8,7 @@ Memerlukan Go 1.25+, Node 22, Docker, dan Python 3. `make check` juga memerlukan
 MediaMTX (`brew install mediamtx`) dan ffmpeg.
 
 ```sh
+make sci-python    # sekali saja: Python untuk layanan analisis, di .state/sci (sekitar 500 MB)
 make demo          # semuanya, dengan data langsung hasil simulasi; konsol di localhost:5173
 make demo-down     # menghentikan proses demo (dependensi Docker tetap berjalan dan datanya tetap ada)
 make console-dev   # hanya konsol, dengan layanan yang sudah berjalan
@@ -15,9 +16,12 @@ make console-dev   # hanya konsol, dengan layanan yang sudah berjalan
 
 Masuk ke konsol demo sebagai `admin@kaldera.local` dengan kata sandi `dev-admin-password-123`.
 
-Aplikasi peristiwa (RSAM, spektral, magnitudo, pengklasifikasi, detektor, penentu lokasi) dan layanan deformasi ikut
-berjalan jika `SCI_PYTHON` menunjuk ke Python yang memiliki ObsPy, NumPy, dan SciPy (serta psycopg, untuk deformasi:
-`pip install obspy numpy scipy "psycopg[binary]" hatanaka`). Penentu lokasi memakai NonLinLoc untuk menghitung lokasi dan
+Layanan analisis (RSAM, spektral, magnitudo, pengklasifikasi, detektor, penentu lokasi, kemiripan, tensor momen, lokasi
+sumber dari amplitudo, prakiraan, infrasonik, deformasi, dan termal) adalah program Python. Demo menjalankannya dengan
+`.state/sci`, yang disiapkan `make sci-python` dari `.github/requirements-ci.txt`. Untuk memakai Python lain yang memiliki
+paket-paket itu, isi `SCI_PYTHON` dengan alamatnya. Tanpa keduanya, demo berjalan tanpa layanan ini dan memberitahukannya.
+
+Penentu lokasi memakai NonLinLoc untuk menghitung lokasi dan
 GrowClust untuk merelokasi. Keduanya cukup dibangun sekali dari kode sumber dengan versi yang sudah ditetapkan
 (memerlukan kompiler C, cmake, dan gfortran; di macOS `brew install cmake gcc`):
 
@@ -25,7 +29,7 @@ GrowClust untuk merelokasi. Keduanya cukup dibangun sekali dari kode sumber deng
 make location-tools   # NonLinLoc dan GrowClust ke bin/location-tools
 LOCATOR_TOOLS=bin/location-tools LOCATOR_DATA=.state/demo/locator KALDERA_TOKEN=dev-app-locator-0000000000000008 \
   KALDERA_EVENTS_URL=http://localhost:8099 KALDERA_FDSN_URL=http://localhost:8088 \
-  "$SCI_PYTHON" services/locator/app.py relocate --volcano volcano1 --start -48h   # merelokasi dua hari terakhir
+  .state/sci/bin/python services/locator/app.py relocate --volcano volcano1 --start -48h   # merelokasi dua hari terakhir
 ```
 
 `make stack-down` menghentikan dependensi Docker **dan menghapus datanya**, beserta data lokal demo di `.state/demo`

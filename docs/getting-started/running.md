@@ -6,6 +6,7 @@ Requires Go 1.25+, Node 22, Docker and Python 3. `make check` also needs `kubect
 (`brew install mediamtx`) and ffmpeg.
 
 ```sh
+make sci-python    # once: the Python of the analysis services, in .state/sci (about 500 MB)
 make demo          # everything with simulated live data; console on localhost:5173
 make demo-down     # stop the demo processes (the Docker dependencies keep running and keep their data)
 make console-dev   # only the console, against services already running
@@ -13,16 +14,19 @@ make console-dev   # only the console, against services already running
 
 Sign in to the demo console as `admin@kaldera.local` with password `dev-admin-password-123`.
 
-The event applications (RSAM, spectral, magnitude, classifier, detector, locator) and the deformation service start
-when `SCI_PYTHON` names a Python with ObsPy, NumPy and SciPy (and psycopg, for deformation:
-`pip install obspy numpy scipy "psycopg[binary]" hatanaka`). The locator locates with NonLinLoc and relocates with
+The analysis services (RSAM, spectral, magnitude, classifier, detector, locator, similarity, moment tensors, amplitude
+source location, forecast, infrasound, deformation and thermal) are Python programs. The demo runs them with
+`.state/sci`, which `make sci-python` sets up from `.github/requirements-ci.txt`. To use another Python that has those
+packages, set `SCI_PYTHON` to it. Without either, the demo starts without these services and says so.
+
+The locator locates with NonLinLoc and relocates with
 GrowClust, built once from pinned sources (needs a C compiler, cmake and gfortran; on macOS `brew install cmake gcc`):
 
 ```sh
 make location-tools   # NonLinLoc and GrowClust into bin/location-tools
 LOCATOR_TOOLS=bin/location-tools LOCATOR_DATA=.state/demo/locator KALDERA_TOKEN=dev-app-locator-0000000000000008 \
   KALDERA_EVENTS_URL=http://localhost:8099 KALDERA_FDSN_URL=http://localhost:8088 \
-  "$SCI_PYTHON" services/locator/app.py relocate --volcano volcano1 --start -48h   # relocate the last two days
+  .state/sci/bin/python services/locator/app.py relocate --volcano volcano1 --start -48h   # relocate the last two days
 ```
 
 `make stack-down` stops the Docker dependencies **and deletes their data**, along with the demo's local data in
