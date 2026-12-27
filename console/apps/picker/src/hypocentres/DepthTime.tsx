@@ -1,5 +1,6 @@
 /** Event depth through time: a cluster deepening or rising shows here first. */
-import { extent, markerRadius, ticks } from "./geometry";
+import { ticks } from "@openkaldera/scene3d";
+import { extent, markerRadius } from "./geometry";
 import { localTime } from "../shared/util";
 import { Common, Dot, Links, M, useWidth } from "./marks";
 

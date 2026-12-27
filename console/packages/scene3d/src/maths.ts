@@ -2,7 +2,7 @@
  * The geometry of the 3D view, free of any renderer. Positions are kilometres east (x), north (y) and up (above sea
  * level) of the summit; the renderer's axes are x east, y up, z south.
  */
-import { niceStep } from "../geometry";
+import { niceStep } from "./axis";
 
 export type Vec3 = [number, number, number];
 
@@ -45,6 +45,21 @@ export function groundAt(g: Grid, x: number, y: number): number | null {
   const at = (i: number, j: number) => g.up[j * g.cols + i]!;
   const v = (at(c0, r0) * (1 - fc) + at(c0 + 1, r0) * fc) * (1 - fr) + (at(c0, r0 + 1) * (1 - fc) + at(c0 + 1, r0 + 1) * fc) * fr;
   return Number.isNaN(v) ? null : v;
+}
+
+/** Whether the ground stands between a point on it and the eye, both as east, north and up. */
+export function behindGround(g: Grid, from: Vec3, eye: Vec3, clear = 0.03): boolean {
+  const [dx, dy] = [eye[0] - from[0], eye[1] - from[1]];
+  const flat = Math.hypot(dx, dy);
+  if (flat < g.step) return false;
+  const base = Math.max(from[2], groundAt(g, from[0], from[1]) ?? from[2]);
+  const reach = Math.min(flat, Math.hypot(g.cols, g.rows) * g.step);
+  for (let d = g.step; d < reach; d += g.step) {
+    const f = d / flat;
+    const ground = groundAt(g, from[0] + f * dx, from[1] + f * dy);
+    if (ground !== null && ground > base + f * (eye[2] - base) + clear) return true;
+  }
+  return false;
 }
 
 /** Two triangles for each cell whose four corners are known, wound to face up. */
@@ -201,6 +216,9 @@ export function ellipsoidBasis(e: { major: number; minor: number; vertical: numb
 export type Rgb = Vec3;
 
 const hex = (h: string): Rgb => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as Rgb;
+
+/** A CSS colour (#rrggbb) in 0 to 1; grey when it is written another way. */
+export const rgbOf = (color: string): Rgb => (/^#[0-9a-f]{6}$/i.test(color) ? hex(color) : [0.5, 0.5, 0.5]);
 
 export function ramp(stops: readonly string[], f: number): Rgb {
   const k = Math.max(0, Math.min(1, Number.isFinite(f) ? f : 0)) * (stops.length - 1);

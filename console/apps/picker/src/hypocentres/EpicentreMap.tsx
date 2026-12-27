@@ -1,7 +1,8 @@
 /** Epicentres in kilometres from the summit, with the stations, on a square grid. */
 import { useState, type PointerEvent } from "react";
+import { ticks } from "@openkaldera/scene3d";
 import { type StationPosition } from "../api";
-import { markerRadius, ticks } from "./geometry";
+import { markerRadius } from "./geometry";
 import { Common, Dot, Links, M, useWidth } from "./marks";
 import { thinPath, type Pt } from "./relocate/selection";
 

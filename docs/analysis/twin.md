@@ -153,9 +153,11 @@ request time from the services that own them, as its own principal, and keeps on
   - the hypocentres of the days before `at` (at most 3000, the largest first);
   - terrain from SRTM tiles under `TWIN_DEM_DIR`, when set. Without it, the console draws the ground as a profile
     through the summit and the station heights, and says it is schematic.
+  - The console's 3D view draws it with three.js (`packages/scene3d`, shared with the 3D hypocentres), loaded only when
+    opened. Without WebGL it shows the map instead. The vertical scale is ×1.5 unless changed under **Display**.
   - The dome outline, lahar paths and ash fall are listed as later layers.
 - **Terrain** (`GET /v1/volcanoes/{id}/terrain?half_km&cols`): the elevation model alone, on a square grid centred on the
-  summit, for the console's 3D hypocentres.
+  summit, for the console's 3D hypocentres and the finer ground of the twin's 3D view.
   - `half_km` is half the square's side (0.5 to 30, default 8) and `cols` the points along a side (2 to 301, default
     161). Heights are metres above sea level, and null where a tile has no value.
   - `terrain` is null when `TWIN_DEM_DIR` is unset or has no tile there. A volcano without a summit answers 422.

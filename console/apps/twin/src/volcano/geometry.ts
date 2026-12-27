@@ -1,8 +1,5 @@
+import type { Grid } from "@openkaldera/scene3d";
 import type { Scene } from "./api";
-
-/** A point of the scene: metres east and north of the summit, metres above sea level. */
-export type P3 = { e: number; n: number; z: number };
-export type Pt = { x: number; y: number };
 
 /** Heights over the scene: the deployment's elevation grid, or a profile through the summit and the stations. */
 export type Ground = { height: (e: number, n: number) => number; radius: number; source: "dem" | "stations" };
@@ -60,23 +57,14 @@ export function groundOf(scene: Scene): Ground {
   return { height: (e, n) => profile(Math.hypot(e, n)), radius, source: "stations" };
 }
 
-/** An oblique view: turned by azimuth (degrees, the direction looked towards), tilted down by tilt, scaled. */
-export type View = { azimuth: number; tilt: number; scale: number; cx: number; cy: number; exaggeration: number };
-
-export function project(v: View) {
-  const a = (v.azimuth * Math.PI) / 180;
-  const t = (v.tilt * Math.PI) / 180;
-  const ca = Math.cos(a);
-  const sa = Math.sin(a);
-  const ct = Math.cos(t);
-  const st = Math.sin(t);
-  return (p: P3): Pt & { depth: number } => {
-    // Across the view (right) and into it (forward), in the horizontal plane.
-    const right = p.e * ca - p.n * sa;
-    const forward = p.e * sa + p.n * ca;
-    const z = p.z * v.exaggeration;
-    return { x: v.cx + right * v.scale, y: v.cy - (forward * st + z * ct) * v.scale, depth: forward * ct - z * st };
-  };
+/** The ground as a square grid in km over the scene, `n` points to a side. */
+export function sampleGround(ground: Ground, n = 81): Grid {
+  // A hair inside the edge, where an elevation grid of the same size still has its own heights.
+  const half = ground.radius * (1 - 1e-6);
+  const step = (2 * half) / (n - 1);
+  const up = new Float32Array(n * n);
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) up[r * n + c] = ground.height(-half + c * step, -half + r * step) / 1000;
+  return { x0: -half / 1000, y0: -half / 1000, step: step / 1000, cols: n, rows: n, up };
 }
 
 /** Distance along a section line through the summit (azimuth in degrees) and across it. */

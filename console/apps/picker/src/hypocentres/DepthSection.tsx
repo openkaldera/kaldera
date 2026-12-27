@@ -1,6 +1,7 @@
 /** A depth section through the summit (west–east or south–north), stations at their elevation. */
+import { ticks } from "@openkaldera/scene3d";
 import { type StationPosition } from "../api";
-import { markerRadius, ticks } from "./geometry";
+import { markerRadius } from "./geometry";
 import { Common, Dot, Links, M as MAP_M, useWidth } from "./marks";
 
 /** The map's side margins, and room under the ticks for the two ends of the section. */

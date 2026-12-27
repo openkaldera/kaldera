@@ -1,4 +1,4 @@
-<!-- Translated from ../../seismology/seismic.md version 03db1f11df10 -->
+<!-- Translated from ../../seismology/seismic.md version 2c03eebe3dbd -->
 
 # Rantai seismik: penerimaan data, pemilihan fase, lokasi, magnitudo, klasifikasi
 
@@ -315,7 +315,7 @@ menghapus pick yang dipilih.
 Relokasi atas permintaan ada di halaman Hiposenter (`src/hypocentres/relocate`): pilih peristiwa dengan laso, rentang
 waktu, atau keluarga kemiripan, mulai prosesnya, lalu terima atau buang hasilnya.
 
-Halaman yang sama menampilkan hiposenter dalam 3D (`src/hypocentres/three`; `show=3d` pada alamat), dengan filter,
+Halaman yang sama menampilkan hiposenter dalam 3D (`src/hypocentres/three`, dengan `packages/scene3d`; `show=3d` pada alamat), dengan filter,
 warna, dan pilihan yang sama seperti peta dan penampang.
 - Permukaan tanahnya adalah model elevasi kembaran digital ([twin.md](../analysis/twin.md#gunung-api)). Tanpa model itu, halaman
   memberitahukannya dan menggambar bidang datar pada ketinggian puncak.

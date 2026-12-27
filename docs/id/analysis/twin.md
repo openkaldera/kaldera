@@ -1,4 +1,4 @@
-<!-- Translated from ../../analysis/twin.md version ac74ee06f52b -->
+<!-- Translated from ../../analysis/twin.md version 329a4b3757d1 -->
 
 # Kembaran digital
 
@@ -164,9 +164,12 @@ disimpan hanya run model maju.
   - hiposenter dari hari-hari sebelum `at` (paling banyak 3000, yang terbesar lebih dahulu);
   - medan dari ubin SRTM di bawah `TWIN_DEM_DIR`, bila diisi. Tanpanya, konsol menggambar permukaan sebagai profil
     melalui puncak dan ketinggian stasiun, dan menyatakan bahwa gambar itu skematis.
+  - Tampilan 3D di konsol menggambarnya dengan three.js (`packages/scene3d`, dipakai bersama hiposenter 3D), yang baru
+    dimuat ketika dibuka. Tanpa WebGL, peta ditampilkan sebagai gantinya. Skala vertikalnya ×1,5 kecuali diubah di menu
+    **Tampilan**.
   - Garis kubah, jalur lahar, dan hujan abu dicantumkan sebagai lapisan yang menyusul.
 - **Medan** (`GET /v1/volcanoes/{id}/terrain?half_km&cols`): model elevasinya saja, pada grid persegi yang berpusat di
-  puncak, untuk hiposenter 3D di konsol.
+  puncak, untuk hiposenter 3D di konsol dan permukaan yang lebih rinci pada tampilan 3D kembaran digital.
   - `half_km` adalah setengah sisi persegi (0,5 sampai 30, bawaan 8) dan `cols` adalah jumlah titik sepanjang satu sisi
     (2 sampai 301, bawaan 161). Ketinggian dalam meter di atas permukaan laut, dan null bila ubin tidak memiliki nilai.
   - `terrain` bernilai null bila `TWIN_DEM_DIR` tidak diisi atau tidak memiliki ubin di sana. Gunung api tanpa puncak

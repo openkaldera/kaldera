@@ -10,7 +10,7 @@ import { HypocentresPage } from "../HypocentresPage";
 type Events = { hover: (key: string | null, x: number, y: number) => void; select: (key: string | null) => void; lost: () => void };
 const drawing = vi.hoisted(() => ({ webgl: true, stages: [] as { events: unknown; calls: Record<string, unknown[][]>; disposed: boolean }[] }));
 
-vi.mock("./Stage", () => ({
+vi.mock("@openkaldera/scene3d/stage", () => ({
   gridStep: () => 1,
   Stage: class {
     constructor(_canvas: unknown, _theme: unknown, _text: unknown, events: unknown) {

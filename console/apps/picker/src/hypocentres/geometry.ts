@@ -3,6 +3,8 @@
  * volcano's network); depth in km below sea level (negative above it).
  */
 
+import { niceStep } from "@openkaldera/scene3d";
+
 export type GeoPoint = { latitude: number; longitude: number; elevation_m?: number };
 export type Km = { x: number; y: number };
 
@@ -13,22 +15,6 @@ const KM_PER_DEG_LON_EQ = 111.32;
 export function toKm(p: { latitude: number; longitude: number }, origin: { latitude: number; longitude: number }): Km {
   const cos = Math.cos((origin.latitude * Math.PI) / 180);
   return { x: (p.longitude - origin.longitude) * KM_PER_DEG_LON_EQ * cos, y: (p.latitude - origin.latitude) * KM_PER_DEG_LAT };
-}
-
-/** A "nice" tick step for a span, so an axis has about `target` ticks. */
-export function niceStep(span: number, target = 5): number {
-  if (!(span > 0)) return 1;
-  const raw = span / target;
-  const pow = Math.pow(10, Math.floor(Math.log10(raw)));
-  const n = raw / pow;
-  return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * pow;
-}
-
-export function ticks(lo: number, hi: number, target = 5): number[] {
-  const step = niceStep(hi - lo, target);
-  const out: number[] = [];
-  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(Math.round(v * 1e6) / 1e6);
-  return out;
 }
 
 /**

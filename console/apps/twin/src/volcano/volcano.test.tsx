@@ -6,12 +6,26 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ShellContext, type ShellContextValue } from "@openkaldera/app-sdk";
 import { setLocale } from "@openkaldera/i18n";
 import { setToken } from "@openkaldera/sdk";
-import { contourRings } from "./Scene3D";
 import { ForwardPage } from "./ForwardPage";
 import { defaultForm, formFromSource, sourceFromForm } from "./SourceForm";
 import { VolcanoIndex, VolcanoTwinPage, latest } from "./VolcanoTwinPage";
-import { radialProfile, sciText } from "./geometry";
+import { radialProfile, sampleGround, sciText } from "./geometry";
 import { twinVolcanoApi, volcanoData } from "./test/fixtures";
+
+type Events = { hover: (key: string | null, x: number, y: number) => void; lost: () => void };
+const drawing = vi.hoisted(() => ({ webgl: true, stages: [] as { events: unknown; calls: Record<string, unknown[][]> }[] }));
+/** jsdom has no WebGL, so the drawing itself is replaced. */
+vi.mock("@openkaldera/scene3d/stage", () => ({
+  Stage: class {
+    constructor(_canvas: unknown, _theme: unknown, _text: unknown, events: unknown) {
+      if (!drawing.webgl) throw new Error("no WebGL");
+      const record = { events, calls: {} as Record<string, unknown[][]> };
+      drawing.stages.push(record);
+      return new Proxy(this, { get: (_target, name) => (...args: unknown[]) => void (record.calls[String(name)] ??= []).push(args) });
+    }
+  },
+}));
+const last = (name: string) => drawing.stages.at(-1)?.calls[name]?.at(-1);
 
 const VIEWER = ["twin.state.read", "twin.volcanoes.read", "twin.forwardRuns.list", "events.catalogues.get", "events.assessments.read", "deformation.solutions.read", "fdsnws.streams.read"];
 const ANALYST = [...VIEWER, "twin.forwardRuns.update"];
@@ -51,6 +65,8 @@ function mount(path: string, el: ReactNode, route: string) {
 }
 
 beforeEach(() => {
+  drawing.webgl = true;
+  drawing.stages = [];
   setToken("test");
   setLocale("en");
 });
@@ -69,12 +85,13 @@ describe("volcano geometry", () => {
     expect(h(1e6)).toBe(0);
   });
 
-  it("traces contours as closed rings around a cone", () => {
-    const rings = contourRings((e, n) => Math.max(0, 3000 - Math.hypot(e, n) * 0.4), 7000);
-    expect(rings.map((r) => r.z)).toEqual([3000, 2500, 2000, 1500, 1000, 500].filter((z) => z < 3000 && z > 200));
-    const r2000 = rings.find((r) => r.z === 2000)!;
-    expect(r2000.pts).toHaveLength(72);
-    for (const p of r2000.pts) expect(Math.hypot(p.e, p.n)).toBeCloseTo(2500, -1);
+  it("samples the ground into a grid over the whole scene", () => {
+    const g = sampleGround({ height: (e, n) => 3000 - Math.hypot(e, n) * 0.4, radius: 5000, source: "stations" }, 11);
+    expect([g.cols, g.rows]).toEqual([11, 11]);
+    expect(g.x0).toBeCloseTo(-5, 3);
+    expect(g.step).toBeCloseTo(1, 3);
+    expect(g.up[5 * 11 + 5]).toBeCloseTo(3, 3);
+    expect(g.up[5 * 11 + 10]).toBeCloseTo(1, 3);
   });
 
   it("writes large and small numbers with a power of ten", () => {
@@ -130,7 +147,7 @@ describe("volcano pages", () => {
     mount("/twin/volcano/volcano1", <VolcanoTwinPage />, "/twin/volcano/:id");
     expect(await screen.findByRole("heading", { name: "Volcano 1 twin" }, { timeout: 8000 })).toBeTruthy();
     expect(screen.getAllByText("Alert level").length).toBeGreaterThan(0);
-    expect(await screen.findByRole("img", { name: /Block view of the volcano with 6 stations/ })).toBeTruthy();
+    expect(await screen.findByRole("img", { name: /Block view of the volcano with 6 stations/ }, { timeout: 8000 })).toBeTruthy();
     expect(screen.getByText("Preferred source")).toBeTruthy();
     expect(screen.getByText(/Ground is schematic/)).toBeTruthy();
 
@@ -143,6 +160,38 @@ describe("volcano pages", () => {
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Earthquakes" }));
     expect(screen.getByRole("menuitemcheckbox", { name: "Earthquakes" }).getAttribute("aria-checked")).toBe("false");
     expect(screen.getByRole("group", { name: "Time series" })).toBeTruthy();
+  });
+
+  it("draws the stations, their motions, the source and the earthquakes in 3D", async () => {
+    stub(VIEWER);
+    mount("/twin/volcano/volcano1", <VolcanoTwinPage />, "/twin/volcano/:id");
+    const { scene } = volcanoData();
+    type Model = { arrows: { code: string; dashed: boolean }[]; spheres: { at: number[] }[]; titles: { text: string }[] };
+    await waitFor(() => expect((last("setStations")?.[0] as unknown[])?.length).toBe(6), { timeout: 8000 });
+    const model = () => last("setModel")![0] as Model;
+    expect(model().titles[0]!.text).toBe("Volcano 1");
+    expect(model().spheres[0]!.at[2]).toBeCloseTo(scene.source!.elevation_m / 1000);
+    expect(model().arrows.some((a) => a.dashed) && model().arrows.some((a) => !a.dashed)).toBe(true);
+    expect((last("setMarks")![0] as unknown[]).length).toBe(scene.hypocentres.rows.length);
+    const views = drawing.stages.at(-1)!.calls.view!.length;
+
+    fireEvent.click(screen.getByRole("button", { name: "Display" }));
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Source" }));
+    await waitFor(() => expect(model().spheres).toEqual([]));
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Earthquakes" }));
+    await waitFor(() => expect(last("setMarks")![0]).toEqual([]));
+    expect(drawing.stages.at(-1)!.calls.view!.length).toBe(views);
+  });
+
+  it("shows the map, and says why, when the browser has no WebGL", async () => {
+    drawing.webgl = false;
+    stub(VIEWER);
+    mount("/twin/volcano/volcano1", <VolcanoTwinPage />, "/twin/volcano/:id");
+    expect(await screen.findByText(/^This browser cannot draw the 3-D view/, {}, { timeout: 8000 })).toBeTruthy();
+    expect(screen.getByRole("img", { name: /Map of the volcano with 6 stations/ })).toBeTruthy();
+    drawing.webgl = true;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("img", { name: /Block view of the volcano/ })).toBeTruthy();
   });
 
   it("shows the thermal cameras' regions against their limits, the hotspots and the standing alarms", async () => {

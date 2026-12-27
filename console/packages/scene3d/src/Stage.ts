@@ -9,6 +9,7 @@ import {
   CanvasTexture,
   Color,
   ConeGeometry,
+  CylinderGeometry,
   DoubleSide,
   Float32BufferAttribute,
   Group,
@@ -37,8 +38,8 @@ import {
 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { CAPTURE_EVENT } from "@openkaldera/ui";
-import { niceStep, ticks } from "../geometry";
-import { acrossSlice, cellIndices, contours, ellipsoidBasis, ellipsoidOf, groundProfile, heightRange, hillshade, nearestMark, ramp, RELIEF, sliceEnds, toWorld, type Grid, type Rgb, type Slice, type Uncertain } from "./maths";
+import { niceStep, ticks } from "./axis";
+import { acrossSlice, behindGround, cellIndices, contours, ellipsoidBasis, ellipsoidOf, groundProfile, heightRange, hillshade, nearestMark, ramp, RELIEF, sliceEnds, toWorld, type Grid, type Rgb, type Slice, type Uncertain, type Vec3 } from "./maths";
 
 export type StageMark = {
   key: string;
@@ -54,11 +55,27 @@ export type StageMark = {
   ring: boolean;
 };
 export type StageStation = { code: string; x: number; y: number; up: number };
-export type StageTheme = { surface: string; fg: string; muted: string; line: string; accent: string };
+export type StageTheme = { surface: string; fg: string; muted: string; line: string; accent: string; station: string };
 export type StageBox = { half: number; top: number; bottom: number };
 export type Preset = "perspective" | "top" | "south" | "east";
 export type TerrainLook = { opacity: number; relief: boolean; contours: boolean };
 export type StageText = { north: string; summitLevel: string; km: string };
+/** What a model of the volcano adds, in km; positions and paths are east, north and up. */
+export type StageModel = {
+  /** Motions, from the station `code` they belong to. */
+  arrows: { code: string; from: Vec3; by: Vec3; color: string; dashed: boolean }[];
+  /** Bodies at depth, with a plumb line up to `ground`. */
+  spheres: { at: Vec3; radius: number; ground: number; color: string; label: string }[];
+  /** Strips laid on the ground, between two closed rings of the same number of points. */
+  bands: { inner: Vec3[]; outer: Vec3[]; color: string }[];
+  titles: { text: string; at: Vec3 }[];
+};
+export type StageOptions = {
+  /** Numbers the vertical axis by height above sea level instead of depth below it. */
+  heights?: boolean;
+  /** Zooms by the wheel only with Ctrl or ⌘ held, so a page that scrolls is not caught. */
+  wheelNeedsKey?: boolean;
+};
 export type StageEvents = { hover: (key: string | null, px: number, py: number) => void; select: (key: string | null) => void; lost: () => void };
 
 const FOV = 32;
@@ -66,7 +83,7 @@ const FOV = 32;
 const FLAT_FOV = 3;
 const halfTan = (fov: number) => Math.tan((fov * Math.PI) / 360);
 /** Drawing order: marks first, so the ground can be laid over them as a tint, then lines and labels. */
-const ORDER = { floor: 0, marks: 1, groundDepth: 2, ground: 3, lines: 4, ellipsoids: 5, plane: 6, stations: 8, labels: 9 };
+const ORDER = { floor: 0, marks: 1, bodies: 1.5, groundDepth: 2, ground: 3, lines: 4, ellipsoids: 5, plane: 6, arrows: 7, stations: 8, labels: 9 };
 
 const MARK_VERTEX = /* glsl */ `
   attribute vec3 tint; attribute float at; attribute float radius; attribute float ring;
@@ -126,7 +143,7 @@ export class Stage {
   private readonly controls: OrbitControls;
   /** Everything in true kilometres; its vertical scale is the exaggeration. */
   private readonly world = new Group();
-  private readonly groups = Object.fromEntries((["frame", "ground", "marks", "links", "ellipsoids", "plane", "stations", "focus"] as const).map((k) => [k, new Group()])) as Record<"frame" | "ground" | "marks" | "links" | "ellipsoids" | "plane" | "stations" | "focus", Group>;
+  private readonly groups = Object.fromEntries((["frame", "ground", "marks", "links", "ellipsoids", "plane", "model", "stations", "focus"] as const).map((k) => [k, new Group()])) as Record<"frame" | "ground" | "marks" | "links" | "ellipsoids" | "plane" | "model" | "stations" | "focus", Group>;
   /** Parts of the frame that move to the side facing the reader. */
   private sides: { depth: Group; east: Group; north: Group; arrow: Group } | null = null;
   private readonly cut = new Plane(new Vector3(1, 0, 0), 1e6);
@@ -156,6 +173,10 @@ export class Stage {
   private hovered: string | null = null;
   private selected: string | null = null;
   private exaggeration = 1;
+  private model: StageModel = { arrows: [], spheres: [], bands: [], titles: [] };
+  private signs: { at: Vec3; code: string; mark: Sprite; name: Sprite }[] = [];
+  private titles: Sprite[] = [];
+  private arrowInk = new Map<string, MeshBasicMaterial[]>();
   private frame = 0;
   private size = { w: 1, h: 1 };
   private dead = false;
@@ -166,12 +187,15 @@ export class Stage {
     theme: StageTheme,
     private readonly text: StageText,
     private readonly events: StageEvents,
+    private readonly options: StageOptions = {},
   ) {
     this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "low-power" });
     this.renderer.localClippingEnabled = true;
     this.theme = theme;
     this.scene.add(this.world);
     this.world.add(...Object.values(this.groups));
+    // Before the controls' own listener, which would take the wheel from the page.
+    if (options.wheelNeedsKey) canvas.addEventListener("wheel", (e) => !e.ctrlKey && !e.metaKey && e.stopImmediatePropagation(), { capture: true, passive: true, signal: this.abort.signal });
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.zoomSpeed = 1.2;
     this.controls.addEventListener("change", this.request);
@@ -242,6 +266,7 @@ export class Stage {
     this.drawFrame();
     this.drawGround();
     this.drawPlane();
+    this.drawModel();
     this.drawStations();
     this.drawFocus();
   }
@@ -258,6 +283,7 @@ export class Stage {
     this.box = box;
     this.drawFrame();
     this.drawPlane();
+    this.drawModel();
   }
 
   setGround(grid: Grid | null, summitUp: number): void {
@@ -282,6 +308,11 @@ export class Stage {
     this.drawStations();
   }
   private stationList: StageStation[] = [];
+
+  setModel(model: StageModel): void {
+    this.model = model;
+    this.drawModel();
+  }
 
   setMarks(marks: StageMark[], links: [StageMark, StageMark][], uncertain: Map<string, Uncertain>): void {
     this.marks = marks;
@@ -357,6 +388,7 @@ export class Stage {
     this.camera.position.y += dy;
     this.controls.update();
     this.drawFrame();
+    this.drawModel();
   }
 
   // ---- the camera ------------------------------------------------------------------------------------------------
@@ -446,7 +478,7 @@ export class Stage {
   }
 
   /** Text that keeps its size on the screen, haloed so it reads over anything. */
-  private label(text: string, at: [number, number, number], o: { color?: string; anchor?: [number, number]; bold?: boolean; px?: number; mark?: boolean } = {}): Sprite {
+  private label(text: string, at: [number, number, number], o: { color?: string; anchor?: [number, number]; beside?: number; bold?: boolean; px?: number; mark?: boolean } = {}): Sprite {
     const px = o.px ?? 12;
     const c = document.createElement("canvas");
     const ctx = c.getContext("2d")!;
@@ -471,7 +503,7 @@ export class Stage {
       ctx.lineTo(pad * k, (h / 2 + 4.5) * k);
       ctx.closePath();
       ctx.stroke();
-      ctx.fillStyle = this.theme.accent;
+      ctx.fillStyle = this.theme.station;
       ctx.fill();
     }
     const x = (pad + tri + (tri ? 2 : 0)) * k;
@@ -482,7 +514,7 @@ export class Stage {
     map.colorSpace = "srgb";
     const s = new Sprite(new SpriteMaterial({ map, transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false }));
     s.position.set(...at);
-    const [ax, ay] = o.mark ? [(pad + 6) / w, 0.45] : (o.anchor ?? [0.5, 0.5]);
+    const [ax, ay] = o.mark ? [(pad + 6) / w, 0.45] : o.beside !== undefined ? [-o.beside / w, 0.45] : (o.anchor ?? [0.5, 0.5]);
     s.center.set(ax!, ay!);
     s.userData.px = [w, h];
     s.renderOrder = ORDER.labels;
@@ -526,7 +558,7 @@ export class Stage {
     const east = new Group();
     const north = new Group();
     const tick = h * 0.025;
-    for (const v of ticks(-top, -bottom, 6)) depth.add(this.label(n(v), [0, -v, 0], { anchor: [1.15, 0.5] }));
+    for (const v of ticks(-top, -bottom, 6)) depth.add(this.label(n(this.options.heights ? -v : v), [0, -v, 0], { anchor: [1.15, 0.5] }));
     depth.add(this.label(this.text.km, [0, top, 0], { anchor: [1.1, -0.3] }));
     for (const v of across) {
       if (Math.abs(v) > h * 0.97) continue;
@@ -582,6 +614,34 @@ export class Stage {
       this.cut.set(n.multiplyScalar(near), -near * this.slice.offset);
     } else {
       this.cut.set(this.cut.normal.set(1, 0, 0), 1e6);
+    }
+    this.faceSigns();
+  }
+
+  /** Pales the stations that the ground hides from the reader, and leaves out names that would cover another. */
+  private faceSigns(): void {
+    const { camera, size, exaggeration, grid } = this;
+    const v = new Vector3();
+    const rect = (s: Sprite) => {
+      v.set(s.position.x, s.position.y * exaggeration, s.position.z).project(camera);
+      const [w, h] = s.userData.px as [number, number];
+      const x = ((v.x + 1) / 2) * size.w - s.center.x * w;
+      const y = ((1 - v.y) / 2) * size.h - (1 - s.center.y) * h;
+      return { x, y, r: x + w, b: y + h };
+    };
+    const taken = this.titles.map(rect);
+    const eye: Vec3 = [camera.position.x, -camera.position.z, camera.position.y / exaggeration];
+    const solid = !this.slice && this.look.opacity > 0.02 ? grid : null;
+    const list = this.signs
+      .map((s) => ({ ...s, hidden: solid !== null && behindGround(solid, s.at, eye), far: Math.hypot(s.at[0] - eye[0], s.at[1] - eye[1], (s.at[2] - eye[2]) * exaggeration) }))
+      .sort((a, b) => Number(a.hidden) - Number(b.hidden) || a.far - b.far);
+    for (const s of list) {
+      const opacity = s.hidden ? 0.35 : 1;
+      s.mark.material.opacity = s.name.material.opacity = opacity;
+      for (const m of this.arrowInk.get(s.code) ?? []) m.opacity = opacity;
+      const a = rect(s.name);
+      s.name.visible = !taken.some((b) => a.x < b.r && b.x < a.r && a.y < b.b && b.y < a.b);
+      if (s.name.visible) taken.push(a);
     }
   }
 
@@ -667,7 +727,50 @@ export class Stage {
   private drawStations(): void {
     const g = this.groups.stations;
     clear(g);
-    for (const s of this.stationList) g.add(this.label(s.code, toWorld(s.x, s.y, s.up), { mark: true, bold: true, px: 11, color: this.theme.fg }));
+    this.signs = this.stationList.map((s): (typeof this.signs)[number] => {
+      const at = toWorld(s.x, s.y, s.up);
+      return { at: [s.x, s.y, s.up], code: s.code, mark: this.label("", at, { mark: true }), name: this.label(s.code, at, { beside: 6, bold: true, px: 11, color: this.theme.fg }) };
+    });
+    for (const s of this.signs) g.add(s.mark, s.name);
+    this.scaleLabels();
+    this.request();
+  }
+
+  private drawModel(): void {
+    const g = this.groups.model;
+    clear(g);
+    this.arrowInk.clear();
+    const { arrows, spheres, bands, titles } = this.model;
+    for (const b of bands) {
+      const quad = new BufferGeometry().setAttribute("position", new Float32BufferAttribute([...b.inner, ...b.outer].flatMap((p) => toWorld(...p)), 3));
+      const n = b.inner.length;
+      quad.setIndex(b.inner.flatMap((_, i) => [i, n + i, (i + 1) % n, (i + 1) % n, n + i, n + ((i + 1) % n)]));
+      const m = new Mesh(quad, new MeshBasicMaterial({ color: b.color, transparent: true, opacity: 0.85, side: DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      m.renderOrder = ORDER.lines;
+      g.add(m);
+    }
+    for (const s of spheres) {
+      const ball = new Mesh(shadedSphere(s.color), new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.75, depthWrite: false }));
+      ball.position.set(...toWorld(...s.at));
+      ball.scale.set(s.radius, s.radius / this.exaggeration, s.radius);
+      ball.renderOrder = ORDER.bodies;
+      const [x, y, up] = s.at;
+      g.add(ball, this.line([...toWorld(x, y, up), ...toWorld(x, y, s.ground)], this.theme.muted, { dashed: this.box.half / 40, order: ORDER.marks }));
+      g.add(this.label(s.label, toWorld(x, y, up + s.radius / this.exaggeration), { anchor: [0.5, 0], bold: true, color: this.theme.fg }));
+    }
+    for (const a of arrows) {
+      const material = new MeshBasicMaterial({ color: a.color, transparent: true, depthTest: false, depthWrite: false });
+      const arrow = arrowOf(toWorld(...a.by), this.box.half, a.dashed, material);
+      if (!arrow) {
+        material.dispose();
+        continue;
+      }
+      arrow.position.set(...toWorld(...a.from));
+      this.arrowInk.set(a.code, [...(this.arrowInk.get(a.code) ?? []), material]);
+      g.add(arrow);
+    }
+    this.titles = titles.map((x) => this.label(x.text, toWorld(...x.at), { anchor: [0.5, -0.6], bold: true, px: 13, color: this.theme.fg }));
+    if (this.titles.length) g.add(...this.titles);
     this.scaleLabels();
     this.request();
   }
@@ -745,6 +848,44 @@ export class Stage {
     }
     this.request();
   }
+}
+
+/** A unit sphere lit from above, its light kept in its own colours. */
+function shadedSphere(color: string): SphereGeometry {
+  const g = new SphereGeometry(1, 40, 24);
+  const at = g.getAttribute("position");
+  const light = new Vector3(-0.5, 0.75, 0.45).normalize();
+  const base = new Color(color);
+  const n = new Vector3();
+  const paint = new Float32Array(at.count * 3);
+  for (let i = 0; i < at.count; i++) {
+    const k = 0.45 + 0.55 * Math.max(0, n.fromBufferAttribute(at, i).dot(light));
+    paint.set([base.r * k, base.g * k, base.b * k], i * 3);
+  }
+  g.setAttribute("color", new BufferAttribute(paint, 3));
+  return g;
+}
+
+/** An arrow from its group's origin; null when it has no length. */
+function arrowOf(by: Vec3, half: number, dashed: boolean, material: MeshBasicMaterial): Group | null {
+  const v = new Vector3(...by);
+  const length = v.length();
+  if (length < 1e-6) return null;
+  const head = Math.min(length * 0.5, half * 0.07);
+  const shaft = length - head;
+  const thick = half * 0.007;
+  const pieces = dashed ? Math.max(2, Math.round(shaft / (half * 0.05))) : 1;
+  const piece = (shaft / pieces) * (dashed ? 0.6 : 1);
+  const group = new Group();
+  group.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), v.divideScalar(length));
+  const add = (m: Mesh, y: number) => {
+    m.position.y = y;
+    m.renderOrder = ORDER.arrows;
+    group.add(m);
+  };
+  for (let i = 0; i < pieces; i++) add(new Mesh(new CylinderGeometry(thick, thick, piece, 10), material), (i * shaft) / pieces + piece / 2);
+  add(new Mesh(new ConeGeometry(half * 0.022, head, 16), material), shaft + head / 2);
+  return group;
 }
 
 /** A round number of kilometres for one square of the floor grid, as the axes use. */

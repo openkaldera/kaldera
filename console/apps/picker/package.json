@@ -11,15 +11,10 @@
   "peerDependencies": {
     "@openkaldera/app-sdk": "0.1.0",
     "@openkaldera/registry": "0.1.0",
+    "@openkaldera/scene3d": "0.1.0",
     "@openkaldera/sdk": "0.1.0",
     "@openkaldera/ui": "0.1.0",
     "@openkaldera/wavecharts": "0.1.0",
     "react": "^19.3.1"
-  },
-  "dependencies": {
-    "three": "^0.188.0"
-  },
-  "devDependencies": {
-    "@types/three": "^0.188.0"
   }
 }

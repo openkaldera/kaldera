@@ -288,7 +288,7 @@ removes the selected pick.
 Relocation on demand is on the Hypocentres page (`src/hypocentres/relocate`): choose events by lasso, range or
 similarity family, start a run, then accept or discard it.
 
-The same page shows the hypocentres in 3D (`src/hypocentres/three`; `show=3d` in the address), with the filters, colours
+The same page shows the hypocentres in 3D (`src/hypocentres/three`, on `packages/scene3d`; `show=3d` in the address), with the filters, colours
 and selection of the map and sections.
 - The ground is the twin's elevation model ([twin.md](../analysis/twin.md#volcano)). Without one, the page says so and draws a flat
   level at the summit's height.

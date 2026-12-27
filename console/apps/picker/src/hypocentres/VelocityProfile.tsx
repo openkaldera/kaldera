@@ -1,8 +1,8 @@
 /** The volcano's velocity model: Vp and Vs as step lines against depth, with its name and whether it is calibrated. */
 import { formatNumber, useT } from "@openkaldera/app-sdk";
+import { ticks } from "@openkaldera/scene3d";
 import { Badge, Card, CardHeader, Table, Td, Th } from "@openkaldera/ui";
 import { pickerMessages } from "../messages";
-import { ticks } from "./geometry";
 import { useWidth } from "./marks";
 import { profileBottom, profileSteps, stepLine, type VelocityModel } from "./velocity";
 

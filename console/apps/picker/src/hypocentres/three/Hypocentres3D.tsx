@@ -4,18 +4,18 @@
  * events for readers who do not use the drawing.
  */
 import { Pause, Play, RotateCcw, X, ZoomIn, ZoomOut } from "lucide-react";
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { formatNumber, useT } from "@openkaldera/app-sdk";
-import { Button, Checkbox, IconButton, SegmentedControl, Select, useThemeTick } from "@openkaldera/ui";
+import { ellipsoidOf, gridOf, inSlice, ramp, rgbOf, SCALE, timeWindow, useTerrain, type Slice, type Uncertain } from "@openkaldera/scene3d";
+import { useStage } from "@openkaldera/scene3d/react";
+import { gridStep, type Preset, type StageMark } from "@openkaldera/scene3d/stage";
+import { Button, Checkbox, IconButton, SegmentedControl, Select } from "@openkaldera/ui";
 import { useEvent, type StationPosition } from "../../api";
 import { pickerMessages } from "../../messages";
 import { formatMagnitude, localTime } from "../../shared/util";
 import { markerRadius, toKm } from "../geometry";
 import type { Placed } from "../marks";
-import { useTerrain } from "./api";
-import { ellipsoidOf, gridOf, inSlice, ramp, SCALE, timeWindow, type Rgb, type Slice, type Uncertain } from "./maths";
-import { gridStep, Stage, type Preset, type StageMark, type StageTheme } from "./Stage";
 
 export const COLOURS = ["type", "depth", "time"] as const;
 export type ColourBy = (typeof COLOURS)[number];
@@ -24,15 +24,6 @@ const PRESETS: Preset[] = ["perspective", "top", "south", "east"];
 const PASS_MS = 20_000;
 const DAY = 86_400_000;
 const TRAILS = [1, 1 / 5, 1 / 20] as const;
-
-function themeNow(): StageTheme {
-  const css = getComputedStyle(document.documentElement);
-  const v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
-  return { surface: v("--c-surface", "#ffffff"), fg: v("--c-fg", "#16191f"), muted: v("--c-fg-muted", "#555e6b"), line: v("--c-line", "#dde1e7"), accent: v("--c-accent", "#0b5cad") };
-}
-
-/** A CSS colour (#rrggbb) in 0 to 1; grey when it is written another way. */
-const rgbOf = (color: string): Rgb => (/^#[0-9a-f]{6}$/i.test(color) ? ramp([color, color], 0) : [0.5, 0.5, 0.5]);
 
 const slowMotion = () => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -63,12 +54,6 @@ export type Hypocentres3DProps = {
 export default function Hypocentres3D(p: Hypocentres3DProps) {
   const t = useT(pickerMessages);
   const id = useId();
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const frame = useRef<HTMLDivElement>(null);
-  const [stage, setStage] = useState<Stage | null>(null);
-  const [broken, setBroken] = useState<"none" | "lost" | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  const themeTick = useThemeTick();
   const [exaggeration, setExaggeration] = useState(1);
   const [opacity, setOpacity] = useState(0.55);
   const [relief, setRelief] = useState(true);
@@ -96,47 +81,17 @@ export default function Hypocentres3D(p: Hypocentres3DProps) {
   // ---- the drawing -----------------------------------------------------------------------------------------------
 
   const { setHover, setSelected } = p;
-  const latest = useRef({ byKey, setHover, setSelected });
-  latest.current = { byKey, setHover, setSelected };
-  // The words themselves, not `t`, which is new at every render: the drawing is rebuilt only when the language changes.
-  const [north, summitLevel, kmUnit] = [t("north"), t("summitLevel3d"), t("km", { n: "" }).trim()];
-  useEffect(() => {
-    const el = canvas.current;
-    if (!el) return;
-    let s: Stage;
-    try {
-      s = new Stage(el, themeNow(), { north, summitLevel, km: kmUnit }, {
-        hover: (key, x, y) => {
-          setTip(key ? { key, x, y } : null);
-          latest.current.setHover(key ? (latest.current.byKey.get(key)?.id ?? null) : null);
-        },
-        select: (key) => latest.current.setSelected(key ? (latest.current.byKey.get(key)?.id ?? null) : null),
-        lost: () => {
-          setPlaying(false);
-          setBroken("lost");
-        },
-      });
-    } catch {
-      setBroken("none");
-      return;
-    }
-    setStage(s);
-    return () => {
-      s.dispose();
-      setStage(null);
-    };
-  }, [attempt, north, summitLevel, kmUnit]);
-
-  useLayoutEffect(() => {
-    const el = frame.current;
-    if (!stage || !el) return;
-    const fit = () => stage.resize(el.clientWidth, el.clientHeight);
-    fit();
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(fit);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [stage]);
+  const { canvas, frame, stage, broken, attempt, retry, onKeyDown } = useStage(
+    { north: t("north"), summitLevel: t("summitLevel3d"), km: t("km", { n: "" }).trim() },
+    {
+      hover: (key, x, y) => {
+        setTip(key ? { key, x, y } : null);
+        setHover(key ? (byKey.get(key)?.id ?? null) : null);
+      },
+      select: (key) => setSelected(key ? (byKey.get(key)?.id ?? null) : null),
+      lost: () => setPlaying(false),
+    },
+  );
 
   const [dTop, dBottom] = p.depth;
   // Set before the first size, so the first view fits the box.
@@ -145,12 +100,6 @@ export default function Hypocentres3D(p: Hypocentres3DProps) {
     stage.setBox({ half, top: Math.max(-dTop, summitUp), bottom: -dBottom });
     stage.view("perspective");
   }, [stage, half, dTop, dBottom, summitUp]);
-  const drawnTheme = useRef(themeTick);
-  useEffect(() => {
-    if (!stage || drawnTheme.current === themeTick) return;
-    drawnTheme.current = themeTick;
-    stage.setTheme(themeNow());
-  }, [stage, themeTick]);
   useEffect(() => stage?.setGround(grid, summitUp), [stage, grid, summitUp]);
   useEffect(() => stage?.setLook({ opacity, relief, contours: lines }), [stage, opacity, relief, lines]);
   useEffect(() => stage?.setStations(p.stations.map((s) => ({ code: s.code, x: s.x, y: s.y, up: s.elevation_m / 1000 }))), [stage, p.stations]);
@@ -239,29 +188,6 @@ export default function Hypocentres3D(p: Hypocentres3DProps) {
     return days >= 1 ? t("days3d", { n: formatNumber(days, { maximumFractionDigits: 1 }) }) : t("hours3d", { n: formatNumber(days * 24, { maximumFractionDigits: 1 }) });
   };
 
-  // ---- keys ------------------------------------------------------------------------------------------------------
-
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || !stage) return;
-    const act: Record<string, () => void> = {
-      ArrowLeft: () => stage.orbit(-6, 0),
-      ArrowRight: () => stage.orbit(6, 0),
-      ArrowUp: () => stage.orbit(0, 6),
-      ArrowDown: () => stage.orbit(0, -6),
-      "+": () => stage.zoom(0.85),
-      "=": () => stage.zoom(0.85),
-      "-": () => stage.zoom(1 / 0.85),
-      "0": () => stage.view("perspective"),
-      Home: () => stage.view("perspective"),
-      Escape: () => setSelected(null),
-    };
-    const fn = act[e.key];
-    if (!fn) return;
-    e.preventDefault();
-    e.stopPropagation();
-    fn();
-  };
-
   if (broken) {
     return (
       <div role="alert" className="flex flex-col items-start gap-3 rounded-lg bg-surface-2 p-4 text-sm text-fg" style={{ maxWidth: "44rem" }}>
@@ -269,15 +195,7 @@ export default function Hypocentres3D(p: Hypocentres3DProps) {
         <p className="text-fg-muted">{t(broken === "none" ? "noWebglBody" : "lostWebglBody")}</p>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="primary" onClick={p.onLeave}>{t("toMap3d")}</Button>
-          <Button
-            size="sm"
-            onClick={() => {
-              setBroken(null);
-              setAttempt((n) => n + 1);
-            }}
-          >
-            {t("tryAgain3d")}
-          </Button>
+          <Button size="sm" onClick={retry}>{t("tryAgain3d")}</Button>
         </div>
       </div>
     );
@@ -297,7 +215,7 @@ export default function Hypocentres3D(p: Hypocentres3DProps) {
           tabIndex={0}
           aria-label={t("view3dLabel")}
           aria-describedby={`${id}-help ${id}-sum`}
-          onKeyDown={onKeyDown}
+          onKeyDown={(e) => onKeyDown(e, { Escape: () => setSelected(null) })}
           className="relative h-[26rem] min-w-0 overflow-hidden rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent lg:h-auto lg:min-h-0 lg:flex-1"
         >
           <canvas key={attempt} ref={canvas} role="img" aria-label={p.label} className="block size-full touch-none" />

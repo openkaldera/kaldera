@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { formatNumber } from "@openkaldera/app-sdk";
 import type { Vel } from "./api";
 import { arrowScale, depthColor, ticks, type Ground } from "./geometry";
-import { Compass } from "./Scene3D";
+import { Compass } from "./Compass";
 import { StationLabels } from "./StationLabels";
 import { useTextScale } from "./useTextScale";
 import { useTT } from "../shared/condition";

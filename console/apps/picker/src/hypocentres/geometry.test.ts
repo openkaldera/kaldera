@@ -3,7 +3,7 @@ import { summitOf } from "../api";
 import { statusOf } from "../alerts/Deliveries";
 import { clampSplit, SPLIT_MAX, SPLIT_MIN } from "../shared/util";
 import { buildInput } from "../picker/useDraft";
-import { ageOpacity, depthRange, extent, markerRadius, niceStep, ticks, toKm } from "./geometry";
+import { ageOpacity, depthRange, extent, markerRadius, toKm } from "./geometry";
 
 const summit = { latitude: -7.5407, longitude: 100.4457 };
 
@@ -23,12 +23,6 @@ describe("hypocentre geometry", () => {
     expect(top).toBeLessThanOrEqual(-3.13);
     expect(bottom).toBeGreaterThanOrEqual(8.4);
     expect(depthRange([], 1)[1]).toBeGreaterThanOrEqual(5); // at least 5 km deep
-  });
-
-  it("makes round ticks and steps", () => {
-    expect(niceStep(10)).toBe(2);
-    expect(niceStep(0)).toBe(1);
-    expect(ticks(-3, 3, 6)).toEqual([-3, -2, -1, 0, 1, 2, 3]);
   });
 
   it("sizes by magnitude and fades by age", () => {

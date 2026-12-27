@@ -32,6 +32,7 @@ console/
     app-sdk/   @openkaldera/app-sdk   the app contract: defineApp, shell hooks, manifests, scopes, iframe bridge
     shell/     @openkaldera/shell     the frame: top bar, Services menu, routing, error isolation, sign-in, help
     wavecharts/ @openkaldera/wavecharts helicorder and seismogram charts for analysis
+    scene3d/   @openkaldera/scene3d   the volcano in 3D on three.js: terrain, hypocentres, stations, motions, sources
   apps/<id>/   @openkaldera/app-<id>  one package per first-party app
   dev-apps/                         example third-party apps, served at /dev-apps/ by the dev server only
 ```

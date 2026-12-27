@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acrossSlice, cellIndices, contours, ellipsoidBasis, ellipsoidOf, gridOf, groundAt, groundProfile, heightRange, hillshade, inSlice, nearestMark, ramp, sliceEnds, timeWindow, toWorld, type Grid, type Vec3 } from "./maths";
+import { acrossSlice, behindGround, cellIndices, contours, ellipsoidBasis, ellipsoidOf, gridOf, groundAt, groundProfile, heightRange, hillshade, inSlice, nearestMark, ramp, sliceEnds, timeWindow, toWorld, type Grid, type Vec3 } from "./maths";
 
 /** A square grid of side n over ±half km with the height given by `f`. */
 function grid(n: number, half: number, f: (x: number, y: number) => number): Grid {
@@ -58,6 +58,15 @@ describe("terrain grid", () => {
     expect(flat).toBeCloseTo(Math.SQRT1_2, 6);
     expect(facing).toBeGreaterThan(flat);
     expect(away).toBeLessThan(flat);
+  });
+
+  it("hides what the ground stands in front of", () => {
+    const cone = grid(41, 5, (x, y) => Math.max(0, 3 - Math.hypot(x, y)));
+    const north: Vec3 = [0, 2, 1];
+    expect(behindGround(cone, north, [0, -30, 5])).toBe(true);
+    expect(behindGround(cone, north, [0, 30, 5])).toBe(false);
+    expect(behindGround(cone, north, [0, 0, 60])).toBe(false); // from above
+    expect(behindGround(cone, [0, 2, 0.9], [0, 30, 5])).toBe(false); // a little under the model's ground
   });
 
   it("draws contours at their own height", () => {
