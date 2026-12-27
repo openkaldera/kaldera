@@ -120,46 +120,48 @@ function NewCalibration({ volcano, onQueued, onClose }: { volcano: Volcano; onQu
         </Button>
       }
     >
-      <SegmentedControl<Days> className="mb-[var(--d-gap)]" label={t("calSpan")} value={days} onChange={setDays} options={DAYS.map((d) => ({ value: d, label: t("lastDays", { n: d }) }))} />
-      {hypo.error ? (
-        <ErrorState error={hypo.error} onRetry={() => hypo.refetch()} />
-      ) : !hypo.data ? (
-        <Loading label={t("loading")} />
-      ) : rows.length === 0 ? (
-        <p className="text-sm text-fg-muted">{t("calNoEvents")}</p>
-      ) : (
-        <>
-          <div className="mb-1 flex items-center justify-between text-xs text-fg-muted">
-            <span role="status">{t("calPicked", { n: picked.size, total: rows.length })}</span>
-            <span className="flex gap-2">
-              <button type="button" className="text-link hover:underline" onClick={() => setPicked(new Set(rows.slice(0, 200).map((r) => r.id)))}>
-                {t("pickAll")}
-              </button>
-              <button type="button" className="text-link hover:underline" onClick={() => setPicked(new Set())}>
-                {t("pickNone")}
-              </button>
-            </span>
-          </div>
-          <ul aria-label={t("calEventList")} className="max-h-[50dvh] overflow-y-auto rounded-lg bg-surface-2">
-            {rows.map((r) => (
-              <li key={r.id} className="border-b border-line px-2 py-1 text-sm last:border-b-0">
-                <Checkbox checked={picked.has(r.id)} onChange={(on) => toggle(r.id, on)}>
-                  <span className="tabular-nums">{when(r.time)}</span>
-                  <span className="ms-2 text-fg-muted">{t("eventDetail", { type: r.type, mag: num(r.magnitude, 1), depth: num(r.depth_km, 1) })}</span>
-                </Checkbox>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      <div className="mt-[var(--d-gap)] grid grid-cols-3 gap-[var(--d-gap)]">
-        {(["lapse_factor", "min_lapse_s", "window_s"] as const).map((k) => (
-          <Field key={k} label={t(`param_${k}`)} hint={t(`paramHint_${k}`)} error={bad[k] ? t(`paramBad_${k}`) : null}>
-            <Input type="number" step="any" value={p[k]} invalid={bad[k]} onChange={(e) => setP({ ...p, [k]: e.target.value })} />
-          </Field>
-        ))}
+      <div className="p-5">
+        <SegmentedControl<Days> className="mb-[var(--d-gap)]" label={t("calSpan")} value={days} onChange={setDays} options={DAYS.map((d) => ({ value: d, label: t("lastDays", { n: d }) }))} />
+        {hypo.error ? (
+          <ErrorState error={hypo.error} onRetry={() => hypo.refetch()} />
+        ) : !hypo.data ? (
+          <Loading label={t("loading")} />
+        ) : rows.length === 0 ? (
+          <p className="text-sm text-fg-muted">{t("calNoEvents")}</p>
+        ) : (
+          <>
+            <div className="mb-1 flex items-center justify-between text-xs text-fg-muted">
+              <span role="status">{t("calPicked", { n: picked.size, total: rows.length })}</span>
+              <span className="flex gap-2">
+                <button type="button" className="text-link hover:underline" onClick={() => setPicked(new Set(rows.slice(0, 200).map((r) => r.id)))}>
+                  {t("pickAll")}
+                </button>
+                <button type="button" className="text-link hover:underline" onClick={() => setPicked(new Set())}>
+                  {t("pickNone")}
+                </button>
+              </span>
+            </div>
+            <ul aria-label={t("calEventList")} className="max-h-[50dvh] overflow-y-auto rounded-lg bg-surface-2">
+              {rows.map((r) => (
+                <li key={r.id} className="border-b border-line px-2 py-1 text-sm last:border-b-0">
+                  <Checkbox checked={picked.has(r.id)} onChange={(on) => toggle(r.id, on)}>
+                    <span className="tabular-nums">{when(r.time)}</span>
+                    <span className="ms-2 text-fg-muted">{t("eventDetail", { type: r.type, mag: num(r.magnitude, 1), depth: num(r.depth_km, 1) })}</span>
+                  </Checkbox>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <div className="mt-[var(--d-gap)] grid grid-cols-3 gap-[var(--d-gap)]">
+          {(["lapse_factor", "min_lapse_s", "window_s"] as const).map((k) => (
+            <Field key={k} label={t(`param_${k}`)} hint={t(`paramHint_${k}`)} error={bad[k] ? t(`paramBad_${k}`) : null}>
+              <Input type="number" step="any" value={p[k]} invalid={bad[k]} onChange={(e) => setP({ ...p, [k]: e.target.value })} />
+            </Field>
+          ))}
+        </div>
+        {run.error != null && <ErrorState error={run.error} />}
       </div>
-      {run.error != null && <ErrorState error={run.error} />}
     </Drawer>
   );
 }

@@ -19,7 +19,7 @@ export function Detail({ v, sel, onClose }: { v: EventStreams; sel: NonNullable<
     const writer = KNOWN_TOPICS[tp.name]?.writer;
     return (
       <Drawer open onClose={onClose} width="32rem" title={t("detailTitleTopic", { name: tp.name })} description={x.carries(tp.name)}>
-        <div className="flex flex-col gap-[var(--d-gap-l)]">
+        <div className="flex flex-col gap-[var(--d-gap-l)] p-5">
           <dl className="grid grid-cols-[auto_1fr] gap-x-[var(--d-gap-l)] gap-y-2 text-sm">
             <Fact label={t("colState")}>
               <StatusBadge status={s.status}>{x.state(s.status)}</StatusBadge>
@@ -53,7 +53,7 @@ export function Detail({ v, sel, onClose }: { v: EventStreams; sel: NonNullable<
   if (!g) return null;
   return (
     <Drawer open onClose={onClose} width="32rem" title={t("detailTitleGroup", { name: g.id })} description={t("nodeGroup", { state: g.state || "—", members: g.members })}>
-      <div className="flex flex-col gap-[var(--d-gap-l)]">
+      <div className="flex flex-col gap-[var(--d-gap-l)] p-5">
         {g.topics.map((c) => (
           <LagTrend key={c.topic} g={g} c={c} />
         ))}

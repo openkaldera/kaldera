@@ -339,6 +339,18 @@ body {
  *   progress     regions that are busy but still usable (aria-busy)
  * Pointer is never used on non-interactive content, so it stays a reliable signal.
  */
+/* A table that fills a card follows its corners: its header and rows have backgrounds of their own. */
+@layer components {
+  [data-flush=""] > [data-table]:first-child {
+    border-start-start-radius: var(--radius-xl);
+    border-start-end-radius: var(--radius-xl);
+  }
+  [data-flush=""] > [data-table]:last-child {
+    border-end-start-radius: var(--radius-xl);
+    border-end-end-radius: var(--radius-xl);
+  }
+}
+
 /* An error box straight inside something without padding (a card, an edge-to-edge page) keeps clear of its edges. */
 @layer components {
   /* Keeps the margin inside, instead of collapsing through the edge. */

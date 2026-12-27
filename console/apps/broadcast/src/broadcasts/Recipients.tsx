@@ -116,7 +116,7 @@ export function RecipientsTable({ recipients, excluded }: { recipients: Recipien
       </ListPanel>
       <Drawer open={open !== null} onClose={() => setOpen(null)} title={open?.display_name ?? ""} description={open ? `${t(`ch_${open.channel}`)} · ${displayAddress(open.channel, open.address)}` : undefined}>
         {open && (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4 p-5">
             <RecipientStatusBadge status={open.status} channel={open.channel} />
             <ol className="relative flex flex-col gap-3 before:absolute before:inset-y-1 before:start-[5px] before:w-px before:bg-line">
               {open.events.map((e, i) => (

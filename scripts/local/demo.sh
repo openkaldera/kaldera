@@ -211,6 +211,9 @@ up() {
   # The stack's start-up also seeds OpenFGA with the grants of the demo's administrator and principals.
   ./scripts/local/stack-up.sh >/dev/null || { echo "dependencies failed to start"; exit 1; }
   export AUTHZ_URL=http://localhost:18060
+  # The Go binaries record their commit when built; the Python services take it from here, as their images set it.
+  KALDERA_COMMIT=$(git rev-parse HEAD 2>/dev/null || true)
+  export KALDERA_COMMIT
 
   export TOKENS_FILE=deploy/local/config/tokens.json
   export KAFKA_BROKERS=localhost:9092

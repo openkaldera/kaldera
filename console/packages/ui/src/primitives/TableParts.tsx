@@ -14,7 +14,7 @@ export function TableFooter({ shown, total, noun }: { shown: number; total: numb
 
 export function Table({ children, label }: { children: ReactNode; label: string }) {
   return (
-    <div className="relative overflow-x-auto">
+    <div data-table className="relative overflow-x-auto">
       <table aria-label={label} className="w-full border-collapse text-sm">
         {children}
       </table>
