@@ -2,6 +2,7 @@ package archive
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"testing"
@@ -268,5 +269,39 @@ func TestS3Coverage(t *testing.T) {
 	if len(spans) != 2 || !spans[0].End.Equal(t0.Add(2990*time.Millisecond)) || !spans[1].Start.Equal(t0.Add(5*time.Second)) ||
 		spans[0].Records != 3 || spans[0].SampleRate < 99.9 {
 		t.Fatalf("spans %+v", spans)
+	}
+}
+
+type laggingIndex struct {
+	*memIndex
+	syncs, failFrom int
+}
+
+func (l *laggingIndex) Sync(context.Context) error {
+	l.syncs++
+	if l.syncs >= l.failFrom {
+		return errors.New("a replica is down")
+	}
+	return nil
+}
+
+func TestCompactDeletesNothingWhileAReplicaIsBehind(t *testing.T) {
+	ctx := context.Background()
+	z := "FDSN:XX_ST01_00_H_H_Z"
+	for _, failFrom := range []int{1, 2} {
+		objs := &memObjects{objs: map[string][]byte{}}
+		s := &S3{Objects: objs, Idx: &laggingIndex{memIndex: &memIndex{rows: map[Identity]Entry{}}, failFrom: failFrom}, Prefix: "waveforms/"}
+		for i := range 2 {
+			if err := s.Add(ctx, [][]byte{rec(t, z, i, int32(i))}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		before := len(objs.objs)
+		if _, err := s.CompactDay(ctx, t0); err == nil {
+			t.Fatal("compacted with a replica behind")
+		}
+		if len(objs.objs) < before {
+			t.Fatalf("failing from sync %d: %d objects left of %d", failFrom, len(objs.objs), before)
+		}
 	}
 }

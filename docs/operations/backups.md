@@ -8,7 +8,7 @@ What is backed up, how to turn on a second copy, and how to restore. Sizes and g
 | PostgreSQL | nightly base backup and continuous WAL, 30 days | copied hourly | about an hour |
 | Waveform archive | 3 replicas | copied daily, each day once compaction has joined it | about 4 days |
 | Registry attachments, segment files, thermal rasters, agent builds | 3 replicas | copied daily | a day |
-| ClickHouse | nothing | full backup weekly, changes daily, 30 days | a day |
+| ClickHouse | 2 replicas | full backup weekly, changes daily, 30 days | a day |
 | OpenBao | 3 replicas | snapshot daily, 30 days | a day |
 
 Kafka holds the last 7 days of waveforms. If it survives, those days can be stored again ([ClickHouse](#clickhouse-1),
@@ -90,8 +90,9 @@ durability applies.
 
 ## ClickHouse
 
-ClickHouse (`deploy/data/clickhouse/clickhouse.yaml`) runs one replica on one 500 GiB volume. Old parts move to the
-`cold` volume, an S3 bucket configured at `clickhouse/cold-s3`. Tiering moves data; it is not a copy.
+ClickHouse (`deploy/data/clickhouse/clickhouse.yaml`) runs two replicas on two nodes, each with a 500 GiB volume. Old parts
+move to the `cold` volume, an S3 bucket configured at `clickhouse/cold-s3`, where each replica keeps its own. This survives a
+node loss, but not a bad delete, which replicates at once, or the loss of the Ceph cluster.
 
 It holds the waveform index, observations, the segment index and QC minutes. Two of these can be rebuilt without a
 backup: the waveform index from the archive (`wavearchive reindex`), and the last 30 days of the segment index from
@@ -181,6 +182,7 @@ source's `serverName` to that and the backup's to a new name.
 1. Stop `projector`, `wavearchive` and `qc`, so that nothing creates or fills tables.
 2. In an empty ClickHouse: `backup list`, then `backup clickhouse-restore latest` or a name from the list. ClickHouse
    refuses when a table already holds rows.
+   The restore fills both replicas.
 3. `wavearchive reindex` adds waveforms stored since the backup.
 4. Services continue from where they last read in Kafka. To store again what was lost since the backup, move the consumer
    groups `wavearchive`, `projector` and `projector-segments` back while the services are stopped, one at a time:
@@ -188,13 +190,17 @@ source's `serverName` to that and the backup's to a new name.
    Data already stored are not stored twice.
 5. Start the services again.
 
+If only Keeper's data is lost, nothing needs restoring: the tables are read-only until `SYSTEM RESTORE REPLICA <table> ON
+CLUSTER 'main'` has run for each of them.
+
 Without a backup, start `projector` to create the tables, then run `wavearchive reindex`. Observations and QC minutes older
 than Kafka's retention are lost.
 
 ### Practise
 
 `scripts/e2e/backup.sh` backs up, destroys and restores the archive, its index, ClickHouse and OpenBao in containers of its
-own, in under a minute.
+own, in under a minute. `scripts/e2e/clickhouse-replicas.sh` does the same for ClickHouse with two replicas, and stops one
+of them to check that the other keeps working.
 
 `scripts/e2e/backup-postgres.sh` practises the PostgreSQL procedure in a throwaway Kubernetes cluster (kind), with the
 manifests in `deploy/data/postgres`: it deletes the cluster and restores it to the last WAL, then restores that one to just

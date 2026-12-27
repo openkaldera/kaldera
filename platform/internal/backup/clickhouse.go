@@ -184,7 +184,15 @@ func (c *ClickHouse) Restore(ctx context.Context, name string) (Set, error) {
 		if !s.Full.Equal(s.At) {
 			settings = " SETTINGS base_backup = " + c.target(s.Full.Format(stamp)+"-full")
 		}
-		return s, c.async(ctx, "RESTORE DATABASE "+ident(c.Database)+" FROM "+c.target(s.Name)+settings)
+		cluster, err := c.DB.Cluster(ctx)
+		if err != nil {
+			return s, err
+		}
+		on := ""
+		if cluster != "" {
+			on = " ON CLUSTER " + quote(cluster)
+		}
+		return s, c.async(ctx, "RESTORE DATABASE "+ident(c.Database)+on+" FROM "+c.target(s.Name)+settings)
 	}
 	return Set{}, fmt.Errorf("backup: no complete ClickHouse backup %q", name)
 }
@@ -201,6 +209,16 @@ func (c *ClickHouse) target(name string) string {
 
 func (c *ClickHouse) async(ctx context.Context, sql string) error {
 	op, _, _ := strings.Cut(sql, " ")
+	cluster, err := c.DB.Cluster(ctx)
+	if err != nil {
+		return err
+	}
+	// Each server lists only its own operations, and the next request may reach another one.
+	backups, settings := "system.backups", ""
+	if cluster != "" {
+		backups = "clusterAllReplicas(" + quote(cluster) + ", system.backups)"
+		settings = " ORDER BY start_time LIMIT 1 SETTINGS skip_unavailable_shards = 1"
+	}
 	out, err := c.DB.Query(ctx, sql+" ASYNC", nil)
 	if err != nil {
 		return fmt.Errorf("backup: ClickHouse %s: %w", op, err)
@@ -226,7 +244,7 @@ func (c *ClickHouse) async(ctx context.Context, sql string) error {
 			Status string `json:"status"`
 			Error  string `json:"error"`
 		}
-		out, err := c.DB.Query(ctx, "SELECT toString(status) AS status, error FROM system.backups WHERE id = {id:String}", map[string]string{"id": started.ID})
+		out, err := c.DB.Query(ctx, "SELECT toString(status) AS status, error FROM "+backups+" WHERE id = {id:String}"+settings, map[string]string{"id": started.ID})
 		if err == nil && len(bytes.TrimSpace(out)) == 0 {
 			// system.backups is in memory: the server restarted and the operation with it.
 			return fmt.Errorf("backup: ClickHouse forgot the %s; it restarted meanwhile", op)

@@ -24,6 +24,8 @@ type CHExecer interface {
 // IF NOT EXISTS), statements run one at a time, and the migration is recorded only after all of them succeed.
 // A crash part-way through is completed by the next run. Run Up from one process at a time: the projector
 // in development, a migration Job in production.
+//
+// On a server that belongs to a cluster, tables are created on every server and replicate each other.
 type CH struct {
 	DB    CHExecer
 	Table string
@@ -65,13 +67,17 @@ func (c *CH) applied(ctx context.Context, t string) ([]Applied, error) {
 }
 
 func (c *CH) ensure(ctx context.Context, t string) error {
-	return c.DB.Exec(ctx, `CREATE TABLE IF NOT EXISTS `+t+` (
+	cluster, err := Cluster(ctx, c.DB)
+	if err != nil {
+		return err
+	}
+	return c.DB.Exec(ctx, replicated(`CREATE TABLE IF NOT EXISTS `+t+` (
 		version    UInt32,
 		name       String,
 		checksum   String,
 		applied_at DateTime64(3, 'UTC') DEFAULT now64(3),
 		applied_by String
-	) ENGINE = ReplacingMergeTree(applied_at) ORDER BY version`)
+	) ENGINE = ReplacingMergeTree(applied_at) ORDER BY version`, cluster))
 }
 
 // Status reports applied and pending migrations. It creates the bookkeeping table if needed.
@@ -116,13 +122,17 @@ func (c *CH) Up(ctx context.Context, files []Migration) ([]int, error) {
 		return nil, err
 	}
 	t, _ := c.table()
+	cluster, err := Cluster(ctx, c.DB)
+	if err != nil {
+		return nil, err
+	}
 	host, _ := os.Hostname()
 	host = hostRe.ReplaceAllString(host, "_")
 	var done []int
 	for _, m := range st.Pending {
 		start := time.Now()
 		for _, s := range SplitStatements(m.SQL) {
-			if err := c.DB.Exec(ctx, s); err != nil {
+			if err := c.DB.Exec(ctx, replicated(s, cluster)); err != nil {
 				return done, fmt.Errorf("migrate: %04d_%s: %w", m.Version, m.Name, err)
 			}
 		}

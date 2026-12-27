@@ -1,4 +1,4 @@
-<!-- Translated from ../../operations/backups.md version 8a4984dde314 -->
+<!-- Translated from ../../operations/backups.md version 81a8eb0b1b0a -->
 
 # Pencadangan
 
@@ -10,7 +10,7 @@ Apa yang dicadangkan, cara menyalakan salinan kedua, dan cara memulihkannya. Uku
 | PostgreSQL | cadangan dasar setiap malam dan WAL terus-menerus, 30 hari | disalin setiap jam | sekitar satu jam |
 | Arsip bentuk gelombang | 3 replika | disalin setiap hari, tiap hari data setelah disatukan oleh pemadatan | sekitar 4 hari |
 | Lampiran registri, berkas segmen, raster termal, build agen | 3 replika | disalin setiap hari | satu hari |
-| ClickHouse | tidak ada | cadangan penuh setiap minggu, perubahan setiap hari, 30 hari | satu hari |
+| ClickHouse | 2 replika | cadangan penuh setiap minggu, perubahan setiap hari, 30 hari | satu hari |
 | OpenBao | 3 replika | snapshot setiap hari, 30 hari | satu hari |
 
 Kafka menyimpan bentuk gelombang 7 hari terakhir. Jika Kafka selamat, data hari-hari itu dapat disimpan lagi
@@ -99,9 +99,10 @@ berlaku adalah ketahanan data penyimpanan itu sendiri.
 
 ## ClickHouse
 
-ClickHouse (`deploy/data/clickhouse/clickhouse.yaml`) menjalankan satu replika pada satu volume 500 GiB. Part lama
-dipindahkan ke volume `cold`, yaitu bucket S3 yang dikonfigurasi di `clickhouse/cold-s3`. Tiering memindahkan data;
-itu bukan salinan.
+ClickHouse (`deploy/data/clickhouse/clickhouse.yaml`) menjalankan dua replika di dua node, masing-masing dengan volume
+500 GiB. Part lama dipindahkan ke volume `cold`, yaitu bucket S3 yang dikonfigurasi di `clickhouse/cold-s3`; setiap replika
+menyimpan salinannya sendiri di sana. Susunan ini bertahan jika satu node hilang, tetapi tidak melindungi dari penghapusan
+yang salah, yang langsung direplikasi, atau dari kehilangan kluster Ceph.
 
 Isinya adalah indeks bentuk gelombang, observasi, indeks segmen, dan data QC per menit. Dua di antaranya dapat dibangun
 kembali tanpa cadangan: indeks bentuk gelombang dari arsip (`wavearchive reindex`), dan 30 hari terakhir indeks segmen
@@ -194,6 +195,7 @@ objek, sehingga aman diulang. Setelah itu, `wavearchive reindex` memastikan seti
 1. Hentikan `projector`, `wavearchive`, dan `qc`, agar tidak ada yang membuat atau mengisi tabel.
 2. Di ClickHouse yang kosong: `backup list`, lalu `backup clickhouse-restore latest` atau sebuah nama dari daftar itu.
    ClickHouse menolak jika sebuah tabel sudah berisi baris.
+   Pemulihan mengisi kedua replika.
 3. `wavearchive reindex` menambahkan bentuk gelombang yang disimpan setelah cadangan dibuat.
 4. Layanan melanjutkan dari titik terakhir yang dibacanya di Kafka. Untuk menyimpan lagi yang hilang sejak cadangan dibuat,
    mundurkan grup konsumen `wavearchive`, `projector`, dan `projector-segments` satu per satu selagi layanannya berhenti:
@@ -201,13 +203,17 @@ objek, sehingga aman diulang. Setelah itu, `wavearchive reindex` memastikan seti
    Data yang sudah tersimpan tidak disimpan dua kali.
 5. Jalankan lagi layanannya.
 
+Jika hanya data Keeper yang hilang, tidak ada yang perlu dipulihkan: tabel hanya dapat dibaca sampai `SYSTEM RESTORE REPLICA
+<tabel> ON CLUSTER 'main'` dijalankan untuk masing-masing tabel.
+
 Tanpa cadangan, jalankan `projector` untuk membuat tabel, lalu `wavearchive reindex`. Observasi dan data QC per menit yang
 lebih lama daripada masa simpan Kafka hilang.
 
 ### Latihan
 
 `scripts/e2e/backup.sh` mencadangkan, menghancurkan, dan memulihkan arsip, indeksnya, ClickHouse, dan OpenBao di kontainernya
-sendiri, dalam waktu kurang dari satu menit.
+sendiri, dalam waktu kurang dari satu menit. `scripts/e2e/clickhouse-replicas.sh` melakukan hal yang sama untuk ClickHouse
+dengan dua replika, dan menghentikan salah satunya untuk memeriksa bahwa yang lain tetap bekerja.
 
 `scripts/e2e/backup-postgres.sh` melatih prosedur PostgreSQL di kluster Kubernetes sementara (kind), dengan manifes di
 `deploy/data/postgres`: kluster dihapus lalu dipulihkan sampai WAL terakhir, kemudian kluster hasilnya dipulihkan ke saat

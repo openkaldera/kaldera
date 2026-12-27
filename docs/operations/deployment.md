@@ -140,7 +140,7 @@ Each manages the custom resources in this repository. ArgoCD installs them in [w
 | 2 | Rook-Ceph | `rook-ceph` | Object storage (S3 API), block storage |
 | 3 | Strimzi | `strimzi-system` | Kafka, topics, users |
 | 4 | CloudNativePG, with its Barman Cloud plugin | `cnpg-system` | PostgreSQL clusters and backups |
-| 5 | ClickHouse Operator | `clickhouse` | ClickHouse clusters |
+| 5 | ClickHouse Operator | `clickhouse` | ClickHouse and ClickHouse Keeper clusters |
 | 6 | OpenBao | `openbao` | Secrets |
 | 7 | ArgoCD | `argocd` | GitOps delivery of everything above; installed by hand first |
 

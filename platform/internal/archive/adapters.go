@@ -181,4 +181,7 @@ WHERE sid = {sid:String} AND start >= {from:DateTime64(9, 'UTC')} AND start <= {
 	return strconv.Atoi(r.N)
 }
 
+// Sync waits until every ClickHouse replica holds the whole index.
+func (c *CHIndex) Sync(ctx context.Context) error { return c.DB.SyncReplicas(ctx, "waveform_index") }
+
 func isNotFound(err error) bool { return errors.Is(err, objectstore.ErrNotFound) }

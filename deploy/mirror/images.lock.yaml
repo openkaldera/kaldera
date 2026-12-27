@@ -27,7 +27,9 @@ images:
   - { upstream: ghcr.io/cloudnative-pg/plugin-barman-cloud, tag: "" }
   - { upstream: ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar, tag: "" }
   - { upstream: docker.io/altinity/clickhouse-operator, tag: "" }
+  - { upstream: docker.io/altinity/metrics-exporter, tag: "" }
   - { upstream: docker.io/clickhouse/clickhouse-server, tag: "" }
+  - { upstream: docker.io/clickhouse/clickhouse-keeper, tag: "" }
   - { upstream: ghcr.io/external-secrets/external-secrets, tag: "" }
   - { upstream: docker.io/openbao/openbao, tag: "" }
   - { upstream: registry.k8s.io/ingress-nginx/controller, tag: "" }

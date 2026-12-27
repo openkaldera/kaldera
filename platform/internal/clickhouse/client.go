@@ -83,9 +83,30 @@ func (c *Client) PrepareSchema(ctx context.Context, mode string) error {
 	}
 }
 
-// Exec runs a statement that returns no rows.
+// Cluster returns the cluster whose servers replicate each other, or "" for a single server.
+func (c *Client) Cluster(ctx context.Context) (string, error) { return migrate.Cluster(ctx, c) }
+
+// SyncReplicas waits until every replica holds all rows written to the table so far. It fails when one is down or too far
+// behind. A single server has nothing to wait for.
+func (c *Client) SyncReplicas(ctx context.Context, table string) error {
+	cluster, err := c.Cluster(ctx)
+	if err != nil || cluster == "" {
+		return err
+	}
+	if !identOK(table) {
+		return fmt.Errorf("clickhouse: invalid table name %q", table)
+	}
+	q := url.Values{"distributed_ddl_output_mode": {"throw"}, "distributed_ddl_task_timeout": {"50"}, "wait_end_of_query": {"1"}}
+	if _, err := c.do(ctx, q, "SYSTEM SYNC REPLICA ON CLUSTER '"+cluster+"' "+table+" LIGHTWEIGHT"); err != nil {
+		return fmt.Errorf("clickhouse: wait for the replicas of %s: %w", table, err)
+	}
+	return nil
+}
+
+// Exec runs a statement that returns no rows. It waits for the end, so an error on another server of the cluster is not
+// lost behind a status already sent.
 func (c *Client) Exec(ctx context.Context, sql string) error {
-	_, err := c.do(ctx, url.Values{}, sql)
+	_, err := c.do(ctx, url.Values{"wait_end_of_query": {"1"}}, sql)
 	return err
 }
 
@@ -129,8 +150,7 @@ func (c *Client) QueryTo(ctx context.Context, sql string, params map[string]stri
 	if err != nil {
 		return err
 	}
-	req.Header.Set("X-ClickHouse-User", c.User)
-	req.Header.Set("X-ClickHouse-Key", c.Password)
+	c.header(req)
 	client := *c.HTTP
 	client.Timeout = 10 * time.Minute // exports can be long; the request context still bounds them
 	resp, err := client.Do(req)
@@ -146,6 +166,14 @@ func (c *Client) QueryTo(ctx context.Context, sql string, params map[string]stri
 	return err
 }
 
+func (c *Client) header(req *http.Request) {
+	req.Header.Set("X-ClickHouse-User", c.User)
+	req.Header.Set("X-ClickHouse-Key", c.Password)
+	// Never sent. It lets net/http repeat a request on a new connection when a restarting replica closed the old one:
+	// every statement here may run twice.
+	req.Header["X-Idempotency-Key"] = nil
+}
+
 func (c *Client) do(ctx context.Context, q url.Values, body string) ([]byte, error) {
 	endpoint := c.URL + "/"
 	if len(q) > 0 {
@@ -155,8 +183,7 @@ func (c *Client) do(ctx context.Context, q url.Values, body string) ([]byte, err
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("X-ClickHouse-User", c.User)
-	req.Header.Set("X-ClickHouse-Key", c.Password)
+	c.header(req)
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("clickhouse: %w", err)

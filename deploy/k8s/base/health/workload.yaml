@@ -70,6 +70,7 @@ spec:
         - { name: CLICKHOUSE_USER, value: health }
         - name: CLICKHOUSE_PASSWORD
           valueFrom: { secretKeyRef: { name: clickhouse-health, key: password } }
+        - { name: HEALTH_CLICKHOUSE_REPLICAS, value: "http://chi-kaldera-main-0-0.kaldera-data.svc:8123,http://chi-kaldera-main-0-1.kaldera-data.svc:8123" }
         - name: STORAGE_POSTGRES_URL
           valueFrom: { secretKeyRef: { name: health-postgres, key: url } }
         volumeMounts:

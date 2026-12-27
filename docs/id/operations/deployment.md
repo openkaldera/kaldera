@@ -1,4 +1,4 @@
-<!-- Translated from ../../operations/deployment.md version b384ab6b4658 -->
+<!-- Translated from ../../operations/deployment.md version f949ec07dc86 -->
 
 # Pemasangan
 
@@ -148,7 +148,7 @@ Masing-masing mengelola custom resource di repositori ini. ArgoCD memasangnya da
 | 2 | Rook-Ceph | `rook-ceph` | Penyimpanan objek (API S3), penyimpanan blok |
 | 3 | Strimzi | `strimzi-system` | Kafka, topik, pengguna |
 | 4 | CloudNativePG, dengan Barman Cloud plugin | `cnpg-system` | Kluster dan cadangan PostgreSQL |
-| 5 | ClickHouse Operator | `clickhouse` | Kluster ClickHouse |
+| 5 | ClickHouse Operator | `clickhouse` | Kluster ClickHouse dan ClickHouse Keeper |
 | 6 | OpenBao | `openbao` | Rahasia |
 | 7 | ArgoCD | `argocd` | Pengiriman GitOps untuk semua yang di atas; dipasang secara manual paling awal |
 

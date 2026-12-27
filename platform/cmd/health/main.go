@@ -55,6 +55,8 @@
 //	HEALTH_BACKUP_JOBS  optional: the label selector of the backup CronJobs in POD_NAMESPACE; one that failed or has
 //	                  not succeeded for its openkaldera.org/max-age is an incident
 //	HEALTH_IAM_URL    optional: IAM's address; an audit trail that was changed outside IAM is an incident
+//	HEALTH_CLICKHOUSE_REPLICAS  optional: the URL of each ClickHouse replica, separated by commas; one that is down,
+//	                  read-only or far behind for 10 minutes is an incident (as CLICKHOUSE_USER)
 //	STORAGE_INTERVAL  default 5m; CLICKHOUSE_* and STORAGE_POSTGRES_URL are optional (cmd/health/storage.go)
 package main
 
@@ -140,6 +142,8 @@ func main() {
 	streams := startStreams(ctx)
 	backups, err := health.BackupsFromEnv()
 	must(err)
+	replicas, err := health.ReplicasFromEnv()
+	must(err)
 	trail := health.AuditTrailFromEnv(col)
 	go func() {
 		for {
@@ -151,7 +155,7 @@ func main() {
 				r = r.With(health.LagIncidents(streams.View(), *lagRules.Load()))
 			}
 			bctx, bcancel := context.WithTimeout(ctx, interval)
-			r = r.With(backups.Incidents(bctx, snap.Now)).With(trail.Incidents(bctx, snap.Now))
+			r = r.With(backups.Incidents(bctx, snap.Now)).With(replicas.Incidents(bctx, snap.Now)).With(trail.Incidents(bctx, snap.Now))
 			bcancel()
 			notes := tracker.Update(r)
 			resp := &response{Report: r, Open: tracker.Open()}

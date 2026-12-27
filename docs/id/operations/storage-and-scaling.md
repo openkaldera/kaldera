@@ -1,4 +1,4 @@
-<!-- Translated from ../../operations/storage-and-scaling.md version c0876156a6d3 -->
+<!-- Translated from ../../operations/storage-and-scaling.md version 1e3998ed1a24 -->
 
 # Pertumbuhan penyimpanan, skala, dan ketersediaan
 
@@ -75,14 +75,16 @@ menyalinnya ke sana.
   `kubectl create job --from=cronjob/clickhouse-retention retention-now`.
 - **Memperluas disk hot.** Naikkan ukuran di templat volume claim `data`. Operator memperbesar PVC selagi ClickHouse
   berjalan, jika storage class mengizinkan perluasan. Pengecilan tidak dimungkinkan.
-- **Menambah replika di kemudian hari.** Pasang ClickHouse Keeper (tiga node, dengan `ClickHouseKeeperInstallation` dari
-  operator Altinity) dan arahkan instalasi ke sana. Kemudian tambahkan migrasi yang membuat ulang setiap tabel sebagai
-  `Replicated*MergeTree` dengan nama baru, menyalin datanya (`INSERT INTO new SELECT * FROM old`, satu partisi setiap
-  kali), mengalihkan kode ke nama baru pada rilis berikutnya, dan menghapus tabel lama pada rilis sesudahnya lagi. Ini
-  mengikuti aturan expand dan contract untuk migrasi: `RENAME` dan `DROP` ditolak kecuali diizinkan. Terakhir, atur
-  `replicasCount: 2`.
-- **Menambah shard di kemudian hari.** Hanya setelah ada replika, dan hanya ketika satu node tidak mampu menampung data
-  hot. Shard memerlukan tabel `Distributed` di depan setiap tabel yang di-shard dan sebuah kunci sharding (`sid` untuk
+- **Replika.** Dua server di dua node menyimpan semua tabel, sehingga salah satunya dapat dimulai ulang, diperbarui, atau
+  gagal selagi yang lain menjawab. Masing-masing memiliki volume dan salinannya sendiri di bucket cold. ClickHouse Keeper
+  (tiga pod kecil) menyimpan log bersama keduanya. Jika satu pod Keeper mati, tidak ada yang berubah; jika dua mati, tabel
+  hanya dapat dibaca dan data baru menunggu di Kafka. Migrasi ditulis untuk satu server: di kluster, migrator sendiri yang
+  menambahkan `ON CLUSTER` dan `Replicated`, sedangkan stack lokal tetap satu server.
+- **Yang berubah dengan replikasi.** Sebuah penulisan diakui oleh satu replika dan sampai ke yang lain sesaat kemudian,
+  jadi pembaca bisa belum melihat baris terakhir pada saat itu. Pemadatan menghapus objek yang tidak disebut indeks, jadi
+  ia lebih dulu menunggu sampai kedua replika lengkap. Selama satu replika mati, tidak ada yang dihapus dan job-nya gagal;
+  proses berikutnya setelah replika itu kembali akan mengerjakannya.
+- **Menambah shard di kemudian hari.** Hanya ketika satu node tidak mampu menampung data hot. Shard memerlukan tabel `Distributed` di depan setiap tabel yang di-shard dan sebuah kunci sharding (`sid` untuk
   indeks gelombang dan QC, `station_id` untuk observasi). Naikkan `shardsCount`. Data yang sudah ada tetap di shard
   pertama kecuali disalin.
 

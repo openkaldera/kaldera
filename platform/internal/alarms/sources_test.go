@@ -33,6 +33,8 @@ func TestCollectorsReadTheOwningServices(t *testing.T) {
 		"/v1/health": `{"open":[{"key":"station/XX.ST02","root":{"id":"XX.ST02","kind":"station","layer":"field-infrastructure"},"reason":"every stream stopped","evidence":["check power"],"impacted":[{},{}]},
 			{"key":"consumer-group/archive","root":{"id":"archive","kind":"consumer-group","layer":"streams"},"reason":"lag 120000 messages","impacted":[]},
 			{"key":"backup/waveforms","root":{"id":"waveforms","kind":"backup","layer":"data-services"},"reason":"the last run failed","impacted":[]},
+			{"key":"database-replica/b","root":{"id":"b","kind":"database-replica","layer":"data-services"},"reason":"does not answer","impacted":[]},
+			{"key":"database/clickhouse","root":{"id":"clickhouse","kind":"database","layer":"data-services"},"reason":"no copy answers","impacted":[]},
 			{"key":"service/ingest","root":{"id":"ingest","kind":"service","layer":"data-services"},"reason":"down","impacted":[],"resolved_at":"2026-11-20T08:00:00Z"}]}`,
 		"/v1/alarms":    `{"alarms":[{"name":"//lahar.openkaldera.org/alarms/gamma","river_id":"gamma","state":"flow","reasons":[{"kind":"flow","level":"flow"}]},{"river_id":"pi","state":"normal","reasons":[]}]}`,
 		"/v1/volcanoes": `{"volcanoes":[{"volcano":"volcano1","colour_code":"orange","due":{"state":"overdue","due_at":"2026-11-20T05:00:00Z","reason":"interval"}},{"volcano":"x","due":{"state":"soon"}}]}`,
@@ -42,7 +44,7 @@ func TestCollectorsReadTheOwningServices(t *testing.T) {
 	})
 	ctx := context.Background()
 	h, err := HealthCollector(c, url).Fetch(ctx)
-	if err != nil || len(h) != 3 || h[2].Severity != "medium" || h[0].Key != "health:station/XX.ST02" || h[0].Severity != "medium" || h[0].Subject.Kind != "station" ||
+	if err != nil || len(h) != 5 || h[2].Severity != "medium" || h[3].Severity != "medium" || h[4].Severity != "high" || h[0].Key != "health:station/XX.ST02" || h[0].Severity != "medium" || h[0].Subject.Kind != "station" ||
 		h[0].Detail != "every stream stopped: check power (2 impacted)" || h[1].Subject.Kind != "consumer-group" {
 		t.Fatalf("health: %+v %v", h, err)
 	}

@@ -23,6 +23,19 @@ type Referencer interface {
 	References(ctx context.Context, sid string, around time.Time, object string) (int, error)
 }
 
+// Syncer is implemented by indexes with several copies. Compaction deletes what the index does not mention, so every copy
+// must be complete first: one that lags would condemn objects still in use, or send readers to deleted ones.
+type Syncer interface {
+	Sync(ctx context.Context) error
+}
+
+func (s *S3) syncIndex(ctx context.Context) error {
+	if x, ok := s.Idx.(Syncer); ok {
+		return x.Sync(ctx)
+	}
+	return nil
+}
+
 // ObjectLister is implemented by object stores that can list a prefix (the orphan sweep needs it).
 type ObjectLister interface {
 	List(ctx context.Context, prefix string) ([]ListedObject, error)
@@ -63,6 +76,9 @@ func (s *S3) CompactDay(ctx context.Context, day time.Time) (CompactStats, error
 	refs, ok := s.Idx.(Referencer)
 	if !ok {
 		return st, fmt.Errorf("archive: the index cannot count references")
+	}
+	if err := s.syncIndex(ctx); err != nil {
+		return st, err
 	}
 	from := day.UTC().Truncate(24 * time.Hour)
 	to := from.Add(24*time.Hour - time.Nanosecond)
@@ -114,6 +130,9 @@ func (s *S3) CompactDay(ctx context.Context, day time.Time) (CompactStats, error
 		}
 		if err := s.Idx.Insert(ctx, rows); err != nil {
 			return st, fmt.Errorf("archive: compact index %s: %w", sid, err)
+		}
+		if err := s.syncIndex(ctx); err != nil {
+			return st, err
 		}
 		for obj := range objects {
 			if obj == key {

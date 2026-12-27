@@ -1,4 +1,4 @@
-<!-- Translated from ../../operations/monitoring.md version 505b15a7c6d5 -->
+<!-- Translated from ../../operations/monitoring.md version 250e3e2a789a -->
 
 # Pemantauan, log, dan kesehatan
 
@@ -64,6 +64,11 @@ memunculkan apa pun.
 **Cadangan.** Jika sebuah situs mengaktifkan komponen cadangan, job cadangan yang gagal atau terlambat menjadi insiden; lihat
 [Pencadangan](backups.md).
 
+**Replika ClickHouse.** Selama satu replika mati, yang lain tetap menjawab, jadi tidak ada hal lain yang menunjukkannya.
+Layanan kesehatan menanyai setiap replika di `HEALTH_CLICKHOUSE_REPLICAS` setiap menit. Replika yang tidak menjawab, hanya
+dapat dibaca, kekurangan tabel, atau tertinggal lebih dari 10 menit, selama 10 menit, menjadi alarm tingkat sedang; jika
+tidak ada yang menjawab, tingkatnya tinggi.
+
 **Jejak audit.** Entri yang diubah langsung di basis data IAM menjadi insiden (`HEALTH_IAM_URL`); lihat
 [Segel](../architecture/auth.md#segel).
 
@@ -126,7 +131,7 @@ layanan kesehatan). Setiap insiden yang terbuka menjadi satu alarm, dengan kunci
 masalah sebagai subjeknya. Alarm itu hilang ketika insidennya selesai.
 
 Tingkat keparahan mengikuti akar masalah: layanan, gateway, server akuisisi, atau apa pun di lapisan layanan data
-bernilai tinggi; satu aliran bernilai rendah; selain itu, termasuk cadangan yang gagal, sedang. Aturan penerusan
+bernilai tinggi; satu aliran bernilai rendah; selain itu, termasuk cadangan yang gagal atau satu replika basis data yang hilang, sedang. Aturan penerusan
 bawaan "Platform health" mengirim alarm kesehatan dengan tingkat sedang ke atas kepada tim platform dengan notifikasi
 menyala. Ubah aturan itu di aplikasi Alarm & piket; lihat [Alarm](../duty/alarms.md).
 

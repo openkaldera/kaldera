@@ -11,7 +11,7 @@ spec:
     chart: altinity-clickhouse-operator
     targetRevision: PINNED # replaced by the version in images.lock.yaml when the pilot pins it
     helm:
-      valuesObject: {}
+      valuesObject: { watchNamespaces: [kaldera-data] }
   destination: { server: https://kubernetes.default.svc, namespace: clickhouse }
   syncPolicy:
     automated: { prune: false, selfHeal: true }

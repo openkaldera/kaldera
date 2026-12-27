@@ -69,13 +69,16 @@ and Kafka must keep data longer than the longest outage of the consumer that cop
   `kubectl create job --from=cronjob/clickhouse-retention retention-now`.
 - **Expanding the hot disk.** Raise the size in the `data` volume claim template. The operator grows the PVC while
   ClickHouse runs, if the storage class allows expansion. Shrinking is not possible.
-- **Adding replicas later.** Deploy ClickHouse Keeper (three nodes, with the Altinity operator's
-  `ClickHouseKeeperInstallation`) and point the installation at it. Then add a migration that creates each table
-  again as `Replicated*MergeTree` under a new name, copies the data (`INSERT INTO new SELECT * FROM old`, one partition
-  at a time), switches the code to the new name in the next release, and drops the old table in the release after
-  that. This follows the expand and contract rules for migrations: `RENAME` and `DROP` are refused unless allowed.
-  Finally, set `replicasCount: 2`.
-- **Adding shards later.** Only after replicas, and only when one node cannot hold the hot data. Shards need a
+- **Replicas.** Two servers on two nodes hold every table, so one can restart, be upgraded or fail while the other
+  answers. Each has its own volume and its own copy in the cold bucket. ClickHouse Keeper (three small pods) holds their
+  shared log. With one Keeper pod down nothing changes; with two down the tables are read-only and new data waits in Kafka.
+  Migrations are written for one server: on a cluster the migrator adds `ON CLUSTER` and `Replicated` itself, and the local
+  stack stays one server.
+- **What replication changes.** An insert is acknowledged by one replica and reaches the other moments later, so a reader
+  may miss the last rows for that moment. Compaction deletes objects the index does not mention, so it first waits until
+  both replicas are complete. While one is down it deletes nothing and its job fails; the next run after the replica
+  returns does the work.
+- **Adding shards later.** Only when one node cannot hold the hot data. Shards need a
   `Distributed` table in front of each sharded table and a sharding key (`sid` for the waveform index and QC,
   `station_id` for observations). Raise `shardsCount`. Existing data stays on the first shard unless it is copied.
 

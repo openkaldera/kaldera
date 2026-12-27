@@ -56,6 +56,10 @@ run is the reference. A rolling upgrade inside the grace period raises nothing.
 **Backups.** When a site turns the backup component on, a backup job that failed or is overdue is an incident; see
 [Backups](backups.md#the-second-store).
 
+**ClickHouse replicas.** While one replica is down the other answers, so nothing else would show it. Health asks each one in
+`HEALTH_CLICKHOUSE_REPLICAS` every minute. One that does not answer, is read-only, lacks tables or is more than 10 minutes
+behind, for 10 minutes, is a medium alarm; when none answers it is high.
+
 **Audit trail.** Entries changed directly in IAM's database are an incident (`HEALTH_IAM_URL`); see
 [Seals](../architecture/auth.md#seals).
 
@@ -115,7 +119,7 @@ its subject. It clears when the incident resolves.
 
 Severity follows the root cause: a service, gateway, acquisition server or anything in the data-services layer is
 high; a single stream is low; everything else, a failed
-backup included, is medium. The seeded routing rule "Platform health" sends health
+backup or one lost database replica included, is medium. The seeded routing rule "Platform health" sends health
 alarms of medium and above to the platform team with notification on. Change it in the Alarms app; see
 [Alarms](../duty/alarms.md).
 

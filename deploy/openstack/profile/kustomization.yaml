@@ -52,6 +52,8 @@ replacements:
     targets:
       - select: { group: postgresql.cnpg.io, kind: Cluster }
         fieldPaths: [spec.storage.storageClass, spec.walStorage.storageClass]
+      - select: { kind: ClickHouseKeeperInstallation }
+        fieldPaths: ["spec.templates.volumeClaimTemplates.[name=data].spec.storageClassName"]
       - select: { kind: ClickHouseInstallation }
         fieldPaths: ["spec.templates.volumeClaimTemplates.[name=data].spec.storageClassName"]
       - select: { kind: PersistentVolumeClaim, name: headscale-data }

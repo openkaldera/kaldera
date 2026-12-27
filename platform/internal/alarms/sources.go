@@ -96,7 +96,7 @@ func HealthCollector(c *Client, url string) Collector {
 
 func healthSeverity(kind, layer string) string {
 	switch {
-	case kind == "backup":
+	case kind == "backup" || kind == "database-replica":
 		return "medium"
 	case kind == "service" || layer == "data-services" || kind == "gateway" || kind == "acquisition-server":
 		return "high"
