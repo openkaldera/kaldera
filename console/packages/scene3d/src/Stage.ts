@@ -873,7 +873,7 @@ function arrowOf(by: Vec3, half: number, dashed: boolean, material: MeshBasicMat
   if (length < 1e-6) return null;
   const head = Math.min(length * 0.5, half * 0.07);
   const shaft = length - head;
-  const thick = half * 0.007;
+  const thick = Math.min(half * 0.007, head * 0.12);
   const pieces = dashed ? Math.max(2, Math.round(shaft / (half * 0.05))) : 1;
   const piece = (shaft / pieces) * (dashed ? 0.6 : 1);
   const group = new Group();
@@ -884,7 +884,7 @@ function arrowOf(by: Vec3, half: number, dashed: boolean, material: MeshBasicMat
     group.add(m);
   };
   for (let i = 0; i < pieces; i++) add(new Mesh(new CylinderGeometry(thick, thick, piece, 10), material), (i * shaft) / pieces + piece / 2);
-  add(new Mesh(new ConeGeometry(half * 0.022, head, 16), material), shaft + head / 2);
+  add(new Mesh(new ConeGeometry(Math.min(half * 0.022, head * 0.32), head, 16), material), shaft + head / 2);
   return group;
 }
 

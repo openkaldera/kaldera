@@ -1,4 +1,4 @@
-# Secret scan rules (gitleaks): its defaults, less five known false positives, each allowed by its exact value.
+# Secret scan rules (gitleaks): its defaults, less six known false positives, each allowed by its exact value.
 # Do not add `paths`: gitleaks then skips the whole file, and a real secret in it would be missed.
 [extend]
 useDefault = true
@@ -12,6 +12,8 @@ regexes = [
   '''^iam-signing-ed25519\.key$''',
   # Sample input of the log redaction test, edge/internal/logship/logship_test.go
   '''^abc/def\+==$''',
+  # The local stack's ClickHouse sign-in, in scripts/e2e/clickhouse-replicas.sh
+  '''^kaldera:kaldera-dev$''',
   # Sample temporary passwords, in console/src/test/a11yPages.tsx
   '''^k7mq-2vtx-9hsd-4wbn$''',
   '''^p4hd-8xkn-2mwq-6tcz$''',

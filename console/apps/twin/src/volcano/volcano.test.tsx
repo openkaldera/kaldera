@@ -12,7 +12,6 @@ import { VolcanoIndex, VolcanoTwinPage, latest } from "./VolcanoTwinPage";
 import { radialProfile, sampleGround, sciText } from "./geometry";
 import { twinVolcanoApi, volcanoData } from "./test/fixtures";
 
-type Events = { hover: (key: string | null, x: number, y: number) => void; lost: () => void };
 const drawing = vi.hoisted(() => ({ webgl: true, stages: [] as { events: unknown; calls: Record<string, unknown[][]> }[] }));
 /** jsdom has no WebGL, so the drawing itself is replaced. */
 vi.mock("@openkaldera/scene3d/stage", () => ({
