@@ -1,4 +1,4 @@
-<!-- Translated from ../../operations/backups.md version 678e22f78c70 -->
+<!-- Translated from ../../operations/backups.md version 8a4984dde314 -->
 
 # Pencadangan
 
@@ -69,6 +69,7 @@ Jika penyimpanan kedua tidak diaktifkan, tidak ada yang mengawasi cadangan Postg
 Kluster CloudNativePG `kaldera-pg` (`deploy/data/postgres/cluster.yaml`) menyimpan basis data semua layanan: IAM,
 registri, peristiwa, dokumen pengaturan, dan lainnya.
 
+- **Cara.** Plugin Barman Cloud milik operator menulis keduanya ke penyimpanan yang ditetapkan ObjectStore `kaldera-pg`.
 - **Cadangan dasar.** ScheduledBackup `kaldera-pg-nightly` berjalan pada pukul 01:00 UTC.
 - **WAL.** WAL diarsipkan terus-menerus, dikompresi dengan gzip, hingga 4 berkas secara paralel.
 - **Tempat.** Bucket `kaldera-pg-backup` di penyimpanan objek Ceph di dalam kluster, melalui pengguna objek
@@ -171,7 +172,14 @@ Langkah ini membangun kembali basis data semua layanan, sampai WAL terakhir atau
    `kubectl -n kaldera-data delete cluster kaldera-pg`.
 5. Lanjutkan sinkronisasi aplikasi data dan tunggu sampai `kubectl -n kaldera-data get cluster kaldera-pg` melaporkan kluster
    yang sehat.
-6. Lanjutkan sinkronisasi platform. Masuk, lalu periksa peristiwa dan pengaturan terbaru.
+6. Buat cadangan dasar sekarang; jika tidak, kluster yang dipulihkan belum memilikinya sampai malam berikutnya:
+
+   ```sh
+   kubectl cnpg backup kaldera-pg -n kaldera-data --method=plugin \
+     --plugin-name=barman-cloud.cloudnative-pg.io
+   ```
+
+7. Lanjutkan sinkronisasi platform. Masuk, lalu periksa peristiwa dan pengaturan terbaru.
 
 Biarkan komponen itu tetap aktif sesudahnya: kluster baru menulis ke folder `kaldera-pg-2`. Untuk pemulihan berikutnya, atur
 `serverName` sumber ke nama itu dan `serverName` cadangan ke nama baru.
@@ -199,8 +207,16 @@ lebih lama daripada masa simpan Kafka hilang.
 ### Latihan
 
 `scripts/e2e/backup.sh` mencadangkan, menghancurkan, dan memulihkan arsip, indeksnya, ClickHouse, dan OpenBao di kontainernya
-sendiri, dalam waktu kurang dari satu menit. Prosedur PostgreSQL dan CronJob belum pernah dijalankan di kluster. Sebelum
-mengandalkannya, lakukan pemulihan ke kluster uji, dan ulangi setiap triwulan.
+sendiri, dalam waktu kurang dari satu menit.
+
+`scripts/e2e/backup-postgres.sh` melatih prosedur PostgreSQL di kluster Kubernetes sementara (kind), dengan manifes di
+`deploy/data/postgres`: kluster dihapus lalu dipulihkan sampai WAL terakhir, kemudian kluster hasilnya dipulihkan ke saat
+tepat sebelum penulisan yang salah. Latihan ini memerlukan sekitar 1,5 GB memori kosong di Docker dan mengunduh image pada
+kali pertama. Yang dipakai satu instance dan penyimpanan objek uji, jadi latihan ini tidak membuktikan penyimpanan, kunci,
+atau sertifikat milik lokasi.
+
+CronJob belum pernah dijalankan di kluster. Sebelum mengandalkan cadangan, lakukan pemulihan ke kluster uji dari penyimpanan
+yang sebenarnya, dan ulangi setiap triwulan.
 
 ## Yang tidak tercakup
 

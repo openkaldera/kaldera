@@ -62,6 +62,7 @@ If the second store is off, nothing watches the PostgreSQL backups in the first 
 The CloudNativePG cluster `kaldera-pg` (`deploy/data/postgres/cluster.yaml`) holds every service's database:
 IAM, registry, events, the settings documents and the rest.
 
+- **How.** The operator's Barman Cloud plugin writes both kinds to the store that the `kaldera-pg` ObjectStore describes.
 - **Base backup.** The `kaldera-pg-nightly` ScheduledBackup runs at 01:00 UTC.
 - **WAL.** WAL is archived continuously, gzip-compressed, with up to 4 files in parallel.
 - **Where.** Bucket `kaldera-pg-backup` on the in-cluster Ceph object store, through the `pg-backup` object
@@ -158,7 +159,14 @@ This recreates every service's database, from the last WAL or at a chosen time.
    `kubectl -n kaldera-data delete cluster kaldera-pg`.
 5. Resume the sync of the data application and wait for `kubectl -n kaldera-data get cluster kaldera-pg` to report a healthy
    cluster.
-6. Resume the platform's sync. Sign in, and check the latest events and settings.
+6. Take a base backup now, or the restored cluster has none until the next night:
+
+   ```sh
+   kubectl cnpg backup kaldera-pg -n kaldera-data --method=plugin \
+     --plugin-name=barman-cloud.cloudnative-pg.io
+   ```
+
+7. Resume the platform's sync. Sign in, and check the latest events and settings.
 
 Leave the component on afterwards: the new cluster writes to the folder `kaldera-pg-2`. For another restore, set the
 source's `serverName` to that and the backup's to a new name.
@@ -186,8 +194,15 @@ than Kafka's retention are lost.
 ### Practise
 
 `scripts/e2e/backup.sh` backs up, destroys and restores the archive, its index, ClickHouse and OpenBao in containers of its
-own, in under a minute. The PostgreSQL procedure and the CronJobs have not been run on a cluster yet. Before relying on
-them, restore into a test cluster, and repeat it every quarter.
+own, in under a minute.
+
+`scripts/e2e/backup-postgres.sh` practises the PostgreSQL procedure in a throwaway Kubernetes cluster (kind), with the
+manifests in `deploy/data/postgres`: it deletes the cluster and restores it to the last WAL, then restores that one to just
+before a bad write. It needs about 1.5 GB of free memory in Docker and downloads the images the first time. It uses one
+instance and a test object store, so it does not prove the site's own store, keys or certificates.
+
+The CronJobs have not been run on a cluster yet. Before relying on the backups, restore into a test cluster from the real
+store, and repeat it every quarter.
 
 ## Not covered
 

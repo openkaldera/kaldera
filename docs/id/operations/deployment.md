@@ -1,4 +1,4 @@
-<!-- Translated from ../../operations/deployment.md version 1a41571fccbc -->
+<!-- Translated from ../../operations/deployment.md version b384ab6b4658 -->
 
 # Pemasangan
 
@@ -115,7 +115,7 @@ Di kluster kantor, gateway yang id-nya diawali `gw-` hanya dapat masuk dengan se
 |---|---|---|
 | -3 | metallb, cert-manager, external-secrets, openbao | Chart Helm dari Harbor |
 | -2 | rook-ceph-operator, strimzi-operator, cloudnative-pg, clickhouse-operator, ingress-nginx, metrics-server, keda | Chart Helm dari Harbor |
-| -1 | cluster-config (pool MetalLB), rook-ceph, secrets | `deploy/cluster/argocd`, `deploy/rook-ceph`, `deploy/secrets` |
+| -1 | plugin-barman-cloud (chart Helm), cluster-config (pool MetalLB), rook-ceph, secrets | `deploy/cluster/argocd`, `deploy/rook-ceph`, `deploy/secrets` |
 | 0 | data (PostgreSQL, ClickHouse), streaming (Kafka), loki, alloy | `deploy/data`, `deploy/strimzi/overlays/office`; Loki dan Alloy adalah chart Helm dari Harbor |
 | 1 | platform (setiap layanan, PKI-nya, kebijakan) | `deploy/k8s/overlays/office` |
 | 1 | remote-access (Headscale) | `deploy/remote-access/headscale` |
@@ -147,7 +147,7 @@ Masing-masing mengelola custom resource di repositori ini. ArgoCD memasangnya da
 | 1 | cert-manager | `cert-manager` | Sertifikat untuk TLS ingress dan layanan |
 | 2 | Rook-Ceph | `rook-ceph` | Penyimpanan objek (API S3), penyimpanan blok |
 | 3 | Strimzi | `strimzi-system` | Kafka, topik, pengguna |
-| 4 | CloudNativePG | `cnpg-system` | Kluster dan cadangan PostgreSQL |
+| 4 | CloudNativePG, dengan Barman Cloud plugin | `cnpg-system` | Kluster dan cadangan PostgreSQL |
 | 5 | ClickHouse Operator | `clickhouse` | Kluster ClickHouse |
 | 6 | OpenBao | `openbao` | Rahasia |
 | 7 | ArgoCD | `argocd` | Pengiriman GitOps untuk semua yang di atas; dipasang secara manual paling awal |

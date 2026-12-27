@@ -20,13 +20,24 @@ under `/usr/share/licenses/<name>` or `/opt/<name>`.
 | Component | Licence | Used by | Note |
 |---|---|---|---|
 | SeisBench | GPL-3.0 | mlpicker | Imported by the ML picker, so the mlpicker service as built is subject to GPL-3.0 as well |
-| SeisBench PhaseNet weights | per model; confirm before public distribution | mlpicker | Downloaded at image build time |
 | ObsPy | LGPL-3.0 | most Python services | |
 | psycopg | LGPL-3.0 | Python services with a database | |
 | PyTorch | BSD-3-Clause style, with Apache-2.0 parts | mlpicker | |
 | NumPy, SciPy | BSD-3-Clause | Python services | |
 | JupyterHub | BSD-3-Clause | notebooks | |
 | hatanaka | MIT | deformation | |
+
+## Model weights in the mlpicker image
+
+The weights are not in this repository. The image build downloads one set into the image (`WEIGHTS` in
+`deploy/images/mlpicker.Dockerfile`), so whoever publishes the image also distributes them.
+
+| Weights | Licence | Note |
+|---|---|---|
+| PhaseNet `instance` (default; J. Münchmeyer, J. Woollam) | none stated by SeisBench | Do not publish an image that contains them until the authors state a licence. Trained on INSTANCE (Michelini et al. 2021, INGV, [doi:10.13127/instance](https://doi.org/10.13127/instance)), CC BY 4.0 |
+| PhaseNet `original` (W. Zhu, G. Beroza) | MIT | May be published with its [copyright notice](https://github.com/AI4EPS/PhaseNet/blob/master/LICENSE). Its picks differ, so check the picker's thresholds before using it |
+
+SeisBench gives each set's licence in the `docstring` of its JSON file. Checked in December 2026.
 
 ## Data included in the console
 

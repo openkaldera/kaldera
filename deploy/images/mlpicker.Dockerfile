@@ -5,6 +5,7 @@
 # Air-gapped: the base image comes from the Harbor mirror and packages from the internal PyPI mirror. The model
 # weights are fetched once, at build time, from SEISBENCH_REMOTE (the internal mirror of SeisBench's repository),
 # into the image (an empty SEISBENCH_REMOTE uses SeisBench's own); on site nothing is downloaded at run time.
+# Do not publish an image with the default weights: THIRD_PARTY.md, "Model weights in the mlpicker image".
 ARG REGISTRY=harbor.local/mirror-docker.io
 FROM ${REGISTRY}/library/python:3.12-slim
 ARG PIP_INDEX_URL=https://pypi.office.kaldera.lan/simple

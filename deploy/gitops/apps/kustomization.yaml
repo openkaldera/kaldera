@@ -9,6 +9,7 @@ resources:
   - rook-ceph-operator.yaml
   - strimzi-operator.yaml
   - cloudnative-pg.yaml
+  - plugin-barman-cloud.yaml
   - clickhouse-operator.yaml
   - ingress-nginx.yaml
   - metrics-server.yaml

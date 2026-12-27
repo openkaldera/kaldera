@@ -108,7 +108,7 @@ On the office cluster a gateway whose id starts with `gw-` signs in with its dev
 |---|---|---|
 | -3 | metallb, cert-manager, external-secrets, openbao | Helm charts from Harbor |
 | -2 | rook-ceph-operator, strimzi-operator, cloudnative-pg, clickhouse-operator, ingress-nginx, metrics-server, keda | Helm charts from Harbor |
-| -1 | cluster-config (MetalLB pool), rook-ceph, secrets | `deploy/cluster/argocd`, `deploy/rook-ceph`, `deploy/secrets` |
+| -1 | plugin-barman-cloud (Helm chart), cluster-config (MetalLB pool), rook-ceph, secrets | `deploy/cluster/argocd`, `deploy/rook-ceph`, `deploy/secrets` |
 | 0 | data (PostgreSQL, ClickHouse), streaming (Kafka), loki, alloy | `deploy/data`, `deploy/strimzi/overlays/office`; Loki and Alloy are Helm charts from Harbor |
 | 1 | platform (every service, its PKI, policies) | `deploy/k8s/overlays/office` |
 | 1 | remote-access (Headscale) | `deploy/remote-access/headscale` |
@@ -139,7 +139,7 @@ Each manages the custom resources in this repository. ArgoCD installs them in [w
 | 1 | cert-manager | `cert-manager` | Certificates for ingress and service TLS |
 | 2 | Rook-Ceph | `rook-ceph` | Object storage (S3 API), block storage |
 | 3 | Strimzi | `strimzi-system` | Kafka, topics, users |
-| 4 | CloudNativePG | `cnpg-system` | PostgreSQL clusters and backups |
+| 4 | CloudNativePG, with its Barman Cloud plugin | `cnpg-system` | PostgreSQL clusters and backups |
 | 5 | ClickHouse Operator | `clickhouse` | ClickHouse clusters |
 | 6 | OpenBao | `openbao` | Secrets |
 | 7 | ArgoCD | `argocd` | GitOps delivery of everything above; installed by hand first |

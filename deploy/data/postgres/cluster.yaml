@@ -65,17 +65,25 @@ spec:
       - { name: infrasound, ensure: present, login: true, passwordSecret: { name: pg-role-infrasound } }
       - { name: thermal, ensure: present, login: true, passwordSecret: { name: pg-role-thermal } }
       - { name: assistant, ensure: present, login: true, passwordSecret: { name: pg-role-assistant } }
-  backup:
-    retentionPolicy: "30d"
-    barmanObjectStore:
-      destinationPath: s3://kaldera-pg-backup/
-      endpointURL: https://rook-ceph-rgw-kaldera.rook-ceph.svc
-      endpointCA: { name: kaldera-internal-ca-bundle, key: ca.crt }
-      s3Credentials:
-        accessKeyId: { name: pg-backup-s3, key: access-key }
-        secretAccessKey: { name: pg-backup-s3, key: secret-key }
-      wal: { compression: gzip, maxParallel: 4 }
-      data: { compression: gzip }
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters: { barmanObjectName: kaldera-pg }
+---
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata: { name: kaldera-pg, namespace: kaldera-data }
+spec:
+  retentionPolicy: "30d"
+  configuration:
+    destinationPath: s3://kaldera-pg-backup/
+    endpointURL: https://rook-ceph-rgw-kaldera.rook-ceph.svc
+    endpointCA: { name: kaldera-internal-ca-bundle, key: ca.crt }
+    s3Credentials:
+      accessKeyId: { name: pg-backup-s3, key: access-key }
+      secretAccessKey: { name: pg-backup-s3, key: secret-key }
+    wal: { compression: gzip, maxParallel: 4 }
+    data: { compression: gzip }
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: Database
@@ -99,6 +107,8 @@ metadata: { name: kaldera-pg-nightly, namespace: kaldera-data }
 spec:
   schedule: "0 0 1 * * *"
   backupOwnerReference: self
+  method: plugin
+  pluginConfiguration: { name: barman-cloud.cloudnative-pg.io }
   cluster: { name: kaldera-pg }
 ---
 apiVersion: postgresql.cnpg.io/v1

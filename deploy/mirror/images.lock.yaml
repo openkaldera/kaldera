@@ -24,6 +24,8 @@ images:
   - { upstream: quay.io/strimzi/kafka, tag: "" }
   - { upstream: ghcr.io/cloudnative-pg/cloudnative-pg, tag: "" }
   - { upstream: ghcr.io/cloudnative-pg/postgresql, tag: "" }
+  - { upstream: ghcr.io/cloudnative-pg/plugin-barman-cloud, tag: "" }
+  - { upstream: ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar, tag: "" }
   - { upstream: docker.io/altinity/clickhouse-operator, tag: "" }
   - { upstream: docker.io/clickhouse/clickhouse-server, tag: "" }
   - { upstream: ghcr.io/external-secrets/external-secrets, tag: "" }
@@ -71,6 +73,7 @@ charts:
   - { repo: https://charts.rook.io/release, name: rook-ceph, version: "" }
   - { repo: https://strimzi.io/charts, name: strimzi-kafka-operator, version: "" }
   - { repo: https://cloudnative-pg.github.io/charts, name: cloudnative-pg, version: "" }
+  - { repo: https://cloudnative-pg.github.io/charts, name: plugin-barman-cloud, version: "" }
   - { repo: https://docs.altinity.com/clickhouse-operator, name: altinity-clickhouse-operator, version: "" }
   - { repo: https://charts.external-secrets.io, name: external-secrets, version: "" }
   - { repo: https://openbao.github.io/openbao-helm, name: openbao, version: "" }

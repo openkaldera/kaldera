@@ -1,0 +1,19 @@
+# CloudNativePG's backups and restores. It needs cert-manager and runs in the operator's namespace.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: plugin-barman-cloud
+  namespace: argocd
+  annotations: { argocd.argoproj.io/sync-wave: "-1" }
+spec:
+  project: kaldera
+  source:
+    repoURL: harbor.local/charts
+    chart: plugin-barman-cloud
+    targetRevision: PINNED # replaced by the version in images.lock.yaml when the pilot pins it
+    helm:
+      valuesObject: {}
+  destination: { server: https://kubernetes.default.svc, namespace: cnpg-system }
+  syncPolicy:
+    automated: { prune: false, selfHeal: true }
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]

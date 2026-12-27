@@ -61,8 +61,8 @@ replacements:
         options: { create: true }
   - source: { kind: ConfigMap, name: openstack-profile, fieldPath: data.objectStoreURL }
     targets:
-      - select: { group: postgresql.cnpg.io, kind: Cluster }
-        fieldPaths: [spec.backup.barmanObjectStore.endpointURL]
+      - select: { group: barmancloud.cnpg.io, kind: ObjectStore }
+        fieldPaths: [spec.configuration.endpointURL]
   - source: { kind: ConfigMap, name: openstack-profile, fieldPath: data.objectStoreCIDR }
     targets:
       - select: { kind: NetworkPolicy, name: egress-object-store }
