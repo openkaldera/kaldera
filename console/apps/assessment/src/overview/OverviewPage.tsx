@@ -30,7 +30,6 @@ export function OverviewPage() {
     <>
       <PageHeader
         title={t("overviewTitle")}
-        description={t("overviewDescription", { volcano: volcano.display_name })}
         actions={
           rights.write && (
             <Link to={path("new")} className={buttonClass("primary")}>
@@ -40,19 +39,21 @@ export function OverviewPage() {
           )
         }
       />
-      <div className="mb-4">
+      <div className="flex flex-col gap-4">
         <VolcanoLevelCard volcano={volcano} />
-      </div>
-      <div className="grid gap-4 lg:grid-cols-3">
-        <TodayCard volcano={volcano} />
-        <Card>
-          <CardHeader title={t("queueTitle", { count: queue.data?.total ?? 0 })} description={t("queueDescription")} />
-          {queue.isError ? <ErrorState error={queue.error} /> : queue.isPending ? <Loading /> : <MiniList items={queue.data.assessments} empty={t("queueEmpty")} />}
-        </Card>
-        <Card>
-          <CardHeader title={t("latestTitle")} actions={<Link to={path("reports")} className="text-sm font-medium text-link hover:underline">{t("allReports")}</Link>} />
-          {latest.isError ? <ErrorState error={latest.error} /> : latest.isPending ? <Loading /> : <MiniList items={latest.data.assessments} empty={t("latestEmpty")} />}
-        </Card>
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-4">
+            <TodayCard volcano={volcano} />
+            <Card>
+              <CardHeader title={t("queueTitle", { count: queue.data?.total ?? 0 })} />
+              {queue.isError ? <ErrorState error={queue.error} /> : queue.isPending ? <Loading /> : <MiniList items={queue.data.assessments} empty={t("queueEmpty")} />}
+            </Card>
+          </div>
+          <Card>
+            <CardHeader title={t("latestTitle")} actions={<Link to={path("reports")} className="text-sm font-medium text-link hover:underline">{t("allReports")}</Link>} />
+            {latest.isError ? <ErrorState error={latest.error} /> : latest.isPending ? <Loading /> : <MiniList items={latest.data.assessments} empty={t("latestEmpty")} />}
+          </Card>
+        </div>
       </div>
     </>
   );

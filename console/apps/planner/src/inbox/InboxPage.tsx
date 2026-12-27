@@ -35,7 +35,7 @@ export function InboxPage() {
       ) : q.data.notifications.length === 0 ? (
         <EmptyState headingLevel={2} icon={BellRing} title={t("inboxEmptyTitle")} description={t("inboxEmptyBody")} />
       ) : (
-        <div className="flex max-w-4xl flex-col gap-3">
+        <div className="flex max-w-4xl flex-col gap-[var(--d-gap)]">
           <Group title={t("unread", { count: q.data.unread })} items={q.data.notifications.filter((n) => !n.read)} />
           <Group title={t("earlier")} items={q.data.notifications.filter((n) => n.read)} />
         </div>
@@ -55,7 +55,7 @@ function Group({ title, items }: { title: string; items: Notification[] }) {
           const Icon = ICON[n.kind] ?? ClipboardCheck;
           return (
             <li key={n.id}>
-              <NoteLink note={n} className={clsx("flex items-start gap-3 px-4 py-2 hover:bg-surface-2/60", !n.read && "bg-accent-soft/60")}>
+              <NoteLink note={n} className={clsx("flex items-start gap-3 px-4 py-3 hover:bg-surface-2/60", !n.read && "bg-accent-soft/60")}>
                 {n.by ? <Avatar email={n.by} size="md" /> : <span className="size-8" />}
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm text-fg">{noteText(t, n, people.nameOf)}</span>

@@ -88,7 +88,7 @@ export function SegmentedControl<T extends string>({
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => onKeyDown(e, i)}
             className={clsx(
-              "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-[calc(var(--radius-control)-2px)] font-medium transition-colors",
+              "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[calc(var(--radius-control)-2px)] font-medium transition-colors",
               "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50",
               size === "xs" ? "h-6" : "h-[calc(var(--d-control)-0.25rem)]",
               iconOnly ? "aspect-square" : size === "xs" ? "px-2 text-xs" : "px-[var(--d-field-x)] text-sm",

@@ -1,16 +1,16 @@
 import { useMemo, useState } from "react";
 import { clsx } from "clsx";
 import { hazardUnderlay, HazardFailed, HazardLegend, HazardToggle, useHazardMaps } from "@openkaldera/registry";
-import { fitProjection } from "@openkaldera/ui";
-import type { AlarmState, GaugeStatus, RainTotals, Thresholds } from "../api/schemas";
+import { fitProjection, ListFilter, textMatches } from "@openkaldera/ui";
+import type { GaugeStatus, RainTotals, Thresholds } from "../api/schemas";
 import type { Coord } from "../model/geo";
 import { useWidth } from "../shared/charts";
 import { useLT } from "../shared/frame";
 import { sideLabels } from "../shared/labels";
-import { mm, rainFill } from "../shared/ui";
+import { alarmStyle, levelOf, mm, rainFill, ThresholdTrack, type Marks } from "../shared/ui";
 import type { LaharData } from "../shared/useLaharData";
 
-export const TOTALS = ["storm", "r1h", "r3h", "r24h"] as const;
+export const TOTALS = ["r1h", "r3h", "r24h", "storm"] as const;
 export type Total = (typeof TOTALS)[number];
 
 /** Class limits (mm) for each accumulation: the five steps of the rain ramp. */
@@ -24,30 +24,18 @@ const W = 640;
 const H = 420;
 
 /**
- * Rain as it lies on the volcano: each catchment shaded by the rain accumulated over it, and each gauge as a
- * cylinder filled to its total against the watch and warning marks of the rivers it serves.
+ * Rain as it lies on the volcano: each catchment shaded by the rain accumulated over it, and each gauge's total
+ * against the watch and warning marks of the rivers it serves.
  */
-export function RainScene({ d, total, onTotal, selected, onRiver, onGauge }: { d: LaharData; total: Total; onTotal: (t: Total) => void; selected: string; onRiver: (id: string) => void; onGauge: (id: string) => void }) {
+export function RainScene({ d, total, selected, onRiver, onGauge }: { d: LaharData; total: Total; selected: string; onRiver: (id: string) => void; onGauge: (id: string) => void }) {
   const t = useLT();
   return (
-    <div>
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-fg">{t("sceneTitle")}</h2>
-        <div role="radiogroup" aria-label={t("totalPick")} className="flex flex-wrap gap-1">
-          {TOTALS.map((k) => (
-            <button key={k} type="button" role="radio" aria-checked={total === k} onClick={() => onTotal(k)} className={clsx("rounded-md px-2 py-1 text-xs", total === k ? "bg-accent-soft font-semibold text-accent" : "text-fg-muted hover:bg-surface-2")}>
-              {t(`total_${k}`)}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="grid gap-4 sm:max-lg:grid-cols-2">
+    <div className="grid gap-5 sm:max-lg:grid-cols-2">
+      <section aria-labelledby="lh-scene" className="min-w-0">
+        <h2 id="lh-scene" className="mb-2 text-sm font-semibold text-fg">{t(`totalChart_${total}`)} (mm)</h2>
         <CatchmentRain d={d} total={total} selected={selected} onRiver={onRiver} />
-        <div className="flex min-w-0 flex-col gap-3">
-          <Cylinders d={d} total={total} selected={selected} onGauge={onGauge} />
-          <SceneKey />
-        </div>
-      </div>
+      </section>
+      <GaugeList d={d} total={total} selected={selected} onGauge={onGauge} />
     </div>
   );
 }
@@ -121,11 +109,10 @@ function CatchmentRain({ d, total, selected, onRiver }: { d: LaharData; total: T
         })}
       </svg>
       <figcaption className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
-        <span>{t(`total_${total}`)}</span>
         {[0, ...BINS[total]].map((lim, i) => (
           <span key={lim} className="inline-flex items-center gap-1">
             <span aria-hidden className="inline-block size-3 rounded-sm border border-line" style={{ background: rainFill(i) }} />
-            {i === 0 ? t("rainBelow", { v: BINS[total][0] }) : t("rainAtLeast", { v: lim })}
+            {i === 0 ? `< ${BINS[total][0]}` : `≥ ${lim}`}
           </span>
         ))}
         {hazards.maps.length > 0 && <span className="ms-auto"><HazardToggle on={zones} onChange={setZones} /></span>}
@@ -138,98 +125,58 @@ function CatchmentRain({ d, total, selected, onRiver }: { d: LaharData; total: T
   );
 }
 
-function stateOf(v: number, p: { watch: number; warning: number } | null): AlarmState {
-  if (!p) return "normal";
-  return v >= p.warning ? "warning" : v >= p.watch ? "watch" : "normal";
-}
-
-function Cylinders({ d, total, selected, onGauge }: { d: LaharData; total: Total; selected: string; onGauge: (id: string) => void }) {
+/** Every gauge, highest on the mountain first, against the lowest marks of the rivers it serves. */
+function GaugeList({ d, total, selected, onGauge }: { d: LaharData; total: Total; selected: string; onGauge: (id: string) => void }) {
   const t = useLT();
-  const gauges = [...d.gauges].sort((a, b) => (b.elevation_m ?? 0) - (a.elevation_m ?? 0));
+  const [query, setQuery] = useState("");
+  const gauges = d.gauges.filter((g) => textMatches(query, `${g.display_name} ${g.siteName ?? ""}`)).sort((a, b) => (b.elevation_m ?? 0) - (a.elevation_m ?? 0));
   const largest = Math.max(1, ...d.overview.gauges.map((x) => totalOf(x, total)));
   return (
-    <ul aria-label={t("cylindersLabel")} className="grid max-h-[36rem] grid-cols-4 content-start gap-x-2 gap-y-3 overflow-y-auto">
-      {gauges.map((g) => {
-        const s = d.overview.gauges.find((x) => x.gauge_id === g.id);
-        const rivers = d.rivers.filter((r) => g.river_ids.includes(r.id));
-        const marks = rivers.length
-          ? { watch: Math.min(...rivers.map((r) => thresholdOf(r.thresholds, total).watch)), warning: Math.min(...rivers.map((r) => thresholdOf(r.thresholds, total).warning)) }
-          : null;
-        return (
-          <li key={g.id} className="min-w-0">
-            <Cylinder name={g.display_name} status={s} value={s ? totalOf(s, total) : 0} marks={marks} largest={largest} on={selected === `gauge:${g.id}`} onClick={() => onGauge(g.id)} />
-          </li>
-        );
-      })}
-    </ul>
+    <section aria-labelledby="lh-gauges">
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+        <h2 id="lh-gauges" className="text-sm font-semibold text-fg">{t("gaugesTitle")}</h2>
+        <ListFilter count={d.gauges.length} value={query} onChange={setQuery} />
+      </div>
+      <ul aria-label={t("gaugeListLabel")} className="-mx-2 flex max-h-[32rem] flex-col overflow-y-auto">
+        {gauges.map((g) => {
+          const s = d.overview.gauges.find((x) => x.gauge_id === g.id);
+          const rivers = d.rivers.filter((r) => g.river_ids.includes(r.id));
+          const marks = rivers.length
+            ? { watch: Math.min(...rivers.map((r) => thresholdOf(r.thresholds, total).watch)), warning: Math.min(...rivers.map((r) => thresholdOf(r.thresholds, total).warning)) }
+            : null;
+          return (
+            <li key={g.id}>
+              <GaugeRow name={g.display_name} status={s} value={s ? totalOf(s, total) : null} marks={marks} largest={largest} on={selected === `gauge:${g.id}`} onClick={() => onGauge(g.id)} />
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
-const STATE_FILL: Record<AlarmState, string> = { normal: "var(--lh-rain-3)", watch: "var(--c-warn)", warning: "var(--c-bad)", flow: "var(--c-bad)" };
-
-/** A rain gauge as its cylinder: the water stands at the total, against tick marks at the watch and warning levels. */
-function Cylinder({ name, status, value, marks, largest, on, onClick }: { name: string; status?: GaugeStatus; value: number; marks: { watch: number; warning: number } | null; largest: number; on: boolean; onClick: () => void }) {
+function GaugeRow({ name, status, value, marks, largest, on, onClick }: { name: string; status?: GaugeStatus; value: number | null; marks: Marks | null; largest: number; on: boolean; onClick: () => void }) {
   const t = useLT();
-  // Without thresholds the scale is the wettest gauge's, with headroom, so the cylinder never reads as full.
-  const cap = marks ? Math.max(marks.warning * 1.25, value * 1.08, 1) : Math.max(largest, value) * 1.25;
-  const w = 64;
-  const h = 132;
-  const bx = 16;
-  const bw = 32;
-  const top = 12;
-  const bottom = h - 8;
-  const yOf = (v: number) => bottom - (Math.min(v, cap) / cap) * (bottom - top);
-  const silent = !status || status.state !== "reporting";
-  const state = stateOf(value, marks);
-  const level = yOf(value);
-  const id = name.replace(/\W+/g, "");
+  const level = levelOf(value ?? 0, marks);
+  const silent = status?.state !== "reporting";
+  const gaugeState = t(`gauge_${status?.state ?? "stopped"}`);
+  const note = silent ? gaugeState : !marks ? t("noThresholds") : level === "normal" ? null : t(`alarm_${level}`);
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={on}
-      aria-label={t("cylinderLabel", { name, v: mm(value), state: marks ? t(`alarm_${state}`) : t("noThresholds"), gauge: status ? t(`gauge_${status.state}`) : t("gauge_stopped") })}
-      className={clsx("flex w-full flex-col items-center rounded-lg px-0.5 py-1 hover:bg-surface-2", on && "bg-accent-soft ring-2 ring-accent")}
+      aria-label={t("cylinderLabel", { name, v: mm(value), state: marks ? t(`alarm_${level}`) : t("noThresholds"), gauge: gaugeState })}
+      className={clsx("grid w-full grid-cols-[minmax(0,1fr)_5.5rem_4.25rem] items-center gap-x-3 rounded-lg px-2 py-1.5 text-start", on ? "bg-accent-soft" : "hover:bg-surface-2")}
     >
-      <svg width={w} height={h} aria-hidden className="block">
-        <defs>
-          <pattern id={`lh-cy-${id}`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <line x1="0" y1="0" x2="0" y2="5" stroke="var(--c-fg-muted)" strokeWidth="1" opacity={0.5} />
-          </pattern>
-        </defs>
-        <rect x={bx} y={top} width={bw} height={bottom - top} rx={4} fill="var(--c-surface-2)" stroke="var(--c-fg-muted)" strokeWidth={1.5} strokeDasharray={silent ? "3 2" : undefined} />
-        {silent ? (
-          <rect x={bx} y={top} width={bw} height={bottom - top} rx={4} fill={`url(#lh-cy-${id})`} />
-        ) : (
-          value > 0 && (
-            <>
-              <rect x={bx + 2} y={level} width={bw - 4} height={bottom - level - 2} rx={2} fill={STATE_FILL[state]} />
-              <ellipse cx={bx + bw / 2} cy={level} rx={(bw - 4) / 2} ry={2.5} fill="var(--c-surface)" opacity={0.45} />
-            </>
-          )
-        )}
-        <ellipse cx={bx + bw / 2} cy={top} rx={bw / 2} ry={4} fill="var(--c-surface)" stroke="var(--c-fg-muted)" strokeWidth={1.5} />
-        {marks && (
-          <>
-            <line x1={bx - 5} x2={bx + bw + 5} y1={yOf(marks.watch)} y2={yOf(marks.watch)} stroke="var(--c-warn)" strokeWidth={2} />
-            <line x1={bx - 5} x2={bx + bw + 5} y1={yOf(marks.warning)} y2={yOf(marks.warning)} stroke="var(--c-bad)" strokeWidth={2} strokeDasharray="5 2" />
-          </>
-        )}
-      </svg>
-      <span className={clsx("text-sm font-semibold tabular-nums", state === "normal" ? "text-fg" : state === "watch" ? "text-warn" : "text-bad")}>{t("valueMm", { v: mm(value) })}</span>
-      <span className="w-full truncate text-center text-xs text-fg">{name}</span>
-      <span className="text-xs text-fg-muted">{silent && status ? t(`gauge_${status.state}`) : marks ? t(`alarm_${state}`) : t("noThresholds")}</span>
+      <span className="min-w-0">
+        <span className="block truncate text-sm text-fg">{name}</span>
+        {note && <span className={clsx("block text-xs", silent || !marks ? "text-fg-muted" : alarmStyle(level).text)}>{note}</span>}
+      </span>
+      <span className={clsx(silent && "opacity-50")}>
+        <ThresholdTrack value={value ?? 0} marks={marks} max={marks ? undefined : largest * 1.25} />
+      </span>
+      <span className={clsx("text-end text-sm font-semibold tabular-nums", level === "normal" ? "text-fg" : alarmStyle(level).text)}>{t("valueMm", { v: mm(value) })}</span>
     </button>
-  );
-}
-
-function SceneKey() {
-  const t = useLT();
-  return (
-    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted">
-      <span className="inline-flex items-center gap-1"><span aria-hidden className="inline-block h-0.5 w-4 bg-warn" />{t("markWatch")}</span>
-      <span className="inline-flex items-center gap-1"><span aria-hidden className="inline-block h-0.5 w-4 border-t-2 border-dashed border-bad" />{t("markWarning")}</span>
-      <span>{t("cylinderKey")}</span>
-    </p>
   );
 }

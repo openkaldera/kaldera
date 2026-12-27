@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
+import { clsx } from "clsx";
 import { Plus, ShieldOff, Trash2 } from "lucide-react";
 import { useNotify, zoneList } from "@openkaldera/app-sdk";
-import { Button, Checkbox, ConfirmDialog, Container, Dialog, EmptyState, ErrorState, Field, IconButton, Input, Loading, PageHeader, Select, tabId, Tabs, Textarea, Toggle } from "@openkaldera/ui";
+import { Button, Checkbox, ConfirmDialog, Container, Dialog, EmptyState, ErrorState, Field, IconButton, Input, Loading, PageHeader, Pager, Select, tabId, Tabs, Textarea, Toggle, usePaged } from "@openkaldera/ui";
 import { useAddSuppression, useRemoveSuppression, useSaveSettings, useSettings, useSuppressions } from "../api/hooks";
 import { CHANNEL_KINDS, PRIORITIES, SUPPRESSION_REASONS, type ChannelKind, type Settings, type Suppression } from "../api/schemas";
 import { displayAddress, validAddress } from "../model/address";
@@ -22,7 +23,7 @@ export function SettingsPage() {
   const setTab = (x: Tab) => setParams((p) => { p.set("tab", x); return p; }, { replace: true });
   return (
     <>
-      <PageHeader title={t("settingsTitle")} description={t("settingsDescription")} />
+      <PageHeader title={t("settingsTitle")} />
       {settings.isPending ? (
         <Loading />
       ) : settings.isError ? (
@@ -91,8 +92,23 @@ function Policy({ settings }: { settings: Settings }) {
   const stopEmpty = words(stop).length === 0;
   const retentionBad = !(d.retention_days >= 30 && d.retention_days <= 3650);
   return (
-    <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-      <div className="flex min-w-0 flex-col gap-5">
+    <div className="flex max-w-3xl flex-col gap-[var(--d-gap)]">
+      <Container title={t("approvalTitle")} description={t("approvalDescription")}>
+        <div className="flex flex-col gap-4">
+          <fieldset className="grid grid-cols-2 gap-2">
+            <legend className="mb-1 text-sm font-semibold text-fg">{t("approvalNeededFor")}</legend>
+            {PRIORITIES.map((p) => (
+              <Checkbox key={p} disabled={!can} checked={d.approval_priorities.includes(p)} onChange={(v) => setD({ ...d, approval_priorities: v ? [...d.approval_priorities, p] : d.approval_priorities.filter((x) => x !== p) })}>
+                {t(`pr_${p}`)}
+              </Checkbox>
+            ))}
+          </fieldset>
+          {!d.approval_priorities.includes("emergency") && <p className="text-xs text-warn">{t("approvalEmergencyNote")}</p>}
+          <Field label={t("defaultTimezone")}>
+            <Select value={d.default_timezone} disabled={!can} onChange={(e) => setD({ ...d, default_timezone: e.target.value })} options={zones(d.default_timezone)} />
+          </Field>
+        </div>
+      </Container>
       <Container title={t("quietTitle")} description={t("quietDescription")}>
         <div className="flex flex-col gap-4">
           <Toggle checked={d.quiet_hours.enabled} disabled={!can} onChange={(v) => setD({ ...d, quiet_hours: { ...d.quiet_hours, enabled: v } })}>
@@ -122,29 +138,6 @@ function Policy({ settings }: { settings: Settings }) {
           </ul>
         </div>
       </Container>
-      <Container title={t("retentionTitle")} description={t("retentionDescription")}>
-        <Field label={t("retentionDays")} hint={t("retentionHint")} error={retentionBad ? t("errRetention") : null}>
-          <Input inputMode="numeric" value={String(d.retention_days)} readOnly={!can} onChange={(e) => setD({ ...d, retention_days: Number(e.target.value.replace(/\D/g, "")) || 0 })} />
-        </Field>
-      </Container>
-      </div>
-      <div className="flex min-w-0 flex-col gap-5">
-      <Container title={t("approvalTitle")} description={t("approvalDescription")}>
-        <div className="flex flex-col gap-4">
-          <fieldset className="grid grid-cols-2 gap-2">
-            <legend className="mb-1 text-sm font-semibold text-fg">{t("approvalNeededFor")}</legend>
-            {PRIORITIES.map((p) => (
-              <Checkbox key={p} disabled={!can} checked={d.approval_priorities.includes(p)} onChange={(v) => setD({ ...d, approval_priorities: v ? [...d.approval_priorities, p] : d.approval_priorities.filter((x) => x !== p) })}>
-                {t(`pr_${p}`)}
-              </Checkbox>
-            ))}
-          </fieldset>
-          {!d.approval_priorities.includes("emergency") && <p className="text-xs text-warn">{t("approvalEmergencyNote")}</p>}
-          <Field label={t("defaultTimezone")}>
-            <Select value={d.default_timezone} disabled={!can} onChange={(e) => setD({ ...d, default_timezone: e.target.value })} options={zones(d.default_timezone)} />
-          </Field>
-        </div>
-      </Container>
       <Container title={t("keywordsTitle")} description={t("keywordsDescription")}>
         <div className="flex flex-col gap-4">
           <Field label={t("stopKeywords")} hint={t("stopKeywordsHint")} error={stopEmpty ? t("errStopEmpty") : null}>
@@ -155,9 +148,13 @@ function Policy({ settings }: { settings: Settings }) {
           </Field>
         </div>
       </Container>
-      </div>
+      <Container title={t("retentionTitle")} description={t("retentionDescription")}>
+        <Field label={t("retentionDays")} hint={t("retentionHint")} error={retentionBad ? t("errRetention") : null}>
+          <Input inputMode="numeric" value={String(d.retention_days)} readOnly={!can} onChange={(e) => setD({ ...d, retention_days: Number(e.target.value.replace(/\D/g, "")) || 0 })} />
+        </Field>
+      </Container>
       {can && (
-        <div className="flex flex-wrap items-center justify-end gap-3 xl:col-span-2">
+        <div className={clsx("z-10 flex flex-wrap items-center justify-end gap-3", dirty && "sticky bottom-0 rounded-t-xl border border-b-0 border-line bg-surface px-4 py-3 shadow-float")}>
           {save.error && <ErrorState error={save.error} />}
           {dirty && (
             <Button variant="ghost" onClick={() => (setD(settings), setStop(settings.stop_keywords.join(", ")), setAck(settings.ack_keywords.join(", ")))}>
@@ -179,6 +176,7 @@ function Suppressions() {
   const list = useSuppressions();
   const notify = useNotify();
   const remove = useRemoveSuppression();
+  const { rows, pager } = usePaged(list.data ?? [], "", 25);
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<Suppression | null>(null);
   const can = perms.can("broadcast.contacts.update");
@@ -220,7 +218,7 @@ function Suppressions() {
               </tr>
             </thead>
             <tbody>
-              {list.data.map((s) => (
+              {rows.map((s) => (
                 <tr key={s.id}>
                   <td className="border-b border-line px-5 py-2.5">
                     <ChannelName channel={s.channel} />
@@ -240,6 +238,7 @@ function Suppressions() {
               ))}
             </tbody>
           </table>
+          <Pager {...pager} noun={t("suppressionsNoun")} />
         </div>
       )}
       <AddSuppression open={adding} onClose={() => setAdding(false)} />

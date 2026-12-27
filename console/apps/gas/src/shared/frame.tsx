@@ -3,7 +3,7 @@ import { useT } from "@openkaldera/app-sdk";
 import { hasGeo, useChosenVolcano, useNetwork, VolcanoMissing } from "@openkaldera/registry";
 import { usePlatformPermissions } from "@openkaldera/sdk";
 import { Lock } from "lucide-react";
-import { EmptyState, Loading, PageHeader, Workspace, type WorkspacePane } from "@openkaldera/ui";
+import { EmptyState, Loading, PageHeader, Workspace, type PageAbout, type WorkspacePane } from "@openkaldera/ui";
 import { gasMessages } from "../messages";
 
 export const useGT = () => useT(gasMessages);
@@ -38,22 +38,22 @@ function useGate(): { allowed: boolean; instead: ReactNode } {
 }
 
 /** A scrolling page: its question in the header, then the answer, for people who may read gas data. */
-export function GasPage({ title, description, actions, children }: { title: string; description?: string; actions?: ReactNode; children: ReactNode }) {
+export function GasPage({ title, description, meta, actions, children }: { title: string; description?: string; meta?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   const { allowed, instead } = useGate();
   return (
     <>
-      <PageHeader title={title} description={allowed ? description : undefined} actions={allowed ? actions : undefined} />
+      <PageHeader title={title} description={allowed ? description : undefined} meta={allowed ? meta : undefined} actions={allowed ? actions : undefined} />
       {instead ?? children}
     </>
   );
 }
 
 /** A full-height analysis page, for a route with `layout: "workspace"`. */
-export function GasWorkspace({ title, controls, actions, side, bottom, children }: { title: string; controls?: ReactNode; actions?: ReactNode; side?: WorkspacePane; bottom?: WorkspacePane; children: ReactNode }) {
+export function GasWorkspace({ title, about, controls, actions, side, bottom, children }: { title: string; about?: PageAbout; controls?: ReactNode; actions?: ReactNode; side?: WorkspacePane; bottom?: WorkspacePane; children: ReactNode }) {
   const { instead } = useGate();
   if (instead) return <Workspace title={title}>{instead}</Workspace>;
   return (
-    <Workspace title={title} controls={controls} actions={actions} side={side} bottom={bottom}>
+    <Workspace title={title} about={about} controls={controls} actions={actions} side={side} bottom={bottom}>
       {children}
     </Workspace>
   );

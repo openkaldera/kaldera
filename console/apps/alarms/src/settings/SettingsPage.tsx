@@ -190,12 +190,12 @@ function Rules() {
         {can && <Button size="sm" onClick={() => setEdit("new")}><Plus aria-hidden className="size-4" />{t("newRule")}</Button>}
       </div>
       {q.error ? <ErrorState error={q.error} /> : !q.data ? <Loading label={t("loading")} /> : (
-        <ol className="flex flex-col gap-2">
+        <ol className="divide-y divide-line rounded-xl bg-surface px-[var(--d-pad)]">
           {q.data.map((r) => (
-            <li key={r.id} className={clsx("flex flex-wrap items-center gap-3 rounded-lg bg-surface p-3", !r.enabled && "opacity-60")}>
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs font-semibold text-fg">{r.order}</span>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-fg">{r.display_name}{!r.enabled && ` · ${t("disabled")}`}</p>
+            <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
+              <span className="w-8 shrink-0 text-end text-sm tabular-nums text-fg-muted">{r.order}</span>
+              <div className="min-w-0 flex-1 basis-52">
+                <p className={clsx("text-sm font-semibold", r.enabled ? "text-fg" : "text-fg-muted")}>{r.display_name}{!r.enabled && ` · ${t("disabled")}`}</p>
                 <p className="text-xs text-fg-muted">
                   {[
                     r.sources.length ? r.sources.map((s) => sourceLabel(t, s)).join(", ") : t("anySource"),
@@ -205,8 +205,10 @@ function Rules() {
                   ].filter(Boolean).join(" · ")}
                 </p>
               </div>
-              <span className="text-sm text-fg">→ {teamName(r.team_id)}</span>
-              <span className={clsx("rounded-md px-1.5 py-0.5 text-xs", r.notify ? "bg-accent-soft text-accent" : "bg-surface-2 text-fg-muted")}>{r.notify ? t("pages") : t("boardOnly")}</span>
+              <span className="text-sm sm:w-64">
+                <span className="block text-fg">{teamName(r.team_id)}</span>
+                <span className="block text-xs text-fg-muted">{r.notify ? t("pages") : t("boardOnly")}</span>
+              </span>
               {can && (
                 <span className="flex">
                   <IconButton label={t("editRule", { rule: r.display_name })} icon={Pencil} onClick={() => setEdit(r)} />
@@ -281,20 +283,18 @@ function Sources() {
         <p className="text-xs text-fg-muted">{t("sourcesBody")}</p>
       </div>
       {!q.data ? <Loading label={t("loading")} /> : (
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="divide-y divide-line rounded-xl bg-surface px-[var(--d-pad)]">
           {q.data.sources.map((s) => {
             const ok = !s.error_at || (s.last_ok && s.last_ok > s.error_at);
             return (
-              <li key={s.source} className={clsx("flex flex-col gap-1 rounded-lg p-3", ok ? "bg-surface" : "bg-bad-soft")}>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-fg">{sourceLabel(t, s.source)}</span>
-                  <span className={clsx("inline-flex items-center gap-1 text-xs font-medium", ok ? "text-ok" : "text-bad")}>
-                    <span aria-hidden className={clsx("size-2 rounded-full", ok ? "bg-ok" : "bg-bad")} />
-                    {ok ? t("sourceOk") : t("sourceFailing")}
-                  </span>
-                </div>
-                <span className="text-xs text-fg-muted">{t(MODE_KEY[s.mode as keyof typeof MODE_KEY] ?? "modePoll")}{s.last_ok && ` · ${t("lastOk", { when: formatRelative(s.last_ok, now) })}`}</span>
-                {!ok && s.last_error && <span className="break-words text-xs text-bad">{s.last_error}</span>}
+              <li key={s.source} className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 py-2.5 text-sm">
+                <span className="min-w-40 flex-1 font-medium text-fg">{sourceLabel(t, s.source)}</span>
+                <span className="text-xs text-fg-muted sm:w-64">{t(MODE_KEY[s.mode as keyof typeof MODE_KEY] ?? "modePoll")}{s.last_ok && ` · ${t("lastOk", { when: formatRelative(s.last_ok, now) })}`}</span>
+                <span className={clsx("inline-flex items-center gap-1.5 sm:w-32", ok ? "text-fg-muted" : "font-medium text-bad")}>
+                  <span aria-hidden className={clsx("size-2 rounded-full", ok ? "bg-ok" : "bg-bad")} />
+                  {ok ? t("sourceOk") : t("sourceFailing")}
+                </span>
+                {!ok && s.last_error && <span className="w-full break-words text-xs text-bad">{s.last_error}</span>}
               </li>
             );
           })}

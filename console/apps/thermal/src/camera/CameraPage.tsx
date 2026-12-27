@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import { Pencil } from "lucide-react";
 import { displayZone, formatRelative, zoneLabel } from "@openkaldera/app-sdk";
 import { useRecordVolcano } from "@openkaldera/registry";
@@ -7,12 +7,13 @@ import { Button, ErrorState, Loading, Select, useNow } from "@openkaldera/ui";
 import { useCamera, useFrames, useSeries, useVolcanoes } from "../api/client";
 import { FRAME_ROI, type Camera, type Frame, type Sample } from "../api/schemas";
 import { ThermalPage, useThermalPermissions, useTT } from "../shared/frame";
-import { clock, degC, metricOf, Panel, rampColor, roiName, roiState, StateBadge, STATE_COLOR, when } from "../shared/ui";
+import { clock, degC, metricOf, Panel, rampColor, roiName, roiState, StateBadge, when } from "../shared/ui";
 import { ChartKey, TempChart } from "../visual/TempChart";
 import { TempScale, ThermalFrame } from "../visual/ThermalFrame";
 import { RoiEditor } from "./RoiEditor";
 
 const WINDOWS = [6, 24, 72, 168] as const;
+const STATE_ORDER = ["hot", "anomalous", "normal", "none"];
 
 export function CameraPage() {
   const t = useTT();
@@ -29,7 +30,6 @@ export function CameraPage() {
   const actions = cam.data && !editing && perms.can("thermal.cameras.update") ? <Button onClick={() => setEditing(true)}><Pencil aria-hidden className="size-4" />{t("editRegions")}</Button> : undefined;
   return (
     <ThermalPage title={cam.data?.label ?? t("cameraTitle")} description={cam.data ? t("cameraDescription", { station: cam.data.station, sid: cam.data.sid }) : undefined} actions={actions} needsVolcano={false}>
-      <p className="-mt-2 mb-[var(--d-gap)] text-sm"><Link to="/thermal" className="text-link hover:underline">{t("backOverview")}</Link></p>
       {body}
     </ThermalPage>
   );
@@ -57,66 +57,59 @@ function CameraView({ cam }: { cam: Camera }) {
   }, [picked, series.data]);
   const rois = cam.rois.map((r) => ({ ...r, latest: atFrame ? (atFrame.get(r.id) ?? null) : r.latest }));
   const pick = (s: Sample) => setPicked({ sha: s.frame_sha256, at: s.at });
+  // Regions in trouble now first, the whole frame last; picking a frame does not reorder them.
+  const rank = (id: string) => {
+    if (id === FRAME_ROI) return 9;
+    const r = cam.rois.find((x) => x.id === id);
+    return r ? STATE_ORDER.indexOf(roiState(r, r.latest)) : 8;
+  };
+  const charts = [...(series.data?.series ?? [])].sort((a, b) => rank(a.roi) - rank(b.roi));
+  const margin = charts.some((s) => s.threshold_c !== null);
   return (
-    <div className="grid items-start gap-[min(1.25rem,var(--d-gap-l))] xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <div className="flex min-w-0 flex-col gap-[var(--d-gap)] xl:sticky xl:top-4">
-        <Panel id="th-frame" title={picked ? t("frameAt", { when: when(picked.at), zone: zoneLabel(displayZone(), Date.parse(picked.at)) }) : t("latestFrame")} actions={
-          <div className="flex items-center gap-2">
-            {picked && <Button size="sm" variant="ghost" onClick={() => setPicked(null)}>{t("showLatest")}</Button>}
-            {shownFrame && <span className="text-xs text-fg-muted">{t(`src_${shownFrame.source === "radiometric" ? "radiometric" : "palette"}`)}</span>}
-          </div>
-        }>
-          <ThermalFrame sid={cam.sid} sha256={shownSha} rois={rois} label={cam.label} selected={focus}
-            footer={shownFrame ? <TempScale lo={shownFrame.t_min} hi={shownFrame.t_max} /> : undefined} />
-          {cam.latest_frame?.status === "failed" && !picked && <p role="status" className="mt-2 text-sm text-bad">{t("frameFailed", { error: cam.latest_frame.error })}</p>}
-          <div className="mt-[var(--d-gap-s)]">
-            {frames.data ? <FilmStrip frames={frames.data} shown={shownSha} onPick={(f) => setPicked({ sha: f.sha256, at: f.at })} /> : null}
-          </div>
-        </Panel>
-        <Panel id="th-now" title={t("regionsNow")}>
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {rois.map((r) => {
-              const st = roiState(r, r.latest);
-              return (
-                <li key={r.id} className={`flex items-center gap-[var(--d-gap-s)] rounded-lg px-[min(0.75rem,var(--d-pad))] py-2 ${st === "hot" ? "bg-bad-soft" : st === "anomalous" ? "bg-warn-soft" : "bg-surface-2"}`} onMouseEnter={() => setFocus(r.id)} onMouseLeave={() => setFocus(null)}>
-                  <span aria-hidden className="h-8 w-1.5 shrink-0 rounded-full" style={{ background: STATE_COLOR[st] }} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-fg">{roiName(t, r)}</p>
-                    <p className="text-xs text-fg-muted">{t(`metric_${r.metric}`)}{r.threshold_c !== null ? ` · ${t("thresholdShort", { v: degC(r.threshold_c) })}` : ""}</p>
-                  </div>
-                  <div className="text-end">
-                    <p className="text-lg font-semibold tabular-nums text-fg">{r.latest ? degC(metricOf(r.latest, r.metric), 1) : "—"}</p>
-                    <StateBadge state={st} />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </Panel>
-      </div>
+    <div className="grid items-start gap-[var(--d-gap-l)] xl:grid-cols-[minmax(0,11fr)_minmax(0,9fr)]">
       <Panel id="th-series" title={t("seriesTitle")} actions={
         <Select aria-label={t("window")} width="auto" value={String(hours)} onChange={(e) => { const p = new URLSearchParams(params); p.set("hours", e.target.value); setParams(p, { replace: true }); }}
           options={WINDOWS.map((h) => ({ value: String(h), label: t("lastHours", { n: h }) }))} />
       }>
         {series.error ? <ErrorState error={series.error} onRetry={() => void series.refetch()} /> : !series.data ? <Loading label={t("loading")} /> : (
           <div className="flex flex-col gap-[var(--d-gap)]">
-            <ChartKey z={z} />
-            {series.data.series.map((s) => {
+            {charts.map((s, i) => {
               const name = roiName(t, { id: s.roi, label: s.label });
+              const r = rois.find((x) => x.id === s.roi);
               return (
                 <section key={s.roi} aria-label={name} className="flex flex-col gap-1" onMouseEnter={() => setFocus(s.roi)} onMouseLeave={() => setFocus(null)}>
-                  <div className="flex flex-wrap items-baseline gap-x-[var(--d-gap-s)]">
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <h3 className="type-subheading text-fg">{name}</h3>
                     <span className="text-xs text-fg-muted">{t(`metric_${s.metric}`)} · {t("seriesCounts", { n: s.count, a: s.anomalies })}</span>
+                    {r && (
+                      <span className="ms-auto flex items-center gap-2">
+                        <StateBadge state={roiState(r, r.latest)} />
+                        <span className="type-figure text-lg text-fg">{r.latest ? degC(metricOf(r.latest, r.metric), 1) : "—"}</span>
+                      </span>
+                    )}
                   </div>
                   <TempChart samples={s.samples} metric={s.metric} threshold={s.threshold_c} from={series.data.from} to={series.data.to} label={name}
-                    height={s.roi === FRAME_ROI ? 110 : 150} picked={picked?.sha ?? null} onPick={pick} z={z} />
+                    height={i === 0 ? 280 : 130} picked={picked?.sha ?? null} onPick={pick} z={z} axis={i === charts.length - 1} margin={margin} />
                 </section>
               );
             })}
-            <p className="text-xs text-fg-muted">{t("pickHint")}</p>
+            <div className="flex flex-wrap justify-between gap-x-6 gap-y-1">
+              <ChartKey z={z} samples={charts.flatMap((s) => s.samples)} />
+              <p className="text-xs text-fg-muted">{t("pickHint")}</p>
+            </div>
           </div>
         )}
+      </Panel>
+      <Panel id="th-frame" className="xl:sticky xl:top-4" title={picked ? t("frameAt", { when: when(picked.at), zone: zoneLabel(displayZone(), Date.parse(picked.at)) }) : t("latestFrame")} actions={
+        <>
+          {picked && <Button size="sm" variant="ghost" onClick={() => setPicked(null)}>{t("showLatest")}</Button>}
+          {shownFrame && <span className="text-xs text-fg-muted">{t(`src_${shownFrame.source === "radiometric" ? "radiometric" : "palette"}`)}</span>}
+        </>
+      }>
+        <ThermalFrame sid={cam.sid} sha256={shownSha} rois={rois} label={cam.label} selected={focus}
+          footer={shownFrame ? <TempScale lo={shownFrame.t_min} hi={shownFrame.t_max} /> : undefined} />
+        {cam.latest_frame?.status === "failed" && !picked && <p role="status" className="mt-2 text-sm text-bad">{t("frameFailed", { error: cam.latest_frame.error })}</p>}
+        {frames.data && <div className="mt-[var(--d-gap)]"><FilmStrip frames={frames.data} shown={shownSha} onPick={(f) => setPicked({ sha: f.sha256, at: f.at })} /></div>}
       </Panel>
     </div>
   );
@@ -130,6 +123,8 @@ function FilmStrip({ frames, shown, onPick }: { frames: Frame[]; shown: string |
   if (list.length === 0) return <p className="text-sm text-fg-muted">{t("noFramesWindow")}</p>;
   const temps = list.flatMap((f) => (f.t_max === null ? [] : [f.t_max]));
   const lo = Math.min(...temps), hi = Math.max(...temps);
+  const first = list[0]!.at, last = list[list.length - 1]!.at;
+  const long = Date.parse(last) - Date.parse(first) > 86_400_000;
   return (
     <div>
       <div role="group" aria-label={t("filmStrip")} className="flex h-10 items-stretch gap-px overflow-x-auto rounded-md">
@@ -145,9 +140,9 @@ function FilmStrip({ frames, shown, onPick }: { frames: Frame[]; shown: string |
         })}
       </div>
       <div className="mt-1 flex justify-between text-xs text-fg-muted">
-        <span>{clock(list[0]!.at)}</span>
-        <span>{t("stripHint", { lo: degC(lo), hi: degC(hi) })}</span>
-        <span>{formatRelative(list[list.length - 1]!.at, now)}</span>
+        <span>{long ? when(first) : clock(first)}</span>
+        {temps.length > 0 && <span>{t("stripHint", { lo: degC(lo), hi: degC(hi) })}</span>}
+        <span>{formatRelative(last, now)}</span>
       </div>
     </div>
   );

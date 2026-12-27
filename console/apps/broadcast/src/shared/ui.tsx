@@ -146,17 +146,19 @@ const SEG = [
   { key: "cancelled", color: "var(--c-fg-subtle)" },
 ] as const;
 
+const partsOf = (s: Stats) => ({
+  read: s.read,
+  delivered: s.delivered - s.read,
+  sent: s.sent - s.delivered - s.failed,
+  queued: s.queued,
+  failed: s.failed,
+  cancelled: s.cancelled,
+});
+
 /** Where every message of a broadcast is now, as one bar: read, delivered, on its way, queued, failed. */
 export function DeliveryBar({ stats, label, height = "h-2" }: { stats: Stats; label: string; height?: string }) {
   const t = useBT();
-  const parts = {
-    read: stats.read,
-    delivered: stats.delivered - stats.read,
-    sent: stats.sent - stats.delivered - stats.failed,
-    queued: stats.queued,
-    failed: stats.failed,
-    cancelled: stats.cancelled,
-  };
+  const parts = partsOf(stats);
   const total = Math.max(1, stats.total);
   const name = `${label}: ${SEG.filter((s) => parts[s.key] > 0)
     .map((s) => `${t(`rs_${s.key}`)} ${parts[s.key]}`)
@@ -168,11 +170,13 @@ export function DeliveryBar({ stats, label, height = "h-2" }: { stats: Stats; la
   );
 }
 
-export function DeliveryLegend() {
+/** Only the states the bars beside it hold. */
+export function DeliveryLegend({ stats }: { stats: Stats[] }) {
   const t = useBT();
+  const parts = stats.map(partsOf);
   return (
     <ul aria-hidden className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted">
-      {SEG.slice(0, 5).map((s) => (
+      {SEG.filter((s) => parts.some((p) => p[s.key] > 0)).map((s) => (
         <li key={s.key} className="inline-flex items-center gap-1.5">
           <span className="inline-block size-2.5 rounded-sm border border-line" style={{ background: s.color }} />
           {t(`rs_${s.key}`)}

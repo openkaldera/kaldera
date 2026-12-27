@@ -16,8 +16,8 @@ import { fmt, usePT } from "../shared/text";
 import { usePeople, usePermissionsFor, useToday } from "../shared/usePlanner";
 
 const WEEKS = 6;
-const LEVEL_CELL = { free: "bg-surface-2 text-fg-muted", ok: "bg-ok-soft text-ok", full: "bg-warn-soft text-warn", over: "bg-bad-soft text-bad" } as const;
-const ABSENCE_BAR: Record<AbsenceKind, string> = { leave: "bg-warn/60", field: "bg-accent/70", training: "bg-info/60", sick: "bg-bad/60" };
+const LEVEL_CELL = { free: "bg-surface text-fg-muted", ok: "bg-ok-soft text-ok", full: "bg-warn-soft text-warn", over: "bg-bad-soft text-bad" } as const;
+const ABSENCE_BAR: Record<AbsenceKind, string> = { leave: "bg-warn/60", field: "bg-accent/70", training: "bg-teal/50", sick: "bg-bad/60" };
 
 export function TeamPage() {
   const t = usePT();
@@ -61,9 +61,8 @@ function Team({ people, team }: { people: Person[]; team: string }) {
   const totalCap = thisWeek.reduce((n, w) => n + w.capacity, 0);
 
   return (
-    <div className="flex flex-col gap-3">
-      <p className="text-sm text-fg-muted">{t("teamSummary", { hours: fmt.hours(totalHours), capacity: fmt.hours(totalCap), over, away })}</p>
-      <Container title={t("workloadTitle")} description={t("workloadDescription")} flush>
+    <div className="flex flex-col gap-[var(--d-gap)]">
+      <Container title={t("workloadTitle")} description={t("teamSummary", { hours: fmt.hours(totalHours), capacity: fmt.hours(totalCap), over, away })} flush>
         <div className="overflow-x-auto [scrollbar-width:thin]">
           <table className="w-full min-w-[46rem] table-fixed text-sm">
             <caption className="sr-only">{t("workloadCaption", { weeks: WEEKS })}</caption>
@@ -97,8 +96,8 @@ function Team({ people, team }: { people: Person[]; team: string }) {
             </tbody>
           </table>
         </div>
-        <ul aria-hidden className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-4 py-1.5 text-xs text-fg-muted">
-          {(["free", "ok", "full", "over"] as const).map((l) => (
+        <ul aria-hidden className="flex flex-wrap gap-x-4 gap-y-1 px-4 py-3 text-xs text-fg-muted">
+          {(["ok", "full", "over"] as const).map((l) => (
             <li key={l} className="inline-flex items-center gap-1.5">
               <span className={clsx("size-2.5 rounded-sm", LEVEL_CELL[l].split(" ")[0])} />
               {t(`loadLegend_${l}`)}
@@ -117,7 +116,7 @@ function LoadCell({ w }: { w: WeekLoad }) {
   const label = t("loadCell", { hours: fmt.hours(w.hours), capacity: fmt.hours(w.capacity), tasks: w.tasks, away: w.away });
   return (
     <span title={label} className={clsx("flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded px-1 text-xs tabular-nums", LEVEL_CELL[level])}>
-      <span aria-hidden className="font-semibold">{w.hours === 0 ? "—" : w.capacity > 0 ? fmt.pct(loadRatio(w)) : t("noCapacity")}</span>
+      {(w.hours > 0 || w.capacity === 0) && <span aria-hidden className="font-semibold">{w.capacity > 0 ? fmt.pct(loadRatio(w)) : t("noCapacity")}</span>}
       <span aria-hidden>{t("hoursOf", { hours: fmt.hours(w.hours), capacity: fmt.hours(w.capacity) })}</span>
       <span className="sr-only">{label}</span>
     </span>
@@ -135,10 +134,19 @@ function Availability({ people, todayDay }: { people: Person[]; todayDay: string
   const total = WEEKS * 7;
   const withAbsences = people.filter((p) => p.absences.some((a) => a.to >= from && a.from <= to));
   return (
-    <Container title={t("availabilityTitle")} description={t("availabilityDescription", { weeks: WEEKS })}>
+    <Container title={t("availabilityTitle")}>
       {withAbsences.length === 0 ? (
         <EmptyState icon={CalendarOff} tone="ok" title={t("everyoneAvailable")} description={t("everyoneAvailableBody")} />
       ) : (
+        <>
+        <div aria-hidden className="mb-1.5 grid grid-cols-[9rem_minmax(0,1fr)] gap-3 text-xs text-fg-muted sm:grid-cols-[12rem_minmax(0,1fr)]">
+          <span />
+          <span className="relative h-4">
+            {Array.from({ length: WEEKS }, (_, i) => (
+              <span key={i} className={clsx("absolute whitespace-nowrap", i % 2 === 1 && "max-sm:hidden")} style={{ left: `${(i / WEEKS) * 100}%` }}>{fmt.day(addDays(from, i * 7))}</span>
+            ))}
+          </span>
+        </div>
         <ul className="flex flex-col gap-1.5">
           {withAbsences.map((p) => (
             <li key={p.email} className="grid grid-cols-[9rem_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[12rem_minmax(0,1fr)]">
@@ -167,15 +175,8 @@ function Availability({ people, todayDay }: { people: Person[]; todayDay: string
             </li>
           ))}
         </ul>
+        </>
       )}
-      <ul aria-hidden className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted">
-        {ABSENCE_KINDS.map((k) => (
-          <li key={k} className="inline-flex items-center gap-1.5">
-            <span className={clsx("size-2.5 rounded-sm", ABSENCE_BAR[k])} />
-            {t(`absence_${k}`)}
-          </li>
-        ))}
-      </ul>
       <ConfirmDialog
         open={!!removing}
         title={t("removeAbsenceTitle")}

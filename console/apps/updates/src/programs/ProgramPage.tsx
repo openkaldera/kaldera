@@ -3,12 +3,12 @@ import { useParams } from "react-router";
 import { Boxes, Plus, Trash2 } from "lucide-react";
 import { resourceName, usePermissions, useDeleteProgramRelease, useFleetStations, usePrograms, useRollouts, useUnassignProgram, type FleetStation, type Program, type ProgramRelease, type Rollout } from "@openkaldera/sdk";
 import { Button, ConfirmDialog, Container, CopyButton, EmptyState, ErrorState, IconButton, ListFilter, Loading, PageHeader, Pager, Table, Td, TextLink, textMatches, Th, usePaged, Verdict } from "@openkaldera/ui";
-import { countProgramMarks, programReleaseInUse, programStations, programVersions, shortHash, type ProgramStation } from "../model";
+import { PROGRAM_MARKS, countProgramMarks, programReleaseInUse, programStations, programVersions, shortHash, type ProgramStation } from "../model";
 import { WhoHasAccess } from "@openkaldera/registry";
 import { useAssignable } from "../perms";
 import { fmt, useUpdatesT } from "../text";
 import { AssignDrawer } from "./AssignDrawer";
-import { ProgramGlyph, ProgramLegend, useProgramText } from "./parts";
+import { ProgramGlyph, useProgramText } from "./parts";
 
 export function ProgramPage() {
   const t = useUpdatesT();
@@ -24,7 +24,6 @@ export function ProgramPage() {
     <>
       <PageHeader
         title={name}
-        description={t("programDescription")}
         actions={
           p ? (
             <Button variant="primary" onClick={() => setAssigning(true)} disabled={!assignable.any} disabledReason={assignable.reason}>
@@ -57,7 +56,7 @@ function Detail({ program: p, stations, rollouts }: { program: Program; stations
   return (
     <div className="flex flex-col gap-6">
       <Verdict
-        status={rows.length === 0 ? "unknown" : counts.failing ? "stopped" : "ok"}
+        status={counts.failing ? "stopped" : rows.length === 0 || counts.offline + counts.absent > 0 ? "unknown" : "ok"}
         detail={latest && rows.length ? t("programVerdictDetail", { version: latest.version, count: onLatest, total: rows.length }) : undefined}
       >
         {rows.length === 0
@@ -84,35 +83,22 @@ function Stations({ program: p, rows, stations }: { program: Program; rows: Prog
   const [removing, setRemoving] = useState<ProgramStation | null>(null);
   const unassign = useUnassignProgram();
   const [query, setQuery] = useState("");
-  const { rows: shown, pager } = usePaged(rows.filter((r) => textMatches(query, `${r.id} ${t(`pmark_${r.mark}`)} ${r.status?.version ?? ""}`)), query);
+  const { rows: shown, pager } = usePaged(
+    rows.filter((r) => textMatches(query, `${r.id} ${t(`pmark_${r.mark}`)} ${r.status?.version ?? ""}`)).sort((a, b) => PROGRAM_MARKS.indexOf(a.mark) - PROGRAM_MARKS.indexOf(b.mark)),
+    query,
+  );
   return (
-    <Container title={t("programStationsTitle")} description={t("programStationsCount", { count: rows.length, failing: countProgramMarks(rows).failing })} actions={<ListFilter count={rows.length} value={query} onChange={setQuery} />} flush>
+    <Container title={t("programStationsTitle")} actions={<ListFilter count={rows.length} value={query} onChange={setQuery} />} flush>
       {rows.length === 0 ? (
         <p className="p-5 text-sm text-fg-muted">{t("programNoStationsBody")}</p>
       ) : (
         <>
-          <div className="flex flex-col gap-3 border-b border-line p-5">
-            <ul aria-label={t("programStationsOf", { program: p.id })} tabIndex={0} className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
-              {rows.map((r) => (
-                <li key={r.id} className="inline-flex items-center gap-1.5 rounded-md bg-surface-2 px-2 py-1 font-mono text-xs text-fg">
-                  <ProgramGlyph mark={r.mark} />
-                  <span>{r.id}</span>
-                  <span className="text-fg-muted">{r.status?.version || "—"}</span>
-                  <span className="sr-only">{t(`pmark_${r.mark}`)}</span>
-                </li>
-              ))}
-            </ul>
-            <ProgramLegend />
-          </div>
           <Table label={t("programStationsTitle")}>
             <thead>
               <tr>
                 <Th>{t("colStation")}</Th>
                 <Th>{t("colState")}</Th>
                 <Th>{t("stationVersion")}</Th>
-                <Th>{t("programTarget")}</Th>
-                <Th>{t("programRun")}</Th>
-                <Th>{t("stationUpdate")}</Th>
                 <Th align="right">{t("programRestarts")}</Th>
                 <Th>{t("stationDetail")}</Th>
                 {actionsCol && (
@@ -130,16 +116,17 @@ function Stations({ program: p, rows, stations }: { program: Program; rows: Prog
                       {r.id}
                     </TextLink>
                   </Td>
-                  <Td className="whitespace-nowrap">
-                    <span className="inline-flex items-center gap-1.5">
+                  <Td>
+                    <span className={r.mark === "failing" ? "flex items-center gap-1.5 text-bad" : "flex items-center gap-1.5"}>
                       <ProgramGlyph mark={r.mark} />
                       {t(`pmark_${r.mark}`)}
                     </span>
+                    {r.status && r.mark !== "running" && <span className="block ps-[1.125rem] text-xs text-fg-muted">{`${pt.run(r.status.run)} · ${pt.update(r.status.update)}`}</span>}
                   </Td>
-                  <Td mono>{r.status?.version || "—"}</Td>
-                  <Td mono>{r.status?.target || "—"}</Td>
-                  <Td>{r.status ? pt.run(r.status.run) : "—"}</Td>
-                  <Td>{r.status ? pt.update(r.status.update) : "—"}</Td>
+                  <Td>
+                    <span className="block font-mono text-xs">{r.status?.version || "—"}</span>
+                    {r.status?.target && r.status.target !== r.status.version && <span className="block text-xs text-fg-muted">{t("versionAssigned", { version: r.status.target })}</span>}
+                  </Td>
                   <Td align="right">{r.status ? r.status.restarts : "—"}</Td>
                   <Td className="max-w-[16rem]">
                     <span className="line-clamp-2 break-words font-mono text-xs text-fg-muted" title={r.status?.detail || undefined}>
@@ -149,17 +136,16 @@ function Stations({ program: p, rows, stations }: { program: Program; rows: Prog
                   {actionsCol && (
                     <Td className="whitespace-nowrap">
                       {assignable.can(r.id) && (
-                        <div className="flex gap-1">
+                        <div className="flex justify-end gap-1">
                           <Button
                             size="sm"
+                            variant="ghost"
                             aria-label={t("changeOn", { station: r.id })}
                             onClick={() => setEditing(r)}
                           >
                             {t("change")}
                           </Button>
-                          <Button size="sm" variant="ghost" aria-label={t("removeFrom", { station: r.id })} onClick={() => setRemoving(r)}>
-                            {t("remove")}
-                          </Button>
+                          <IconButton icon={Trash2} label={t("removeFrom", { station: r.id })} onClick={() => setRemoving(r)} />
                         </div>
                       )}
                     </Td>
@@ -200,7 +186,7 @@ function Releases({ program: p, stations, rollouts }: { program: Program; statio
   const versions = programVersions(p);
   const { rows: shown, pager } = usePaged(versions, p.id);
   return (
-    <Container title={t("programReleasesTitle")} description={t("programReleasesCount", { count: versions.length })} flush>
+    <Container title={t("programReleasesTitle")} flush>
       {versions.length === 0 ? (
         <p className="p-5 text-sm text-fg-muted">{t("programUploadBody")}</p>
       ) : (
@@ -230,11 +216,13 @@ function Releases({ program: p, stations, rollouts }: { program: Program; statio
                       <Td mono>{r.version}</Td>
                       <Td mono>{pt.platform(r.platform)}</Td>
                       <Td align="right">{fmt.bytes(r.size)}</Td>
-                      <Td className="whitespace-nowrap">
-                        <code className="font-mono text-xs" title={r.sha256}>
-                          {shortHash(r.sha256)}
-                        </code>
-                        <CopyButton text={r.sha256} label={t("copySha", { version: r.version, platform: r.platform })} />
+                      <Td>
+                        <span className="flex items-center gap-2">
+                          <code className="font-mono text-xs" title={r.sha256}>
+                            {shortHash(r.sha256)}
+                          </code>
+                          <CopyButton variant="ghost" text={r.sha256} label={t("copySha", { version: r.version, platform: r.platform })} />
+                        </span>
                       </Td>
                       <Td className="max-w-[16rem]">
                         <code className="block truncate font-mono text-xs" title={r.command.join(" ")}>

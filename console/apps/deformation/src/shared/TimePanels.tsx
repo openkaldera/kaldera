@@ -27,10 +27,14 @@ export type PanelSeries = {
 export type Panel = { id: string; label: string; unit: string; series: PanelSeries[] };
 export type TimeMark = { id: string; at: number; label: string; step: boolean };
 
-const M = { l: 58, r: 14, t: 8, gap: 10, axis: 26 };
+const M = { l: 48, r: 14, t: 22, gap: 26, axis: 26 };
+const LEGEND = 32;
+
+/** Each panel's height when `n` of them, their titles, the time axis and the legend share `h` pixels. */
+export const panelHeightFor = (h: number, n: number) => Math.max(56, Math.floor((h - M.t - M.axis - LEGEND - (n - 1) * M.gap) / Math.max(1, n)));
 const DAY = 86_400_000;
 
-function useSize() {
+export function useSize() {
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 800, h: 0 });
   useEffect(() => {
@@ -53,7 +57,6 @@ const withTime = (t: number) => formatDateTime(t, { day: "numeric", month: "shor
 
 export function TimePanels({
   title,
-  figureId,
   panels,
   marks = [],
   start,
@@ -66,7 +69,6 @@ export function TimePanels({
   fill = false,
 }: {
   title: string;
-  figureId?: string;
   panels: Panel[];
   marks?: TimeMark[];
   start: number;
@@ -106,13 +108,14 @@ export function TimePanels({
         for (const s of p.series)
           s.t.forEach((tm, i) => {
             if (tm < start || tm > end || (s.outlier?.[i] && !showOutliers)) return;
-            vals.push(s.y[i]!);
+            const sg = showSigma && !s.outlier?.[i] ? (s.sigma?.[i] ?? 0) : 0;
+            vals.push(s.y[i]! - sg, s.y[i]! + sg);
             if (s.fitted) vals.push(s.fitted[i]!);
           });
         const [lo, hi] = extent(vals, 2);
         return { lo, hi, ticks: valueTicks(lo, hi, ph < 130 ? 3 : 4) };
       }),
-    [panels, start, end, showOutliers, ph],
+    [panels, start, end, showSigma, showOutliers, ph],
   );
 
   // Every epoch any series has, for the keyboard cursor and the table.
@@ -199,7 +202,9 @@ export function TimePanels({
       : formatDateTime(tm, end - start <= 75 * DAY ? { day: "numeric", month: "short", timeZone: "UTC" } : i === 0 || new Date(tm).getUTCMonth() === 0 ? { month: "short", year: "numeric", timeZone: "UTC" } : { month: "short", timeZone: "UTC" });
 
   const series = panels.flatMap((p) => p.series);
-  const legend = [...new Map(series.map((s) => [s.label, s])).values()];
+  // One series per panel is named by the panel's title.
+  const legend = panels.some((p) => p.series.length > 1) ? [...new Map(series.map((s) => [s.label, s])).values()] : [];
+  const shownMarks = marks.filter((m) => m.at >= start && m.at <= end);
 
   // Everything but the cursor and the brush: redrawn when the data or the size changes, not on every pointer move.
   const drawing = useMemo(
@@ -211,27 +216,27 @@ export function TimePanels({
           const y = (v: number) => y0 + ph - ((v - sc.lo) / (sc.hi - sc.lo)) * ph;
           return (
             <g key={p.id}>
-              <rect x={M.l} y={y0} width={inner} height={ph} fill="var(--c-surface)" stroke="var(--c-line)" />
+              <rect x={M.l} y={y0} width={inner} height={ph} fill="var(--c-surface)" />
               {sc.ticks.map((v) => (
                 <g key={v}>
-                  <line x1={M.l} x2={M.l + inner} y1={y(v)} y2={y(v)} stroke="var(--c-line)" strokeDasharray={v === 0 ? undefined : "2 3"} />
+                  <line x1={M.l} x2={M.l + inner} y1={y(v)} y2={y(v)} stroke="var(--c-line)" strokeWidth={v === 0 ? 1.5 : 1} />
                   <text x={M.l - 6} y={y(v) + 4} textAnchor="end" fontSize={11} fill="var(--c-fg-muted)" className="tabular-nums">
                     {formatNumber(v, { maximumFractionDigits: 2 })}
                   </text>
                 </g>
               ))}
-              <text x={M.l + 6} y={y0 + 15} fontSize={12} fontWeight={600} fill="var(--c-fg)" paintOrder="stroke" stroke="var(--c-surface)" strokeWidth={3}>
+              <text x={M.l} y={y0 - 8} fontSize={12} fontWeight={600} fill="var(--c-fg)">
                 {`${p.label} (${p.unit})`}
               </text>
               <clipPath id={`${helpId}-c${i}`}>
                 <rect x={M.l} y={y0} width={inner} height={ph} />
               </clipPath>
               <g clipPath={`url(#${helpId}-c${i})`}>
-                {ticks.map((tk) => (
-                  <line key={tk.t} x1={x(tk.t)} x2={x(tk.t)} y1={y0} y2={y0 + ph} stroke="var(--c-line)" strokeOpacity={tk.major ? 1 : 0.6} />
+                {ticks.filter((tk) => tk.major).map((tk) => (
+                  <line key={tk.t} x1={x(tk.t)} x2={x(tk.t)} y1={y0} y2={y0 + ph} stroke="var(--c-line)" />
                 ))}
                 {marks.map((m) => (
-                  <line key={m.id} x1={x(m.at)} x2={x(m.at)} y1={y0} y2={y0 + ph} stroke={m.step ? "var(--c-fg)" : "var(--c-fg-subtle)"} strokeWidth={m.step ? 1.25 : 1} strokeDasharray={m.step ? "5 3" : "2 3"} />
+                  <line key={m.id} x1={x(m.at)} x2={x(m.at)} y1={y0} y2={y0 + ph} stroke="var(--c-fg-subtle)" strokeDasharray={m.step ? undefined : "2 3"} />
                 ))}
                 {p.series.map((s) => (
                   <SeriesMarks key={s.id} s={s} x={x} y={y} start={start} end={end} pixels={inner} showSigma={showSigma} showOutliers={showOutliers} />
@@ -246,9 +251,12 @@ export function TimePanels({
           </g>
         ))}
         {ticks.map((tk, i) => (
-          <text key={tk.t} x={x(tk.t)} y={height - 8} textAnchor="middle" fontSize={11} fill="var(--c-fg-muted)">
-            {tickLabel(tk.t, i)}
-          </text>
+          <g key={tk.t}>
+            <line x1={x(tk.t)} x2={x(tk.t)} y1={height - M.axis} y2={height - M.axis + 4} stroke="var(--c-fg-subtle)" />
+            <text x={x(tk.t)} y={height - 8} textAnchor="middle" fontSize={11} fill="var(--c-fg-muted)">
+              {tickLabel(tk.t, i)}
+            </text>
+          </g>
         ))}
       </>
     ),
@@ -269,7 +277,7 @@ export function TimePanels({
         onBlur={() => setCursor(null)}
         className="relative rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
-        <svg data-figure={figureId} width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden className="block touch-pan-y select-none font-sans" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerLeave={() => !drag.current && setCursor(null)}>
+        <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden className="block touch-pan-y select-none font-sans" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerLeave={() => !drag.current && setCursor(null)}>
           {drawing}
           {panels.map((p, i) => (
             <g key={p.id}>
@@ -305,13 +313,12 @@ export function TimePanels({
       <p id={helpId} className="sr-only">{t(onZoom ? "chartHelpZoom" : "chartHelp")}</p>
       <p aria-live="polite" className="sr-only">{cursor !== null ? cursorText(cursor) : ""}</p>
       <figcaption className="mt-2 flex flex-wrap items-center gap-x-[var(--d-gap)] gap-y-1 text-xs text-fg-muted">
-        {legend.length > 1 &&
-          legend.map((s) => (
-            <span key={s.id} className="inline-flex items-center gap-1.5">
-              <span aria-hidden className="inline-block size-2.5 rounded-full" style={{ background: s.color }} />
-              {s.label}
-            </span>
-          ))}
+        {legend.map((s) => (
+          <span key={s.id} className="inline-flex items-center gap-1.5">
+            <span aria-hidden className="inline-block size-2.5 rounded-full" style={{ background: s.color }} />
+            {s.label}
+          </span>
+        ))}
         {series.some((s) => s.fitted) && (
           <span className="inline-flex items-center gap-1.5">
             <span aria-hidden className="inline-block h-0.5 w-4 bg-fg" />
@@ -330,10 +337,16 @@ export function TimePanels({
             {t("legendOutlier")}
           </span>
         )}
-        {marks.length > 0 && (
+        {shownMarks.some((m) => !m.step) && (
           <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden>▼</span>
+            <span aria-hidden className="inline-block h-3 border-s border-dashed border-fg-subtle" />
             {t("legendEvents")}
+          </span>
+        )}
+        {shownMarks.some((m) => m.step) && (
+          <span className="inline-flex items-center gap-1.5">
+            <span aria-hidden className="inline-block h-3 border-s border-fg-subtle" />
+            {t("legendOffsets")}
           </span>
         )}
         <Button size="sm" variant="link" className="ms-auto text-xs" onClick={() => setTable((v) => !v)} aria-expanded={table}>
@@ -411,7 +424,7 @@ function ValuesTable({ panels, epochs, valueAt, fmt, when, compact }: { panels: 
           <tr>
             <Th>{t("colDate")}</Th>
             {cols.map((c) => (
-              <Th key={c.key}>{c.head}</Th>
+              <Th key={c.key} align="right">{c.head}</Th>
             ))}
           </tr>
         </thead>
@@ -421,7 +434,7 @@ function ValuesTable({ panels, epochs, valueAt, fmt, when, compact }: { panels: 
               <Td>{when(tm)}</Td>
               {cols.map((c) => {
                 const v = valueAt(c.s, tm);
-                return <Td key={c.key}><span className="tabular-nums">{v ? `${fmt(v.y)}${v.sigma !== undefined ? ` ± ${formatNumber(v.sigma, { maximumFractionDigits: 1 })}` : ""}` : "—"}</span></Td>;
+                return <Td key={c.key} align="right">{v ? `${fmt(v.y)}${v.sigma !== undefined ? ` ± ${formatNumber(v.sigma, { maximumFractionDigits: 1 })}` : ""}` : "—"}</Td>;
               })}
             </tr>
           ))}

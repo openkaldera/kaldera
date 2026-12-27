@@ -7,11 +7,13 @@ import type { TwinGraph } from "../api/schemas";
 
 export type Placed = { id: string; column: number; row: number; x: number; y: number };
 export const NODE_W = 168;
+const NODE_MIN = 136;
+const GAP_MIN = 18;
 export const NODE_H = 44;
 const GAP_X = 28;
 const GAP_Y = 10;
 
-export function layoutDiagram(g: TwinGraph, hidden: Set<string> = new Set()): { nodes: Placed[]; width: number; height: number; columns: number } {
+export function layoutDiagram(g: TwinGraph, hidden: Set<string> = new Set(), room = 0): { nodes: Placed[]; nodeW: number; width: number; height: number; columns: number } {
   const nodes = g.nodes.filter((n) => !hidden.has(n.id));
   const ids = new Set(nodes.map((n) => n.id));
   const edges = g.edges.filter((e) => ids.has(e.from) && ids.has(e.to));
@@ -46,6 +48,9 @@ export function layoutDiagram(g: TwinGraph, hidden: Set<string> = new Set()): { 
   }
 
   const columns = Math.max(0, ...col.values()) + 1;
+  // The nodes narrow to show the whole path in the room there is, down to a readable width.
+  const nodeW = room > 0 ? Math.max(NODE_MIN, Math.min(NODE_W, Math.floor((room + GAP_MIN) / columns) - GAP_MIN)) : NODE_W;
+  const gap = nodeW < NODE_W ? GAP_MIN : GAP_X;
   const byCol: string[][] = Array.from({ length: columns }, () => []);
   for (const n of nodes) byCol[col.get(n.id)!]!.push(n.id);
   const tallest = Math.max(1, ...byCol.map((l) => l.length));
@@ -63,8 +68,8 @@ export function layoutDiagram(g: TwinGraph, hidden: Set<string> = new Set()): { 
     list.forEach((id, r) => {
       const y = offset + r * (NODE_H + GAP_Y);
       yOf.set(id, y);
-      placed.push({ id, column: c, row: r, x: c * (NODE_W + GAP_X), y });
+      placed.push({ id, column: c, row: r, x: c * (nodeW + gap), y });
     });
   });
-  return { nodes: placed, width: columns * (NODE_W + GAP_X) - GAP_X, height, columns };
+  return { nodes: placed, nodeW, width: columns * (nodeW + gap) - gap, height, columns };
 }

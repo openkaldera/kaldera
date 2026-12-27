@@ -1,21 +1,19 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Download, Plus } from "lucide-react";
-import { buttonClass, Button, Container, DataTable, ErrorState, Input, Loading, PageHeader, Select, useNow, type Column } from "@openkaldera/ui";
-import { useNotices, useVolcanoStates } from "../api/hooks";
+import { buttonClass, Button, DataTable, ErrorState, Input, Loading, PageHeader, Select, useNow, type Column } from "@openkaldera/ui";
+import { useNotices } from "../api/hooks";
 import { useRegistryVolcanoes } from "../api/platform";
 import { NOTICE_STATUSES, type Notice } from "../api/schemas";
 import { COLOUR_CODES } from "../model/vona";
 import { CodeChip } from "../shared/codes";
-import { CodeTimeline } from "../shared/CodeTimeline";
-import { DeliveryBar } from "../shared/DeliveryBar";
+import { DeliveryText } from "../shared/DeliveryText";
 import { usePerms } from "../shared/perms";
 import { fmt, useAT } from "../text";
 import { ap } from "../shared/paths";
 import { StatusBadge } from "./StatusBadge";
 
 const DAY = 86_400_000;
-const RANGES = [90, 365, 730] as const;
 
 export function NoticesPage() {
   const t = useAT();
@@ -27,11 +25,11 @@ export function NoticesPage() {
   const code = params.get("code") ?? "";
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
-  const [range, setRange] = useState<(typeof RANGES)[number]>(365);
   const q = useNotices({ volcano, status, code, from: from ? new Date(`${from}T00:00:00Z`).toISOString() : undefined, to: to ? new Date(Date.parse(`${to}T00:00:00Z`) + DAY).toISOString() : undefined });
-  const all = useNotices({});
-  const states = useVolcanoStates();
   const vols = useRegistryVolcanoes();
+  const volcanoes = vols.data ?? [];
+  const many = volcanoes.length > 1;
+  const filtered = !!(volcano || status || code || from || to);
 
   const setParam = (k: string, v: string) => {
     const next = new URLSearchParams(params);
@@ -53,13 +51,13 @@ export function NoticesPage() {
           </Link>
         ),
       },
-      { id: "volcano", header: t("colVolcano"), sortValue: (n) => n.volcano_name, cell: (n) => n.volcano_name || n.volcano },
+      ...(many ? [{ id: "volcano", header: t("colVolcano"), sortValue: (n: Notice) => n.volcano_name, cell: (n: Notice) => n.volcano_name || n.volcano }] : []),
       {
         id: "code",
         header: t("colCode"),
         sortValue: (n) => n.current_code,
         cell: (n) => (
-          <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
             {n.previous_code && n.previous_code !== n.current_code && (
               <>
                 <CodeChip code={n.previous_code} />
@@ -71,19 +69,15 @@ export function NoticesPage() {
         ),
       },
       { id: "activity", header: t("colActivity"), sortValue: (n) => n.activity, cell: (n) => t(`act_${n.activity}`) },
-      { id: "status", header: t("colStatus"), sortValue: (n) => n.status, cell: (n) => <StatusBadge notice={n} /> },
-      { id: "issued", header: t("colIssued"), sortValue: (n) => Date.parse(n.issued_at ?? n.updated_at), cell: (n) => (n.issued_at ? fmt.utc(n.issued_at) : <span className="text-fg-muted">{t("notIssued")}</span>) },
-      { id: "delivery", header: t("colDelivery"), cell: (n) => (n.delivery ? <span className="block w-24"><DeliveryBar totals={n.delivery} /></span> : <span className="text-fg-muted">—</span>) },
-      { id: "people", header: t("colPeople"), cell: (n) => <span className="text-xs text-fg-muted">{[n.created_by, n.approved_by].filter(Boolean).join(" → ")}</span> },
+      { id: "issued", header: t("colIssued"), sortValue: (n) => Date.parse(n.issued_at ?? n.updated_at), cell: (n) => <span className="whitespace-nowrap">{n.issued_at ? fmt.utc(n.issued_at) : <span className="text-fg-muted">{t("notIssued")}</span>}</span> },
+      { id: "status", header: t("colStatus"), sortValue: (n) => n.status, cell: (n) => (n.status === "sent" && !n.corrected_by ? <span className="text-fg-muted">{t("status_sent")}</span> : <StatusBadge notice={n} />) },
+      { id: "delivery", header: t("colDelivery"), sortValue: (n) => n.delivery?.failed ?? -1, cell: (n) => (n.delivery ? <DeliveryText totals={n.delivery} /> : <span className="text-fg-muted">—</span>) },
     ],
-    [t],
+    [t, many],
   );
 
-  if (vols.isPending || states.isPending) return <Loading label={t("loading")} />;
-  const error = vols.error ?? states.error;
-  if (error) return <ErrorState error={error} onRetry={() => void (vols.refetch(), states.refetch())} />;
-  const volcanoes = vols.data ?? [];
-  const byId = new Map((states.data ?? []).map((s) => [s.volcano, s]));
+  if (vols.isPending) return <Loading label={t("loading")} />;
+  if (vols.error) return <ErrorState error={vols.error} onRetry={() => void vols.refetch()} />;
   const items = q.data ?? [];
 
   const exportCsv = () => {
@@ -102,7 +96,6 @@ export function NoticesPage() {
     <>
       <PageHeader
         title={t("noticesTitle")}
-        description={t("noticesDescription")}
         actions={
           perms.can("aviation.notices.create") && (
             <Link to={ap("compose")} className={buttonClass("primary")}>
@@ -112,30 +105,20 @@ export function NoticesPage() {
           )
         }
       />
-      <Container
-        title={t("timelineTitle")}
-        description={t("timelineDescription", { days: range })}
-        className="mb-4"
-        actions={<Select width="auto" aria-label={t("timelineRange")} value={String(range)} onChange={(e) => setRange(Number(e.target.value) as (typeof RANGES)[number])} options={RANGES.map((d) => ({ value: String(d), label: t("lastDays", { days: d }) }))} />}
-      >
-        <CodeTimeline
-          from={now - range * DAY}
-          to={now}
-          linkTo={(id) => ap(`notices/${id}`)}
-          lanes={volcanoes.map((v) => ({
-            key: v.id,
-            label: v.display_name,
-            history: byId.get(v.id)?.history ?? [],
-            ticks: (all.data ?? []).filter((n) => n.volcano === v.id && n.status === "sent").map((n) => ({ at: n.sent_at!, id: n.id, label: t("tickLabel", { number: n.number ?? "", code: t(`code_${n.current_code}`) }), test: !!n.status_indicator })),
-          }))}
-        />
-      </Container>
-      <div className="mb-3 grid grid-cols-1 gap-3 rounded-xl bg-surface p-4 sm:grid-cols-2 lg:grid-cols-5">
-        <Select aria-label={t("filterVolcano")} value={volcano} onChange={(e) => setParam("volcano", e.target.value)} options={[{ value: "", label: t("allVolcanoes") }, ...volcanoes.map((v) => ({ value: v.id, label: v.display_name }))]} />
-        <Select aria-label={t("filterStatus")} value={status} onChange={(e) => setParam("status", e.target.value)} options={[{ value: "", label: t("allStatuses") }, ...NOTICE_STATUSES.map((s) => ({ value: s, label: t(`status_${s}`) }))]} />
-        <Select aria-label={t("filterCode")} value={code} onChange={(e) => setParam("code", e.target.value)} options={[{ value: "", label: t("allCodes") }, ...COLOUR_CODES.map((c) => ({ value: c, label: t(`code_${c}`) }))]} />
-        <Input type="date" aria-label={t("filterFrom")} value={from} onChange={(e) => setParam("from", e.target.value)} />
-        <Input type="date" aria-label={t("filterTo")} value={to} onChange={(e) => setParam("to", e.target.value)} />
+      <div className="mb-[var(--d-gap)] flex flex-wrap items-center gap-2">
+        {many && <Select width="auto" aria-label={t("filterVolcano")} value={volcano} onChange={(e) => setParam("volcano", e.target.value)} options={[{ value: "", label: t("allVolcanoes") }, ...volcanoes.map((v) => ({ value: v.id, label: v.display_name }))]} />}
+        <Select width="auto" aria-label={t("filterStatus")} value={status} onChange={(e) => setParam("status", e.target.value)} options={[{ value: "", label: t("allStatuses") }, ...NOTICE_STATUSES.map((s) => ({ value: s, label: t(`status_${s}`) }))]} />
+        <Select width="auto" aria-label={t("filterCode")} value={code} onChange={(e) => setParam("code", e.target.value)} options={[{ value: "", label: t("allCodes") }, ...COLOUR_CODES.map((c) => ({ value: c, label: t(`code_${c}`) }))]} />
+        <span className="flex items-center gap-2">
+          <Input type="date" aria-label={t("filterFrom")} title={t("filterFrom")} max={to || undefined} value={from} onChange={(e) => setParam("from", e.target.value)} />
+          <span aria-hidden className="text-fg-muted">–</span>
+          <Input type="date" aria-label={t("filterTo")} title={t("filterTo")} min={from || undefined} value={to} onChange={(e) => setParam("to", e.target.value)} />
+        </span>
+        {filtered && (
+          <Button size="sm" variant="ghost" onClick={() => setParams({}, { replace: true })}>
+            {t("clearFilters")}
+          </Button>
+        )}
       </div>
       {q.isError ? (
         <ErrorState error={q.error} onRetry={() => q.refetch()} />

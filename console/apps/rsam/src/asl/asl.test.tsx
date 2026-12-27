@@ -7,7 +7,7 @@ import { ShellContext, type ShellContextValue } from "@openkaldera/app-sdk";
 import { setLocale } from "@openkaldera/i18n";
 import { setToken } from "@openkaldera/sdk";
 import { aslMessages } from "./messages";
-import { fromSummit, local, nearestRiver, offset, radius, surfaceLimits } from "./model";
+import { fromSummit, local, logTicks, nearestRiver, niceTicks, offset, radialExtent, radius, surfaceLimits } from "./model";
 import { CalibrationPage } from "./CalibrationPage";
 import { SourcesPage } from "./SourcesPage";
 import { aslApi, CALIBRATIONS } from "./test/fixtures";
@@ -100,18 +100,31 @@ describe("source geometry", () => {
   });
 });
 
+describe("source uncertainty and ticks", () => {
+  it("projects the ellipse on the line to the summit", () => {
+    const l = { e_m: 0, n_m: 1000, semi_major_m: 300, semi_minor_m: 100 };
+    expect(radialExtent({ ...l, azimuth_deg: 0 })).toBeCloseTo(300, 6);
+    expect(radialExtent({ ...l, azimuth_deg: 90 })).toBeCloseTo(100, 6);
+  });
+  it("gives a log axis decades over a wide range and round values over a narrow one", () => {
+    expect(logTicks(-1.2, 2.1).map((v) => Number(v.toPrecision(3)))).toEqual([0.1, 1, 10, 100]);
+    expect(logTicks(Math.log10(19), Math.log10(41))).toEqual([20, 30, 40]);
+    expect(niceTicks(0, 0.05, 3).map((v) => Number(v.toPrecision(3)))).toEqual([0, 0.02, 0.04]);
+  });
+});
+
 describe("seismic sources", () => {
-  it("draws the track, the tiles, the chosen window and DR, with links to the nearest river and post", async () => {
+  it("draws the track, the alarm, the chosen window and DR, with links to the nearest river and post", async () => {
     stub(VIEWER.concat("lahar.status.read", "obslog.log.read"));
     mount("/rsam/sources?range=6h", <SourcesPage />);
     expect(await screen.findByRole("group", { name: /Map of the source track/ })).toBeTruthy();
-    expect(screen.getByText("Latest source")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: /^Latest window/ })).toBeTruthy();
     expect(screen.getAllByText(/km south-west of the summit/).length).toBeGreaterThan(0);
     expect(await screen.findByRole("img", { name: /Misfit over the grid/ })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Nearest river: Gamma/ }).getAttribute("href")).toBe("/lahar/flow?volcano=volcano1&river=gamma");
     expect(screen.getByRole("link", { name: /Post Charlie/ }).getAttribute("href")).toBe("/obslog/log/new?volcano=volcano1&post=post-1");
     expect(await screen.findByRole("img", { name: /Reduced displacement, Surface waves/ })).toBeTruthy();
-    expect(screen.getByText("Standing")).toBeTruthy();
+    expect(await screen.findByText(/^Reduced displacement alarm: /)).toBeTruthy();
     const slider = screen.getByRole("slider", { name: /^Window/ });
     fireEvent.change(slider, { target: { value: "0" } });
     await waitFor(() => expect(screen.getByRole("heading", { name: /Window at/ }).textContent).toContain(slider.getAttribute("aria-valuetext")!));
@@ -130,7 +143,7 @@ describe("site factor calibration", () => {
     mount(`/rsam/sources/calibration?cal=${CALIBRATIONS.pending}`, <CalibrationPage />);
     expect(await screen.findByRole("img", { name: /Site factors \(log scale/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Accept and apply/ }).getAttribute("aria-disabled") ?? screen.getByRole("button", { name: /Accept and apply/ }).hasAttribute("disabled")).toBeTruthy();
-    expect(await screen.findByText("Run calibration")).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole("button", { name: /New calibration/ }).getAttribute("aria-disabled")).toBe("true"));
   });
 
   it("on accepting writes the factors to the volcano's settings before the review, and runs a calibration from chosen events", async () => {
@@ -150,6 +163,7 @@ describe("site factor calibration", () => {
     expect(Object.keys(doc.doc.asl.site_factors)).toHaveLength(7);
     expect(writes[review]!.body).toMatchObject({ decision: "accepted" });
 
+    fireEvent.click(screen.getByRole("button", { name: /New calibration/ }));
     const list = await screen.findByRole("list", { name: "Located events" });
     for (const box of within(list).getAllByRole("checkbox").slice(0, 2)) fireEvent.click(box);
     const run = screen.getByRole("button", { name: /Run calibration/ });

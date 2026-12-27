@@ -1,16 +1,17 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { clsx } from "clsx";
-import { Plus } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Plus } from "lucide-react";
 import { formatDateTime } from "@openkaldera/app-sdk";
-import { Button, EmptyState, ErrorState, Field, Flashbar, Input, Loading, Select, Tabs, Textarea, useNow } from "@openkaldera/ui";
+import { Button, EmptyState, ErrorState, Field, Input, Loading, Pager, SegmentedControl, type SegmentedOption, Select, tabId, Tabs, Textarea, useNow, usePaged } from "@openkaldera/ui";
 import { useAlarms, useDrills, useRaise, useSummary } from "../api/client";
-import { SEVERITIES, type Severity, type Summary } from "../api/schemas";
+import { SEVERITIES, type Alarm, type Severity, type Summary } from "../api/schemas";
 import { AlarmCard } from "../shared/AlarmCard";
 import { FormDialog } from "../shared/FormDialog";
 import { AlarmsFrame, useAlarmPermissions, useAT, useMe } from "../shared/frame";
-import { hhmm, Person, SEV, usePeople } from "../shared/ui";
+import { DrillBadge, hhmm, Person, SEV, usePeople } from "../shared/ui";
 import { StatusPicture } from "./StatusPicture";
+
+const LIMIT = 500;
 
 type View = "active" | "mine" | "shelved" | "closed";
 
@@ -21,7 +22,6 @@ export function BoardPage() {
   return (
     <AlarmsFrame
       title={t("boardTitle")}
-      description={t("boardDescription")}
       actions={perms.can("alarms.alarms.raise") ? <Button variant="primary" onClick={() => setRaising(true)}><Plus aria-hidden className="size-4" />{t("raise")}</Button> : undefined}
     >
       <Board />
@@ -34,172 +34,149 @@ function Board() {
   const t = useAT();
   const now = useNow(1000);
   const summary = useSummary();
-  const active = useAlarms({ state: "active", limit: 500 });
+  const active = useAlarms({ state: "active", limit: LIMIT });
   const drilling = useDrills().data?.drills.some((d) => d.result === "running");
   if (summary.error) return <ErrorState error={summary.error} onRetry={() => void summary.refetch()} />;
   if (!summary.data || !active.data) return <Loading label={t("loading")} />;
-  const s = summary.data;
-  const total = SEVERITIES.reduce((n, k) => n + (s.active[k] ?? 0), 0);
   return (
-    <div className="flex flex-col gap-[var(--d-gap-l)]">
-      {drilling && <Flashbar tone="info" title={t("drillRunningBoard")}><Link to="/alarms/drills" className="underline">{t("openDrills")}</Link></Flashbar>}
-      {total === 0 ? (
-        <Flashbar tone="ok" title={t("allClear")}>{t("allClearBody")}</Flashbar>
-      ) : (
-        s.unacknowledged > 0 && <Flashbar tone="bad" title={t("needsAck", { n: s.unacknowledged })}>{s.mine > 0 ? t("needsAckMine", { n: s.mine }) : t("needsAckBody")}</Flashbar>
+    <div className="flex flex-col gap-[var(--d-gap)]">
+      {drilling && (
+        <p role="status" className="flex flex-wrap items-center gap-2 text-sm text-fg-muted">
+          <DrillBadge />
+          {t("drillRunningBoard")}
+          <Link to="/alarms/drills" className="text-link hover:underline">{t("openDrills")}</Link>
+        </p>
       )}
-      <Bands s={s} />
-      <StatusPicture alarms={active.data} aside={<DutyStrip s={s} now={now} />} />
-      <AlarmList now={now} />
+      <div className="grid min-w-0 items-start gap-[var(--d-gap)] xl:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)]">
+        <AlarmList s={summary.data} now={now} />
+        <div className="grid min-w-0 items-start gap-[var(--d-gap)] md:max-xl:grid-cols-2">
+          <OnDuty s={summary.data} />
+          <StatusPicture alarms={active.data} />
+        </div>
+      </div>
     </div>
   );
 }
 
-/** Active alarms per priority as four bands, then where they stand in their lifecycle. */
-function Bands({ s }: { s: Summary }) {
+/** The alarms to work on: those nobody has taken first, with the counts per priority as the filter. */
+function AlarmList({ s, now }: { s: Summary; now: number }) {
   const t = useAT();
+  const [view, setView] = useState<View>("active");
+  const [severity, setSeverity] = useState<Severity | "">("");
+  const q = useAlarms({ state: view === "mine" ? "active" : view, mine: view === "mine", severity, limit: LIMIT });
+  const open = view === "active" || view === "mine";
   const total = SEVERITIES.reduce((n, k) => n + (s.active[k] ?? 0), 0);
-  const facts: [string, number, string][] = [
-    [t("factUnack"), s.unacknowledged, s.unacknowledged ? "text-bad" : "text-fg"],
-    [t("factAck"), s.acknowledged, "text-fg"],
-    [t("factShelved"), s.shelved, "text-fg"],
-    [t("factStanding"), s.standing, s.standing ? "text-warn" : "text-fg"],
-    [t("factUnrouted"), s.unrouted, s.unrouted ? "text-warn" : "text-fg"],
-    [t("factRaised24h"), s.raised_24h, "text-fg"],
+  const data = q.data ?? [];
+  const raised = open ? data.filter((a) => a.state === "raised") : [];
+  const handled = open ? data.filter((a) => a.state !== "raised") : [];
+  const { rows, pager } = usePaged(open ? [...raised, ...handled] : data, `${view}|${severity}`);
+  const waiting = view === "active" && !severity ? s.unacknowledged : raised.length;
+  const cards = (list: Alarm[]) => (
+    <ul className="divide-y divide-line">
+      {list.map((a) => <AlarmCard key={a.id} alarm={a} now={now} showState={view === "closed"} />)}
+    </ul>
+  );
+  const rowsRaised = open ? rows.filter((a) => a.state === "raised") : [];
+  const rowsHandled = open ? rows.filter((a) => a.state !== "raised") : [];
+  const tabs: { id: View; label: string }[] = [
+    { id: "active", label: `${t("tabActive")} (${total})` },
+    { id: "mine", label: `${t("tabMine")} (${s.mine})` },
+    { id: "shelved", label: `${t("tabShelved")} (${s.shelved})` },
+    { id: "closed", label: t("tabClosed") },
   ];
+  const priorities: SegmentedOption<Severity | "">[] = [
+    { value: "", label: t("anySeverity") },
+    ...SEVERITIES.map((k) => ({ value: k, label: `${SEV[k].short} ${t(SEV[k].key)}`, icon: SEV[k].icon, count: view === "active" ? (s.active[k] ?? 0) : undefined })),
+  ];
+  const lasting = view === "active" ? [s.standing > 0 && t("standingN", { n: s.standing }), s.unrouted > 0 && t("unroutedN", { n: s.unrouted })].filter(Boolean).join(" · ") : "";
   return (
-    <section aria-labelledby="al-bands" className="flex flex-col gap-[var(--d-gap-s)]">
-      <h2 id="al-bands" className="sr-only">{t("bandsTitle")}</h2>
-      <ul className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-[var(--d-gap-s)] lg:grid-cols-4">
-        {SEVERITIES.map((k) => {
-          const n = s.active[k] ?? 0;
-          const st = SEV[k];
-          const Icon = st.icon;
-          return (
-            <li key={k} className={clsx("relative flex min-w-0 items-center gap-[var(--d-gap-s)] overflow-hidden rounded-xl p-[min(1rem,var(--d-pad))]", n ? st.soft : "bg-surface")}>
-              <span aria-hidden className={clsx("hidden size-11 shrink-0 sm:flex items-center justify-center rounded-full", n ? "bg-surface" : "bg-surface-2")}>
-                <Icon className={clsx("size-5", n ? st.text : "text-fg-subtle")} />
-              </span>
-              <div className="min-w-0">
-                <div className="type-eyebrow">{st.short} · {t(st.key)}</div>
-                <div className={clsx("type-figure text-[1.75rem] leading-9", n ? st.text : "text-fg-muted")}>{n}</div>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      {total > 0 && (
-        <div aria-hidden className="flex h-2 overflow-hidden rounded-full bg-surface-2">
-          {SEVERITIES.map((k) => <span key={k} style={{ width: `${((s.active[k] ?? 0) / total) * 100}%`, background: SEV[k].stroke }} />)}
+    <section aria-labelledby="al-list" className="min-w-0 rounded-xl bg-surface pt-2">
+      <h2 id="al-list" className="sr-only">{t("listTitle")}</h2>
+      <div className="px-[var(--d-pad)]">
+        <Tabs label={t("listTitle")} tabs={tabs} value={view} onChange={setView} panelId="al-list-panel" />
+      </div>
+      <div id="al-list-panel" role="tabpanel" aria-labelledby={tabId("al-list-panel", view)}>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-[var(--d-pad)] py-3">
+          <SegmentedControl label={t("filterSeverity")} value={severity} options={priorities} onChange={setSeverity} />
+          {lasting && (
+            <p className="inline-flex items-center gap-1.5 text-sm text-warn">
+              <AlertTriangle aria-hidden className="size-4 shrink-0" />
+              {lasting}
+            </p>
+          )}
         </div>
-      )}
-      <dl className="grid grid-cols-3 gap-x-[var(--d-gap)] gap-y-2 rounded-xl bg-surface px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))] sm:grid-cols-6">
-        {facts.map(([label, n, tone]) => (
-          <div key={label} className="flex min-w-0 flex-col">
-            <dt className="text-xs text-fg-muted">{label}</dt>
-            <dd className={clsx("text-lg font-semibold tabular-nums", tone)}>{n}</dd>
+        {q.error ? (
+          <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+        ) : !q.data ? (
+          <Loading label={t("loading")} />
+        ) : data.length === 0 ? (
+          <Nothing view={view} filtered={severity !== ""} />
+        ) : open ? (
+          <div className="flex flex-col gap-3 pb-2">
+            {rowsRaised.length > 0 && (
+              <div>
+                <div role="status" className="mx-[var(--d-pad)] flex flex-wrap items-baseline gap-x-3 rounded-lg bg-bad-soft px-3 py-2">
+                  <h3 className="type-subheading text-bad">{t("needsAck", { n: waiting })}</h3>
+                  <p className="text-sm text-fg-muted">{t("needsAckBody")}</p>
+                </div>
+                {cards(rowsRaised)}
+              </div>
+            )}
+            {rowsHandled.length > 0 && (
+              <div>
+                <h3 className="type-subheading px-[var(--d-pad)] py-2 text-fg">{t("beingHandled", { n: handled.length })}</h3>
+                {cards(rowsHandled)}
+              </div>
+            )}
           </div>
-        ))}
-      </dl>
+        ) : (
+          cards(rows)
+        )}
+        {data.length > 25 && <Pager {...pager} noun={t("alarmsNoun")} />}
+      </div>
     </section>
   );
 }
 
-/** Each team's people on duty as faces, with when the shift hands over. */
-function DutyStrip({ s, now }: { s: Summary; now: number }) {
+function Nothing({ view, filtered }: { view: View; filtered: boolean }) {
+  const t = useAT();
+  if (filtered) return <EmptyState title={t("noneFiltered")} description={t("noneFilteredBody")} />;
+  if (view === "active") return <EmptyState icon={CheckCircle2} tone="ok" title={t("allClear")} description={t("allClearBody")} />;
+  if (view === "mine") return <EmptyState title={t("noneActive")} description={t("noneMineBody")} />;
+  return <EmptyState title={t(view === "closed" ? "noneClosed" : "noneShelved")} description={t(view === "closed" ? "noneClosedBody" : "noneShelvedBody")} />;
+}
+
+/** Each team's person on duty, who backs them up, and when the shift hands over. */
+function OnDuty({ s }: { s: Summary }) {
   const t = useAT();
   const name = usePeople();
   const me = useMe();
   if (s.duty.length === 0) return null;
   return (
-    <section aria-labelledby="al-duty" className="rounded-xl bg-surface p-[min(1rem,var(--d-pad))]">
-      <div className="mb-[var(--d-gap-s)] flex flex-wrap items-baseline justify-between gap-2">
+    <section aria-labelledby="al-duty" className="min-w-0 rounded-xl bg-surface p-[var(--d-pad)]">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="al-duty" className="type-heading text-fg">{t("onDutyNow")}</h2>
         <Link to="/alarms/rota" className="text-sm text-link hover:underline">{t("openRota")}</Link>
       </div>
-      <ul className="grid gap-[var(--d-gap-s)] md:grid-cols-2 xl:grid-cols-1">
-        {s.duty.map((d) => (
-          <li key={d.team_id} className="flex min-w-0 flex-col gap-2 rounded-lg bg-surface-2 p-[min(0.75rem,var(--d-pad))]">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="text-sm font-semibold text-fg">{d.display_name}</span>
-              <span className="text-xs text-fg-muted">{t("handsOverAt", { time: formatDateTime(d.on_duty.until, hhmm) })}</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-[min(1.25rem,var(--d-gap-l))] gap-y-2">
-              {d.on_duty.primary ? (
-                <span className="flex items-center gap-2">
-                  <Person email={d.on_duty.primary} name={name(d.on_duty.primary)} size="lg" faceOnly label={t("targetPrimary")} />
-                  <span className="flex min-w-0 flex-col">
-                    <span className="text-sm font-semibold text-fg">{name(d.on_duty.primary)}{d.on_duty.primary === me && ` · ${t("you")}`}</span>
-                    <span className="text-xs text-fg-muted">{t("targetPrimary")}{d.on_duty.override_id && ` · ${t("covering")}`}</span>
-                  </span>
-                </span>
-              ) : (
-                <span className="text-sm text-bad">{t("noOneOnDuty")}</span>
-              )}
-              {d.on_duty.secondary && (
-                <span className="flex items-center gap-2">
-                  <Person email={d.on_duty.secondary} name={name(d.on_duty.secondary)} faceOnly label={t("targetSecondary")} />
-                  <span className="flex flex-col">
-                    <span className="text-sm text-fg">{name(d.on_duty.secondary)}</span>
-                    <span className="text-xs text-fg-muted">{t("targetSecondary")}</span>
-                  </span>
-                </span>
-              )}
-              {d.on_duty.head && (
-                <span className="flex items-center gap-2">
-                  <Person email={d.on_duty.head} name={name(d.on_duty.head)} size="sm" faceOnly label={t("targetHead")} />
-                  <span className="flex flex-col">
-                    <span className="text-sm text-fg">{name(d.on_duty.head)}</span>
-                    <span className="text-xs text-fg-muted">{t("targetHead")}</span>
-                  </span>
-                </span>
-              )}
-            </div>
-            <div aria-hidden className="h-1 overflow-hidden rounded-full bg-surface">
-              <span className="block h-full bg-accent" style={{ width: `${Math.min(100, Math.max(0, ((now - Date.parse(d.on_duty.shift_start)) / (Date.parse(d.on_duty.shift_end) - Date.parse(d.on_duty.shift_start))) * 100))}%` }} />
-            </div>
-          </li>
-        ))}
+      <ul className="mt-1 divide-y divide-line">
+        {s.duty.map(({ team_id, display_name, on_duty: d }) => {
+          const backup = [d.secondary && `${t("targetSecondary")}: ${name(d.secondary)}`, d.head && `${t("targetHead")}: ${name(d.head)}`].filter(Boolean).join(" · ");
+          return (
+            <li key={team_id} className="flex min-w-0 items-start gap-3 py-3 last:pb-0">
+              {d.primary && <Person email={d.primary} name={name(d.primary)} faceOnly label={t("targetPrimary")} />}
+              <div className="min-w-0 flex-1">
+                {d.primary ? (
+                  <p className="text-sm font-semibold text-fg">{name(d.primary)}{d.primary === me && ` · ${t("you")}`}{d.override_id && ` · ${t("covering")}`}</p>
+                ) : (
+                  <p className="text-sm font-semibold text-bad">{t("noOneOnDuty")}</p>
+                )}
+                <p className="text-xs text-fg-muted">{display_name} · {t("untilTime", { time: formatDateTime(d.until, hhmm) })}</p>
+                {backup && <p className="mt-1 text-xs text-fg-muted">{backup}</p>}
+              </div>
+            </li>
+          );
+        })}
       </ul>
-    </section>
-  );
-}
-
-function AlarmList({ now }: { now: number }) {
-  const t = useAT();
-  const [view, setView] = useState<View>("active");
-  const [severity, setSeverity] = useState("");
-  const q = useAlarms({ state: view === "mine" ? "active" : view, mine: view === "mine", severity, limit: 200 });
-  const tabs: { id: View; label: string }[] = [
-    { id: "active", label: t("tabActive") },
-    { id: "mine", label: t("tabMine") },
-    { id: "shelved", label: t("tabShelved") },
-    { id: "closed", label: t("tabClosed") },
-  ];
-  return (
-    <section aria-labelledby="al-list" className="flex flex-col gap-[var(--d-gap-s)]">
-      <div className="flex flex-wrap items-end justify-between gap-[var(--d-gap-s)]">
-        <h2 id="al-list" className="type-heading text-fg">{t("listTitle")}</h2>
-        <div className="w-44">
-          <Field label={t("filterSeverity")}>
-            <Select value={severity} onChange={(e) => setSeverity(e.target.value)} options={[{ value: "", label: t("anySeverity") }, ...SEVERITIES.map((k) => ({ value: k, label: `${SEV[k].short} ${t(SEV[k].key)}` }))]} />
-          </Field>
-        </div>
-      </div>
-      <Tabs label={t("listTitle")} tabs={tabs} value={view} onChange={setView} panelId="al-list-panel" />
-      <div id="al-list-panel" role="tabpanel">
-        {q.error ? (
-          <ErrorState error={q.error} onRetry={() => void q.refetch()} />
-        ) : !q.data ? (
-          <Loading label={t("loading")} />
-        ) : q.data.length === 0 ? (
-          <EmptyState title={t(view === "closed" ? "noneClosed" : view === "shelved" ? "noneShelved" : "noneActive")} description={t(view === "closed" ? "noneClosedBody" : view === "shelved" ? "noneShelvedBody" : view === "mine" ? "noneMineBody" : "noneActiveBody")} headingLevel={3} />
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {q.data.map((a) => <AlarmCard key={a.id} alarm={a} now={now} />)}
-          </ul>
-        )}
-      </div>
     </section>
   );
 }

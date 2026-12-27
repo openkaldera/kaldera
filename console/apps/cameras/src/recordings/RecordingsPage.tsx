@@ -1,12 +1,12 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { Ban, Film, Pin, PinOff, Plus, Settings2 } from "lucide-react";
+import { Ban, Film, Pin, PinOff, Plus } from "lucide-react";
 import { formatRelative } from "@openkaldera/i18n";
 import { useInputZone, useNotify } from "@openkaldera/app-sdk";
 import { useMediaStreams, usePlatformPermissions, type MediaStream } from "@openkaldera/sdk";
 import { Badge, Button, buttonClass, Checkbox, Container, Dialog, EmptyState, ErrorState, Field, FieldError, IconButton, Input, ListFilter, Loading, Pager, SegmentedControl, Select, StatusGlyph, textMatches, useNow, usePaged } from "@openkaldera/ui";
 import { cameraAtHref } from "../links";
-import { useAppPath } from "../shared/ViewSwitch";
+import { useAppPath } from "../shared/path";
 import { fmt } from "../text";
 import { cameraName } from "../model";
 import { useBuffers, useCancelClip, useClips, useKeepClip, useRequestClip, type Clip } from "./api";
@@ -48,12 +48,7 @@ export function RecordingsPage() {
     <div className="flex flex-col gap-[var(--d-gap-s)] p-[min(0.75rem,var(--d-pad))]">
       <header className="flex flex-wrap items-center gap-x-[var(--d-gap-s)] gap-y-2 pb-2">
         <h1 className="text-lg font-semibold text-fg">{t("recTitle")}</h1>
-        <p className="text-xs text-fg-muted">{t("recDescription")}</p>
         <div className="ms-auto flex flex-wrap items-center gap-2">
-          <Link to="../retention" relative="path" className={buttonClass("secondary", "sm")}>
-            <Settings2 aria-hidden className="size-4" />
-            {t("retentionLink")}
-          </Link>
           {canRequest && rows.length > 0 && (
             <Button size="sm" variant="primary" onClick={() => open(camera ?? rows[0]!.sid)}>
               <Plus aria-hidden className="size-4" />
@@ -69,7 +64,7 @@ export function RecordingsPage() {
       ) : rows.length === 0 ? (
         <EmptyState icon={Film} title={t("buffersEmpty")} description={t("buffersEmptyHint")} />
       ) : (
-        <Container title={t("buffersTitle")} description={canRequest ? t("buffersHintRequest") : t("buffersHint")} flush>
+        <Container title={t("buffersTitle")} description={canRequest ? t("buffersHintRequest") : undefined} flush>
           <BufferList rows={rows} clips={all} win={win} now={now} nameOf={nameOf} selected={camera} onSelect={setCamera} onPick={canRequest ? open : undefined} />
         </Container>
       )}
@@ -124,10 +119,9 @@ function BufferList({
                   <button type="button" aria-pressed={on} onClick={() => onSelect(on ? null : r.sid)} className="truncate text-start text-sm font-medium text-fg hover:underline">
                     {name}
                   </button>
-                  <Badge tone={r.source === "nvr" ? "info" : "neutral"}>{t(r.source === "nvr" ? "sourceNvr" : "sourceAgent")}</Badge>
                 </div>
                 <p className="ps-[18px] text-xs text-fg-muted">
-                  {r.station_id} · {r.online ? t("online") : t("offlineSince", { time: r.last_seen ? formatRelative(r.last_seen, now) : "–" })} · {t(`state_${r.state}`)}
+                  {[r.station_id, t(r.source === "nvr" ? "sourceNvr" : "sourceAgent"), r.online ? null : t("offlineSince", { time: r.last_seen ? formatRelative(r.last_seen, now) : "–" }), t(`state_${r.state}`)].filter(Boolean).join(" · ")}
                 </p>
                 <p className="ps-[18px] text-xs tabular-nums text-fg-muted">
                   {fmt.bytes(r.bytes)} · {t("files", { count: r.files })}
@@ -148,13 +142,14 @@ function BufferList({
         })}
       </ul>
       {rows.length > 25 && <Pager {...pager} noun={t("colCamera").toLowerCase()} />}
-      <Legend />
+      <Legend clips={clips.filter((c) => Date.parse(c.to) > win.from)} />
     </div>
   );
 }
 
-function Legend() {
+function Legend({ clips }: { clips: Clip[] }) {
   const t = useRecT();
+  const tones = new Set(clips.map((c) => CLIP_TONE[c.state]));
   const item = (cls: string, label: string, style?: React.CSSProperties) => (
     <span className="inline-flex items-center gap-1.5">
       <span aria-hidden className={`inline-block h-3 w-5 rounded-[2px] ${cls}`} style={style} />
@@ -165,9 +160,11 @@ function Legend() {
     <p className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-[var(--d-pad)] py-2 text-xs text-fg-muted">
       {item("bg-accent/75", t("legendRecorded"))}
       {item("bg-surface-2", t("legendGap"), { backgroundImage: "repeating-linear-gradient(135deg, transparent 0 3px, var(--c-line) 3px 4px)" })}
-      {item("bg-info", t("legendClipActive"))}
-      {item("bg-ok", t("legendClipDone"))}
-      {item("bg-bad", t("legendClipFailed"))}
+      {tones.has("info") && item("bg-info", t("legendClipActive"))}
+      {tones.has("ok") && item("bg-ok", t("legendClipDone"))}
+      {tones.has("warn") && item("bg-warn", t("clip_partial"))}
+      {tones.has("bad") && item("bg-bad", t("legendClipFailed"))}
+      {tones.has("neutral") && item("bg-fg-muted", t("legendClipIdle"))}
     </p>
   );
 }
@@ -207,6 +204,7 @@ function ClipTable({
   const [group, setGroup] = useState<ClipGroup>("all");
   const shown = clips.filter((c) => (!camera || c.sid === camera) && (group === "all" || clipGroup(c.state) === group));
   const count = (g: ClipGroup) => clips.filter((c) => (!camera || c.sid === camera) && (g === "all" || clipGroup(c.state) === g)).length;
+  const { rows, pager } = usePaged(shown, `${camera ?? ""}:${group}`);
   const cell = "px-3 py-2 align-top";
   return (
     <Container
@@ -231,87 +229,90 @@ function ClipTable({
       ) : shown.length === 0 ? (
         <p className="px-[var(--d-pad)] py-4 text-sm text-fg-muted">{t("clipsEmpty")}</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[56rem] text-sm">
-            <caption className="sr-only">{t("clipsTitle")}</caption>
-            <thead className="text-xs text-fg-muted">
-              <tr className="border-b border-line">
-                {(["colCamera", "colWindow", "colReason", "colState", "colRequested", "colKeep", "colActions"] as const).map((k, i) => (
-                  <th key={k} scope="col" className={`py-2 text-start font-medium ${i === 0 ? "ps-4 pe-3" : "px-3"}`}>
-                    {k === "colActions" ? <span className="sr-only">{t(k)}</span> : t(k)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((c) => {
-                const name = nameOf(c.sid);
-                const mins = Math.round((Date.parse(c.to) - Date.parse(c.from)) / 60_000);
-                return (
-                  <tr key={c.id} className="border-b border-line last:border-0">
-                    <td className={`${cell} ps-4`}>
-                      <span className="font-medium text-fg">{name}</span>
-                      <p className="text-xs text-fg-muted">{c.station_id}</p>
-                    </td>
-                    <td className={`${cell} tabular-nums`}>
-                      {fmt.dateTime(c.from)}
-                      <p className="text-xs text-fg-muted">{t("minutes", { count: mins })}</p>
-                    </td>
-                    <td className={cell}>
-                      <Badge tone={c.reason === "manual" ? "neutral" : c.reason === "event" ? "info" : "warn"}>{t(`reason_${c.reason}`)}</Badge>
-                      {(c.title || c.ref) && <p className="max-w-64 truncate text-xs text-fg-muted">{c.title || c.ref}</p>}
-                    </td>
-                    <td className={cell}>
-                      <Badge tone={CLIP_TONE[c.state]}>{t(`clip_${c.state}`)}</Badge>
-                      <Progress c={c} />
-                      <ClipWhy c={c} />
-                    </td>
-                    <td className={`${cell} text-xs text-fg-muted`}>
-                      <span className="text-sm text-fg">{who(c.requested_by) || "–"}</span>
-                      <p title={fmt.dateTime(c.requested_at)}>{formatRelative(c.requested_at, now)}</p>
-                    </td>
-                    <td className={cell}>
-                      {canManage ? (
-                        <IconButton
-                          size="sm"
-                          variant="ghost"
-                          icon={c.keep ? Pin : PinOff}
-                          aria-pressed={c.keep}
-                          label={t("keepToggle", { camera: name, time: fmt.dateTime(c.from) })}
-                          disabled={keep.isPending}
-                          onClick={() => keep.mutate({ id: c.id, keep: !c.keep }, { onError: (e) => notify({ type: "error", header: t("keepFailed"), content: e.message }) })}
-                        />
-                      ) : (
-                        <span className="text-xs text-fg-muted">{c.keep ? t("kept") : "–"}</span>
-                      )}
-                    </td>
-                    <td className={`${cell} pe-4 text-end`}>
-                      <div className="flex justify-end gap-2">
-                        {hasFiles(c.state) && streams.has(c.sid) && (
-                          <Link to={path(cameraAtHref(c.sid, c.from))} className={buttonClass("secondary", "xs")} aria-label={t("openClipFor", { camera: name, time: fmt.dateTime(c.from) })}>
-                            {t("openClip")}
-                          </Link>
-                        )}
-                        {canRequest && isActive(c.state) && (
-                          <Button
-                            size="xs"
+        <>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[56rem] text-sm">
+              <caption className="sr-only">{t("clipsTitle")}</caption>
+              <thead className="text-xs text-fg-muted">
+                <tr className="border-b border-line">
+                  {(["colCamera", "colWindow", "colReason", "colState", "colRequested", "colKeep", "colActions"] as const).map((k, i) => (
+                    <th key={k} scope="col" className={`py-2 text-start font-medium ${i === 0 ? "ps-4 pe-3" : "px-3"}`}>
+                      {k === "colActions" ? <span className="sr-only">{t(k)}</span> : t(k)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((c) => {
+                  const name = nameOf(c.sid);
+                  const mins = Math.round((Date.parse(c.to) - Date.parse(c.from)) / 60_000);
+                  return (
+                    <tr key={c.id} className="border-b border-line last:border-0">
+                      <td className={`${cell} ps-4`}>
+                        <span className="font-medium text-fg">{name}</span>
+                        <p className="text-xs text-fg-muted">{c.station_id}</p>
+                      </td>
+                      <td className={`${cell} whitespace-nowrap tabular-nums`}>
+                        {fmt.dateTime(c.from)}
+                        <p className="text-xs text-fg-muted">{t("minutes", { count: mins })}</p>
+                      </td>
+                      <td className={cell}>
+                        {t(`reason_${c.reason}`)}
+                        {(c.title || c.ref) && <p className="max-w-64 truncate text-xs text-fg-muted">{c.title || c.ref}</p>}
+                      </td>
+                      <td className={cell}>
+                        {CLIP_TONE[c.state] === "warn" || CLIP_TONE[c.state] === "bad" ? <Badge tone={CLIP_TONE[c.state]}>{t(`clip_${c.state}`)}</Badge> : t(`clip_${c.state}`)}
+                        <Progress c={c} />
+                        <ClipWhy c={c} />
+                      </td>
+                      <td className={`${cell} text-xs text-fg-muted`}>
+                        <span className="text-sm text-fg">{who(c.requested_by) || "–"}</span>
+                        <p title={fmt.dateTime(c.requested_at)}>{formatRelative(c.requested_at, now)}</p>
+                      </td>
+                      <td className={cell}>
+                        {canManage ? (
+                          <IconButton
+                            size="sm"
                             variant="ghost"
-                            disabled={cancel.isPending}
-                            aria-label={t("cancelClipFor", { camera: name, time: fmt.dateTime(c.from) })}
-                            onClick={() => cancel.mutate(c.id, { onSuccess: () => notify({ type: "success", header: t("clipCancelled") }), onError: (e) => notify({ type: "error", header: t("cancelFailed"), content: e.message }) })}
-                          >
-                            <Ban aria-hidden className="size-3.5" />
-                            {t("cancel")}
-                          </Button>
+                            icon={c.keep ? Pin : PinOff}
+                            aria-pressed={c.keep}
+                            label={t("keepToggle", { camera: name, time: fmt.dateTime(c.from) })}
+                            disabled={keep.isPending}
+                            onClick={() => keep.mutate({ id: c.id, keep: !c.keep }, { onError: (e) => notify({ type: "error", header: t("keepFailed"), content: e.message }) })}
+                          />
+                        ) : (
+                          <span className="text-xs text-fg-muted">{c.keep ? t("kept") : "–"}</span>
                         )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                      </td>
+                      <td className={`${cell} pe-4 text-end`}>
+                        <div className="flex justify-end gap-2">
+                          {hasFiles(c.state) && streams.has(c.sid) && (
+                            <Link to={path(cameraAtHref(c.sid, c.from))} className={buttonClass("secondary", "xs")} aria-label={t("openClipFor", { camera: name, time: fmt.dateTime(c.from) })}>
+                              {t("openClip")}
+                            </Link>
+                          )}
+                          {canRequest && isActive(c.state) && (
+                            <Button
+                              size="xs"
+                              variant="ghost"
+                              disabled={cancel.isPending}
+                              aria-label={t("cancelClipFor", { camera: name, time: fmt.dateTime(c.from) })}
+                              onClick={() => cancel.mutate(c.id, { onSuccess: () => notify({ type: "success", header: t("clipCancelled") }), onError: (e) => notify({ type: "error", header: t("cancelFailed"), content: e.message }) })}
+                            >
+                              <Ban aria-hidden className="size-3.5" />
+                              {t("cancel")}
+                            </Button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {shown.length > 25 && <Pager {...pager} noun={t("clipsNoun")} />}
+        </>
       )}
     </Container>
   );

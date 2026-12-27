@@ -1,6 +1,5 @@
-import type { Condition, Criterion } from "../api/schemas";
+import type { Condition } from "../api/schemas";
 import { hoursText, num, type FT } from "./frame";
-import { needed } from "./rules";
 
 const OP_TEXT: Record<string, string> = { ">": ">", ">=": "≥", "<": "<", "<=": "≤" };
 export const opText = (op: string) => OP_TEXT[op] ?? op;
@@ -44,19 +43,4 @@ export function measureText(t: FT, c: Condition, unit: string): string {
     case "ratio":
       return t("mRatio", { w, op, v, b: hoursText(t, c.baseline_h || c.window_h * 4) });
   }
-}
-
-/** The combiner: AND, OR or "2 of 3". */
-export function combinerText(t: FT, r: Pick<Criterion, "match" | "at_least" | "conditions">): string {
-  if (r.conditions.length < 2) return "";
-  return r.match === "all" ? t("andWord") : r.match === "any" ? t("orWord") : t("kOfN", { k: needed(r), n: r.conditions.length });
-}
-
-/** The whole rule in one sentence, for screen readers and the rule list. */
-export function ruleSentence(t: FT, r: Criterion, unitOf: (kind: string) => string): string {
-  const parts = r.conditions.map((c) => `${inputText(t, c)} ${measureText(t, c, unitOf(c.input.kind))}`);
-  const hold = r.hold_h > 0 ? t("sentenceHold", { h: hoursText(t, r.hold_h) }) : "";
-  const join = r.match === "all" ? t("andWord") : r.match === "any" ? t("orWord") : ";";
-  const head = r.match === "at_least" ? t("sentenceAtLeast", { k: needed(r), n: r.conditions.length }) : "";
-  return t("sentence", { rule: r.display_name, severity: t(`sev_${r.severity}`), conditions: `${head}${parts.join(` ${join} `)}`, hold });
 }

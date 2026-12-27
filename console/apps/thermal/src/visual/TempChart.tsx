@@ -7,7 +7,7 @@ import { clock, dayText, degC, metricOf, niceTicks, timeTicks, useWidth } from "
  * One region's temperature over time: the measured value, its rolling baseline, the alarm threshold, and anomalous
  * frames marked. A click picks the nearest frame.
  */
-export function TempChart({ samples, metric, threshold, from, to, label, height = 150, picked, onPick, z = 4 }: {
+export function TempChart({ samples, metric, threshold, from, to, label, height = 150, picked, onPick, z = 4, axis, margin }: {
   samples: Sample[];
   metric: Metric;
   threshold: number | null;
@@ -19,13 +19,17 @@ export function TempChart({ samples, metric, threshold, from, to, label, height 
   onPick?: (s: Sample) => void;
   /** Deviations above the baseline that make a frame anomalous. */
   z?: number;
+  /** Whether the time axis is written under this chart. */
+  axis: boolean;
+  /** Room at the end for the threshold, the same in every chart of a stack so that they line up. */
+  margin: boolean;
 }) {
   const t = useTT();
   const clip = useId().replace(/:/g, "");
   const [ref, cw] = useWidth<HTMLDivElement>();
   const W = Math.max(260, cw || 520);
   const H = height;
-  const L = 44, R = 8, T = 8, B = 20;
+  const L = 44, R = margin ? 84 : 8, T = 8, B = axis ? 24 : 8;
   const t0 = Date.parse(from), t1 = Date.parse(to);
   const vals = samples.map((s) => metricOf(s, metric));
   const base = samples.flatMap((s) => (s.baseline_c === null ? [] : [s.baseline_c]));
@@ -46,6 +50,7 @@ export function TempChart({ samples, metric, threshold, from, to, label, height 
     return d;
   };
   const ms = samples.map((s) => Date.parse(s.at));
+  const limitY = threshold === null ? 0 : Math.min(y(threshold) + 4, H - B - 14);
   const anomalies = samples.filter((s) => s.anomalous).length;
   const last = samples[samples.length - 1];
   const summary = last
@@ -72,33 +77,39 @@ export function TempChart({ samples, metric, threshold, from, to, label, height 
             <text x={L - 6} y={y(v) + 4} textAnchor="end" fontSize={12} fill="var(--c-fg-muted)">{v}°</text>
           </g>
         ))}
-        {xt.map((m) => (
-          <text key={m} x={x(m)} y={H - 4} textAnchor="middle" fontSize={12} fill="var(--c-fg-muted)">{multiDay ? dayText(new Date(m).toISOString()) : clock(new Date(m).toISOString())}</text>
+        {axis && xt.map((m) => (
+          <text key={m} x={x(m)} y={H - 6} textAnchor="middle" fontSize={12} fill="var(--c-fg-muted)">{multiDay ? dayText(new Date(m).toISOString()) : clock(new Date(m).toISOString())}</text>
         ))}
         <g clipPath={`url(#${clip})`}>
           <path d={path(samples.map((s, i) => [ms[i]!, s.baseline_c !== null && s.spread_c !== null ? s.baseline_c + z * s.spread_c : null]))} fill="none" stroke="var(--c-fg-subtle)" strokeWidth={1} strokeDasharray="2 3" />
           <path d={path(samples.map((s, i) => [ms[i]!, s.baseline_c]))} fill="none" stroke="var(--c-fg-muted)" strokeWidth={1.5} strokeDasharray="6 4" />
-          {threshold !== null && <line x1={L} x2={W - R} y1={y(threshold)} y2={y(threshold)} stroke="var(--c-bad)" strokeWidth={1.5} strokeDasharray="8 4" />}
+          {threshold !== null && <line x1={L} x2={W - R} y1={y(threshold)} y2={y(threshold)} stroke="var(--c-bad)" />}
           <path d={path(samples.map((s, i) => [ms[i]!, metricOf(s, metric)]))} fill="none" stroke="var(--th-ramp-3)" strokeWidth={2} strokeLinejoin="round" />
           {samples.map((s, i) => s.anomalous && <circle key={s.at} cx={x(ms[i]!)} cy={y(metricOf(s, metric))} r={3} fill="var(--c-warn)" stroke="var(--c-surface)" strokeWidth={1} />)}
           {p && <line x1={x(Date.parse(p.at))} x2={x(Date.parse(p.at))} y1={T} y2={H - B} stroke="var(--c-accent)" strokeWidth={1.5} />}
         </g>
-        {threshold !== null && <text x={W - R - 2} y={y(threshold) - 4} textAnchor="end" fontSize={12} fill="var(--c-bad)">{t("thresholdShort", { v: degC(threshold) })}</text>}
+        {threshold !== null && (
+          <g>
+            <text x={W - R + 6} y={limitY} fontSize={12} fill="var(--c-bad)">{t("keyThreshold")}</text>
+            <text x={W - R + 6} y={limitY + 14} fontSize={12} fill="var(--c-fg-muted)">{degC(threshold)}</text>
+          </g>
+        )}
       </svg>
     </div>
   );
 }
 
-export function ChartKey({ z = 4 }: { z?: number }) {
+/** The marks in a stack of charts, only those drawn; a threshold is named at its line. */
+export function ChartKey({ z = 4, samples }: { z?: number; samples: Sample[] }) {
   const t = useTT();
+  if (samples.length === 0) return null;
   const item = (el: React.ReactNode, text: string) => <span className="inline-flex items-center gap-1.5">{el}{text}</span>;
   return (
-    <p className="flex flex-wrap gap-x-[var(--d-gap)] gap-y-1 text-xs text-fg-muted">
+    <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted">
       {item(<svg aria-hidden width="18" height="6"><line x1="0" x2="18" y1="3" y2="3" stroke="var(--th-ramp-3)" strokeWidth="2" /></svg>, t("keyMeasured"))}
-      {item(<svg aria-hidden width="18" height="6"><line x1="0" x2="18" y1="3" y2="3" stroke="var(--c-fg-muted)" strokeWidth="1.5" strokeDasharray="6 4" /></svg>, t("keyBaseline"))}
-      {item(<svg aria-hidden width="18" height="6"><line x1="0" x2="18" y1="3" y2="3" stroke="var(--c-fg-subtle)" strokeDasharray="2 3" /></svg>, t("keyBand", { z }))}
-      {item(<svg aria-hidden width="18" height="6"><line x1="0" x2="18" y1="3" y2="3" stroke="var(--c-bad)" strokeWidth="1.5" strokeDasharray="8 4" /></svg>, t("keyThreshold"))}
-      {item(<svg aria-hidden width="8" height="8"><circle cx="4" cy="4" r="3" fill="var(--c-warn)" /></svg>, t("keyAnomaly"))}
+      {samples.some((s) => s.baseline_c !== null) && item(<svg aria-hidden width="18" height="6"><line x1="0" x2="18" y1="3" y2="3" stroke="var(--c-fg-muted)" strokeWidth="1.5" strokeDasharray="6 4" /></svg>, t("keyBaseline"))}
+      {samples.some((s) => s.baseline_c !== null && s.spread_c !== null) && item(<svg aria-hidden width="18" height="6"><line x1="0" x2="18" y1="3" y2="3" stroke="var(--c-fg-subtle)" strokeDasharray="2 3" /></svg>, t("keyBand", { z }))}
+      {samples.some((s) => s.anomalous) && item(<svg aria-hidden width="8" height="8"><circle cx="4" cy="4" r="3" fill="var(--c-warn)" /></svg>, t("keyAnomaly"))}
     </p>
   );
 }

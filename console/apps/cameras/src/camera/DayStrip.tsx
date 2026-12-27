@@ -30,12 +30,13 @@ export function DayStrip({ sid, day, intervalS, since, hour, onHour, now }: { si
             <button
               key={x.start}
               type="button"
+              data-compact=""
               title={label}
               aria-label={label}
               aria-pressed={hour === i}
               disabled={x.files === 0}
               onClick={() => onHour(hour === i ? null : i)}
-              className={`flex h-full flex-1 items-end rounded-sm focus-visible:outline-2 focus-visible:outline-accent ${hour === i ? "bg-accent-soft ring-1 ring-accent" : "hover:bg-surface-2"}`}
+              className={`flex h-full min-w-0 flex-1 items-end rounded-sm focus-visible:outline-2 focus-visible:outline-accent ${hour === i ? "bg-accent-soft ring-1 ring-accent" : "hover:bg-surface-2"}`}
             >
               <span className={`block w-full rounded-sm ${tone}`} style={{ height: `${x.expected === 0 ? 4 : Math.max(6, share * 100)}%` }} />
             </button>

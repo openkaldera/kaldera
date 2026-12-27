@@ -113,7 +113,7 @@ export type AppDefinition = {
   /** Whether the app's pages are each about one volcano; false when left out. A route can say otherwise. */
   volcano?: VolcanoScope;
   help?: AppHelp;
-  /** Absolute old paths this app answers for ("/facilities/posts" → "/network/places?kind=post"), for bookmarks. */
+  /** Absolute paths without a page of their own that open one of this app's ("/seismic" → "/seismic/picker"). */
   redirects?: { from: string; to: string }[];
 };
 

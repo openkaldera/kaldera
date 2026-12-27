@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, ListChecks, SearchX } from "lucide-react";
 import { useNotify } from "@openkaldera/app-sdk";
@@ -62,23 +63,6 @@ function TaskList({ tasks, byId, filter, planTitle, todayDay, setFilter }: TaskV
 
   return (
     <>
-      {canBulk && (
-        <div className="flex min-h-9 shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line bg-surface-2/40 px-3 py-0.5 lg:px-4">
-          <label className="inline-flex min-h-6 items-center gap-3 text-xs text-fg-muted">
-            <input
-              type="checkbox"
-              className="ms-1 size-4 accent-accent"
-              checked={all}
-              ref={(el) => {
-                if (el) el.indeterminate = sel.length > 0 && !all;
-              }}
-              onChange={(e) => setSelected(e.target.checked ? new Set(visibleIds) : new Set())}
-            />
-            {sel.length ? t("selectedCount", { count: sel.length }) : t("selectAll")}
-          </label>
-          {sel.length > 0 && <BulkBar ids={sel} onDone={() => setSelected(new Set())} />}
-        </div>
-      )}
       <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
         {groups.map((g) => {
           const name = groupLabel(t, filter.group, g.key, { planTitle, nameOf: people.nameOf, station: stations.label });
@@ -86,8 +70,8 @@ function TaskList({ tasks, byId, filter, planTitle, todayDay, setFilter }: TaskV
           return (
             <section key={g.id} aria-label={filter.group === "none" ? t("tasksTitle") : name}>
               {filter.group !== "none" && (
-                <h2 className="sticky top-0 z-[2] border-b border-line bg-surface-2">
-                  <button type="button" aria-expanded={g.open} onClick={() => setFolds((f) => ({ ...f, [g.id]: !g.open }))} className="flex h-8 w-full items-center gap-2 px-3 text-start text-xs font-semibold text-fg focus-visible:-outline-offset-2 lg:px-4">
+                <h2 className="sticky top-0 z-[2] border-b border-line bg-surface">
+                  <button type="button" aria-expanded={g.open} onClick={() => setFolds((f) => ({ ...f, [g.id]: !g.open }))} className={clsx("flex h-10 w-full items-center gap-2 px-3 text-start text-sm font-semibold hover:bg-surface-2/60 focus-visible:-outline-offset-2 lg:px-4", filter.group === "due" && g.key === "overdue" ? "text-bad" : "text-fg")}>
                     <Fold aria-hidden className="ms-1 size-4 text-fg-muted" />
                     {filter.group === "assignee" && g.key && <Avatar email={g.key} size="xs" decorative />}
                     {name}
@@ -96,7 +80,7 @@ function TaskList({ tasks, byId, filter, planTitle, todayDay, setFilter }: TaskV
                 </h2>
               )}
               {g.rows.length > 0 && (
-                <ul className="divide-y divide-line border-b border-line">
+                <ul className="divide-y divide-line pb-3">
                   {g.rows.map((task) => (
                     <TaskRow
                       key={`${g.key}-${task.id}`}
@@ -105,6 +89,7 @@ function TaskList({ tasks, byId, filter, planTitle, todayDay, setFilter }: TaskV
                       parentTitle={task.parent_id ? byId.get(task.parent_id)?.title : undefined}
                       planTitle={filter.group === "plan" ? undefined : planTitle.get(task.plan_id)}
                       selected={selected.has(task.id)}
+                      selecting={sel.length > 0}
                       onSelect={canBulk ? (on) => toggle(task.id, on) : undefined}
                     />
                   ))}
@@ -121,6 +106,25 @@ function TaskList({ tasks, byId, filter, planTitle, todayDay, setFilter }: TaskV
           </div>
         )}
       </div>
+      {canBulk && sel.length > 0 && (
+        <div className="sticky bottom-0 z-[3] flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-t border-line bg-surface px-3 py-2 lg:px-4">
+          <label className="inline-flex min-h-6 items-center gap-3 text-sm text-fg">
+            <input
+              type="checkbox"
+              className="ms-1 size-4 accent-accent"
+              aria-label={t("selectAll")}
+              checked={all}
+              ref={(el) => {
+                if (el) el.indeterminate = !all;
+              }}
+              onChange={(e) => setSelected(e.target.checked ? new Set(visibleIds) : new Set())}
+            />
+            <span aria-live="polite" className="font-medium">{t("selectedCount", { count: sel.length })}</span>
+            {!all && <span className="text-fg-muted">{t("selectAll")}</span>}
+          </label>
+          <BulkBar ids={sel} onDone={() => setSelected(new Set())} />
+        </div>
+      )}
     </>
   );
 }

@@ -1,8 +1,8 @@
 /** Importing QuakeML into an external catalogue: plan it against a local catalogue, look at the plan, then apply it. */
 import { useMemo, useState } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { formatNumber, useDisplayZone, useT } from "@openkaldera/app-sdk";
-import { Alert, Badge, Button, Card, CardHeader, ConfirmDialog, EmptyState, ErrorState, Field, Input, linkButtonClass, Loading, PageHeader, Select, type Tone } from "@openkaldera/ui";
+import { Alert, Badge, Button, Card, CardHeader, ConfirmDialog, EmptyState, ErrorState, Field, Input, Loading, Select, type Tone } from "@openkaldera/ui";
 import { zoneLabel } from "@openkaldera/wavecharts";
 import {
   DEFAULT_TOLERANCE,
@@ -22,7 +22,8 @@ import {
 import { pickerMessages } from "../messages";
 import { zonedDate, zonedMidnight } from "../shared/range/range";
 import { formatMagnitude, localTime } from "../shared/util";
-import { catalogueName, KindBadge } from "./CatalogueSwitcher";
+import { CatalogueFrame } from "./CatalogueFrame";
+import { catalogueName } from "./CatalogueSwitcher";
 import { volcanoesOf } from "./current";
 import { MatchMap } from "./MatchMap";
 import { MatchTimeline } from "./MatchTimeline";
@@ -141,19 +142,7 @@ function ImportForm({ c }: { c: Catalogue }) {
   };
 
   return (
-    <>
-      <PageHeader
-        title={t("extImportTitle", { name })}
-        description={t("extImportDescription")}
-        actions={
-          <>
-            <KindBadge kind={c.kind} agency={c.settings.source?.agency} />
-            <Link to=".." relative="path" className={linkButtonClass()}>
-              {t("extBackToCatalogue")}
-            </Link>
-          </>
-        }
-      />
+    <CatalogueFrame c={c} section="import" description={t("extImportDescription")}>
       <div className="grid items-start gap-4 xl:grid-cols-[22rem_minmax(0,1fr)]">
         <Card>
           <CardHeader title={t("extImportFormTitle")} />
@@ -256,7 +245,7 @@ function ImportForm({ c }: { c: Catalogue }) {
         onCancel={() => setConfirm(false)}
         onConfirm={() => run(false)}
       />
-    </>
+    </CatalogueFrame>
   );
 }
 

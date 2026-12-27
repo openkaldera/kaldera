@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { formatDateTime, useNotify, useShell } from "@openkaldera/app-sdk";
-import { Button, EmptyState, ErrorState, Field, Input, Loading, Textarea } from "@openkaldera/ui";
+import { Button, EmptyState, ErrorState, Field, Input, ListFilter, Loading, Pager, shortList, Table, Td, Textarea, textMatches, Th, usePaged } from "@openkaldera/ui";
 import { useCampaigns, useSamples, useSaveCampaign } from "../api/client";
 import { SAMPLE_STATES, type Campaign } from "../api/schemas";
 import { FormDialog } from "../shared/FormDialog";
 import { GasPage, useGasPermissions, useGT, useVolcano } from "../shared/frame";
-import { num, Panel, SampleBadge } from "../shared/ui";
+import { allSample, num, Panel, SampleBadge } from "../shared/ui";
 
 export const STATE_COLOR = { collected: "var(--c-fg-subtle)", in_transit: "var(--c-info)", at_lab: "var(--c-warn)", analysed: "var(--c-ok)", discarded: "var(--c-bad)" } as const;
 
@@ -18,63 +18,82 @@ export function CampaignsPage() {
   const samples = useSamples(volcano?.id ?? null);
   const [open, setOpen] = useState(false);
   const body = (() => {
-    if (list.error) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
+    if (list.error || samples.error) return <ErrorState error={list.error ?? samples.error} onRetry={() => { void list.refetch(); void samples.refetch(); }} />;
     if (!list.data || !samples.data) return <Loading label={t("loading")} />;
     const counts = SAMPLE_STATES.map((s) => ({ s, n: samples.data!.filter((x) => x.status === s).length }));
     return (
       <div className="flex flex-col gap-[var(--d-gap-l)]">
         <Panel id="gs-custody" title={t("custodyTitle")}>
-          <ol className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+          <ol className="flex flex-wrap items-center gap-x-3 gap-y-2">
             {counts.map(({ s, n }, i) => (
-              <li key={s} className="relative flex flex-col items-center gap-1 rounded-lg bg-surface-2 p-[min(0.75rem,var(--d-pad))] text-center">
-                <span aria-hidden className="size-3 rounded-full" style={{ background: STATE_COLOR[s] }} />
-                <span className="type-figure text-2xl text-fg">{n}</span>
-                <span className="text-xs text-fg-muted">{t(`st_${s}`)}</span>
-                {i < 3 && <span aria-hidden className="absolute -end-2 top-1/2 hidden -translate-y-1/2 text-fg-subtle sm:block">→</span>}
+              <li key={s} className={`flex items-center gap-2 text-sm ${s === "discarded" ? "sm:ms-auto" : ""}`}>
+                {i > 0 && i < 4 && <span aria-hidden className="text-fg-subtle">→</span>}
+                <span aria-hidden className="size-2.5 rounded-full" style={{ background: STATE_COLOR[s] }} />
+                <span className="type-figure text-lg text-fg">{n}</span>
+                <span className="text-fg-muted">{t(`st_${s}`)}</span>
               </li>
             ))}
           </ol>
-          <p className="mt-2 text-xs text-fg-muted">{t("custodyKey")}</p>
         </Panel>
-        {list.data.length === 0 ? <EmptyState title={t("noCampaigns")} description={t("noCampaignsBody")} headingLevel={2} /> : (
-          <ul className="grid gap-[var(--d-gap)] md:grid-cols-2">
-            {list.data.map((c) => <CampaignCard key={c.id} c={c} />)}
-          </ul>
-        )}
+        {list.data.length === 0 ? <EmptyState title={t("noCampaigns")} description={t("noCampaignsBody")} headingLevel={2} /> : <Campaigns list={list.data} />}
       </div>
     );
   })();
   return (
-    <GasPage title={t("campaignsTitle")} description={t("campaignsDescription")} actions={perms.can("gas.samples.update") ? <Button variant="primary" onClick={() => setOpen(true)}>{t("newCampaign")}</Button> : undefined}>
+    <GasPage title={t("campaignsTitle")} description={t("campaignsDescription")} meta={allSample(list.data ?? []) ? <SampleBadge /> : undefined} actions={perms.can("gas.samples.update") ? <Button variant="primary" onClick={() => setOpen(true)}>{t("newCampaign")}</Button> : undefined}>
       {body}
       {open && volcano && <CampaignDialog volcano={volcano.id} onClose={() => setOpen(false)} />}
     </GasPage>
   );
 }
 
-function CampaignCard({ c }: { c: Campaign }) {
+function Campaigns({ list }: { list: Campaign[] }) {
+  const t = useGT();
+  const [query, setQuery] = useState("");
+  const mixed = !allSample(list);
+  const found = [...list].sort((a, b) => b.started_on.localeCompare(a.started_on)).filter((c) => textMatches(query, `${c.title} ${c.team.join(" ")} ${c.started_on}`));
+  const paged = usePaged(found, query);
+  return (
+    <Panel id="gs-campaigns" title={t("navCampaigns")} actions={<ListFilter count={list.length} value={query} onChange={setQuery} />}>
+      <Table label={t("navCampaigns")}>
+        <thead><tr><Th>{t("campaign")}</Th><Th>{t("startedOn")}</Th><Th width="30%">{t("progress")}</Th><Th align="right">{t("hottestC")}</Th></tr></thead>
+        <tbody>
+          {paged.rows.map((c) => (
+            <tr key={c.id}>
+              <Td>
+                <div className="min-w-40">
+                  <Link to={`/gas/campaigns/${c.id}`} className="font-medium text-link hover:underline">{c.title}</Link> {mixed && c.origin === "sample" && <SampleBadge />}
+                  <span className="block text-xs text-fg-muted">{shortList(c.team, 3) || "—"}</span>
+                </div>
+              </Td>
+              <Td className="whitespace-nowrap">{formatDateTime(c.started_on, { day: "numeric", month: "short", year: "numeric" })}</Td>
+              <Td><Progress c={c} /></Td>
+              <Td align="right">{c.stats.max_temperature_c === null ? "—" : num(c.stats.max_temperature_c)}</Td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+      {found.length > 25 && <Pager {...paged.pager} noun={t("campaignsNoun")} />}
+    </Panel>
+  );
+}
+
+function Progress({ c }: { c: Campaign }) {
   const t = useGT();
   const s = c.stats;
+  const discarded = s.samples - s.analysed - s.pending;
   const parts = [
-    { n: s.analysed, color: STATE_COLOR.analysed, label: t("st_analysed") },
-    { n: s.pending, color: STATE_COLOR.at_lab, label: t("pending") },
-    { n: s.samples - s.analysed - s.pending, color: STATE_COLOR.discarded, label: t("st_discarded") },
-  ];
+    { key: "analysed", n: s.analysed, color: STATE_COLOR.analysed },
+    { key: "pending", n: s.pending, color: STATE_COLOR.at_lab },
+    { key: "discarded", n: discarded, color: STATE_COLOR.discarded },
+  ].filter((p) => p.n > 0);
   return (
-    <li className="flex flex-col gap-[var(--d-gap-s)] rounded-xl bg-surface p-[min(1rem,var(--d-pad))]">
-      <div className="flex flex-wrap items-center gap-2">
-        <Link to={`/gas/campaigns/${c.id}`} className="type-subheading text-fg hover:underline">{c.title}</Link>
-        {c.origin === "sample" && <SampleBadge />}
-      </div>
-      <p className="text-sm text-fg-muted">{t("campaignDates", { from: formatDateTime(c.started_on, { day: "numeric", month: "short", year: "numeric" }), team: c.team.join(", ") || "—" })}</p>
-      <div className="flex h-3 overflow-hidden rounded-full bg-surface-2" role="img" aria-label={t("campaignBar", { analysed: s.analysed, pending: s.pending, n: s.samples })}>
-        {parts.filter((p) => p.n > 0).map((p) => <span key={p.label} style={{ width: `${(p.n / Math.max(1, s.samples)) * 100}%`, background: p.color }} />)}
-      </div>
-      <p className="text-xs text-fg-muted">
-        {t("campaignStats", { n: s.samples, analysed: s.analysed, pending: s.pending })}
-        {s.max_temperature_c !== null && ` · ${t("hottest", { c: num(s.max_temperature_c) })}`}
-      </p>
-    </li>
+    <div className="flex min-w-40 flex-col gap-1">
+      <span className="text-xs text-fg-muted">{t("campaignStats", { n: s.samples, analysed: s.analysed, pending: s.pending, discarded })}</span>
+      <span aria-hidden className="flex h-1.5 gap-px overflow-hidden rounded-full bg-surface-2">
+        {parts.map((p) => <span key={p.key} style={{ width: `${(p.n / Math.max(1, s.samples)) * 100}%`, background: p.color }} />)}
+      </span>
+    </div>
   );
 }
 

@@ -1028,9 +1028,6 @@ const PAGES = [
   "/network/volcanoes/volcano1",
   "/assets/ast-srv-01",
   "/assets/ast-tilt-st01",
-  "/facilities",
-  "/facilities/posts",
-  "/facilities/buildings",
   "/assets",
   "/stations",
   "/stations/agents",
@@ -1164,6 +1161,8 @@ const PAGES = [
   "/seismic/catalogues/main",
   "/seismic/catalogues/interns-2026",
   "/seismic/catalogues/interns-2026/compare",
+  "/seismic/catalogues/interns-2026/members",
+  "/seismic/catalogues/interns-2026/settings",
   "/seismic/catalogues/nowhere",
   "/seismic/events?catalogue=interns-2026",
   "/seismic/seismicity?catalogue=interns-2026",
@@ -1976,7 +1975,7 @@ export const accessibility = (locale: "en" | "id") => describe(`accessibility ($
       await screen.findByRole("button", { name: /^(Catalogue|Katalog): Interns 2026/ });
       expect(localStorage.getItem("kal.picker.catalogue.admin@kaldera.local")).toBe("interns-2026");
       await open();
-      fireEvent.click((await screen.findAllByRole("button", { hidden: true })).find((x) => /^(Back to main|Kembali ke main)$/.test(x.textContent ?? ""))!);
+      fireEvent.click((await screen.findAllByRole("radio", { hidden: true }))[0]!);
       await screen.findByRole("button", { name: /^(Catalogue|Katalog): Main/ });
     });
     expect(r.crashed).toBeNull();
@@ -2022,12 +2021,23 @@ export const accessibility = (locale: "en" | "id") => describe(`accessibility ($
     expect(r.h1s).toBe(1);
   }, 120_000);
 
-  it("/seismic/catalogues/interns-2026 edits members with a group picker and copies from main", async () => {
-    const r = await check("/seismic/catalogues/interns-2026", async () => {
+  it("/seismic/catalogues/interns-2026/members adds a group to the table of members", async () => {
+    const r = await check("/seismic/catalogues/interns-2026/members", async () => {
+      const table = await screen.findByRole("table", { name: /^(Members|Anggota)$/ });
+      expect(within(table).getAllByRole("button", { name: /^(Edit|Ubah) / })).toHaveLength(3);
       fireEvent.click(await screen.findByRole("button", { name: /^(Add member|Tambah anggota)$/ }));
-      expect(screen.getAllByRole("combobox", { name: /^(Role|Peran)$/ })).toHaveLength(4);
-      expect(screen.getAllByLabelText(/^(Until|Sampai) \(/)).toHaveLength(4);
-      fireEvent.click(screen.getByRole("button", { name: /^(Copy from main|Salin dari main)/ }));
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.click(within(dialog).getByRole("radio", { name: /^(Group|Grup)$/ }));
+      await within(dialog).findByRole("combobox", { name: /^(Group|Grup)$/ });
+      within(dialog).getByLabelText(/^(Until|Sampai) \(/);
+    });
+    expect(r.crashed).toBeNull();
+    expect(r.violations).toEqual([]);
+  }, 120_000);
+
+  it("/seismic/catalogues/interns-2026 copies from main", async () => {
+    const r = await check("/seismic/catalogues/interns-2026", async () => {
+      fireEvent.click(await screen.findByRole("button", { name: /^(Copy from main|Salin dari main)/ }));
       await screen.findByRole("dialog");
     });
     expect(r.crashed).toBeNull();
@@ -2123,6 +2133,7 @@ export const accessibility = (locale: "en" | "id") => describe(`accessibility ($
 
   it("/access/users shows a new account's temporary password, with no axe violations", async () => {
     const r = await check("/access/users", async () => {
+      fireEvent.click(await screen.findByRole("button", { name: /^(Add a user|Tambah pengguna)$/ }));
       fireEvent.change(await screen.findByLabelText(/^Email$/), { target: { value: "new@kaldera.local" } });
       fireEvent.click(screen.getByRole("button", { name: /^(Create user|Buat pengguna)$/ }));
       await screen.findByText("p4hd-8xkn-2mwq-6tcz");

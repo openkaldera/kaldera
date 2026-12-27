@@ -73,7 +73,8 @@ describe("stream inventory", () => {
   it("draws every network's epochs and names the version", async () => {
     stub(["registry.inventory.read"]);
     mount();
-    expect(await screen.findByRole("img", { name: "Stream epochs of XX ST01 · Dev station 1 over time" })).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: /ST01 · Dev station 1/ }));
+    expect(screen.getByRole("img", { name: "Stream epochs of XX ST01 · Dev station 1 over time" })).toBeTruthy();
     expect(screen.getByText(/Version 3 · admin@kaldera.local/)).toBeTruthy();
     const imp = screen.getByRole("button", { name: /Import/ }) as HTMLButtonElement;
     await waitFor(() => expect(imp.disabled || imp.getAttribute("aria-disabled") === "true").toBe(true));
@@ -82,7 +83,8 @@ describe("stream inventory", () => {
   it("folds a station's derived bands into one lane until opened", async () => {
     stub(["registry.inventory.read"]);
     mount();
-    const open = await screen.findAllByRole("button", { name: "Show SS.UX0–UXF · 16 bands" });
+    fireEvent.click(await screen.findByRole("button", { name: /ST01 · Dev station 1/ }));
+    const open = screen.getAllByRole("button", { name: "Show SS.UX0–UXF · 16 bands" });
     expect(open[0]!.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(open[0]!);
     expect(screen.getAllByRole("button", { name: "Fold SS.UX0–UXF · 16 bands" })[0]!.getAttribute("aria-expanded")).toBe("true");
@@ -91,7 +93,7 @@ describe("stream inventory", () => {
   it("checks an import, shows the changed epochs, then applies it", async () => {
     const calls = stub(["registry.inventory.read", "registry.inventory.update"]);
     mount();
-    await screen.findByRole("img", { name: /XX ST01/ });
+    await screen.findByRole("button", { name: /ST01 · Dev station 1/ });
     fireEvent.click(screen.getByRole("button", { name: /Import/ }));
     const dialog = await screen.findByRole("dialog");
     const file = new File(["<seiscomp/>"], "volcano1.xml", { type: "application/xml" });

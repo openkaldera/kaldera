@@ -1,6 +1,6 @@
 import { PROGRAM_RUN_STATES, PROGRAM_UPDATE_STATES, useFleetStations, type StationProgram } from "@openkaldera/sdk";
-import { KeyValuePairs, Loading } from "@openkaldera/ui";
-import { ANY_PLATFORM, PROGRAM_MARKS, programMark, type ProgramMark, type StationMark } from "../model";
+import { ErrorState, KeyValuePairs, Loading } from "@openkaldera/ui";
+import { ANY_PLATFORM, programMark, type ProgramMark, type StationMark } from "../model";
 import { MarkGlyph } from "../MarkGlyph";
 import { fmt, useUpdatesT } from "../text";
 
@@ -8,20 +8,6 @@ const GLYPH: Record<ProgramMark, StationMark> = { running: "done", updating: "up
 
 export function ProgramGlyph({ mark, size }: { mark: ProgramMark; size?: number }) {
   return <MarkGlyph mark={GLYPH[mark]} size={size} />;
-}
-
-export function ProgramLegend() {
-  const t = useUpdatesT();
-  return (
-    <ul aria-label={t("programLegendLabel")} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted">
-      {PROGRAM_MARKS.map((m) => (
-        <li key={m} className="inline-flex items-center gap-1.5">
-          <ProgramGlyph mark={m} />
-          {t(`pmark_${m}`)}
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 export function useProgramText() {
@@ -38,7 +24,8 @@ export function ProgramStatusPanel({ station, program }: { station: string; prog
   const t = useUpdatesT();
   const q = useFleetStations();
   if (q.isPending) return <Loading />;
-  const s = q.data?.find((x) => x.station_id === station);
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
+  const s = q.data.find((x) => x.station_id === station);
   const status = s?.programs.find((p) => p.name === program);
   return (
     <section aria-label={t("programOnStation", { program })} className="flex flex-col gap-3 rounded-lg bg-surface-2 p-3">

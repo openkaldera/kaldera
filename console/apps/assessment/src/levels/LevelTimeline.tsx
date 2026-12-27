@@ -25,6 +25,9 @@ export function LevelTimeline({ history, tz, months = 12, now = Date.now() }: { 
   const ticks: number[] = [];
   const d = new Date(from);
   for (let m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)).getTime(); m < now; m = Date.UTC(new Date(m).getUTCFullYear(), new Date(m).getUTCMonth() + 1, 1)) ticks.push(m);
+  // Every label stays inside the drawing and clear of the next.
+  const step = Math.max(1, Math.ceil(34 / (W / months)));
+  const named = ticks.filter((m, i) => (ticks.length - 1 - i) % step === 0 && x(m) >= 14 && x(m) <= W - 14);
   const H = 28;
   const label = changes.length ? t("timelineLabel", { count: changes.length, months }) : t("timelineEmpty", { months });
   return (
@@ -45,7 +48,7 @@ export function LevelTimeline({ history, tz, months = 12, now = Date.now() }: { 
         {segs.filter((s) => s.start >= from).map((s) => (
           <line key={`m${s.c.id}`} x1={x(s.start)} x2={x(s.start)} y1={-2} y2={H + 2} className="stroke-fg" strokeWidth={1.5} />
         ))}
-        {ticks.map((m) => (
+        {named.map((m) => (
           <text key={m} x={x(m)} y={H + 14} className="fill-fg-muted text-xs" textAnchor="middle">
             {new Intl.DateTimeFormat(locale === "id" ? "id-ID" : "en-GB", { month: "short", timeZone: tz }).format(m)}
           </text>

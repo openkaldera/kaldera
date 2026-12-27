@@ -96,87 +96,89 @@ export function Pipeline({
   };
 
   return (
-    <figure className="m-0">
-      <svg role="group" aria-label={label} aria-describedby={helpId} viewBox={`0 0 ${W} ${height}`} className="block h-auto w-full select-none">
-        {columns.map((c, i) => (
-          <text key={i} x={colX(i) + NODE_W / 2} y={18} textAnchor="middle" className="fill-fg-muted text-[12px] font-semibold uppercase tracking-wide">
-            {c}
-          </text>
-        ))}
-        {links.map((l) => {
-          const a = pos.get(l.from);
-          const b = pos.get(l.to);
-          if (!a || !b) return null;
-          const x1 = a.x + NODE_W;
-          const y1 = a.y + NODE_H / 2;
-          const x2 = b.x;
-          const y2 = b.y + NODE_H / 2;
-          const mx = (x1 + x2) / 2;
-          // The note sits at the link's midpoint (so notes of links sharing a node do not collide), on two lines
-          // ("reason" / "layer") when one does not fit the gap between columns.
-          const lx = mx;
-          const my = (y1 + y2) / 2;
-          const color = FRESHNESS_COLOR[l.status];
-          const dash = l.status === "ok" ? undefined : l.status === "late" ? "7 4" : l.status === "stopped" ? "3 4" : "1 4";
-          const text = l.label ?? "";
-          const room = Math.max(60, x2 - x1 - 12);
-          const fit = (line: string) => {
-            const max = Math.floor((room - 12) / 6.6);
-            return line.length > max ? `${line.slice(0, max - 1)}…` : line;
-          };
-          const lines = text && text.length * 6.6 + 12 > room && text.includes(" · ") ? text.split(" · ").map(fit) : text ? [fit(text)] : [];
-          const tw = Math.min(room, Math.max(...lines.map((x) => x.length * 6.6 + 12), 0));
-          const th = lines.length * 15 + 4;
-          return (
-            <g key={`${l.from}>${l.to}`} aria-hidden>
-              <path d={`M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`} fill="none" stroke={color} strokeWidth={l.status === "ok" ? 2 : 3} strokeDasharray={dash} opacity={l.status === "ok" ? 0.7 : 1} />
-              {l.status === "stopped" && <path d={`M${lx - 6},${my - 6} L${lx + 6},${my + 6} M${lx + 6},${my - 6} L${lx - 6},${my + 6}`} stroke={color} strokeWidth={3} strokeLinecap="round" />}
-              {lines.length > 0 && (
-                <>
-                  <rect x={lx - tw / 2} y={my - th - 6} width={tw} height={th} rx={4} className="fill-surface" stroke={color} strokeWidth={1} />
-                  {lines.map((line, k) => (
-                    <text key={k} x={lx} y={my - th - 6 + 14 + k * 15} textAnchor="middle" className="fill-fg text-[12px]">
-                      {line}
-                    </text>
-                  ))}
-                </>
-              )}
-            </g>
-          );
-        })}
-        {order.map((n) => {
-          const p = pos.get(n.id)!;
-          const nodeLabel = `${n.label}${n.sublabel ? `, ${n.sublabel}` : ""}: ${freshnessLabel(n.status)}`;
-          return (
-            <g
-              key={n.id}
-              ref={(el) => {
-                if (el) refs.current.set(n.id, el);
-                else refs.current.delete(n.id);
-              }}
-              role={n.onActivate ? "link" : "img"}
-              tabIndex={0}
-              aria-label={nodeLabel}
-              onKeyDown={(e) => onKey(e, n)}
-              onClick={n.onActivate}
-              className={`outline-none [&:focus-visible>rect:first-child]:stroke-accent [&:focus-visible>rect:first-child]:[stroke-width:3px] ${n.onActivate ? "cursor-pointer" : ""}`}
-            >
-              <rect x={p.x} y={p.y} width={NODE_W} height={NODE_H} rx={10} className={NODE_FILL[n.status]} />
-              <svg x={p.x + 10} y={p.y + NODE_H / 2 - 7} width={14} height={14} viewBox="0 0 12 12" overflow="visible">
-                <StatusGlyph status={n.status} size={12} />
-              </svg>
-              <text x={p.x + 32} y={p.y + (n.sublabel ? 23 : 32)} className="fill-fg text-[14px] font-semibold">
-                {n.label.length > maxLabel ? `${n.label.slice(0, maxLabel - 1)}…` : n.label}
-              </text>
-              {n.sublabel && (
-                <text x={p.x + 32} y={p.y + 41} className="fill-fg-muted text-[12px]">
-                  {n.sublabel.length > maxSub ? `${n.sublabel.slice(0, maxSub - 1)}…` : n.sublabel}
+    <figure className="relative m-0">
+      <div className="overflow-x-auto">
+        <svg role="group" aria-label={label} aria-describedby={helpId} viewBox={`0 0 ${W} ${height}`} className="block h-auto w-full min-w-[56rem] select-none">
+          {columns.map((c, i) => (
+            <text key={i} x={colX(i) + NODE_W / 2} y={18} textAnchor="middle" className="fill-fg-muted text-[12px] font-semibold uppercase tracking-wide">
+              {c}
+            </text>
+          ))}
+          {links.map((l) => {
+            const a = pos.get(l.from);
+            const b = pos.get(l.to);
+            if (!a || !b) return null;
+            const x1 = a.x + NODE_W;
+            const y1 = a.y + NODE_H / 2;
+            const x2 = b.x;
+            const y2 = b.y + NODE_H / 2;
+            const mx = (x1 + x2) / 2;
+            // The note sits at the link's midpoint (so notes of links sharing a node do not collide), on two lines
+            // ("reason" / "layer") when one does not fit the gap between columns.
+            const lx = mx;
+            const my = (y1 + y2) / 2;
+            const color = FRESHNESS_COLOR[l.status];
+            const dash = l.status === "ok" ? undefined : l.status === "late" ? "7 4" : l.status === "stopped" ? "3 4" : "1 4";
+            const text = l.label ?? "";
+            const room = Math.max(60, x2 - x1 - 12);
+            const fit = (line: string) => {
+              const max = Math.floor((room - 12) / 6.6);
+              return line.length > max ? `${line.slice(0, max - 1)}…` : line;
+            };
+            const lines = text && text.length * 6.6 + 12 > room && text.includes(" · ") ? text.split(" · ").map(fit) : text ? [fit(text)] : [];
+            const tw = Math.min(room, Math.max(...lines.map((x) => x.length * 6.6 + 12), 0));
+            const th = lines.length * 15 + 4;
+            return (
+              <g key={`${l.from}>${l.to}`} aria-hidden>
+                <path d={`M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`} fill="none" stroke={color} strokeWidth={l.status === "ok" ? 2 : 3} strokeDasharray={dash} opacity={l.status === "ok" ? 0.7 : 1} />
+                {l.status === "stopped" && <path d={`M${lx - 6},${my - 6} L${lx + 6},${my + 6} M${lx + 6},${my - 6} L${lx - 6},${my + 6}`} stroke={color} strokeWidth={3} strokeLinecap="round" />}
+                {lines.length > 0 && (
+                  <>
+                    <rect x={lx - tw / 2} y={my - th - 6} width={tw} height={th} rx={4} className="fill-surface" stroke={color} strokeWidth={1} />
+                    {lines.map((line, k) => (
+                      <text key={k} x={lx} y={my - th - 6 + 14 + k * 15} textAnchor="middle" className="fill-fg text-[12px]">
+                        {line}
+                      </text>
+                    ))}
+                  </>
+                )}
+              </g>
+            );
+          })}
+          {order.map((n) => {
+            const p = pos.get(n.id)!;
+            const nodeLabel = `${n.label}${n.sublabel ? `, ${n.sublabel}` : ""}: ${freshnessLabel(n.status)}`;
+            return (
+              <g
+                key={n.id}
+                ref={(el) => {
+                  if (el) refs.current.set(n.id, el);
+                  else refs.current.delete(n.id);
+                }}
+                role={n.onActivate ? "link" : "img"}
+                tabIndex={0}
+                aria-label={nodeLabel}
+                onKeyDown={(e) => onKey(e, n)}
+                onClick={n.onActivate}
+                className={`outline-none [&:focus-visible>rect:first-child]:stroke-accent [&:focus-visible>rect:first-child]:[stroke-width:3px] ${n.onActivate ? "cursor-pointer" : ""}`}
+              >
+                <rect x={p.x} y={p.y} width={NODE_W} height={NODE_H} rx={10} className={NODE_FILL[n.status]} />
+                <svg x={p.x + 10} y={p.y + NODE_H / 2 - 7} width={14} height={14} viewBox="0 0 12 12" overflow="visible">
+                  <StatusGlyph status={n.status} size={12} />
+                </svg>
+                <text x={p.x + 32} y={p.y + (n.sublabel ? 23 : 32)} className="fill-fg text-[14px] font-semibold">
+                  {n.label.length > maxLabel ? `${n.label.slice(0, maxLabel - 1)}…` : n.label}
                 </text>
-              )}
-            </g>
-          );
-        })}
-      </svg>
+                {n.sublabel && (
+                  <text x={p.x + 32} y={p.y + 41} className="fill-fg-muted text-[12px]">
+                    {n.sublabel.length > maxSub ? `${n.sublabel.slice(0, maxSub - 1)}…` : n.sublabel}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+        </svg>
+      </div>
       <figcaption id={helpId} className="sr-only">
         {format(uiMessages, "diagramHelp")}
         <ul>

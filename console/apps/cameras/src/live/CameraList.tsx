@@ -52,31 +52,31 @@ export function CameraList({
         {shown.length === 0 && <p className="px-3 py-4 text-sm text-fg-muted">{t("noMatch")}</p>}
         {groupByPlace(shown).map(([place, list]) => (
           <section key={place} aria-label={place} className="py-1">
-            <h2 className="px-3 pb-0.5 pt-1.5 text-xs font-semibold uppercase tracking-wide text-fg-muted">{place}</h2>
+            <h2 className="px-3 pb-0.5 pt-1.5 text-xs font-semibold text-fg-muted">{place}</h2>
             <ul>
               {list.map((c) => {
                 const Icon = KIND_ICON[c.kind];
                 const on = c.key === current;
                 const state = stateOf(c);
                 return (
-                  <li key={c.key} className={`group flex items-center gap-1 pe-1 ${on ? "bg-accent-soft" : "hover:bg-surface-2"}`}>
+                  <li key={c.key} className={`group relative flex items-center max-lg:pe-1 ${on ? "bg-accent-soft" : "hover:bg-surface-2"}`}>
                     <button
                       type="button"
                       aria-current={on ? "true" : undefined}
                       onClick={() => onPick(c)}
                       onPointerEnter={() => c.feed && preconnectLive(c.feed.path, c.feed.jitter_ms)}
                       onFocus={() => c.feed && preconnectLive(c.feed.path, c.feed.jitter_ms)}
-                      className="flex min-w-0 flex-1 items-center gap-2 py-1.5 ps-3 text-start text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+                      className="flex min-w-0 flex-1 items-center gap-2 px-3 py-1.5 text-start text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
                     >
-                      <Icon aria-hidden className="size-4 shrink-0 text-fg-muted" />
-                      <span className={`min-w-0 flex-1 truncate ${on ? "font-medium text-fg" : "text-fg"}`}>{c.name}</span>
                       <StatusGlyph status={state.status} size={10} />
+                      <span className={`min-w-0 flex-1 truncate ${on ? "font-medium text-fg" : "text-fg"}`}>{c.name}</span>
+                      <Icon aria-hidden className="size-3.5 shrink-0 text-fg-muted" />
                       <span className="sr-only">
                         {t(`kind_${c.kind}`)}, {t(`status_${state.label}`)}
                       </span>
                     </button>
                     {c.feed && canManage(c.feed) && (
-                      <span className="flex shrink-0 opacity-0 focus-within:opacity-100 group-hover:opacity-100 max-lg:opacity-100">
+                      <span className="flex shrink-0 rounded-md opacity-0 lg:absolute lg:end-1 lg:top-1/2 lg:-translate-y-1/2 lg:bg-surface-2 focus-within:opacity-100 group-hover:opacity-100 max-lg:opacity-100">
                         <IconButton icon={Pencil} label={t("feedEditTitle", { name: c.name })} onClick={() => onEdit(c.feed!)} />
                         <IconButton icon={Trash2} label={t("feedRemoveTitle", { name: c.name })} onClick={() => onRemove(c.feed!)} />
                       </span>

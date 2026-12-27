@@ -45,7 +45,7 @@ export function ArrayGeometry({ elements, vent, label, maxHeight = 300 }: { elem
                 </marker>
               </defs>
               <line x1={cx} y1={cy} x2={vx} y2={vy} className="stroke-bad" strokeWidth={2} markerEnd="url(#vent-head)" />
-              <text x={Math.min(w - 4, Math.max(4, vx))} y={Math.max(14, Math.min(h - 4, vy + (vy < cy ? -8 : 16)))} textAnchor={vx > cx + 10 ? "end" : vx < cx - 10 ? "start" : "middle"} fontSize={12} className="fill-bad font-medium">
+              <text x={w - 4} y={14} textAnchor="end" fontSize={12} className="fill-bad font-medium">
                 {t("ventLabel", { azimuth: formatNumber(Math.round(vent.azimuth_deg)), km: formatNumber(vent.distance_km, { maximumFractionDigits: 1 }) })}
               </text>
             </g>

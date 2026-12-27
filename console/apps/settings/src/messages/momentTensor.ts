@@ -3,6 +3,7 @@ export const momentTensorMessages = {
   en: {
     mtTitle: "Moment tensors",
     mtDescription: "Waveform inversion for the source mechanism. Runs an analyst starts use these settings too; the switch only adds automatic runs.",
+    mtMore: "More inversion settings",
     mtEnabled: "Automatic inversions",
     mtAllWithin: "every station within {km} km",
     mtAutoMin: "Automatic from magnitude",
@@ -44,6 +45,7 @@ export const momentTensorMessages = {
   id: {
     mtTitle: "Tensor momen",
     mtDescription: "Inversi bentuk gelombang untuk mekanisme sumber. Proses yang dimulai analis juga memakai pengaturan ini; sakelar hanya menambah proses otomatis.",
+    mtMore: "Pengaturan inversi lainnya",
     mtEnabled: "Inversi otomatis",
     mtAllWithin: "semua stasiun dalam {km} km",
     mtAutoMin: "Otomatis mulai magnitudo",

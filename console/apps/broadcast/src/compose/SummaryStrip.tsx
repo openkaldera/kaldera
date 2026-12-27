@@ -9,8 +9,8 @@ export function SummaryStrip({ draft, preview, loading }: { draft: BroadcastInpu
   const t = useBT();
   const cost = Object.values(preview?.channels ?? {}).reduce((n, r) => n + (r?.cost ?? 0), 0);
   return (
-    <section aria-label={t("summary")} aria-live="polite" aria-busy={loading} className={clsx("border-t border-line px-5 py-2.5", loading && "opacity-80")}>
-      <dl className="flex flex-wrap items-baseline gap-x-8 gap-y-1 text-sm">
+    <section aria-label={t("summary")} aria-live="polite" aria-busy={loading} className={clsx(loading && "opacity-80")}>
+      <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm">
         <Fig label={t("sumContacts")}>{preview ? fmt.num(preview.contacts) : "—"}</Fig>
         <Fig label={t("sumMessages")}>{preview ? fmt.num(preview.recipients) : "—"}</Fig>
         <Fig label={t("sumUnreachable")} warn={!!preview?.unreachable}>{preview ? fmt.num(preview.unreachable) : "—"}</Fig>

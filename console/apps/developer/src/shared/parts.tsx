@@ -24,8 +24,6 @@ export function MethodBadge({ method, className }: { method: string; className?:
   );
 }
 
-export const METHOD_FILL: Record<string, string> = { GET: "bg-info", POST: "bg-ok", PUT: "bg-warn", PATCH: "bg-warn/70", DELETE: "bg-bad" };
-
 /** Waits for the bundled content, then renders the page with it. */
 export function WithContent({ children }: { children: (d: Developer) => ReactNode }) {
   const t = useT(messages);
@@ -63,14 +61,4 @@ export function useScrollToHash(ready: boolean) {
     const el = id ? document.getElementById(`sec-${id}`) ?? document.getElementById(id) : null;
     if (el?.scrollIntoView) el.scrollIntoView({ block: "start" });
   }, [hash, pathname, ready]);
-}
-
-/** A small labelled value in a header strip. */
-export function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <div className="type-eyebrow">{label}</div>
-      <div className="mt-0.5 text-sm text-fg">{children}</div>
-    </div>
-  );
 }

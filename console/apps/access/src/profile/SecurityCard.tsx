@@ -124,8 +124,8 @@ function Passkeys({ m, onAdded }: { m: MyMfa; onAdded: (r: { recovery_codes: str
             {m.passkeys.map((p) => (
               <tr key={p.id}>
                 <Td className="font-medium text-fg">{p.name || p.id}</Td>
-                <Td>{date(p.created_at)}</Td>
-                <Td>{p.last_used_at ? <span title={formatDateTime(p.last_used_at)}>{formatRelative(p.last_used_at)}</span> : <span className="text-fg-muted">{t("neverUsed")}</span>}</Td>
+                <Td className="whitespace-nowrap">{date(p.created_at)}</Td>
+                <Td className="whitespace-nowrap">{p.last_used_at ? <span title={formatDateTime(p.last_used_at)}>{formatRelative(p.last_used_at)}</span> : <span className="text-fg-muted">{t("neverUsed")}</span>}</Td>
                 <Td>
                   <Badge tone={p.synced ? "info" : "neutral"}>{p.synced ? t("syncedYes") : t("syncedNo")}</Badge>
                 </Td>

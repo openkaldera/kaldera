@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { inputZone, useDisplayZone, useNotify } from "@openkaldera/app-sdk";
-import { AssistantDraftNotice, useAssistantDraft, type AssistantDraftState } from "@openkaldera/sdk";
+import { AssistantDraftNotice, useAssistantDraft, useUnsaved, type AssistantDraftState } from "@openkaldera/sdk";
 import { Alert, Button, Card, ConfirmDialog, ErrorState, FormField, IconButton, Input, Loading, PageHeader, Select, Textarea } from "@openkaldera/ui";
 import { useDeleteEntry, useEntry, usePosts, useSaveEntry, useVolcanoes } from "../api/hooks";
 import { ACTIVITY_KINDS, GLOWS, INTENSITIES, PLUME_COLOURS, SOUNDS, SUMMITS, VISIBILITIES, WEATHERS, type Activity, type Entry, type EntryInput } from "../api/schemas";
@@ -68,6 +68,9 @@ function EntryForm({ id, initial, assistant }: { id: string | null; initial: Ent
   const save = useSaveEntry();
   const del = useDeleteEntry();
   const [v, setV] = useState<EntryInput>(() => (initial ? inputOf(initial) : blank(params.get("post") ?? "")));
+  const [start] = useState(v);
+  const [done, setDone] = useState(false);
+  useUnsaved(!done && JSON.stringify(v) !== JSON.stringify({ ...start, post_id: v.post_id }));
   const filled = useRef(false);
   // The assistant's draft fills the new form once the posts are known; saving stays the person's.
   useEffect(() => {
@@ -89,6 +92,10 @@ function EntryForm({ id, initial, assistant }: { id: string | null; initial: Ent
   const setPlume = (patch: Partial<EntryInput["plume"]>) => setV((x) => ({ ...x, plume: { ...x.plume, ...patch } }));
   const setActivity = (i: number, patch: Partial<Activity>) => setV((x) => ({ ...x, activity: x.activity.map((a, k) => (k === i ? { ...a, ...patch } : a)) }));
   const back = () => navigate(post ? op(`?volcano=${encodeURIComponent(post.volcano)}`) : op());
+  // Leaving waits a render, so that the console does not ask about text that was just saved.
+  useEffect(() => {
+    if (done) back();
+  }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
   const locked = !!initial?.signed;
   const missingColour = v.plume.observed && !v.plume.colour;
 
@@ -99,7 +106,7 @@ function EntryForm({ id, initial, assistant }: { id: string | null; initial: Ent
       {
         onSuccess: () => {
           notify({ type: "success", header: t(id ? "entrySaved" : "entryAdded") });
-          back();
+          setDone(true);
         },
       },
     );
@@ -111,20 +118,24 @@ function EntryForm({ id, initial, assistant }: { id: string | null; initial: Ent
   return (
     <>
       <PageHeader title={t(id ? "editEntryTitle" : "newEntryTitle")} description={t("entryDescription")} />
-      {locked && <Alert type="info">{t("entryLocked")}</Alert>}
+      {locked && (
+        <div className="mb-4">
+          <Alert type="info">{t("entryLocked")}</Alert>
+        </div>
+      )}
       {assistant && (
         <div className="mb-4">
           <AssistantDraftNotice state={assistant} />
         </div>
       )}
       <form
-        className="grid gap-4 pb-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]"
+        className="grid items-start gap-4 pb-24 lg:pb-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]"
         onSubmit={(e) => {
           e.preventDefault();
           submit();
         }}
       >
-        <div className="order-2 flex flex-col gap-4 lg:order-1">
+        <fieldset disabled={locked} className="order-2 flex min-w-0 flex-col gap-4 lg:order-1">
           <Card className="flex flex-col gap-4 p-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <FormField label={t("fPost")}>
@@ -205,34 +216,33 @@ function EntryForm({ id, initial, assistant }: { id: string | null; initial: Ent
             </FormField>
             <FramePicker at={v.observed_at} frames={v.frames} onChange={(frames) => set({ frames })} preferred={post?.camera_sid || undefined} />
           </Card>
-        </div>
+        </fieldset>
 
-        <div className="order-1 lg:order-2">
-          <Card className="lg:sticky lg:top-4">
+        <div className="order-1 flex flex-col gap-4 lg:sticky lg:top-4 lg:order-2">
+          <Card>
             <div className="px-4 pt-3">
               <h2 className="text-sm font-semibold text-fg">{t("previewTitle")}</h2>
               <p className="text-xs text-fg-muted">{post ? t("previewHint", { post: post.display_name, time: fmt.dateTime(v.observed_at) }) : t("choosePost")}</p>
             </div>
             <div className="px-2 pb-2">{post && <VolcanoView postName={post.display_name} azimuth={post.view_azimuth_deg} view={v} height={240} />}</div>
           </Card>
-        </div>
-
-        <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur lg:static lg:order-3 lg:col-span-2 lg:border-0 lg:bg-transparent lg:p-0">
-          {save.isError && (
-            <div className="mb-2">
-              <ErrorState error={save.error} />
-            </div>
-          )}
-          <div className="flex flex-wrap items-center gap-2">
-            <Button type="submit" variant="primary" size="lg" loading={save.isPending} disabled={locked || !v.post_id || missingColour} disabledReason={missingColour ? t("needColour") : locked ? t("entryLocked") : undefined}>
-              {t(id ? "saveEntry" : "addEntry")}
-            </Button>
-            <Button size="lg" onClick={back}>
-              {t("cancel")}
-            </Button>
-            {id && !locked && (
-              <IconButton label={t("deleteEntry")} icon={Trash2} variant="danger" size="lg" onClick={() => setConfirmDelete(true)} className="ms-auto" />
+          <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0">
+            {save.isError && (
+              <div className="mb-2">
+                <ErrorState error={save.error} />
+              </div>
             )}
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="submit" variant="primary" size="lg" loading={save.isPending} disabled={locked || !v.post_id || missingColour} disabledReason={missingColour ? t("needColour") : locked ? t("entryLocked") : undefined}>
+                {t(id ? "saveEntry" : "addEntry")}
+              </Button>
+              <Button size="lg" onClick={back}>
+                {t("cancel")}
+              </Button>
+              {id && !locked && (
+                <IconButton label={t("deleteEntry")} icon={Trash2} variant="ghost" size="lg" onClick={() => setConfirmDelete(true)} className="ms-auto" />
+              )}
+            </div>
           </div>
         </div>
       </form>
@@ -249,7 +259,7 @@ function EntryForm({ id, initial, assistant }: { id: string | null; initial: Ent
           del.mutate(id!, {
             onSuccess: () => {
               notify({ type: "success", header: t("entryDeleted") });
-              back();
+              setDone(true);
             },
           })
         }

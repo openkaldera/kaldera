@@ -52,6 +52,15 @@ export function timeTicks(t0: number, t1: number, n = 5): number[] {
   return zoneTicks(t0, t1, step);
 }
 
+/** Heights for labels beside a chart: near the heights wanted, at least `gap` apart, none under `floor`. */
+export function spread(wanted: number[], gap: number, floor: number): number[] {
+  const order = wanted.map((_, i) => i).sort((a, b) => wanted[a]! - wanted[b]!);
+  const out = [...wanted];
+  order.forEach((i, k) => { if (k > 0) out[i] = Math.max(out[i]!, out[order[k - 1]!]! + gap); });
+  for (let k = order.length - 1; k >= 0; k--) out[order[k]!] = Math.min(out[order[k]!]!, k === order.length - 1 ? floor : out[order[k + 1]!]! - gap);
+  return out;
+}
+
 export type RoiState = "hot" | "anomalous" | "normal" | "none";
 export function roiState(roi: Pick<Roi, "metric" | "threshold_c">, s: Sample | null): RoiState {
   if (!s) return "none";
@@ -72,7 +81,7 @@ export function Panel({ title, actions, children, id, className = "" }: { title:
   return (
     <section aria-labelledby={id} className={`min-w-0 rounded-xl bg-surface p-[min(1rem,var(--d-pad))] ${className}`}>
       <div className="mb-[var(--d-gap-s)] flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id={id} className="type-heading text-fg">{title}</h2>
+        <h2 id={id} className="type-heading min-w-0 flex-[1_1_10rem] text-fg">{title}</h2>
         <div data-figure-actions className="flex flex-wrap items-center gap-2 empty:hidden">
           {actions}
           <FigureButton title={title} />

@@ -1,16 +1,16 @@
-/** Every station's twin at a glance: condition, battery, the replay strip, and what is predicted for it. */
+/** Every station's twin in one table, the worst first: condition and why, battery, latency, mass and its recent days. */
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
-import { CalendarClock } from "lucide-react";
 import { formatNumber } from "@openkaldera/app-sdk";
-import { BatteryGlyph, EmptyState, ErrorState, ListFilter, Loading, Pager, SegmentedControl, textMatches, usePaged } from "@openkaldera/ui";
+import { Card, EmptyState, ErrorState, ListFilter, Loading, Pager, SegmentedControl, Table, Td, textMatches, Th, usePaged } from "@openkaldera/ui";
 import { useGraph, usePredictions, useSnapshot, useTimeline } from "../api/client";
 import type { Condition } from "../api/schemas";
 import { TimeSlider, useAsOf, useAsOfQuery } from "../shared/AsOf";
-import { ConditionBadge, conditionColor, nodeLabel, reasonText, useTT } from "../shared/condition";
+import { ConditionGlyph, conditionText, nodeLabel, reasonText, useTT, WORST_FIRST } from "../shared/condition";
+import { ConditionTrack } from "../shared/ConditionLanes";
+import { troubleRuns } from "../shared/lanes";
 import { useBase } from "../shared/links";
 import { TwinPage } from "../shared/TwinPage";
-import { charCondition } from "../model/asof";
 
 type Filter = "all" | "attention";
 
@@ -28,68 +28,73 @@ export function StationsPage() {
   const stations = (graph.data?.nodes ?? []).filter((n) => n.kind === "station");
   const byId = new Map((graph.data?.nodes ?? []).map((n) => [n.id, n]));
   const nameOf = (id: string) => nodeLabel(t, byId.get(id), id);
-  const attention = stations.filter((s) => (states.get(s.id)?.condition ?? "unknown") !== "ok");
+  const conditionOf = (id: string): Condition => states.get(id)?.condition ?? "unknown";
+  const attention = stations.filter((s) => conditionOf(s.id) !== "ok");
   const [search, setSearch] = useState("");
-  const found = (filter === "attention" ? attention : stations).filter((s) => textMatches(search, `${s.label} ${s.sub}`));
-  const { rows: shown, pager } = usePaged(found, `${filter}|${search}`, 24);
+  const found = (filter === "attention" ? attention : stations).filter((s) => textMatches(search, `${s.label} ${s.sub}`)).sort((x, y) => WORST_FIRST[conditionOf(x.id)] - WORST_FIRST[conditionOf(y.id)] || x.label.localeCompare(y.label));
+  const { rows: shown, pager } = usePaged(found, `${filter}|${search}`);
+
+  const num = (v: number | null | undefined, d: number) => (v === null || v === undefined ? "—" : formatNumber(v, { minimumFractionDigits: d, maximumFractionDigits: d }));
+  const flagged = (codes: string[] | undefined, prefix: string) => ((codes ?? []).some((r) => r.startsWith(prefix)) ? "font-semibold text-warn" : undefined);
+  const from = tl.data ? Date.parse(tl.data.from) : 0;
+  const to = tl.data ? Date.parse(tl.data.to) + tl.data.step_s * 1000 : 0;
 
   return (
-    <TwinPage title={t("stationsTitle")} description={t("stationsDescription")} toolbar={<TimeSlider timeline={tl.data} ids={stations.map((s) => s.id)} at={at} onAt={setAt} days={days} onDays={setDays} />}>
+    <TwinPage title={t("stationsTitle")} toolbar={<TimeSlider timeline={tl.data} ids={stations.map((s) => s.id)} at={at} onAt={setAt} days={days} onDays={setDays} />}>
       {graph.isPending ? (
         <Loading label={t("loading")} />
       ) : graph.isError ? (
         <ErrorState error={graph.error} onRetry={() => graph.refetch()} />
       ) : (
-        <>
-          <div className="mb-3 flex flex-wrap items-center gap-2">
+        <Card>
+          {snap.isError && <ErrorState error={snap.error} onRetry={() => snap.refetch()} />}
+          <div className="flex flex-wrap items-center gap-2 p-3">
             <SegmentedControl label={t("stationsFilter")} value={filter} onChange={setFilter} options={[{ value: "all", label: t("filterAll"), count: stations.length }, { value: "attention", label: t("filterAttention"), count: attention.length }]} />
             <ListFilter count={stations.length} value={search} onChange={setSearch} />
           </div>
           {found.length === 0 ? (
             <EmptyState title={t("stationsNone")} description={t("stationsNoneHint")} />
           ) : (
-            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-              {shown.map((s) => {
-                const st = states.get(s.id);
-                const c: Condition = st?.condition ?? "unknown";
-                const row = tl.data?.nodes[s.id] ?? "";
-                const open = (preds.data ?? []).filter((p) => p.node_id === s.id && p.state === "open");
-                const m = st?.metrics;
-                return (
-                  <li key={s.id}>
-                    <Link to={`${base}/stations/${encodeURIComponent(s.id)}${query}`} className="block h-full rounded-xl bg-surface p-4 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="font-mono text-base font-semibold text-fg">{s.label}</div>
-                          <div className="truncate text-xs text-fg-muted">{s.sub}</div>
-                        </div>
-                        <ConditionBadge condition={c} />
-                      </div>
-                      <p className="mt-2 min-h-[1.25rem] truncate text-xs text-fg-muted">{(st?.reasons ?? []).map((r) => reasonText(t, r, nameOf)).join(" · ") || t("stationAllWell")}</p>
-                      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted">
-                        <BatteryGlyph volts={m?.battery_v ?? null} state={m?.battery_v === null || m?.battery_v === undefined ? "unknown" : st?.reasons.some((r) => r.startsWith("battery")) ? "late" : "ok"} />
-                        {m?.latency_s !== null && m?.latency_s !== undefined && <span>{t("cardLatency", { v: formatNumber(m.latency_s, { maximumFractionDigits: 1 }) })}</span>}
-                        {m?.mass_max_pct !== null && m?.mass_max_pct !== undefined && <span>{t("cardMass", { v: formatNumber(m.mass_max_pct, { maximumFractionDigits: 0 }) })}</span>}
-                      </div>
-                      <svg role="img" aria-label={t("cardStrip", { days })} viewBox={`0 0 ${Math.max(1, row.length)} 8`} preserveAspectRatio="none" className="mt-3 block h-2 w-full rounded-sm">
-                        {[...row].map((ch, i) => (
-                          <rect key={i} x={i} y={0} width={1.02} height={8} fill={conditionColor(charCondition(ch))} opacity={ch === "o" ? 0.45 : 1} />
-                        ))}
-                      </svg>
-                      {open.length > 0 && (
-                        <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-warn">
-                          <CalendarClock aria-hidden className="size-3.5" />
-                          {t("cardPredicted", { count: open.length })}
-                        </p>
-                      )}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+            <Table label={t("stationsTitle")}>
+              <thead>
+                <tr>
+                  <Th>{t("kindStation")}</Th>
+                  <Th>{t("condNow")}</Th>
+                  <Th align="right">{t("colBattery")}</Th>
+                  <Th align="right">{t("colLatency")}</Th>
+                  <Th align="right">{t("colMass")}</Th>
+                  <Th width="34%">{t("cardStrip", { days })}</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((s) => {
+                  const st = states.get(s.id);
+                  const m = st?.metrics;
+                  const why = (st?.reasons ?? []).map((r) => reasonText(t, r, nameOf)).join(" · ");
+                  const open = (preds.data ?? []).filter((p) => p.node_id === s.id && p.state === "open").length;
+                  return (
+                    <tr key={s.id} className="hover:bg-surface-2">
+                      <Td>
+                        <Link to={`${base}/stations/${encodeURIComponent(s.id)}${query}`} className="font-medium text-link hover:underline">{s.label}</Link>
+                        <span className="block text-xs text-fg-muted">{s.sub}</span>
+                      </Td>
+                      <Td>
+                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><ConditionGlyph condition={conditionOf(s.id)} />{conditionText(t, conditionOf(s.id))}</span>
+                        {why && <span className="block text-xs text-fg-muted">{why}</span>}
+                        {open > 0 && <span className="block text-xs text-warn">{t("cardPredicted", { count: open })}</span>}
+                      </Td>
+                      <Td align="right" className={flagged(st?.reasons, "battery")}>{num(m?.battery_v, 1)}</Td>
+                      <Td align="right" className={flagged(st?.reasons, "latency")}>{num(m?.latency_s, 1)}</Td>
+                      <Td align="right" className={flagged(st?.reasons, "mass")}>{num(m?.mass_max_pct, 0)}</Td>
+                      <Td>{tl.data && <ConditionTrack runs={troubleRuns(tl.data, s.id)} from={from} to={to} at={at} />}</Td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </Table>
           )}
-          {found.length > 24 && <Pager page={pager.page} pageSize={pager.pageSize} total={pager.total} onPage={pager.onPage} noun={t("stationsTitle").toLowerCase()} />}
-        </>
+          {found.length > 0 && <Pager {...pager} noun={t("stationsNoun")} />}
+        </Card>
       )}
     </TwinPage>
   );

@@ -8,7 +8,7 @@ import { FileText, Pencil, Plus } from "lucide-react";
 import { Link } from "react-router";
 import { z } from "zod";
 import { useNotify } from "@openkaldera/app-sdk";
-import { apiFetch } from "@openkaldera/sdk";
+import { apiFetch, useUnsaved } from "@openkaldera/sdk";
 import { Badge, Button, buttonClass, Card, CardHeader, Checkbox, ConfirmDialog, Dialog, EmptyState, ErrorState, FormField, IconButton, Input, Loading, PageHeader, Select, Textarea } from "@openkaldera/ui";
 import { useDeletePost, usePosts, useSavePost, useSaveSettings, useSettings, useTemplate, type PostInput } from "../api/hooks";
 import type { Post, Settings } from "../api/schemas";
@@ -46,48 +46,54 @@ export function SettingsPage() {
     <>
       <PageHeader title={t("settingsTitle")} description={t("settingsDescription")} />
       <div className="flex flex-col gap-4">
-        <Card>
-          <CardHeader
-            title={t("postsTitle")}
-            description={volcano ? t("postsDescription", { volcano: volcano.display_name }) : undefined}
-            actions={
-              canEdit && volcano && (
-                <Button onClick={() => setEditing("new")}>
-                  <Plus aria-hidden className="size-4" />
-                  {t("addPost")}
-                </Button>
-              )
-            }
-          />
-          <div className="p-4">
-            {posts.isError ? (
-              <ErrorState error={posts.error} onRetry={() => posts.refetch()} />
-            ) : posts.isPending ? (
-              <Loading label={t("loading")} />
-            ) : (posts.data ?? []).length === 0 ? (
-              <EmptyState title={t("noPosts")} description={canEdit ? t("noPostsOwner") : t("noPostsBody")} />
-            ) : (
-              <div className="grid gap-4 md:grid-cols-[auto_minmax(0,1fr)]">
-                <PostsPlan posts={posts.data ?? []} />
-                <ul className="divide-y divide-line">
-                  {(posts.data ?? []).map((p) => (
-                    <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-                      <span className="font-medium text-fg">{p.display_name}</span>
-                      <span className="text-sm text-fg-muted">{t("looksToward", { dir: t(`dir${bearingName(p.view_azimuth_deg)}`), deg: Math.round(p.view_azimuth_deg) })}</span>
-                      {p.distance_km !== null && <span className="text-sm text-fg-muted">{t("km", { km: fmt.num(p.distance_km, 1) })}</span>}
-                      {!p.active && <Badge>{t("inactive")}</Badge>}
-                      {p.sample && <Badge tone="info">{t("sampleBadge")}</Badge>}
-                      {canEdit && <IconButton label={t("editPost", { name: p.display_name })} icon={Pencil} onClick={() => setEditing(p)} className="ms-auto" />}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+        {volcano && (
+          <Card>
+            <CardHeader
+              title={t("postsTitle")}
+              description={t("postsDescription", { volcano: volcano.display_name })}
+              actions={
+                canEdit && (
+                  <Button onClick={() => setEditing("new")}>
+                    <Plus aria-hidden className="size-4" />
+                    {t("addPost")}
+                  </Button>
+                )
+              }
+            />
+            <div className="p-4">
+              {posts.isError ? (
+                <ErrorState error={posts.error} onRetry={() => posts.refetch()} />
+              ) : posts.isPending ? (
+                <Loading label={t("loading")} />
+              ) : (posts.data ?? []).length === 0 ? (
+                <EmptyState title={t("noPosts")} description={canEdit ? t("noPostsOwner") : t("noPostsBody")} />
+              ) : (
+                <div className="grid gap-4 md:grid-cols-[auto_minmax(0,1fr)]">
+                  <PostsPlan posts={posts.data ?? []} />
+                  <ul className="divide-y divide-line">
+                    {(posts.data ?? []).map((p) => (
+                      <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                        <span className="font-medium text-fg">{p.display_name}</span>
+                        <span className="text-sm text-fg-muted">{t("looksToward", { dir: t(`dir${bearingName(p.view_azimuth_deg)}`), deg: Math.round(p.view_azimuth_deg) })}</span>
+                        {p.distance_km !== null && <span className="text-sm text-fg-muted">{t("km", { km: fmt.num(p.distance_km, 1) })}</span>}
+                        {!p.active && <Badge>{t("inactive")}</Badge>}
+                        {p.sample && <Badge tone="info">{t("sampleBadge")}</Badge>}
+                        {canEdit && <IconButton label={t("editPost", { name: p.display_name })} icon={Pencil} onClick={() => setEditing(p)} className="ms-auto" />}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </Card>
+        )}
+        <div className="grid items-start gap-4 xl:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-4">
+            <ShiftCard settings={settings.data} canEdit={canEdit} />
+            {volcano && <TemplateCard volcano={volcano.id} canEdit={canEdit} />}
           </div>
-        </Card>
-        {volcano && <TemplateCard volcano={volcano.id} canEdit={canEdit} />}
-        <ShiftCard settings={settings.data} canEdit={canEdit} />
-        <PublishCard settings={settings.data} canEdit={canEdit} />
+          <PublishCard settings={settings.data} canEdit={canEdit} />
+        </div>
       </div>
       {editing && volcano && <PostDialog post={editing === "new" ? null : editing} volcano={volcano.id} onClose={() => setEditing(null)} />}
     </>
@@ -163,7 +169,7 @@ function PostsPlan({ posts }: { posts: Post[] }) {
           <g key={p.id} opacity={p.active ? 1 : 0.45}>
             <line x1={x} y1={y} x2={c + (x - c) * 0.25} y2={c + (y - c) * 0.25} stroke="var(--c-accent)" strokeDasharray="4 3" />
             <circle cx={x} cy={y} r={6} fill="var(--c-accent)" />
-            <text x={x + sx * 10} y={y + sy * 12 + 4} fontSize={12} textAnchor={anchor} fill="var(--c-fg)">
+            <text x={x + sx * 10} y={anchor === "middle" ? y + sy * 12 + 4 : y - 10} fontSize={12} textAnchor={anchor} fill="var(--c-fg)">
               {name}
             </text>
           </g>
@@ -183,6 +189,7 @@ function ShiftCard({ settings, canEdit }: { settings: Settings; canEdit: boolean
   const [hours, setHours] = useState(settings.shift_hours);
   const [start, setStart] = useState(settings.shift_start_hour);
   const dirty = hours !== settings.shift_hours || start !== settings.shift_start_hour;
+  useUnsaved(dirty);
   return (
     <Card>
       <CardHeader title={t("shiftsSettingsTitle")} description={t("shiftsSettingsHint")} />
@@ -201,7 +208,7 @@ function ShiftCard({ settings, canEdit }: { settings: Settings; canEdit: boolean
           {save.isError && <ErrorState error={save.error} />}
           {canEdit && (
             <div>
-              <Button variant="primary" disabled={!dirty} disabledReason={!dirty ? t("nothingChanged") : undefined} loading={save.isPending} onClick={() => save.mutate({ shift_hours: hours, shift_start_hour: start }, { onSuccess: () => notify({ type: "success", header: t("settingsSaved") }) })}>
+              <Button variant={dirty ? "primary" : "secondary"} disabled={!dirty} disabledReason={!dirty ? t("nothingChanged") : undefined} loading={save.isPending} onClick={() => save.mutate({ shift_hours: hours, shift_start_hour: start }, { onSuccess: () => notify({ type: "success", header: t("settingsSaved") }) })}>
                 {t("save")}
               </Button>
             </div>
@@ -252,6 +259,7 @@ function PublishCard({ settings, canEdit }: { settings: Settings; canEdit: boole
   const [chosen, setChosen] = useState<string[]>(settings.broadcast_groups);
   const [priority, setPriority] = useState(settings.broadcast_priority);
   const dirty = priority !== settings.broadcast_priority || chosen.join() !== settings.broadcast_groups.join();
+  useUnsaved(dirty);
   const known = new Set((groups.data ?? []).map((g) => g.id));
   return (
     <Card>
@@ -286,7 +294,7 @@ function PublishCard({ settings, canEdit }: { settings: Settings; canEdit: boole
         {save.isError && <ErrorState error={save.error} />}
         {canEdit && (
           <div>
-            <Button variant="primary" disabled={!dirty} disabledReason={!dirty ? t("nothingChanged") : undefined} loading={save.isPending} onClick={() => save.mutate({ broadcast_groups: chosen, broadcast_priority: priority }, { onSuccess: () => notify({ type: "success", header: t("settingsSaved") }) })}>
+            <Button variant={dirty ? "primary" : "secondary"} disabled={!dirty} disabledReason={!dirty ? t("nothingChanged") : undefined} loading={save.isPending} onClick={() => save.mutate({ broadcast_groups: chosen, broadcast_priority: priority }, { onSuccess: () => notify({ type: "success", header: t("settingsSaved") }) })}>
               {t("save")}
             </Button>
           </div>
@@ -303,6 +311,7 @@ function PostDialog({ post, volcano, onClose }: { post: Post | null; volcano: st
   const save = useSavePost();
   const del = useDeletePost();
   const [confirm, setConfirm] = useState(false);
+  const [more, setMore] = useState(false);
   const [v, setV] = useState<PostInput>(() => (post ? { volcano: post.volcano, display_name: post.display_name, lat: post.lat, lon: post.lon, elevation_m: post.elevation_m, view_azimuth_deg: post.view_azimuth_deg, distance_km: post.distance_km, camera_sid: post.camera_sid, active: post.active, notes: post.notes } : blankPost(volcano)));
   const set = (p: Partial<PostInput>) => setV((x) => ({ ...x, ...p }));
   const num = (s: string) => (s === "" ? null : Number(s));
@@ -340,23 +349,28 @@ function PostDialog({ post, volcano, onClose }: { post: Post | null; volcano: st
           <FormField label={t("fDistance")}>
             <Input type="number" min={0} step={0.1} value={v.distance_km ?? ""} onChange={(e) => set({ distance_km: num(e.target.value) })} />
           </FormField>
-          <FormField label={t("fLat")}>
-            <Input type="number" step={0.0001} value={v.lat ?? ""} onChange={(e) => set({ lat: num(e.target.value) })} />
-          </FormField>
-          <FormField label={t("fLon")}>
-            <Input type="number" step={0.0001} value={v.lon ?? ""} onChange={(e) => set({ lon: num(e.target.value) })} />
-          </FormField>
-          <FormField label={t("fElevation")}>
-            <Input type="number" value={v.elevation_m ?? ""} onChange={(e) => set({ elevation_m: num(e.target.value) })} />
-          </FormField>
-          <FormField label={t("fCameraSid")} description={t("fCameraSidHint")}>
-            <Input value={v.camera_sid} onChange={(e) => set({ camera_sid: e.target.value })} />
-          </FormField>
-          <div className="sm:col-span-2">
-            <FormField label={t("fPostNotes")}>
-              <Textarea rows={2} value={v.notes} onChange={(e) => set({ notes: e.target.value })} />
-            </FormField>
-          </div>
+          <details open={more || save.isError} onToggle={(e) => setMore(e.currentTarget.open)} className="sm:col-span-2">
+            <summary className="w-fit cursor-pointer rounded text-sm font-medium text-link">{t("postMore")}</summary>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <FormField label={t("fLat")}>
+                <Input type="number" step={0.0001} value={v.lat ?? ""} onChange={(e) => set({ lat: num(e.target.value) })} />
+              </FormField>
+              <FormField label={t("fLon")}>
+                <Input type="number" step={0.0001} value={v.lon ?? ""} onChange={(e) => set({ lon: num(e.target.value) })} />
+              </FormField>
+              <FormField label={t("fElevation")}>
+                <Input type="number" value={v.elevation_m ?? ""} onChange={(e) => set({ elevation_m: num(e.target.value) })} />
+              </FormField>
+              <FormField label={t("fCameraSid")} description={t("fCameraSidHint")}>
+                <Input value={v.camera_sid} onChange={(e) => set({ camera_sid: e.target.value })} />
+              </FormField>
+              <div className="sm:col-span-2">
+                <FormField label={t("fPostNotes")}>
+                  <Textarea rows={2} value={v.notes} onChange={(e) => set({ notes: e.target.value })} />
+                </FormField>
+              </div>
+            </div>
+          </details>
           <Checkbox checked={v.active} onChange={(active) => set({ active })}>
             {t("fActive")}
           </Checkbox>

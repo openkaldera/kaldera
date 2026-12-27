@@ -1,15 +1,19 @@
 import { formatDateTime } from "@openkaldera/app-sdk";
-import type { Detector, DetectorState, DetectorStatus, DownstreamPoint, FlowEvent, Gauge, GaugeStatus, PointKind, River } from "../api/schemas";
+import { POINT_KINDS, type Detector, type DetectorState, type DetectorStatus, type DownstreamPoint, type FlowEvent, type Gauge, type GaugeStatus, type PointKind, type River } from "../api/schemas";
 import { chainageKm } from "../model/geo";
 import { frontNowKm } from "../model/flow";
 import { useWidth } from "./charts";
 import { useLT } from "./frame";
-import { km as kmText, mm, pointKindLabel, useMinutesText } from "./ui";
+import { km as kmText, mm, pointKindLabel, useEtaText } from "./ui";
 
 const DET_FILL: Record<DetectorState, string> = { quiet: "var(--c-ok)", elevated: "var(--c-warn)", flow: "var(--c-bad)", offline: "var(--c-surface)" };
 const HOLD_MS = 3 * 3_600_000;
 
 export type SchematicGauge = { gauge: Gauge; status?: GaugeStatus };
+
+type Box = { x: number; y: number; w: number; h: number };
+type Spot = { x: number; y: number };
+const meets = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 /** A place downstream as a small picture of what it is. */
 function PlaceIcon({ kind, x, y }: { kind: PointKind; x: number; y: number }) {
@@ -51,14 +55,47 @@ function PlaceIcon({ kind, x, y }: { kind: PointKind; x: number; y: number }) {
   }
 }
 
+/** How far down the drawing of a river goes: past its last place or detector. */
+export const riverLengthKm = (points: Pick<DownstreamPoint, "distance_km">[], detectors: Pick<Detector, "distance_km">[]) =>
+  Math.ceil(Math.max(10, ...points.map((p) => p.distance_km), ...detectors.map((d) => d.distance_km)) + 1.5);
+
+/** What the marks of the small drawings are, for a list of them; only the kinds that occur. */
+export function SchematicKey({ kinds, states }: { kinds: Set<PointKind>; states: Set<DetectorState> }) {
+  const t = useLT();
+  const item = "inline-flex items-center gap-1.5 whitespace-nowrap";
+  return (
+    <ul aria-label={t("legend")} className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted">
+      <li className={item}>
+        <svg aria-hidden width="12" height="16" className="shrink-0">
+          <rect x="2" y="1" width="8" height="14" rx="2" fill="var(--c-surface)" stroke="var(--c-fg-muted)" strokeWidth="1.2" />
+          <rect x="3" y="9" width="6" height="5" rx="1" fill="var(--lh-rain-3)" />
+        </svg>
+        {t("keyGauge")}
+      </li>
+      {(Object.keys(DET_FILL) as DetectorState[]).filter((s) => states.has(s)).map((s) => (
+        <li key={s} className={item}>
+          <svg aria-hidden width="14" height="12" className="shrink-0"><path d="M7,1L13,11L1,11Z" fill={DET_FILL[s]} stroke={s === "offline" ? "var(--c-fg-muted)" : "none"} strokeDasharray={s === "offline" ? "2 1.5" : undefined} /></svg>
+          {t("keyDetector", { state: t(`detector_${s}`) })}
+        </li>
+      ))}
+      {POINT_KINDS.filter((k) => kinds.has(k)).map((k) => (
+        <li key={k} className={item}>
+          <svg aria-hidden width="22" height="16" className="shrink-0"><PlaceIcon kind={k} x={11} y={8} /></svg>
+          {pointKindLabel(t, k)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /**
  * A river drawn as its channel running from the summit down to the plain, with everything along it at its real
  * distance: flow detectors by state above the channel, rain gauges as small cylinders filled against the hourly
  * thresholds, the places downstream as pictures below it, and a detected lahar front moving down with its arrival
- * times. The compact form fits a row of an overview.
+ * times. The compact form fits a row of an overview; `scaleKm` gives a list of them one distance scale.
  */
 export function RiverSchematic({
-  river, detectors, detectorStatus, points, gauges = [], event, now, compact = false,
+  river, detectors, detectorStatus, points, gauges = [], event, now, compact = false, scaleKm = 0,
 }: {
   river: River;
   detectors: Detector[];
@@ -68,25 +105,28 @@ export function RiverSchematic({
   event: FlowEvent | null;
   now: number;
   compact?: boolean;
+  scaleKm?: number;
 }) {
   const t = useLT();
-  const minutes = useMinutesText();
+  const etaText = useEtaText();
   const [ref, w] = useWidth<HTMLDivElement>();
   const narrow = w < 640;
   const dets = [...detectors].sort((a, b) => a.distance_km - b.distance_km);
   const places = [...points].sort((a, b) => a.distance_km - b.distance_km);
   const gaugeAt = gauges.map((g) => ({ ...g, km: chainageKm(river.channel, { lon: g.gauge.lon, lat: g.gauge.lat }) }));
-  const maxKm = Math.ceil(Math.max(10, ...places.map((p) => p.distance_km), ...dets.map((d) => d.distance_km)) + 1.5);
+  const maxKm = riverLengthKm(places, dets);
+  const scale = Math.max(maxKm, scaleKm);
+  const live = !!event && event.status !== "rejected" && now - Date.parse(event.detected_at) < HOLD_MS;
 
-  const h = compact ? (narrow ? 162 : 144) : narrow ? 300 : 270;
+  const h = compact ? (live ? 134 : 122) : narrow ? 340 : 270;
   const padL = compact ? 34 : 44;
   const padR = 18;
-  const top = compact ? 40 : 70;
-  const base = compact ? h - 56 : h - (narrow ? 104 : 90);
+  const top = compact ? 36 : narrow ? 92 : 70;
+  const base = compact ? h - (live ? 62 : 50) : h - (narrow ? 128 : 90);
   const iw = Math.max(10, w - padL - padR);
-  const x = (k: number) => padL + (Math.min(k, maxKm) / maxKm) * iw;
+  const x = (k: number) => padL + (Math.min(k, maxKm) / scale) * iw;
   // The slope steepens toward the summit, as a volcano's flank does.
-  const y = (k: number) => base - (base - top) * Math.exp(-Math.min(k, maxKm) / (maxKm * 0.32));
+  const y = (k: number) => base - (base - top) * Math.exp(-Math.min(k, maxKm) / (scale * 0.32));
   const slope = Array.from({ length: 41 }, (_, i) => (i / 40) * maxKm);
   const line = slope.map((k, i) => `${i ? "L" : "M"}${x(k).toFixed(1)},${y(k).toFixed(1)}`).join("");
   const ground = `${line}L${x(maxKm)},${h - 14}L${x(0) - padL + 2},${h - 14}L${x(0) - padL + 2},${y(0)}Z`;
@@ -97,7 +137,6 @@ export function RiverSchematic({
         return d ? [{ distance_km: d.distance_km, onset: s.onset }] : [];
       })
     : [];
-  const live = !!event && event.status !== "rejected" && now - Date.parse(event.detected_at) < HOLD_MS;
   const frontKm = live ? frontNowKm(sightings, event.front_speed_ms, now) : null;
   const firstKm = sightings.length ? Math.min(...sightings.map((s) => s.distance_km)) : null;
   const front = frontKm !== null && firstKm !== null ? { from: firstKm, to: Math.min(frontKm, maxKm) } : null;
@@ -108,7 +147,7 @@ export function RiverSchematic({
   const etaOf = (p: DownstreamPoint) => {
     const a = live ? event?.arrivals.find((x) => x.point_id === p.id) : undefined;
     if (!a) return null;
-    return { passed: a.passed, text: a.passed ? t("etaPassed") : t("etaIn", { time: minutes(Date.parse(a.eta) - now) }) };
+    return { passed: a.passed, text: etaText(a, now) };
   };
   const wanted = (p: DownstreamPoint) => !compact || p.kind === "village" || (live && etaOf(p) !== null && !etaOf(p)!.passed);
   // In the small drawing a label that would run into the one before it is left to the caption.
@@ -117,21 +156,43 @@ export function RiverSchematic({
   for (const p of [...places].sort((a, b) => a.distance_km - b.distance_km)) {
     if (!wanted(p)) continue;
     const half = (p.display_name.length * 7) / 2;
-    if (compact && x(p.distance_km) - half < lastRight + 6) continue;
+    if (x(p.distance_km) - half < lastRight + 6) continue;
     labelled.add(p.id);
     lastRight = x(p.distance_km) + half;
   }
-  const labelPlace = (p: DownstreamPoint) => labelled.has(p.id);
-  const detName = (d: Detector) => (narrow ? d.display_name.split(" ").slice(-1)[0]! : d.display_name);
   const seenAt = (d: Detector) => event?.stations.find((s) => s.detector_id === d.id);
-  const named = new Set<string>();
-  const rowEnd = [-Infinity, -Infinity];
-  dets.forEach((d, i) => {
-    const half = ((detName(d).length + (seenAt(d) ? 8 : 0)) * 7) / 2;
-    if (x(d.distance_km) - half < rowEnd[i % 2]! + 6) return;
-    named.add(d.id);
-    rowEnd[i % 2] = x(d.distance_km) + half;
-  });
+  const detText = (d: Detector) => {
+    const seen = seenAt(d);
+    return seen ? `${d.display_name} · ${formatDateTime(seen.onset, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}` : d.display_name;
+  };
+  // In the large drawing every label takes the nearest place above or below its mark that is free; one without is left to the caption.
+  const taken: Box[] = [];
+  const spots = new Map<string, Spot>();
+  if (!compact) {
+    taken.push({ x: 0, y: y(0) + 10, w: 52, h: 16 }, { x: x(0) - 12, y: top - 30, w: 24, h: 30 });
+    gaugeAt.forEach((g) => taken.push({ x: x(g.km) - 9, y: y(g.km) - 48, w: 18, h: 28 }));
+    dets.forEach((d) => taken.push({ x: x(d.distance_km) - 8, y: y(d.distance_km) - 18, w: 16, h: 14 }));
+    places.forEach((p) => taken.push({ x: x(p.distance_km) - 11, y: y(p.distance_km) + 4, w: 22, h: 18 }));
+    if (front) taken.push({ x: x(front.to) - 50, y: y(front.to) - 30, w: 100, h: 20 });
+    const put = (id: string, text: string, at: number, ys: number[], lines: number) => {
+      const tw = text.length * 6.6 + 4;
+      for (const ty of ys)
+        for (const left of [at - tw / 2, at - 10, at - tw + 10].map((l) => Math.max(2, Math.min(w - tw - 2, l)))) {
+          const box = { x: left, y: ty - 12, w: tw, h: 14 * lines + 2 };
+          if (box.y < 0 || box.y + box.h > h - 16 || taken.some((o) => meets(o, box)) || slope.some((k) => x(k) > box.x && x(k) < box.x + box.w && y(k) + 4 > box.y && y(k) - 4 < box.y + box.h)) continue;
+          taken.push(box);
+          spots.set(id, { x: left + tw / 2, y: ty });
+          return;
+        }
+    };
+    const rows = (n: number, from: number, by: number) => Array.from({ length: n }, (_, i) => from + i * by);
+    dets.forEach((d) => put(`d-${d.id}`, detText(d), x(d.distance_km), rows(9, y(d.distance_km) - 28, -16), 1));
+    places.forEach((p) => {
+      const eta = etaOf(p);
+      const text = eta && eta.text.length > p.display_name.length ? eta.text : p.display_name;
+      put(`p-${p.id}`, text, x(p.distance_km), rows(9, y(p.distance_km) + 36, 14), eta ? 2 : 1);
+    });
+  }
   const halo = { stroke: "var(--c-surface)", strokeWidth: 3, paintOrder: "stroke" as const };
   const summary = t("schematicLabel", { river: river.display_name, detectors: dets.length, points: places.length, gauges: gauges.length });
 
@@ -151,7 +212,7 @@ export function RiverSchematic({
             </defs>
             <path d={ground} fill="var(--c-surface-2)" />
             <path d={`M${x(0) - 22},${y(0) + 2}L${x(0)},${top - (compact ? 20 : 30)}L${x(0) + 26},${y(1.5)}Z`} fill="var(--c-fg-muted)" opacity={0.35} />
-            <text x={compact ? 2 : x(0) + 4} y={compact ? h - 2 : y(0) + 26} fontSize={12} fill="var(--c-fg-muted)">{t("summit")}</text>
+            <text x={2} y={compact ? h - 2 : y(0) + 22} fontSize={12} fill="var(--c-fg-muted)">{t("summit")}</text>
             <path d={line} fill="none" stroke="var(--lh-river)" strokeWidth={compact ? 4 : 6} strokeLinecap="round" strokeLinejoin="round" />
             {!compact && ticks.map((k) => (
               <text key={k} x={x(k)} y={h - 2} textAnchor="middle" fontSize={12} fill="var(--c-fg-muted)">{t("kmShort", { km: k })}</text>
@@ -192,41 +253,37 @@ export function RiverSchematic({
                 </g>
               );
             })}
-            {dets.map((d, i) => {
+            {[...dets.map((d) => ({ id: `d-${d.id}`, x: x(d.distance_km), y: y(d.distance_km) - 17, end: 3 })), ...places.map((p) => ({ id: `p-${p.id}`, x: x(p.distance_km), y: y(p.distance_km) + 21, end: -12 }))].map((m) => {
+              const at = spots.get(m.id);
+              return at && Math.abs(at.y - m.y) > 20 ? <line key={m.id} x1={m.x} x2={m.x} y1={m.y} y2={at.y + m.end} stroke="var(--c-line)" /> : null;
+            })}
+            {dets.map((d) => {
               const s = detectorStatus.find((x) => x.detector_id === d.id)?.state ?? "offline";
               const cx = x(d.distance_km);
               const cy = y(d.distance_km);
-              const lift = compact ? 0 : 26 + (i % 2) * 18;
-              const seen = seenAt(d);
+              const at = spots.get(`d-${d.id}`);
               return (
                 <g key={d.id}>
                   <title>{`${d.display_name}: ${t(`detector_${s}`)}`}</title>
-                  {!compact && named.has(d.id) && <line x1={cx} x2={cx} y1={cy - 8} y2={cy - lift} stroke="var(--c-line)" />}
                   <path d={`M${cx},${cy - 17}L${cx + 7},${cy - 5}L${cx - 7},${cy - 5}Z`} fill={DET_FILL[s]} stroke={s === "offline" ? "var(--c-fg-muted)" : "var(--c-surface)"} strokeWidth={1.5} strokeDasharray={s === "offline" ? "3 2" : undefined} />
-                  {!compact && named.has(d.id) && (
-                    <text x={cx} y={cy - lift - 4} textAnchor="middle" fontSize={12} fill="var(--c-fg)" {...halo}>
-                      {detName(d)}
-                      {seen ? ` · ${formatDateTime(seen.onset, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}` : ""}
-                    </text>
-                  )}
+                  {at && <text x={at.x} y={at.y} textAnchor="middle" fontSize={12} fill="var(--c-fg)" {...halo}>{detText(d)}</text>}
                 </g>
               );
             })}
-            {places.map((p, i) => {
+            {places.map((p) => {
               const cx = x(p.distance_km);
               const cy = y(p.distance_km);
               const eta = etaOf(p);
-              const drop = compact ? 18 : 22 + (i % (narrow ? 3 : 2)) * 30;
+              const at = compact ? (labelled.has(p.id) ? { x: cx, y: cy + 36 } : undefined) : spots.get(`p-${p.id}`);
               return (
                 <g key={p.id}>
                   <title>{`${p.display_name}, ${pointKindLabel(t, p.kind)}, ${t("kmFromSummit", { km: kmText(p.distance_km) })}${eta ? `, ${eta.text}` : ""}`}</title>
                   <PlaceIcon kind={p.kind} x={cx} y={cy + 12} />
-                  {labelPlace(p) && (
+                  {at && (
                     <>
-                      {!compact && <line x1={cx} x2={cx} y1={cy + 22} y2={cy + drop + 4} stroke="var(--c-line)" />}
-                      <text x={cx} y={cy + drop + 18} textAnchor="middle" fontSize={12} fill="var(--c-fg)" {...halo}>{p.display_name}</text>
+                      <text x={at.x} y={at.y} textAnchor="middle" fontSize={12} fill="var(--c-fg)" {...halo}>{p.display_name}</text>
                       {eta && !(compact && eta.passed) && (
-                        <text x={cx} y={cy + drop + 32} textAnchor="middle" fontSize={12} fontWeight={600} fill={eta.passed ? "var(--c-fg-muted)" : "var(--c-bad)"} {...halo}>{eta.text}</text>
+                        <text x={at.x} y={at.y + 14} textAnchor="middle" fontSize={12} fontWeight={600} fill={eta.passed ? "var(--c-fg-muted)" : "var(--c-bad)"} {...halo}>{eta.text}</text>
                       )}
                     </>
                   )}

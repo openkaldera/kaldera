@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from "react";
-import { Pencil, Play, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { formatNumber, useNotify } from "@openkaldera/app-sdk";
-import { Button, Card, CardHeader, ConfirmDialog, Dialog, EmptyState, ErrorState, Field, IconButton, Input, Loading, Table, Td, Textarea, Th, When } from "@openkaldera/ui";
+import { Button, Card, CardHeader, ConfirmDialog, Dialog, ErrorState, Field, IconButton, Input, Loading, Pager, Table, Td, Textarea, Th, usePaged, When } from "@openkaldera/ui";
 import { useCreateRun, useDeleteRun, usePatchRun, useRuns, type ForwardRun, type SourceInput, type SourceOut } from "./api";
 import { useTT } from "../shared/condition";
 
@@ -73,16 +73,17 @@ export function RunsCard({ volcano, canUpdate, onLoad }: { volcano: string; canU
   const [editing, setEditing] = useState<ForwardRun | null>(null);
   const [deleting, setDeleting] = useState<ForwardRun | null>(null);
   const items = list.data ?? [];
+  const { rows, pager } = usePaged(items, "");
   const reason = canUpdate ? undefined : t("fRunNeedsAnalyst");
   return (
-    <Card className="min-w-0">
-      <CardHeader title={t("fRunsTitle")} description={t("fRunsDescription")} />
+    <Card>
+      <CardHeader title={t("fRunsTitle")} />
       {list.isPending ? (
         <Loading label={t("loading")} />
       ) : list.isError ? (
         <ErrorState error={list.error} onRetry={() => list.refetch()} />
       ) : items.length === 0 ? (
-        <EmptyState title={t("fRunsNone")} description={canUpdate ? t("fRunsNoneHint") : t("fRunsNoneViewer")} />
+        <p className="px-4 pb-4 text-sm text-fg-muted">{canUpdate ? t("fRunsNoneHint") : t("fRunsNoneViewer")}</p>
       ) : (
         <div className="overflow-x-auto">
           <Table label={t("fRunsTitle")}>
@@ -90,7 +91,7 @@ export function RunsCard({ volcano, canUpdate, onLoad }: { volcano: string; canU
               <tr>
                 <Th>{t("fRunTitle")}</Th>
                 <Th>{t("fRunSource")}</Th>
-                <Th align="right">{t("fMisfitWrms")}</Th>
+                <Th align="right">{t("fRunWrms")}</Th>
                 <Th align="right">{t("fMisfitChi")}</Th>
                 <Th>{t("fRunWindow")}</Th>
                 <Th>{t("fRunUpdated")}</Th>
@@ -98,24 +99,23 @@ export function RunsCard({ volcano, canUpdate, onLoad }: { volcano: string; canU
               </tr>
             </thead>
             <tbody>
-              {items.map((r) => {
+              {rows.map((r) => {
                 const m = r.result.misfit;
                 return (
                   <tr key={r.id}>
                     <Td>
-                      <div className="font-medium text-fg">{r.title}</div>
+                      <button type="button" title={t("fRunLoad", { title: r.title })} onClick={() => onLoad(r.result.source)} className="text-start font-medium text-link hover:underline focus-visible:outline-2 focus-visible:outline-accent">{r.title}</button>
                       {r.notes && <div className="max-w-xs truncate text-xs text-fg-muted">{r.notes}</div>}
                     </Td>
-                    <Td><span className="text-xs">{sourceWords(t, r.result.source)}</span></Td>
+                    <Td><span>{sourceWords(t, r.result.source)}</span></Td>
                     <Td align="right"><span className="tabular-nums">{m.stations > 0 ? formatNumber(m.wrms_mm_yr, { maximumFractionDigits: 1 }) : "—"}</span></Td>
                     <Td align="right"><span className="tabular-nums">{m.stations > 0 ? formatNumber(m.chi2r, { maximumFractionDigits: 2 }) : "—"}</span></Td>
-                    <Td><span className="text-xs">{t("fRunWindowDays", { days: Math.round((Date.parse(r.result.window.to) - Date.parse(r.result.window.from)) / 86_400_000) })}</span></Td>
+                    <Td><span>{t("fRunWindowDays", { days: Math.round((Date.parse(r.result.window.to) - Date.parse(r.result.window.from)) / 86_400_000) })}</span></Td>
                     <Td><When at={r.updated_at} /></Td>
                     <Td>
                       <div className="flex justify-end gap-1">
-                        <IconButton icon={Play} label={t("fRunLoad", { title: r.title })} onClick={() => onLoad(r.result.source)} />
                         <IconButton icon={Pencil} label={t("fRunEdit", { title: r.title })} disabled={!canUpdate} disabledReason={reason} onClick={() => setEditing(r)} />
-                        <IconButton icon={Trash2} variant="danger" label={t("fRunDelete", { title: r.title })} disabled={!canUpdate} disabledReason={reason} onClick={() => setDeleting(r)} />
+                        <IconButton icon={Trash2} label={t("fRunDelete", { title: r.title })} disabled={!canUpdate} disabledReason={reason} onClick={() => setDeleting(r)} />
                       </div>
                     </Td>
                   </tr>
@@ -123,6 +123,7 @@ export function RunsCard({ volcano, canUpdate, onLoad }: { volcano: string; canU
               })}
             </tbody>
           </Table>
+          {items.length > 25 && <Pager {...pager} noun={t("fRunsNoun")} />}
         </div>
       )}
       <RunDialog open={!!editing} volcano={volcano} source={null} run={editing} onClose={() => setEditing(null)} />

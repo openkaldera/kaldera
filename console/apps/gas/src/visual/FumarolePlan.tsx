@@ -19,13 +19,15 @@ export function FumarolePlan({ fumaroles, temps, summit, selected }: {
   const lat0 = summit.lat;
   const toM = (lon: number, lat: number) => ({ x: (lon - summit.lon) * 111320 * Math.cos((lat0 * Math.PI) / 180), y: (lat - summit.lat) * 110570 });
   const pts = fumaroles.map((f) => ({ f, ...toM(f.lon, f.lat) }));
-  const ext = Math.max(80, ...pts.map((p) => Math.max(Math.abs(p.x), Math.abs(p.y)))) * 1.25;
-  const s = Math.min(W, H) / 2 / ext;
-  const sx = (x: number) => W / 2 + x * s;
-  const sy = (y: number) => H / 2 - y * s;
+  const xs = [0, ...pts.map((p) => p.x)], ys = [0, ...pts.map((p) => p.y)];
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const s = Math.min((W - 140) / Math.max(100, x1 - x0), (H - 130) / Math.max(100, y1 - y0));
+  const sx = (x: number) => W / 2 + (x - (x0 + x1) / 2) * s;
+  const sy = (y: number) => H / 2 - (y - (y0 + y1) / 2) * s;
   const fields = [...new Set(fumaroles.map((f) => f.field).filter(Boolean))];
   const bar = [20, 50, 100, 200, 500].find((m) => m * s > 60) ?? 500;
   const hot = pts.filter((p) => temps[p.f.id] !== null && temps[p.f.id] !== undefined).sort((a, b) => (temps[b.f.id] ?? 0) - (temps[a.f.id] ?? 0))[0];
+  const seen = new Set(fumaroles.map((f) => tempColor(temps[f.id] ?? null)));
   const label = t("planLabel", { n: fumaroles.length, hottest: hot ? hot.f.display_name : "—", temp: hot ? num(temps[hot.f.id] ?? 0) : "—" });
   return (
     <figure ref={ref} className="m-0 flex flex-col gap-2">
@@ -56,7 +58,7 @@ export function FumarolePlan({ fumaroles, temps, summit, selected }: {
               {sel && <circle r={17} fill="none" stroke="var(--c-accent)" strokeWidth={2.5} />}
               <circle r={11} fill={tempColor(temp)} stroke="var(--c-fg)" strokeWidth={1.5} />
               <text y={4} textAnchor="middle" fontSize={12} fontWeight={700} fill="var(--c-fg)" paintOrder="stroke" stroke="var(--c-surface)" strokeWidth={3}>{f.display_name}</text>
-              <text y={27} textAnchor="middle" fontSize={12} fill="var(--c-fg)" paintOrder="stroke" stroke="var(--c-surface)" strokeWidth={3}>{temp === null ? "—" : `${num(temp)} °C`}</text>
+              {temp !== null && <text y={27} textAnchor="middle" fontSize={12} fill="var(--c-fg)" paintOrder="stroke" stroke="var(--c-surface)" strokeWidth={3}>{`${num(temp)} °C`}</text>}
             </g>
           );
         })}
@@ -71,15 +73,17 @@ export function FumarolePlan({ fumaroles, temps, summit, selected }: {
           <text y={18} textAnchor="middle" fontSize={12} fontWeight={700} fill="var(--c-fg)">N</text>
         </g>
       </svg>
-      <figcaption className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
-        <span>{t("tempScale")}</span>
-        {[null, ...TEMP_STOPS.map((x) => x - 1), 600].map((v, i) => (
-          <span key={i} className="flex items-center gap-1">
-            <span aria-hidden className="size-3 rounded-full border border-line" style={{ background: tempColor(v) }} />
-            {v === null ? t("notMeasured") : i === 1 ? "< 100" : i === 6 ? "≥ 500" : `${TEMP_STOPS[i - 2]}–${TEMP_STOPS[i - 1]}`}
-          </span>
-        ))}
-      </figcaption>
+      {hot && (
+        <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted">
+          <span>{t("temperatureC")}</span>
+          {[null, ...TEMP_STOPS.map((x) => x - 1), 600].map((v, i) => seen.has(tempColor(v)) && (
+            <span key={i} className="flex items-center gap-1.5">
+              <span aria-hidden className="size-2.5 rounded-full border border-line" style={{ background: tempColor(v) }} />
+              {v === null ? t("notMeasured") : i === 1 ? "< 100" : i === 6 ? "≥ 500" : `${TEMP_STOPS[i - 2]}–${TEMP_STOPS[i - 1]}`}
+            </span>
+          ))}
+        </figcaption>
+      )}
     </figure>
   );
 }

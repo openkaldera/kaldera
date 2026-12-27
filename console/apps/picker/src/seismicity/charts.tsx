@@ -1,5 +1,5 @@
 /** Seismicity charts as SVG: each is one image named by a sentence, its numbers in the table or legend beside it. */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatNumber } from "@openkaldera/app-sdk";
 import { localParts } from "../shared/time";
 
@@ -56,7 +56,7 @@ export function StackedBars({ label, bins, series, bin, tz, height = 150 }: { la
   return (
     <div ref={ref} className="w-full">
       <svg role="img" aria-label={label} width={W} height={height} className="block overflow-visible">
-        {[0, 0.5, 1].map((f) => (
+        {[0, 0.5, 1].filter((f) => Number.isInteger(max * f)).map((f) => (
           <g key={f}>
             <line x1={left} x2={W - 4} y1={6 + h * (1 - f)} y2={6 + h * (1 - f)} className="stroke-line" strokeWidth={1} />
             <text x={left - 6} y={6 + h * (1 - f)} textAnchor="end" dominantBaseline="middle" className="fill-fg-subtle text-xs tabular-nums">{formatNumber(max * f)}</text>
@@ -84,97 +84,103 @@ export function StackedBars({ label, bins, series, bin, tz, height = 150 }: { la
   );
 }
 
-/**
- * Counts per type as small multiples: one row per type, each on its own scale (its maximum is printed), sharing
- * the time axis at the bottom.
- */
-export function SmallMultiples({ bins, series, bin, tz, rowHeight = 46, describe, maxLabel }: { bins: number[]; series: BinSeries[]; bin: "day" | "hour"; tz: string; rowHeight?: number; describe: (s: BinSeries, total: number, max: number) => string; maxLabel: (max: number) => string }) {
+const AXIS_H = 18;
+
+/** The room beside every plot of the page, so that a day is at the same place in each. */
+const gutters = (width: number) => (width < 480 ? { left: 100, right: 36 } : { left: 128, right: 52 });
+
+/** The time axis under the last of a stack of charts, with the zone the bins are cut in. */
+function BinAxis({ bins, bin, tz, zone, width }: { bins: number[]; bin: "day" | "hour"; tz: string; zone: string; width: number }) {
+  const { left, right } = gutters(width);
+  const plotW = width - left - right;
+  const bw = plotW / Math.max(1, bins.length);
+  const every = labelEvery(bins.length, plotW);
+  return (
+    <svg aria-hidden width={width} height={AXIS_H} className="block">
+      <text x={0} y={13} className="fill-fg-muted text-xs">{zone}</text>
+      {bins.map((b, i) =>
+        i % every === 0 ? (
+          <text key={b} x={left + i * bw + bw / 2} y={13} textAnchor="middle" className="fill-fg-muted text-xs tabular-nums">{binLabel(b, bin, tz)}</text>
+        ) : null,
+      )}
+    </svg>
+  );
+}
+
+type Bins = { bins: number[]; bin: "day" | "hour"; tz: string; /** The zone's name, when this chart carries the time axis. */ axis?: string };
+
+/** Counts per type: one row per type, each on its own scale with its maximum as the only tick, and its total at the end. */
+export function SmallMultiples({ bins, series, bin, tz, axis, height, minRow, describe, totalLabel }: Bins & { series: BinSeries[]; height: number; minRow: number; describe: (s: BinSeries, total: number, max: number) => string; totalLabel: string }) {
   const [ref, W] = useWidth();
-  const left = 96;
-  const right = 64;
-  const n = Math.max(1, bins.length);
-  const plotW = W - left - right;
-  const bw = plotW / n;
-  const every = labelEvery(n, plotW);
-  const axisH = 18;
+  const { left, right } = gutters(W);
+  const bw = (W - left - right) / Math.max(1, bins.length);
+  const gap = bw > 4 ? 1 : 0;
+  const rowHeight = Math.max(minRow, Math.floor((height - AXIS_H * (axis ? 2 : 1)) / Math.max(1, series.length)));
+  const h = rowHeight - 8;
   return (
     <div ref={ref} className="w-full">
+      <svg aria-hidden width={W} height={AXIS_H} className="block">
+        <text x={W} y={13} textAnchor="end" className="fill-fg-muted text-xs">{totalLabel}</text>
+      </svg>
       {series.map((s) => {
         const total = s.values.reduce((a, b) => a + b, 0);
-        const max = Math.max(0, ...s.values);
-        const h = rowHeight - 8;
+        const max = Math.max(1, ...s.values);
         return (
-          <svg key={s.key} role="img" aria-label={describe(s, total, max)} width={W} height={rowHeight} className="block border-b border-line/70">
+          <svg key={s.key} role="img" aria-label={describe(s, total, max)} width={W} height={rowHeight} className="block">
             <rect x={0} y={rowHeight / 2 - 5} width={10} height={10} rx={2} fill={s.color} />
-            <text x={16} y={rowHeight / 2} dominantBaseline="middle" className="fill-fg text-[12px] font-semibold">{s.key}</text>
-            <text x={left - 8} y={rowHeight / 2} dominantBaseline="middle" textAnchor="end" className="fill-fg-muted text-xs tabular-nums">{formatNumber(total)}</text>
+            <text x={16} y={rowHeight / 2} dominantBaseline="middle" className="fill-fg text-xs font-semibold">{s.key}<title>{s.label}</title></text>
+            <line x1={left} x2={W - right} y1={4} y2={4} className="stroke-line" strokeWidth={1} />
+            <line x1={left} x2={W - right} y1={4 + h} y2={4 + h} className="stroke-control" strokeOpacity={0.4} strokeWidth={1} />
+            <text x={left - 6} y={9} textAnchor="end" className="fill-fg-muted text-xs tabular-nums">{formatNumber(max)}</text>
             {s.values.map((v, i) =>
               v > 0 ? (
-                <rect key={i} x={left + i * bw + (bw > 4 ? 1 : 0)} y={4 + h * (1 - v / Math.max(1, max))} width={Math.max(1, bw - (bw > 4 ? 2 : 0))} height={(h * v) / Math.max(1, max)} fill={s.color}>
+                <rect key={i} x={left + i * bw + gap} y={4 + h * (1 - v / max)} width={Math.max(1, bw - 2 * gap)} height={(h * v) / max} fill={s.color}>
                   <title>{`${binLabel(bins[i]!, bin, tz)} · ${s.key}: ${v}`}</title>
                 </rect>
               ) : null,
             )}
-            <text x={W - right + 6} y={10} className="fill-fg-subtle text-xs tabular-nums">{max > 0 ? maxLabel(max) : ""}</text>
+            <text x={W} y={rowHeight / 2} dominantBaseline="middle" textAnchor="end" className="fill-fg text-xs font-semibold tabular-nums">{formatNumber(total)}</text>
           </svg>
         );
       })}
-      <svg aria-hidden width={W} height={axisH} className="block">
-        {bins.map((b, i) =>
-          i % every === 0 ? (
-            <text key={b} x={left + i * bw + bw / 2} y={12} textAnchor="middle" className="fill-fg-muted text-xs">{binLabel(b, bin, tz)}</text>
-          ) : null,
-        )}
-      </svg>
+      {axis && <BinAxis bins={bins} bin={bin} tz={tz} zone={axis} width={W} />}
     </div>
   );
 }
 
-/** Energy per bin (bars, left axis) and cumulative energy over the range (line, right axis), in MJ. */
-export function EnergyChart({ label, bins, energyJ, bin, tz, color, lineColor, unit, height = 220, legend }: { label: string; bins: number[]; energyJ: number[]; bin: "day" | "hour"; tz: string; color: string; lineColor: string; unit: string; height?: number; legend?: ReactNode }) {
+/** One value per bin in MJ, as bars or, for a running total, as a line. */
+export function EnergyChart({ label, bins, bin, tz, axis, values, kind, color, unit, height }: Bins & { label: string; values: number[]; kind: "bars" | "line"; color: string; unit: string; height: number }) {
   const [ref, W] = useWidth();
-  const left = 52;
-  const right = 60;
-  const bottom = 20;
-  const top = 20;
-  const n = Math.max(1, bins.length);
+  const { left, right } = gutters(W);
+  const top = 8;
   const plotW = W - left - right;
-  const bw = plotW / n;
-  const h = height - top - bottom;
-  const mj = energyJ.map((j) => j / 1e6);
-  const cum: number[] = [];
-  mj.reduce((s, v, i) => ((cum[i] = s + v), s + v), 0);
-  const maxBar = niceMax(Math.max(0, ...mj));
-  const maxCum = niceMax(cum[cum.length - 1] ?? 0);
-  const every = labelEvery(n, plotW);
-  const fmt = (v: number) => formatNumber(v, { notation: "compact", maximumFractionDigits: 1 });
-  const path = cum.map((v, i) => `${i ? "L" : "M"}${(left + (i + 0.5) * bw).toFixed(1)},${(top + h * (1 - v / maxCum)).toFixed(1)}`).join("");
+  const bw = plotW / Math.max(1, bins.length);
+  const gap = bw > 4 ? 1 : 0;
+  const plotH = Math.max(40, height - (axis ? AXIS_H : 0));
+  const h = plotH - top - 4;
+  const max = niceMax(Math.max(0, ...values));
+  const y = (v: number) => top + h * (1 - v / max);
+  const path = values.map((v, i) => `${i ? "L" : "M"}${(left + (i + 0.5) * bw).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  const text = (v: number, i: number) => `${binLabel(bins[i]!, bin, tz)}: ${formatNumber(v, { maximumFractionDigits: 2 })} ${unit}`;
   return (
     <div ref={ref} className="w-full">
-      <svg role="img" aria-label={label} width={W} height={height} className="block overflow-visible">
-        {[0, 0.25, 0.5, 0.75, 1].map((f) => (
+      <svg role="img" aria-label={label} width={W} height={plotH} className="block">
+        {[0, 0.5, 1].map((f) => (
           <g key={f}>
-            <line x1={left} x2={W - right} y1={top + h * (1 - f)} y2={top + h * (1 - f)} className="stroke-line" strokeWidth={1} />
-            <text x={left - 6} y={top + h * (1 - f)} textAnchor="end" dominantBaseline="middle" className="fill-fg-subtle text-xs tabular-nums">{fmt(maxBar * f)}</text>
-            <text x={W - right + 6} y={top + h * (1 - f)} dominantBaseline="middle" className="text-xs tabular-nums" fill={lineColor}>{fmt(maxCum * f)}</text>
+            <line x1={left} x2={W - right} y1={y(max * f)} y2={y(max * f)} className="stroke-line" strokeWidth={1} />
+            <text x={left - 6} y={y(max * f)} textAnchor="end" dominantBaseline="middle" className="fill-fg-muted text-xs tabular-nums">{formatNumber(max * f, { notation: "compact", maximumFractionDigits: 2 })}</text>
           </g>
         ))}
-        <text x={4} y={10} className="fill-fg-muted text-xs">{unit}</text>
-        {mj.map((v, i) =>
-          v > 0 ? (
-            <rect key={i} x={left + i * bw + bw * 0.12} y={top + h * (1 - v / maxBar)} width={Math.max(1, bw * 0.76)} height={(h * v) / maxBar} fill={color}>
-              <title>{`${binLabel(bins[i]!, bin, tz)}: ${formatNumber(v, { maximumFractionDigits: 2 })} ${unit}`}</title>
-            </rect>
-          ) : null,
-        )}
-        <path d={path} fill="none" stroke={lineColor} strokeWidth={2} strokeLinejoin="round" />
-        {bins.map((b, i) =>
-          i % every === 0 ? (
-            <text key={b} x={left + i * bw + bw / 2} y={height - 4} textAnchor="middle" className="fill-fg-muted text-xs">{binLabel(b, bin, tz)}</text>
+        {kind === "line" && <path d={path} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" />}
+        {values.map((v, i) =>
+          kind === "line" ? (
+            <rect key={i} x={left + i * bw} y={top} width={bw} height={h} fill="transparent"><title>{text(v, i)}</title></rect>
+          ) : v > 0 ? (
+            <rect key={i} x={left + i * bw + gap} y={y(v)} width={Math.max(1, bw - 2 * gap)} height={(h * v) / max} fill={color}><title>{text(v, i)}</title></rect>
           ) : null,
         )}
       </svg>
-      {legend}
+      {axis && <BinAxis bins={bins} bin={bin} tz={tz} zone={axis} width={W} />}
     </div>
   );
 }

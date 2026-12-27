@@ -211,7 +211,8 @@ export function Frame({
   const route = routeFor(location.pathname, current);
   const workspace = route?.layout === "workspace";
   const guideTopics = blocked || checking ? [] : pageTopics(current, route);
-  const assistantApp = granted.apps.find((a) => a.kind === "builtin" && !!a.def.assistantPanel);
+  // Not on the assistant's own page, which would show the chat twice.
+  const assistantApp = granted.apps.find((a) => a.kind === "builtin" && !!a.def.assistantPanel && a.summary.id !== current?.summary.id);
   assistantRef.current = !!assistantApp;
   const wide = typeof window.matchMedia === "function" && window.matchMedia("(min-width: 1024px)").matches;
   const assistantPage = useMemo(() => (current ? { app: current.summary.id, appName: current.summary.name, route: location.pathname } : null), [current, location.pathname]);
@@ -234,7 +235,7 @@ export function Frame({
     return (
       <ShellContext.Provider value={value}>
         <GrantedRegistry.Provider value={granted}>
-          <main id="main" data-wall="" className="min-h-screen bg-canvas px-6 py-4" style={{ zoom: 1.2 }}>
+          <main id="main" data-wall="" className="bg-canvas px-6 py-4" style={{ zoom: 1.2, minHeight: "calc(100vh / 1.2)" }}>
             <LogoMono size={28} className="float-start me-3 text-fg-muted" />
             <a href={`${location.pathname}${exit.size ? `?${exit}` : ""}`} onClick={(e) => { e.preventDefault(); navigate(`${location.pathname}${exit.size ? `?${exit}` : ""}`); }} className="float-end text-sm text-link hover:underline">
               {t("exitWall")}

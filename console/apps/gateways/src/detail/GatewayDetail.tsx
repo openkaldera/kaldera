@@ -1,7 +1,7 @@
 import { Link, useParams, useSearchParams } from "react-router";
 import { useT } from "@openkaldera/app-sdk";
 import { useGateways } from "@openkaldera/sdk";
-import { ageSeconds, EmptyState, ErrorState, Loading, PageHeader, shortDuration, tabId, Tabs, useNow, Verdict } from "@openkaldera/ui";
+import { ageSeconds, EmptyState, ErrorState, Loading, PageHeader, SegmentedControl, shortDuration, tabId, Tabs, useNow, Verdict } from "@openkaldera/ui";
 import { gatewaysMessages } from "../messages";
 import { gatewayState } from "../model";
 import { sourceKindName, usePollHistory } from "../shared";
@@ -12,8 +12,9 @@ import { OverviewTab } from "./OverviewTab";
 import { RawTab } from "./RawTab";
 import { StreamsTab } from "./StreamsTab";
 
-const TABS = ["overview", "streams", "mapping", "conditions", "counters", "raw"] as const;
-type Tab = (typeof TABS)[number];
+/** The diagnostics share one tab; `?tab=` names the section, so a link opens straight to it. */
+const GROUPS = [["overview"], ["streams"], ["mapping"], ["conditions", "counters", "raw"]] as const;
+type Tab = (typeof GROUPS)[number][number];
 const TAB_KEY = { overview: "tabOverview", streams: "tabStreams", conditions: "tabConditions", counters: "tabCounters", mapping: "tabMapping", raw: "tabRaw" } as const;
 
 export function GatewayDetail() {
@@ -23,7 +24,9 @@ export function GatewayDetail() {
   const polls = usePollHistory(gateways.data);
   const now = Math.max(useNow(), Date.now());
   const [params, setParams] = useSearchParams();
-  const tab: Tab = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as Tab) : "overview";
+  const tab: Tab = GROUPS.flat().find((x) => x === params.get("tab")) ?? "overview";
+  const group = (GROUPS as readonly (readonly Tab[])[]).find((g) => g.includes(tab))!;
+  const setTab = (next: Tab) => setParams(next === "overview" ? {} : { tab: next }, { replace: true });
 
   if (gateways.isPending) return <Loading label={t("loadingAll")} />;
   if (gateways.isError) return <ErrorState error={gateways.error} onRetry={() => gateways.refetch()} />;
@@ -62,11 +65,12 @@ export function GatewayDetail() {
       <Tabs
         label={t("sections")}
         panelId="gw-panel"
-        value={tab}
-        onChange={(next) => setParams(next === "overview" ? {} : { tab: next }, { replace: true })}
-        tabs={TABS.map((k) => ({ id: k, label: t(TAB_KEY[k]) }))}
+        value={group[0]!}
+        onChange={setTab}
+        tabs={GROUPS.map((g) => ({ id: g[0] as Tab, label: g.length > 1 ? t("tabDiagnostics") : t(TAB_KEY[g[0]]) }))}
       />
-      <div role="tabpanel" id="gw-panel" aria-labelledby={tabId("gw-panel", tab)} className="mt-[var(--d-gap-l)]">
+      <div role="tabpanel" id="gw-panel" aria-labelledby={tabId("gw-panel", group[0]!)} className="mt-[var(--d-gap-l)] flex flex-col gap-[var(--d-gap-l)]">
+        {group.length > 1 && <SegmentedControl label={t("tabDiagnostics")} value={tab} onChange={setTab} options={group.map((k) => ({ value: k, label: t(TAB_KEY[k]) }))} />}
         {tab === "overview" && <OverviewTab r={r} now={now} polls={polls.get(r.id) ?? []} />}
         {tab === "streams" && <StreamsTab r={r} now={now} />}
         {tab === "conditions" && <ConditionsTab r={r} now={now} />}

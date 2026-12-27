@@ -6,7 +6,7 @@ import { fmt, usePT } from "../shared/text";
 import { placeKey, useInfrastructure } from "../shared/infrastructure";
 import { useToday } from "../shared/usePlanner";
 
-const cellTone = (rate: number | null) => (rate === null ? "bg-surface-2" : rate >= 0.999 ? "bg-ok/70" : rate >= 0.75 ? "bg-warn/60" : "bg-bad/70");
+const cellTone = (rate: number | null) => (rate === null ? "" : rate >= 0.999 ? "bg-ok-soft text-ok" : rate >= 0.75 ? "bg-warn-soft text-warn" : "bg-bad-soft text-bad");
 
 /** On-time share of maintenance visits per station and month: a table drawn as a heat strip. */
 export function ComplianceHeat({ schedules, months = 12 }: { schedules: Schedule[]; months?: number }) {
@@ -41,7 +41,8 @@ export function ComplianceHeat({ schedules, months = 12 }: { schedules: Schedule
                 const rate = m.done ? m.onTime / m.done : null;
                 const text = m.done ? t("complianceCell", { onTime: m.onTime, done: m.done }) : t("complianceNone");
                 return (
-                  <td key={m.month} title={`${fmt.month(m.month)}: ${text}`} className={clsx("h-6 rounded-sm text-center", cellTone(rate))}>
+                  <td key={m.month} title={`${fmt.month(m.month)}: ${text}`} className={clsx("h-7 rounded-sm text-center tabular-nums", cellTone(rate))}>
+                    {m.done > 0 && <span aria-hidden>{`${m.onTime}/${m.done}`}</span>}
                     <span className="sr-only">{text}</span>
                   </td>
                 );
@@ -51,11 +52,10 @@ export function ComplianceHeat({ schedules, months = 12 }: { schedules: Schedule
           ))}
         </tbody>
       </table>
-      <ul aria-hidden className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted">
-        <li className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-ok/70" />{t("complianceAll")}</li>
-        <li className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-warn/60" />{t("complianceSome")}</li>
-        <li className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-bad/70" />{t("complianceMost")}</li>
-        <li className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-surface-2" />{t("complianceNone")}</li>
+      <ul aria-hidden className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted">
+        <li className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-ok-soft" />{t("complianceAll")}</li>
+        <li className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-warn-soft" />{t("complianceSome")}</li>
+        <li className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-bad-soft" />{t("complianceMost")}</li>
       </ul>
     </div>
   );

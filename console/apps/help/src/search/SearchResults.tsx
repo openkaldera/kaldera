@@ -2,6 +2,7 @@
 import { Link } from "react-router";
 import { BookOpen, ClipboardList, HelpCircle, Spline, Type, type LucideIcon } from "lucide-react";
 import { useT } from "@openkaldera/app-sdk";
+import { Loading } from "@openkaldera/ui";
 import { helpMessages } from "../messages";
 import type { EntryKind, Hit } from "./index";
 
@@ -13,11 +14,19 @@ const KIND: Record<EntryKind, { icon: LucideIcon; label: "kindGuide" | "kindEven
   app: { icon: HelpCircle, label: "kindApp" },
 };
 
-export function SearchResults({ hits, q }: { hits: Hit[]; q: string }) {
+export function SearchResults({ hits, q, library }: { hits: Hit[]; q: string; library: "pending" | "error" | "success" }) {
   const t = useT(helpMessages);
-  if (hits.length === 0) return <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-fg-muted">{t("searchNone", { q })}</p>;
+  if (hits.length === 0 && library === "pending") return <Loading label={t("loading")} />;
+  const partial = library === "error" && <p className="mt-2 text-sm text-fg-muted">{t("searchNoRunbooks")}</p>;
+  if (hits.length === 0)
+    return (
+      <div role="status">
+        <p className="text-sm text-fg">{t("searchNone", { q })}</p>
+        {partial}
+      </div>
+    );
   return (
-    <section aria-label={t("searchResults", { count: hits.length })}>
+    <section aria-label={t("searchResults", { count: hits.length })} className="max-w-3xl">
       <p role="status" className="mb-2 text-xs text-fg-muted">{t("searchResults", { count: hits.length })}</p>
       <ul className="divide-y divide-line overflow-hidden rounded-xl bg-surface">
         {hits.map(({ entry, snippet }) => {
@@ -36,6 +45,7 @@ export function SearchResults({ hits, q }: { hits: Hit[]; q: string }) {
           );
         })}
       </ul>
+      {partial}
     </section>
   );
 }

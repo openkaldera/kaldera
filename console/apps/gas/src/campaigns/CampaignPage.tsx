@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import { formatDateTime, useInputZone, useNotify, useShell } from "@openkaldera/app-sdk";
 import { useRecordVolcano } from "@openkaldera/registry";
-import { Button, ConfirmDialog, EmptyState, ErrorState, Field, Input, Loading, Select, Table, Td, Textarea, Th } from "@openkaldera/ui";
+import { MoreHorizontal } from "lucide-react";
+import { Button, buttonClass, ConfirmDialog, EmptyState, ErrorState, Field, Input, Loading, Menu, Pager, Select, Table, Td, Textarea, Th, usePaged } from "@openkaldera/ui";
 import { useCampaign, useCustody, useDeleteCampaign, useDeleteSample, useEnterResults, useFumaroles, useSaveSample } from "../api/client";
 import { SAMPLE_METHODS, SPECIES, type Fumarole, type Sample } from "../api/schemas";
 import { FormDialog } from "../shared/FormDialog";
@@ -11,7 +12,7 @@ import { num, Panel, SampleBadge, SampleStateBadge } from "../shared/ui";
 import { FumarolePlan } from "../visual/FumarolePlan";
 import { CampaignDialog, STATE_COLOR } from "./CampaignsPage";
 
-const SPECIES_COLOR: Record<string, string> = { CO2: "var(--gs-co2)", SO2: "var(--gs-so2)", H2S: "var(--gs-h2s)", HCl: "#c75b7a", HF: "#b0855a", N2: "var(--c-fg-subtle)", H2: "var(--c-teal)", CH4: "#6a9a3a" };
+const SPECIES_COLOR: Record<string, string> = { CO2: "var(--gs-co2)", SO2: "var(--gs-so2)", H2S: "var(--gs-h2s)", HCl: "var(--gs-hcl)", HF: "var(--gs-hf)", N2: "var(--c-fg-subtle)", H2: "var(--c-teal)", CH4: "var(--gs-ch4)" };
 
 export function CampaignPage() {
   const t = useGT();
@@ -27,9 +28,11 @@ export function CampaignPage() {
   const notify = useNotify();
   const shell = useShell();
   const del = useDeleteCampaign();
-  const title = q.data?.campaign.title ?? t("campaign");
+  const paged = usePaged(q.data?.samples ?? [], id);
+  const campaign = q.data?.campaign;
+  const title = campaign?.title ?? t("campaign");
   const body = (() => {
-    if (q.error) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
+    if (q.error || fum.error) return <ErrorState error={q.error ?? fum.error} onRetry={() => { void q.refetch(); void fum.refetch(); }} />;
     if (!q.data || !fum.data || !volcano) return <Loading label={t("loading")} />;
     const { campaign, samples } = q.data;
     const temps: Record<string, number | null> = {};
@@ -38,10 +41,6 @@ export function CampaignPage() {
     const choose = (sid: string) => { const p = new URLSearchParams(params); p.set("sample", sid); setParams(p, { replace: true }); };
     return (
       <div className="flex flex-col gap-[var(--d-gap-l)]">
-        <div className="flex flex-wrap items-center gap-2 text-sm text-fg-muted">
-          {campaign.origin === "sample" && <SampleBadge />}
-          <span>{t("campaignDates", { from: formatDateTime(campaign.started_on, { day: "numeric", month: "short", year: "numeric" }), team: campaign.team.join(", ") || "—" })}</span>
-        </div>
         <div className="grid gap-[var(--d-gap-l)] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <Panel id="gs-plan" title={t("planTitle")}>
             <FumarolePlan fumaroles={fum.data} temps={temps} summit={volcano} selected={chosen?.fumarole_id} />
@@ -52,13 +51,13 @@ export function CampaignPage() {
           {samples.length === 0 ? <p className="text-sm text-fg-muted">{t("noSamplesBody")}</p> : (
             <div className="overflow-x-auto">
               <Table label={t("samplesTitle", { n: samples.length })}>
-                <thead><tr><Th>{t("code")}</Th><Th>{t("fumarole")}</Th><Th align="right">{t("temperature")}</Th><Th>{t("status")}</Th><Th>{t("holder")}</Th><Th align="right">{t("r_co2_so2")}</Th></tr></thead>
+                <thead><tr><Th>{t("code")}</Th><Th>{t("fumarole")}</Th><Th align="right">{t("temperatureC")}</Th><Th>{t("status")}</Th><Th>{t("holder")}</Th><Th align="right">{t("r_co2_so2")}</Th></tr></thead>
                 <tbody>
-                  {samples.map((s) => (
-                    <tr key={s.id} className={`border-t border-line ${chosen?.id === s.id ? "bg-accent-soft" : ""}`}>
+                  {paged.rows.map((s) => (
+                    <tr key={s.id} className={chosen?.id === s.id ? "bg-accent-soft" : undefined}>
                       <Td><button type="button" className="text-link hover:underline" aria-pressed={chosen?.id === s.id} onClick={() => choose(s.id)}>{s.code}</button></Td>
                       <Td>{fum.data!.find((f) => f.id === s.fumarole_id)?.display_name ?? s.fumarole_id}</Td>
-                      <Td align="right">{s.temperature_c === null ? "—" : `${num(s.temperature_c)} °C`}</Td>
+                      <Td align="right">{s.temperature_c === null ? "—" : num(s.temperature_c)}</Td>
                       <Td><SampleStateBadge s={s.status} /></Td>
                       <Td>{s.holder}</Td>
                       <Td align="right">{s.ratios.co2_so2 === undefined ? "—" : num(s.ratios.co2_so2, 2)}</Td>
@@ -66,6 +65,7 @@ export function CampaignPage() {
                   ))}
                 </tbody>
               </Table>
+              {samples.length > 25 && <Pager {...paged.pager} noun={t("samplesNoun")} />}
             </div>
           )}
         </Panel>
@@ -77,13 +77,17 @@ export function CampaignPage() {
     );
   })();
   return (
-    <GasPage title={title} description={t("campaignDescription")} actions={
-      <div className="flex flex-wrap gap-2">
-        <Link to="/gas/campaigns" className="text-sm text-link hover:underline">{t("allCampaigns")}</Link>
-        {can && q.data && <Button size="sm" onClick={() => setDialog("edit")}>{t("edit")}</Button>}
-        {can && q.data && <Button size="sm" variant="danger" onClick={() => setDialog("delete")}>{t("delete")}</Button>}
-      </div>
-    }>{body}</GasPage>
+    <GasPage title={title} meta={campaign && (
+      <>
+        {campaign.origin === "sample" && <SampleBadge />}
+        <span>{t("campaignDates", { from: formatDateTime(campaign.started_on, { day: "numeric", month: "short", year: "numeric" }), team: campaign.team.join(", ") || "—" })}</span>
+      </>
+    )} actions={can && campaign ? (
+      <>
+        <Button size="sm" onClick={() => setDialog("edit")}>{t("edit")}</Button>
+        <Button size="sm" variant="ghost" onClick={() => setDialog("delete")}>{t("delete")}</Button>
+      </>
+    ) : undefined}>{body}</GasPage>
   );
 }
 
@@ -116,9 +120,11 @@ function SampleCard({ s, fumaroles, can }: { s: Sample; fumaroles: Fumarole[]; c
         {can && (
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={() => setDialog("custody")}>{t("recordCustody")}</Button>
-            {canResults && <Button size="sm" variant="primary" onClick={() => setDialog("results")}>{s.results ? t("correctResults") : t("enterResults")}</Button>}
-            <Button size="sm" variant="ghost" onClick={() => setDialog("edit")}>{t("edit")}</Button>
-            {s.status !== "analysed" && <Button size="sm" variant="ghost" onClick={() => setDialog("delete")}>{t("delete")}</Button>}
+            {canResults && <Button size="sm" variant={s.results ? "secondary" : "primary"} onClick={() => setDialog("results")}>{s.results ? t("correctResults") : t("enterResults")}</Button>}
+            <Menu label={t("more")} className={buttonClass("ghost", "sm", true)} items={[
+              { key: "edit", label: t("editSample"), onSelect: () => setDialog("edit") },
+              ...(s.status !== "analysed" ? [{ key: "delete", label: t("deleteSample"), danger: true, onSelect: () => setDialog("delete") }] : []),
+            ]}><MoreHorizontal aria-hidden className="size-4" /></Menu>
           </div>
         )}
       </div>
@@ -146,12 +152,12 @@ function Composition({ s }: { s: Sample }) {
       <div className="flex h-6 overflow-hidden rounded-md" role="img" aria-label={t("compositionLabel", { list: dry.map(([k, v]) => `${k} ${num(v, 2)}`).join(", ") })}>
         {dry.map(([k, v]) => <span key={k} title={t("molPctOf", { k, v: num(v, 2) })} style={{ width: `${(v / Math.max(dryTotal, 1e-9)) * 100}%`, background: SPECIES_COLOR[k] ?? "var(--c-fg-muted)" }} />)}
       </div>
-      <ul className="flex flex-wrap gap-x-[var(--d-gap-s)] gap-y-1 text-xs text-fg-muted">
-        {dry.map(([k, v]) => <li key={k} className="flex items-center gap-1"><span aria-hidden className="size-2.5 rounded-sm" style={{ background: SPECIES_COLOR[k] ?? "var(--c-fg-muted)" }} />{`${k} ${num(v, 3)}`}</li>)}
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums text-fg-muted">
+        {dry.map(([k, v]) => <li key={k} className="flex items-center gap-1.5"><span aria-hidden className="size-2.5 rounded-sm" style={{ background: SPECIES_COLOR[k] ?? "var(--c-fg-muted)" }} />{`${k} ${num(v, 3)}`}</li>)}
       </ul>
-      <dl className="grid grid-cols-3 gap-2">
+      <dl className="mt-1 flex flex-wrap gap-x-8 gap-y-2">
         {(["co2_so2", "h2s_so2", "co2_st"] as const).map((r) => (
-          <div key={r} className="rounded-md bg-surface-2 p-2">
+          <div key={r}>
             <dt className="text-xs text-fg-muted">{t(`r_${r}`)}</dt>
             <dd className="type-figure text-lg text-fg">{s.ratios[r] === undefined ? "—" : num(s.ratios[r]!, 2)}</dd>
           </div>

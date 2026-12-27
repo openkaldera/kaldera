@@ -7,7 +7,7 @@ import clsx from "clsx";
 import { Star } from "lucide-react";
 import { formatNumber, useT } from "@openkaldera/app-sdk";
 import { ApiError } from "@openkaldera/sdk";
-import { Badge, Button, Card, CardHeader } from "@openkaldera/ui";
+import { Button, Card, CardHeader } from "@openkaldera/ui";
 import { zoneLabel } from "@openkaldera/wavecharts";
 import { setPreferredOrigin, useStationPositions, type CatalogEvent, type Origin } from "../api";
 import { pickerMessages } from "../messages";
@@ -173,55 +173,55 @@ export function OriginHistory({
     );
   }
 
+  // One origin is already the location above, unless someone chose it and may go back to the rule.
+  if (origins.length === 1 && !ruleButton) return null;
   return (
-    <Card className="mb-[var(--d-gap)]">
-      <CardHeader title={t("ohTitle", { count: origins.length })} description={`${t("ohBody")} ${chosenBy}`} actions={ruleButton ?? undefined} />
+    <Card>
+      <CardHeader title={t("ohTitle", { count: origins.length })} description={chosenBy} actions={ruleButton ?? undefined} />
       {error && <p role="alert" className="mx-[var(--d-pad)] mb-[var(--d-gap-s)] rounded-lg bg-bad-soft px-[var(--d-field-x)] py-1 text-sm text-bad">{error}</p>}
       <div className="grid gap-[var(--d-gap)] px-[var(--d-pad)] pb-[var(--d-pad)] xl:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]">
         {figure}
         <div className="overflow-x-auto">
-          <table className="w-full text-xs tabular-nums [&_td]:whitespace-nowrap [&_td]:px-1.5 [&_td]:py-0.5 [&_th]:px-1.5 [&_th]:py-0.5">
+          <table className="w-full text-sm tabular-nums [&_td]:whitespace-nowrap [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
             <caption className="sr-only">{t("ohTitle", { count: origins.length })}</caption>
             <thead>
-              <tr className="border-b border-line text-left text-fg-muted">
-                <th scope="col" className="font-medium">{t("ohOrigin")}</th>
-                <th scope="col" className="font-medium">{t("colMethod")}</th>
-                <th scope="col" className="font-medium">{t("originTime")} ({zoneLabel(timeZone)})</th>
-                <th scope="col" className="font-medium">{t("ohComputed")}</th>
-                <th scope="col" className="text-right font-medium">{t("ohLatLon")}</th>
-                <th scope="col" className="text-right font-medium">{t("ohDepthKm")}</th>
-                <th scope="col" className="text-right font-medium">{t("lcRms")}</th>
-                <th scope="col" className="text-right font-medium">{t("colGap")}</th>
-                <th scope="col" className="text-right font-medium">{t("colPhases")}</th>
-                <th scope="col" className="font-medium">{t("ohVersion")}</th>
-                <th scope="col" className="text-right font-medium"><span className="sr-only">{t("ohActions")}</span></th>
+              <tr className="border-b border-line text-left text-xs text-fg-muted">
+                <th scope="col" className="font-semibold">{t("ohOrigin")}</th>
+                <th scope="col" className="font-semibold">{t("originTime")} ({zoneLabel(timeZone)})</th>
+                <th scope="col" className="text-right font-semibold">{t("ohDepthKm")}</th>
+                <th scope="col" className="text-right font-semibold">{t("lcRms")}</th>
+                <th scope="col" className="text-right font-semibold">{t("colGap")}</th>
+                <th scope="col" className="text-right font-semibold">{t("colPhases")}</th>
+                <th scope="col" className="font-semibold">{t("ohComputed")}</th>
+                <th scope="col" className="text-right font-semibold"><span className="sr-only">{t("ohActions")}</span></th>
               </tr>
             </thead>
             <tbody>
               {rows.map(({ o, pref, k, older, action }) => (
-                <tr key={o.id || o.method} className={clsx("border-b border-line/60 last:border-0", pref && "bg-accent-soft")}>
+                <tr key={o.id || o.method} className={clsx("border-b border-line last:border-0", pref && "bg-accent-soft")}>
                   <td>
-                    <span className="inline-flex items-center gap-1.5">
+                    <span className="flex items-center gap-1.5">
                       <span aria-hidden className="inline-block size-2.5 rounded-full" style={{ background: KIND_COLOR[k] }} />
                       <span className="font-semibold text-fg">{names.get(o.id)}</span>
                       <span className="text-fg">{t(`ohKind_${k}` as "ohKind_manual")}</span>
-                      {o.evaluation_mode === "automatic" && <Badge tone="neutral">{t("automatic")}</Badge>}
                     </span>
+                    <span className="block text-xs text-fg-muted">{[o.method, o.evaluation_mode === "automatic" ? t("automatic") : o.author].filter(Boolean).join(" · ") || "–"}</span>
                   </td>
-                  <td><span className="font-mono">{o.method || "–"}</span>{o.author && <span className="block text-fg-muted">{o.author}</span>}</td>
-                  <td><span className="font-mono">{localTime(o.time, timeZone, true).slice(11)}</span></td>
-                  <td><span className="font-mono">{o.created_at ? localTime(o.created_at, timeZone).slice(0, 16) : "–"}</span></td>
-                  <td className="text-right font-mono">{o.latitude.toFixed(4)}, {o.longitude.toFixed(4)}</td>
+                  <td>
+                    {localTime(o.time, timeZone, true).slice(11)}
+                    <span className="block text-xs text-fg-muted">{o.latitude.toFixed(4)}, {o.longitude.toFixed(4)}</span>
+                  </td>
                   <td className="text-right">
                     {f(o.depth_km)}
                     {o.depth_uncertainty_km != null && <span className="text-fg-muted"> ±{f(o.depth_uncertainty_km)}</span>}
-                    {o.depth_type === "operator assigned" && <span className="text-fg-muted"> *</span>}
+                    {o.depth_type === "operator assigned" && <span className="block text-xs text-fg-muted">{t("depthFixed")}</span>}
                   </td>
                   <td className="text-right">{f(o.rms_s, 3)}</td>
                   <td className="text-right">{o.azimuthal_gap_deg == null ? "–" : `${formatNumber(Math.round(o.azimuthal_gap_deg))}°`}</td>
                   <td className="text-right">{`${o.used_phase_count ?? "–"} / ${o.used_station_count ?? "–"}`}</td>
                   <td>
-                    {o.based_on_version == null ? "–" : older ? <span className="text-warn">{t("ohOlderVersion", { v: o.based_on_version })}</span> : t("ohCurrentVersion", { v: o.based_on_version })}
+                    {o.created_at ? localTime(o.created_at, timeZone).slice(0, 16) : "–"}
+                    {o.based_on_version != null && <span className={clsx("block text-xs", older ? "text-warn" : "text-fg-muted")}>{t(older ? "ohOlderVersion" : "ohCurrentVersion", { v: o.based_on_version })}</span>}
                   </td>
                   <td className="text-right">{action}</td>
                 </tr>

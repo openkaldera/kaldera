@@ -29,55 +29,55 @@ export function MaintenanceTab({ id, siteId, where }: { id: string; siteId: stri
   const canUpdate = perms.can("twin.predictions.update");
   const reason = perms.reason("planner.tasks.create") ?? perms.reason("twin.predictions.update");
   return (
-    <div className="flex flex-col gap-4">
-      <section aria-label={t("mtPredicted")} className="flex flex-col gap-3">
-        <h2 className="type-heading text-fg">{t("mtPredicted")}</h2>
+    <div className="flex flex-col gap-[var(--d-gap)]">
+      <Card>
+        <CardHeader title={t("mtPredicted")} />
         {preds.isPending ? <Loading label={t("loading")} /> : mine.length === 0 ? (
-          <Card><EmptyState title={t("mtNoPredictions")} description={t("mtNoPredictionsHint")} /></Card>
+          <p className="px-4 pb-4 text-sm text-fg-muted">{t("mtNoPredictionsHint")}</p>
         ) : (
-          mine.map((p) => (
-            <PredictionCard key={p.id} linkStation={false} p={p} forecast={fc.data?.find((f) => f.id === p.forecast_id)} where={where} canPlan={canUpdate && perms.can("planner.tasks.create")} canUpdate={canUpdate} planReason={reason} onPlan={() => setPlanning(p)} onDismiss={() => setDismissing(p)} />
-          ))
+          <div className="divide-y divide-line">
+            {mine.map((p) => (
+              <PredictionCard key={p.id} linkStation={false} p={p} forecast={fc.data?.find((f) => f.id === p.forecast_id)} where={where} canPlan={canUpdate && perms.can("planner.tasks.create")} canUpdate={canUpdate} planReason={reason} onPlan={() => setPlanning(p)} onDismiss={() => setDismissing(p)} />
+            ))}
+          </div>
         )}
-      </section>
-      <div className="grid gap-4 xl:grid-cols-2">
+      </Card>
+      <div className="grid gap-[var(--d-gap)] xl:grid-cols-2">
         <Card className="min-w-0">
-          <CardHeader title={t("mtSchedules")} description={t("mtSchedulesDescription")} />
+          <CardHeader title={t("mtSchedules")} actions={<Link to="/planner/maintenance" className="text-sm text-link hover:underline">{t("openPlanner")}</Link>} />
           {!perms.can("planner.maintenance.list") ? (
             <EmptyState title={t("mtNoAccess")} description={perms.reason("planner.maintenance.list") ?? ""} />
           ) : schedules.isPending ? <Loading label={t("loading")} /> : schedules.isError ? <ErrorState error={schedules.error} onRetry={() => schedules.refetch()} /> : mySchedules.length === 0 ? (
-            <EmptyState title={t("mtNoSchedules")} description={t("mtNoSchedulesHint")} />
+            <p className="px-4 pb-4 text-sm text-fg-muted">{t("mtNoSchedules")}</p>
           ) : (
-            <div className="overflow-x-auto">
-              <Table label={t("mtSchedules")}>
-                <thead>
-                  <tr>
-                    <Th>{t("mtSchedule")}</Th>
-                    <Th>{t("mtLastDone")}</Th>
-                    <Th>{t("mtNextDue")}</Th>
-                    <Th>{t("mtState")}</Th>
+            <Table label={t("mtSchedules")}>
+              <thead>
+                <tr>
+                  <Th>{t("mtSchedule")}</Th>
+                  <Th>{t("mtLastDone")}</Th>
+                  <Th>{t("mtNextDue")}</Th>
+                  <Th>{t("mtState")}</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {mySchedules.map((s) => (
+                  <tr key={s.id}>
+                    <Td><Link to={plannerScheduleHref(s.id)} className="text-link hover:underline">{s.title}</Link></Td>
+                    <Td>{s.last_done ? formatDateTime(s.last_done, { dateStyle: "medium" }) : "—"}</Td>
+                    <Td>{s.next_due ? formatDateTime(s.next_due, { dateStyle: "medium" }) : "—"}</Td>
+                    <Td><Badge tone={STATE_TONE[s.state] ?? "neutral"}>{s.state in STATE_KEY ? t(STATE_KEY[s.state as keyof typeof STATE_KEY]) : s.state}</Badge></Td>
                   </tr>
-                </thead>
-                <tbody>
-                  {mySchedules.map((s) => (
-                    <tr key={s.id}>
-                      <Td><Link to={plannerScheduleHref(s.id)} className="text-link hover:underline">{s.title}</Link></Td>
-                      <Td>{s.last_done ? formatDateTime(s.last_done, { dateStyle: "medium" }) : "—"}</Td>
-                      <Td>{s.next_due ? formatDateTime(s.next_due, { dateStyle: "medium" }) : "—"}</Td>
-                      <Td><Badge tone={STATE_TONE[s.state] ?? "neutral"}>{s.state in STATE_KEY ? t(STATE_KEY[s.state as keyof typeof STATE_KEY]) : s.state}</Badge></Td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </div>
+                ))}
+              </tbody>
+            </Table>
           )}
         </Card>
         <Card className="min-w-0">
-          <CardHeader title={t("mtTasks")} description={t("mtTasksDescription")} />
+          <CardHeader title={t("mtTasks")} />
           {!perms.can("planner.tasks.list") ? (
             <EmptyState title={t("mtNoAccess")} description={perms.reason("planner.tasks.list") ?? ""} />
           ) : tasks.isPending ? <Loading label={t("loading")} /> : tasks.isError ? <ErrorState error={tasks.error} onRetry={() => tasks.refetch()} /> : myTasks.length === 0 ? (
-            <EmptyState title={t("mtNoTasks")} description={t("mtNoTasksHint")} />
+            <p className="px-4 pb-4 text-sm text-fg-muted">{t("mtNoTasks")}</p>
           ) : (
             <ul className="divide-y divide-line">
               {myTasks.map((x) => (

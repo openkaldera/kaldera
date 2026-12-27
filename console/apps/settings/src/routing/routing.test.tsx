@@ -90,6 +90,7 @@ describe("routing page", () => {
     await waitFor(() => expect(within(flow).getByText("VT swarm")).toBeTruthy());
     expect(within(flow).getAllByText("duty").length).toBe(2);
     fireEvent.click(screen.getByRole("tab", { name: "Channels" }));
+    fireEvent.click(screen.getByRole("button", { name: /^duty/ }));
     expect((screen.getByDisplayValue("duty-bot-token") as HTMLInputElement).value).toBe("duty-bot-token");
 
     fireEvent.click(screen.getByRole("button", { name: "Add channel" }));

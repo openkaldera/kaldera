@@ -9,7 +9,7 @@ export function TwinPage({ title, description, actions, toolbar, breadcrumbs, ch
     <>
       <PageHeader title={title} description={description} actions={actions} breadcrumbs={breadcrumbs} />
       {toolbar && (
-        <div role="group" aria-label={t("viewControls")} className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-surface px-4 py-3">
+        <div role="group" aria-label={t("viewControls")} className="mb-[var(--d-gap)] flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-surface px-4 py-3">
           {toolbar}
         </div>
       )}

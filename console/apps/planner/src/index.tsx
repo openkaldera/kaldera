@@ -72,7 +72,6 @@ export const app = defineApp({
     { path: "activity", element: <ActivityPage /> },
     { path: "templates", element: <TemplatesPage /> },
   ].map((r) => ({ ...r, layout: "workspace" as const })),
-  redirects: [{ from: "/planner/roadmap", to: "/planner/plans/roadmap" }],
   navigation: [
     { text: "navToday", path: "", end: true },
     { text: "navInbox", path: "inbox" },

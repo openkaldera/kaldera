@@ -11,12 +11,23 @@ export function Links({ task, canEdit }: { task: Task; canEdit: boolean }) {
   const patch = usePatchTask();
   const [title, setTitle] = useState("");
   const [url, setUrl] = useState("");
+  const [adding, setAdding] = useState(false);
   const valid = /^https?:\/\/\S+$/.test(url.trim());
   if (!canEdit && task.links.length === 0) return null;
   return (
-    <Container title={t("links")}>
+    <Container
+      title={t("links")}
+      actions={
+        canEdit && task.links.length > 0 && !adding && (
+          <Button size="sm" variant="ghost" onClick={() => setAdding(true)}>
+            <Plus aria-hidden className="size-4" />
+            {t("addLink")}
+          </Button>
+        )
+      }
+    >
       {task.links.length > 0 && (
-        <ul className="mb-3 flex flex-col gap-1">
+        <ul className="flex flex-col gap-1">
           {task.links.map((l) => (
             <li key={l.id} className="flex items-center gap-2">
               <ExternalLink aria-hidden className="size-4 shrink-0 text-fg-subtle" />
@@ -28,16 +39,16 @@ export function Links({ task, canEdit }: { task: Task; canEdit: boolean }) {
           ))}
         </ul>
       )}
-      {canEdit && (
+      {canEdit && (adding || task.links.length === 0) && (
         <form
-          className="flex flex-wrap gap-2 [&>input]:min-w-32 [&>input]:flex-1"
+          className="flex flex-wrap gap-2 [ul+&]:mt-3 [&>input]:min-w-32 [&>input]:flex-1"
           onSubmit={(e) => {
             e.preventDefault();
             if (!valid) return;
-            patch.mutate({ id: task.id, patch: { links: [...task.links, { title: title.trim() || url.trim(), url: url.trim() }] } }, { onSuccess: () => (setTitle(""), setUrl("")) });
+            patch.mutate({ id: task.id, patch: { links: [...task.links, { title: title.trim() || url.trim(), url: url.trim() }] } }, { onSuccess: () => (setTitle(""), setUrl(""), setAdding(false)) });
           }}
         >
-          <Input aria-label={t("linkTitle")} placeholder={t("linkTitle")} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
+          <Input autoFocus={adding} aria-label={t("linkTitle")} placeholder={t("linkTitle")} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
           <Input aria-label={t("linkUrl")} placeholder={t("linkUrlPlaceholder")} type="url" value={url} onChange={(e) => setUrl(e.target.value)} invalid={!!url && !valid} />
           <Button type="submit" size="sm" disabled={!valid}>
             <Plus aria-hidden className="size-4" />

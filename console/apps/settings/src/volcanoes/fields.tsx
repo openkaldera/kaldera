@@ -1,3 +1,6 @@
+import { useId, useState, type ReactNode } from "react";
+import clsx from "clsx";
+import { ChevronDown } from "lucide-react";
 import { useT } from "@openkaldera/app-sdk";
 import { Field, Input, Toggle } from "@openkaldera/ui";
 import type { Band, VolcanoDoc } from "../api/volcanoSettings";
@@ -9,10 +12,10 @@ export type Edit = { d: VolcanoDoc; set: (f: (d: VolcanoDoc) => VolcanoDoc) => v
 export const CHANNELS_RE = /^[A-Z0-9]{3}(,[A-Z0-9]{3}){0,3}$/;
 
 /** A number field that keeps an empty value as unset. */
-export function Num({ label, value, onChange, disabled, step = "any", hint }: { label: string; value: number | undefined; onChange: (v: number | undefined) => void; disabled: boolean; step?: string; hint?: string }) {
+export function Num({ label, value, onChange, disabled, step = "any", hint, invalid }: { label: string; value: number | undefined; onChange: (v: number | undefined) => void; disabled: boolean; step?: string; hint?: string; invalid?: boolean }) {
   return (
     <Field label={label} hint={hint}>
-      <Input type="number" inputMode="decimal" step={step} value={value ?? ""} disabled={disabled} onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))} />
+      <Input type="number" inputMode="decimal" step={step} value={value ?? ""} disabled={disabled} invalid={invalid} onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))} />
     </Field>
   );
 }
@@ -44,5 +47,21 @@ export function AppHead({ title, on, onChange, disabled, hint }: { title: string
       </Toggle>
       <span className="text-xs text-fg-muted">{hint}</span>
     </div>
+  );
+}
+
+/** Rarely changed fields behind their name; open by themselves while one of them is wrong. */
+export function MoreFields({ label, invalid = false, children }: { label: string; invalid?: boolean; children: ReactNode }) {
+  const id = useId();
+  const [opened, setOpened] = useState(false);
+  const open = opened || invalid;
+  return (
+    <section>
+      <button type="button" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpened(!open)} className="flex items-center gap-1.5 rounded text-sm font-medium text-fg hover:text-accent">
+        <ChevronDown aria-hidden className={clsx("size-4 text-fg-muted transition-transform", !open && "-rotate-90")} />
+        {label}
+      </button>
+      {open && <div id={id} className="flex flex-col gap-3 pt-3" onChange={() => setOpened(true)}>{children}</div>}
+    </section>
   );
 }

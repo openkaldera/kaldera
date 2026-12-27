@@ -133,22 +133,22 @@ describe("volcano pages", () => {
     expect(await screen.findByRole("img", { name: /Block view of the volcano with 6 stations/ })).toBeTruthy();
     expect(screen.getByText("Preferred source")).toBeTruthy();
     expect(screen.getByText(/Ground is schematic/)).toBeTruthy();
-    expect(screen.getByText("Dome outline: later")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("radio", { name: "Cross-section" }));
     expect(screen.getByRole("img", { name: /Cross-section from/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "Map" }));
     expect(screen.getByRole("img", { name: /Map of the volcano with 6 stations/ })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("switch", { name: "Earthquakes" }));
-    expect((screen.getByRole("switch", { name: "Earthquakes" }) as HTMLInputElement).getAttribute("aria-checked") ?? "false").not.toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Display" }));
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Earthquakes" }));
+    expect(screen.getByRole("menuitemcheckbox", { name: "Earthquakes" }).getAttribute("aria-checked")).toBe("false");
     expect(screen.getByRole("group", { name: "Time series" })).toBeTruthy();
   });
 
   it("shows the thermal cameras' regions against their limits, the hotspots and the standing alarms", async () => {
     stub([...VIEWER, "thermal.data.read"]);
     mount("/twin/volcano/volcano1", <VolcanoTwinPage />, "/twin/volcano/:id");
-    const card = (await screen.findByRole("heading", { name: "Thermal" }, { timeout: 8000 })).closest("section")!.parentElement!;
+    const card = (await screen.findByRole("heading", { name: "Thermal" }, { timeout: 8000 })).closest("section")!;
     expect(within(card).getByRole("img", { name: /Lava dome: 172\.4 °C, At or over its limit, Limit 150 °C/ })).toBeTruthy();
     expect(within(card).getByRole("img", { name: /Whole frame: 46 °C, Within its baseline/ })).toBeTruthy();
     expect(within(card).getByText("3 pixels in 24 h")).toBeTruthy();

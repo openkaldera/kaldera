@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { Play, Trash2 } from "lucide-react";
-import { useInputZone, useNotify } from "@openkaldera/app-sdk";
-import { Badge, Button, Checkbox, ConfirmDialog, Dialog, ErrorState, Field, Input, Loading, Toggle } from "@openkaldera/ui";
+import { displayZone, useInputZone, useNotify, zoneName } from "@openkaldera/app-sdk";
+import { Badge, Button, Checkbox, ConfirmDialog, Dialog, ErrorState, Field, Input, Loading, Pager, shortList, Toggle, usePaged } from "@openkaldera/ui";
 import { useCancelRun, useCreateRun, useDeleteTemplate, usePatchTemplate, useRuns, useTemplates } from "../api/client";
 import type { Run, Template } from "../api/schemas";
 import { num, Panel, short, SimPage, TEMPLATES, useSimPermissions, useST, useVolcano } from "../shared/frame";
@@ -17,33 +17,34 @@ export function TemplatesPage() {
   const perms = useSimPermissions();
   const can = perms.can(TEMPLATES);
   const [starting, setStarting] = useState(false);
+  const sig = volcano?.settings.signature ?? "";
+  const current = (tpls.data ?? []).filter((x) => x.signature === sig);
   const body = (() => {
     if (tpls.error || runs.error) return <ErrorState error={tpls.error ?? runs.error} onRetry={() => { void tpls.refetch(); void runs.refetch(); }} />;
     if (!tpls.data || !runs.data || !volcano) return <Loading label={t("loading")} />;
-    const sig = volcano.settings.signature;
     return (
-      <div className="grid items-start gap-[var(--d-gap)] xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid items-start gap-[var(--d-gap)] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <Panel id="sm-runs" title={t("runsTitle")}>
+          {runs.data.length === 0 ? <p className="text-sm text-fg-muted">{t("noRuns")}</p> : <RunList runs={runs.data} templates={tpls.data} can={can} volcano={volcano.id} />}
+        </Panel>
         <Panel id="sm-templates" title={t("templatesTitle", { n: tpls.data.length })}>
           {tpls.data.length === 0 ? <p className="text-sm text-fg-muted">{t("noTemplates")}</p> : <TemplateList list={tpls.data} signature={sig} can={can} reason={perms.reason(TEMPLATES)} volcano={volcano.id} />}
         </Panel>
-        <Panel
-          id="sm-runs"
-          title={t("runsTitle")}
-          actions={
-            <Button size="sm" variant="primary" onClick={() => setStarting(true)} disabled={!can || !tpls.data.some((x) => x.signature === sig)} disabledReason={!can ? perms.reason(TEMPLATES) : t("needTemplate")}>
-              <Play aria-hidden className="size-4" />
-              {t("newRun")}
-            </Button>
-          }
-        >
-          {runs.data.length === 0 ? <p className="text-sm text-fg-muted">{t("noRuns")}</p> : <RunList runs={runs.data} templates={tpls.data} can={can} volcano={volcano.id} />}
-        </Panel>
-        {starting && <NewRun templates={tpls.data.filter((x) => x.signature === sig)} onClose={() => setStarting(false)} />}
+        {starting && <NewRun templates={current} onClose={() => setStarting(false)} />}
       </div>
     );
   })();
   return (
-    <SimPage title={t("matchingTitle")} description={t("matchingDescription")}>
+    <SimPage
+      title={t("matchingTitle")}
+      description={t("matchingDescription")}
+      actions={
+        <Button variant="primary" onClick={() => setStarting(true)} disabled={!can || current.length === 0} disabledReason={!can ? perms.reason(TEMPLATES) : t("needTemplate")}>
+          <Play aria-hidden className="size-4" />
+          {t("newRun")}
+        </Button>
+      }
+    >
       {body}
     </SimPage>
   );
@@ -55,10 +56,12 @@ function TemplateList({ list, signature, can, reason, volcano }: { list: Templat
   const patch = usePatchTemplate();
   const rm = useDeleteTemplate();
   const [del, setDel] = useState<Template | null>(null);
+  const { rows, pager } = usePaged(list, volcano, 25);
   return (
     <>
+      <p className="mb-1 text-xs text-fg-muted">{t("activeKey")}</p>
       <ul className="flex flex-col divide-y divide-line/60">
-        {list.map((x) => {
+        {rows.map((x) => {
           const stale = x.signature !== signature;
           return (
             <li key={x.id} className="flex flex-wrap items-center gap-x-[var(--d-gap-s)] gap-y-1 py-1.5">
@@ -88,7 +91,7 @@ function TemplateList({ list, signature, can, reason, volcano }: { list: Templat
           );
         })}
       </ul>
-      <p className="mt-2 text-xs text-fg-muted">{t("activeKey")}</p>
+      {list.length > 25 && <Pager {...pager} noun={t("templatesNoun")} />}
       <ConfirmDialog
         open={!!del}
         title={t("deleteTemplateTitle")}
@@ -107,30 +110,54 @@ function RunList({ runs, templates, can, volcano }: { runs: Run[]; templates: Te
   const t = useST();
   const cancel = useCancelRun();
   const name = (id: string) => templates.find((x) => x.id === id)?.label ?? id;
+  const { rows, pager } = usePaged(runs, volcano, 25);
   return (
-    <ul className="flex flex-col divide-y divide-line/60">
-      {runs.map((r) => (
-        <li key={r.id} className="flex flex-wrap items-center gap-x-[var(--d-gap-s)] gap-y-1 py-1.5">
-          <Link to={`/similarity/runs/${encodeURIComponent(r.id)}?volcano=${encodeURIComponent(volcano)}`} className="text-sm font-medium text-link hover:underline">
-            {r.mode === "continuous" ? t("continuousRun") : `${short(r.start)} – ${short(r.end)}`}
-          </Link>
-          <Badge tone={STATUS_TONE[r.status]}>{t(`status_${r.status}`)}</Badge>
-          <span className="text-xs text-fg-muted">
-            {r.templates.map(name).join(", ")} · {t("runFound", { n: Number(r.stats.detections ?? 0) })}
-            {r.post ? "" : ` · ${t("notPosted")}`}
-          </span>
-          {(r.status === "running" || r.status === "queued") && r.mode === "batch" && (
-            <>
-              <progress className="h-1.5 w-24" max={1} value={r.progress} aria-label={t("progress")} />
-              <Button size="sm" className="ms-auto" disabled={!can} loading={cancel.isPending} onClick={() => cancel.mutate(r.id)}>
-                {t("cancelRun")}
-              </Button>
-            </>
-          )}
-          {r.error && <span className="w-full text-xs text-bad">{r.error}</span>}
-        </li>
-      ))}
-    </ul>
+    <>
+      <div className="overflow-x-auto">
+        <table aria-label={t("runsTitle")} className="w-full text-sm">
+          <thead className="border-b border-line text-xs text-fg-muted">
+            <tr>
+              <th scope="col" className="py-1 pe-3 text-start font-normal">{t("colPeriod", { zone: zoneName(displayZone()) })}</th>
+              <th scope="col" className="px-3 py-1 text-start font-normal">{t("factStatus")}</th>
+              <th scope="col" className="px-3 py-1 text-start font-normal">{t("runTemplates")}</th>
+              <th scope="col" className="px-3 py-1 text-end font-normal">{t("factFound")}</th>
+              <th scope="col" className="py-1 ps-3 text-start font-normal">{t("factPosted")}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line/60">
+            {rows.map((r) => {
+              const names = r.templates.map(name);
+              const open = (r.status === "running" || r.status === "queued") && r.mode === "batch";
+              return (
+                <tr key={r.id} className="align-top">
+                  <td className="whitespace-nowrap py-1.5 pe-3">
+                    <Link to={`/similarity/runs/${encodeURIComponent(r.id)}?volcano=${encodeURIComponent(volcano)}`} className="font-medium text-link hover:underline">
+                      {r.mode === "continuous" ? t("continuousRun") : `${short(r.start)} – ${short(r.end)}`}
+                    </Link>
+                  </td>
+                  <td className="px-3 py-1.5">
+                    {r.status === "done" ? t("status_done") : <Badge tone={STATUS_TONE[r.status]}>{t(`status_${r.status}`)}</Badge>}
+                    {r.error && <p className="mt-1 text-xs text-bad">{r.error}</p>}
+                    {open && (
+                      <div className="mt-1 flex items-center gap-2">
+                        <progress className="h-1.5 w-20" max={1} value={r.progress} aria-label={t("progress")} />
+                        <Button size="sm" variant="ghost" disabled={!can} loading={cancel.isPending} onClick={() => cancel.mutate(r.id)}>
+                          {t("cancelRun")}
+                        </Button>
+                      </div>
+                    )}
+                  </td>
+                  <td className="px-3 py-1.5" title={names.join(", ")}>{shortList(names, 2)}</td>
+                  <td className="px-3 py-1.5 text-end tabular-nums">{num(Number(r.stats.detections ?? 0))}</td>
+                  <td className="py-1.5 ps-3 text-fg-muted">{r.post ? t("posted") : t("notPosted")}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {runs.length > 25 && <Pager {...pager} noun={t("runsNoun")} />}
+    </>
   );
 }
 

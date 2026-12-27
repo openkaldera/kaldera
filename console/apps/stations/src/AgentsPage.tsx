@@ -1,11 +1,9 @@
 import { useMemo, useState } from "react";
 import { useT } from "@openkaldera/app-sdk";
 import { stationsMessages } from "./messages";
-import { clsx } from "clsx";
 import { usePlatformPermissions, useStationStatus } from "@openkaldera/sdk";
 import { RegisterStation } from "./register/RegisterStation";
-import { Button, Container, EmptyState, ErrorState, FilterBar, Loading, PageHeader, TableFooter } from "@openkaldera/ui";
-import { formatNumber } from "@openkaldera/sdk";
+import { Button, Container, EmptyState, ErrorState, ListFilter, Loading, PageHeader, Pager, SegmentedControl, usePaged } from "@openkaldera/ui";
 import type { StationStatus } from "@openkaldera/sdk";
 import { StationTable } from "@openkaldera/sdk";
 
@@ -18,16 +16,6 @@ const FILTERS: { value: "all" | StationStatus; label: "filterAll" | "filterOnlin
 
 /** The station agents (device service) page: status filter, search and the table. */
 export function AgentsPage() {
-  const t = useT(stationsMessages);
-  return (
-    <>
-      <PageHeader title={t("agentsTitle")} description={t("fieldStationsAndTheir")} />
-      <AgentList />
-    </>
-  );
-}
-
-function AgentList() {
   const t = useT(stationsMessages);
   const status = useStationStatus();
   const [filter, setFilter] = useState<"all" | StationStatus>("all");
@@ -50,61 +38,40 @@ function AgentList() {
     never_seen: all.filter((s) => s.status === "never_seen").length,
   };
 
+  const { rows: page, pager } = usePaged(rows, `${filter}|${query}`, 25);
+
   return (
     <>
       {registering && <RegisterStation open onClose={() => setRegistering(false)} />}
-      <Container
+      <PageHeader
+        title={t("agentsTitle")}
         actions={
           <Button variant="primary" onClick={() => setRegistering(true)} disabled={!register.can("iam.serviceTokens.create")} disabledReason={register.reason("iam.serviceTokens.create")}>
             {t("registerStation")}
           </Button>
         }
-        flush
-      >
-        <div className="flex flex-wrap gap-1 border-b border-line px-5 pt-3" role="group" aria-label={t("statusFilter")}>
-          {FILTERS.map((f) => (
-            <button
-              key={f.value}
-              type="button"
-              aria-pressed={filter === f.value}
-              onClick={() => setFilter(f.value)}
-              className={clsx(
-                "-mb-px flex items-center gap-2 border-b-2 px-3 pb-2.5 text-sm",
-                filter === f.value ? "border-accent font-medium text-fg" : "border-transparent text-fg-muted hover:text-fg",
-              )}
-            >
-              {t(f.label)}
-              <span className="rounded bg-surface-2 px-1.5 text-xs tabular-nums text-fg-muted">{formatNumber(counts[f.value])}</span>
-            </button>
-          ))}
-        </div>
-        <FilterBar
-          label={t("filterStationsById")}
-          value={query}
-          onChange={setQuery}
-          placeholder={t("filterByStationId")}
-          count={rows.length}
-        />
-
-        {status.isPending && <Loading label={t("loadingStations")} />}
-        {status.isError && (
-          <div className="p-5">
-            <ErrorState error={status.error} onRetry={() => status.refetch()} />
+      />
+      {status.isPending ? (
+        <Loading label={t("loadingStations")} />
+      ) : status.isError ? (
+        <ErrorState error={status.error} onRetry={() => status.refetch()} />
+      ) : counts.all === 0 ? (
+        <EmptyState title={t("noStationsRegistered")} description={t("stationsAppearHereOnce")} />
+      ) : (
+        <Container flush>
+          <div className="flex flex-wrap items-center justify-between gap-2 p-3">
+            <SegmentedControl
+              label={t("statusFilter")}
+              value={filter}
+              onChange={setFilter}
+              options={FILTERS.filter((f) => f.value === "all" || f.value === filter || counts[f.value] > 0).map((f) => ({ value: f.value, label: t(f.label), count: counts[f.value] }))}
+            />
+            <ListFilter count={counts.all} value={query} onChange={setQuery} label={t("filterStationsById")} />
           </div>
-        )}
-        {status.data && rows.length === 0 && (
-          <EmptyState
-            title={counts.all === 0 ? t("noStationsRegistered") : t("noStationsMatch")}
-            description={counts.all === 0 ? t("stationsAppearHereOnce") : t("tryADifferentFilter")}
-          />
-        )}
-        {rows.length > 0 && (
-          <>
-            <StationTable rows={rows} label={t("stations")} />
-            <TableFooter shown={rows.length} total={all.length} noun={t("stationsNoun")} />
-          </>
-        )}
-      </Container>
+          {rows.length === 0 ? <EmptyState title={t("noStationsMatch")} description={t("tryADifferentFilter")} /> : <StationTable rows={page} label={t("stations")} />}
+          {rows.length > 25 && <Pager {...pager} noun={t("stationsNoun")} />}
+        </Container>
+      )}
     </>
   );
 }

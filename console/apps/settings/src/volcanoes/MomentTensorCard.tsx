@@ -2,9 +2,10 @@
  * the band, the velocity model and the inversion; manual runs use it too, the switch only starts automatic ones. */
 import clsx from "clsx";
 import { useT } from "@openkaldera/app-sdk";
-import { Container, Field, Input, MultiSelect, Select, Toggle } from "@openkaldera/ui";
+import { Container, ErrorState, Field, Input, MultiSelect, Select, Toggle } from "@openkaldera/ui";
 import { useFdsnStations, type Band, type VolcanoDoc } from "../api/volcanoSettings";
 import { settingsMessages } from "../messages";
+import { MoreFields } from "./fields";
 
 export type InversionType = "full" | "deviatoric" | "double_couple";
 
@@ -189,11 +190,10 @@ export function MomentTensorCard({ d, set, disabled }: Props) {
               <DistanceRings dots={dots} maxKm={maxKm > 0 ? maxKm : D.max_distance_km} label={t("mtRings", { km: maxKm, n: inRange })} />
               <p className="max-w-[180px] text-xs text-fg-muted">{t("mtRingsNote", { n: inRange, km: maxKm })}</p>
             </div>
+          ) : fdsn.isLoadingError ? (
+            <ErrorState error={fdsn.error} onRetry={() => fdsn.refetch()} />
           ) : null}
           <div className="grid min-w-0 flex-1 grid-cols-2 items-end gap-3 sm:grid-cols-3">
-            <Field label={t("channels")} hint={t("channelsHint")}>
-              <Input value={m?.channels ?? ""} placeholder={D.channels} disabled={disabled} invalid={bad.includes("moment_tensor.channels")} onChange={(e) => patch({ channels: e.target.value.toUpperCase() || undefined })} />
-            </Field>
             <fieldset className="col-span-2 min-w-0">
               <legend className="mb-1.5 text-xs font-medium text-fg">{t("mtBand")}</legend>
               <div className="flex items-center gap-1">
@@ -205,12 +205,19 @@ export function MomentTensorCard({ d, set, disabled }: Props) {
                 <span className="text-xs text-fg-muted">Hz</span>
               </div>
             </fieldset>
-            <Num label={t("mtMinStations")} value={m?.min_stations} placeholder={D.min_stations} step="1" disabled={disabled} invalid={bad.includes("moment_tensor.min_stations")} onChange={(v) => patch({ min_stations: v })} />
             <Num label={t("mtMaxDistance")} value={m?.max_distance_km} placeholder={D.max_distance_km} disabled={disabled} invalid={bad.includes("moment_tensor.max_distance_km")} onChange={(v) => patch({ max_distance_km: v })} />
+          </div>
+        </div>
+        <MoreFields label={t("mtMore")} invalid={["channels", "min_stations", "max_time_shift_s", "window_s"].some((k) => bad.includes(`moment_tensor.${k}`))}>
+          <div className="grid grid-cols-2 items-start gap-3 sm:grid-cols-4">
+            <Field label={t("channels")} hint={t("channelsHint")}>
+              <Input value={m?.channels ?? ""} placeholder={D.channels} disabled={disabled} invalid={bad.includes("moment_tensor.channels")} onChange={(e) => patch({ channels: e.target.value.toUpperCase() || undefined })} />
+            </Field>
+            <Num label={t("mtMinStations")} value={m?.min_stations} placeholder={D.min_stations} step="1" disabled={disabled} invalid={bad.includes("moment_tensor.min_stations")} onChange={(v) => patch({ min_stations: v })} />
             <Num label={t("mtMaxShift")} hint={t("mtMaxShiftHint")} value={m?.max_time_shift_s} placeholder={D.max_time_shift_s} step="0.1" disabled={disabled} invalid={bad.includes("moment_tensor.max_time_shift_s")} onChange={(v) => patch({ max_time_shift_s: v })} />
             <Num label={t("mtWindow")} value={m?.window_s} placeholder={D.window_s} step="1" disabled={disabled} invalid={bad.includes("moment_tensor.window_s")} onChange={(v) => patch({ window_s: v })} />
           </div>
-        </div>
+        </MoreFields>
       </div>
     </Container>
   );

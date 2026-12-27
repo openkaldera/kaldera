@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { Link } from "react-router";
 import { Check, ChevronDown, FlaskConical, Globe, GraduationCap, Landmark, type LucideIcon } from "lucide-react";
 import { useT } from "@openkaldera/app-sdk";
-import { Badge, Button, type Tone } from "@openkaldera/ui";
+import { Badge, ListFilter, textMatches, type Tone } from "@openkaldera/ui";
 import { MAIN, type Catalogue, type CatalogueKind, type CatalogueRights } from "../api/catalogues";
 import { pickerMessages } from "../messages";
 import { Popover } from "../shared/Popover";
@@ -58,6 +58,7 @@ export function CatalogueSwitcher({ current, placement = "below" }: { current: C
   const t = useT(pickerMessages);
   const base = useAppBase();
   const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
   const button = useRef<HTMLButtonElement>(null);
   const { catalogue: c, rights } = current;
   const list = current.list.some((x) => x.id === c.id) ? current.list : [...current.list, c];
@@ -66,8 +67,13 @@ export function CatalogueSwitcher({ current, placement = "below" }: { current: C
   const kind = t(`kind_${c.kind}`);
   const label = t("catalogueButton", { name, kind: kind.toLowerCase() });
   const Icon = KIND_ICON[c.kind];
-  const choose = (id: string) => {
+  const found = list.filter((x) => !search.trim() || textMatches(search, `${catalogueName(t, x)} ${x.id} ${t(`kind_${x.kind}`)}`));
+  const close = () => {
     setOpen(false);
+    setSearch("");
+  };
+  const choose = (id: string) => {
+    close();
     if (id !== c.id) current.setCatalogue(id);
   };
   return (
@@ -79,7 +85,7 @@ export function CatalogueSwitcher({ current, placement = "below" }: { current: C
         title={label}
         aria-expanded={open}
         aria-haspopup="dialog"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => (open ? close() : setOpen(true))}
         className={clsx(
           "inline-flex max-w-[16rem] items-center gap-1.5 rounded-md px-2 text-xs font-semibold transition-colors",
           placement === "above" ? "h-7" : "h-[var(--d-control)]",
@@ -90,10 +96,10 @@ export function CatalogueSwitcher({ current, placement = "below" }: { current: C
         <span className="min-w-0 truncate">{onMain ? name : `${name} · ${kind.toLowerCase()}`}</span>
         <ChevronDown aria-hidden className="size-3.5 shrink-0 opacity-70" />
       </button>
-      <Popover open={open} onClose={() => setOpen(false)} anchor={button} placement={placement} label={t("catalogueSwitch")} className="w-72 p-1">
-        <p className="px-2 pb-0.5 text-xs font-semibold text-fg-muted">{t("catalogueSwitch")}</p>
-        <div role="radiogroup" aria-label={t("catalogueSwitch")} onKeyDown={moveFocus} className="max-h-72 overflow-y-auto">
-          {list.map((x) => {
+      <Popover open={open} onClose={close} anchor={button} placement={placement} label={t("catalogueSwitch")} className="flex w-72 flex-col gap-1.5 p-1.5">
+        <ListFilter count={list.length} value={search} onChange={setSearch} label={t("findCatalogue")} className="w-full shrink-0" />
+        <div role="radiogroup" aria-label={t("catalogueSwitch")} onKeyDown={moveFocus} className={clsx("flex flex-col gap-0.5 overflow-y-auto", list.length > 7 && "h-72")}>
+          {found.map((x) => {
             const on = x.id === c.id;
             const XIcon = KIND_ICON[x.kind];
             return (
@@ -102,34 +108,25 @@ export function CatalogueSwitcher({ current, placement = "below" }: { current: C
                 type="button"
                 role="radio"
                 aria-checked={on}
-                tabIndex={on ? 0 : -1}
+                tabIndex={on || (!found.some((y) => y.id === c.id) && x === found[0]) ? 0 : -1}
                 {...(on ? { "data-autofocus": true } : {})}
                 onClick={() => choose(x.id)}
-                className={clsx("flex min-h-7 w-full items-center gap-1.5 rounded-md px-2 py-0.5 text-start text-sm text-fg hover:bg-surface-2", on && "font-semibold")}
+                className={clsx("flex min-h-9 w-full shrink-0 items-center gap-2.5 rounded-md px-2.5 py-1 text-start text-sm text-fg focus-visible:-outline-offset-2", on ? "bg-accent-soft font-semibold" : "hover:bg-surface-2")}
               >
-                <Check aria-hidden className={clsx("size-3.5 shrink-0 text-accent", !on && "invisible")} />
-                <XIcon aria-hidden className="size-3.5 shrink-0 text-fg-subtle" />
-                <span className="min-w-0 flex-1 truncate">{catalogueName(t, x)}</span>
-                {x.archived_at ? <Badge tone="warn">{t("archivedBadge")}</Badge> : x.id !== MAIN && <span className="shrink-0 text-xs font-normal text-fg-muted">{t(`kind_${x.kind}`)}</span>}
+                <XIcon aria-hidden className={clsx("size-4 shrink-0", on ? "text-accent" : "text-fg-muted")} />
+                <span title={catalogueName(t, x)} className="min-w-0 flex-1 truncate">{catalogueName(t, x)}</span>
+                {x.archived_at ? <Badge tone="warn">{t("archivedBadge")}</Badge> : !on && x.id !== MAIN && <span className="shrink-0 text-xs text-fg-muted">{t(`kind_${x.kind}`)}</span>}
+                {on && <Check aria-hidden className="size-4 shrink-0 text-accent" />}
               </button>
             );
           })}
+          {found.length === 0 && <p role="status" className="px-2.5 py-2 text-sm text-fg-muted">{t("noCatalogueMatch", { q: search.trim() })}</p>}
         </div>
-        <div className="mt-1 flex flex-col gap-1.5 border-t border-line px-2 pb-0.5 pt-1.5">
-          {!onMain && (
-            <p className="text-xs text-fg-muted">
-              <strong className="block font-semibold text-warn">{t("bannerTitle", { name, kind: kind.toLowerCase() })}</strong>
-              {t("bannerBody")}
-            </p>
-          )}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <RightsBadge rights={rights} />
-            {!onMain && (
-              <Button size="xs" variant="ghost" onClick={() => choose(MAIN)}>
-                {t("bannerBack")}
-              </Button>
-            )}
-            <Link to={`${base}/catalogues`} onClick={() => setOpen(false)} className="ms-auto text-xs font-medium text-link hover:underline">
+        <div className="border-t border-line px-2.5 pb-1 pt-2 text-xs text-fg-muted">
+          {!onMain && <p className="mb-1.5">{t("bannerBody")}</p>}
+          <div className="flex items-center justify-between gap-3">
+            <span>{rightsText(t, rights).text}</span>
+            <Link to={`${base}/catalogues`} onClick={close} className="shrink-0 font-medium text-link hover:underline">
               {t("manageCatalogues")}
             </Link>
           </div>

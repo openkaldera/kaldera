@@ -1,14 +1,15 @@
+import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { ArrowRight, Diamond, Map as MapIcon } from "lucide-react";
 import { useCurrentApp } from "@openkaldera/app-sdk";
-import { Checkbox, Container, EmptyState, ErrorState, Loading } from "@openkaldera/ui";
+import { Container, EmptyState, ErrorState, FigureStrip, Loading } from "@openkaldera/ui";
 import { usePlans, useTasks } from "../api/client";
 import type { Plan, Task } from "../api/schemas";
 import { addDays, daysBetween } from "../model/dates";
 import { planCompletion, planHealth, slipDays, timelineRange } from "../model/plans";
-import { Gantt, GanttLegend, type GanttRow, type GanttTone } from "../shared/Gantt";
+import { Gantt, GanttLegend, legendOf, type GanttRow, type GanttTone } from "../shared/Gantt";
 import { PlannerPage } from "../shared/Frame";
-import { StatStrip } from "../shared/StatStrip";
+import { DisplayMenu } from "../shared/menus";
 import { TaskLink } from "../shared/taskActions";
 import { fmt, usePT } from "../shared/text";
 import { useToday } from "../shared/usePlanner";
@@ -30,7 +31,7 @@ export function RoadmapPage() {
   const tasks = useTasks();
   const [closed, setClosed] = useState(false);
   return (
-    <PlannerPage title={t("roadmapTitle")} description={t("roadmapDescription")} toolbar={<><PlanTabs /><Checkbox checked={closed} onChange={setClosed}>{t("roadmapShowClosed")}</Checkbox></>}>
+    <PlannerPage title={t("roadmapTitle")} description={t("roadmapDescription")} toolbar={<PlanTabs />} actions={<DisplayMenu items={[{ key: "closed", label: t("roadmapShowClosed"), checked: closed, toggle: true, onSelect: () => setClosed(!closed) }]} />}>
       {plans.isPending || tasks.isPending ? (
         <Loading />
       ) : plans.isError || tasks.isError ? (
@@ -106,36 +107,34 @@ function Roadmap({ plans, tasks }: { plans: Plan[]; tasks: Task[] }) {
   const soon = milestones.filter((m) => m.status !== "done" && m.due! >= todayDay && m.due! <= addDays(todayDay, 30));
   const slip = active.reduce((n, p) => n + Math.max(0, slipDays(p)), 0);
   return (
-    <div className="flex flex-col gap-3">
-      <StatStrip
+    <div className="flex flex-col gap-[var(--d-gap)]">
+      <FigureStrip
         label={t("roadmapSummary")}
-        stats={[
-          { label: t("roadmapActive"), value: fmt.num(active.length), hint: t("roadmapPlansShown", { count: plans.length }) },
-          { label: t("roadmapTrouble"), value: fmt.num(troubled), tone: troubled ? "warn" : "ok" },
+        items={[
+          { label: t("roadmapTrouble"), value: fmt.num(troubled), hint: t("roadmapActive", { count: active.length }), tone: troubled ? "warn" : "neutral" },
           { label: t("roadmapMilestones"), value: fmt.num(soon.length), hint: soon[0] ? t("roadmapNext", { title: soon[0].title, when: fmt.day(soon[0].due!) }) : undefined },
           { label: t("roadmapSlip"), value: t("slipValue", { days: slip }), tone: slip > 0 ? "warn" : "neutral" },
         ]}
       />
       <section aria-label={t("roadmapTimeline")} className="min-w-0 overflow-hidden rounded-xl bg-surface">
         <Gantt rows={rows} range={range} todayDay={todayDay} label={t("roadmapTimeline")} />
-        <div className="border-t border-line px-4 py-1.5">
+        <div className="px-4 py-3">
           <GanttLegend
-            items={[
+            items={legendOf(rows, [
               { tone: "ok", text: t("health_on_track") },
               { tone: "warn", text: t("health_at_risk") },
               { tone: "bad", text: t("health_late") },
               { tone: "muted", text: t("roadmapNotStarted") },
               { tone: "baseline", text: t("baseline") },
               { tone: "milestone", text: t("legendMilestone") },
-              { tone: "today", text: t("today") },
-            ]}
+            ])}
           />
         </div>
       </section>
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className={clsx("grid items-start gap-[var(--d-gap)]", links.length > 0 && "lg:grid-cols-2")}>
         <Container title={t("roadmapUpcoming")} flush>
           {milestones.filter((m) => m.status !== "done").length === 0 ? (
-            <p className="px-4 py-3 text-sm text-fg-subtle">{t("roadmapNoMilestones")}</p>
+            <p className="px-4 py-3 text-sm text-fg-muted">{t("roadmapNoMilestones")}</p>
           ) : (
             <ol className="divide-y divide-line">
               {milestones.filter((m) => m.status !== "done").slice(0, 10).map((m) => {
@@ -156,10 +155,8 @@ function Roadmap({ plans, tasks }: { plans: Plan[]; tasks: Task[] }) {
             </ol>
           )}
         </Container>
-        <Container title={t("roadmapCrossDeps")} description={t("roadmapCrossDepsHint")} flush>
-          {links.length === 0 ? (
-            <p className="px-4 py-3 text-sm text-fg-subtle">{t("roadmapNoCrossDeps")}</p>
-          ) : (
+        {links.length > 0 && (
+          <Container title={t("roadmapCrossDeps")} description={t("roadmapCrossDepsHint")} flush>
             <ul className="divide-y divide-line">
               {links.map((l) => (
                 <li key={`${l.from.id}-${l.to.id}`} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-4 py-1.5 text-sm">
@@ -175,8 +172,8 @@ function Roadmap({ plans, tasks }: { plans: Plan[]; tasks: Task[] }) {
                 </li>
               ))}
             </ul>
-          )}
-        </Container>
+          </Container>
+        )}
       </div>
     </div>
   );

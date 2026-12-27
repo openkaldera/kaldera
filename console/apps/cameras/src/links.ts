@@ -29,13 +29,6 @@ export function momentHref(at: string): string {
   return `gallery?${new URLSearchParams({ from: w.from, to: w.to, at })}`;
 }
 
-/** A camera's first recorded stream, or its live feed, as the gallery's selection comes back to the live page. */
-export function camFromSids(sids: string[] | null, all: Cam[]): Cam | undefined {
-  if (!sids || sids.length === 0) return undefined;
-  const first = all.find((c) => c.key === sids[0]);
-  return all.find((c) => c.kind === "live" && first?.station && c.station === first.station) ?? first;
-}
-
 export const cameraPath = (sid: string) => `camera/${encodeURIComponent(sid)}`;
 
 /** A camera's page on the hour that holds `at`. */

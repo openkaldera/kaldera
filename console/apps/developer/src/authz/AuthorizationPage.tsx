@@ -1,8 +1,7 @@
-import { Fragment } from "react";
 import { Link, useSearchParams } from "react-router";
 import { clsx } from "clsx";
-import { ArrowDown, Check, KeyRound, Minus, ShieldCheck, Tags, Users, X, type LucideIcon } from "lucide-react";
-import { formatNumber, useT } from "@openkaldera/app-sdk";
+import { Check, Minus, X } from "lucide-react";
+import { useT } from "@openkaldera/app-sdk";
 import { DOMAIN, RESOURCE_TYPES } from "@openkaldera/sdk";
 import { Card, EmptyState, FilterBar, PageHeader, Tabs, tabId } from "@openkaldera/ui";
 import type { Developer } from "../content/useContent";
@@ -13,62 +12,50 @@ import { impliedBy, matchesPermission, relationsOf, roleRows, sampleName, type P
 type Tab = "roles" | "permissions" | "names";
 const PANEL = "authz-panel";
 
-function RoleCard({ role, rel, count }: { role: string; rel: Map<string, string[]>; count: number }) {
+function RoleItem({ role, rel, count }: { role: string; rel: Map<string, string[]>; count: number }) {
   const t = useT(messages);
   const direct = (rel.get(role) ?? []).filter((r) => rel.has(r));
   const all = impliedBy(rel, role);
   return (
-    <div className="flex min-w-0 max-w-md flex-1 basis-64 flex-col rounded-xl bg-surface p-4">
-      <div className="flex items-center justify-between gap-2">
+    <li className="grid gap-x-6 gap-y-1 px-5 py-4 md:grid-cols-[10rem_minmax(0,1fr)_16rem]">
+      <div>
         <h2 className="type-subheading text-fg">{t(`role_${role}` as MessageKey)}</h2>
-        <code translate="no" className="rounded bg-surface-2 px-1.5 font-mono text-xs text-fg-muted">{role}</code>
+        <code translate="no" className="font-mono text-xs text-fg-muted">{role}</code>
       </div>
-      <p className="mt-2 flex-1 text-sm text-fg-muted">{t(`roleBody_${role}` as MessageKey)}</p>
-      {direct.length > 0 && (
-        <p className="mt-3 text-xs text-fg-muted">
-          {t("heldAlsoBy", { roles: direct.join(", ") })}
-          {all.length > direct.length && <span className="text-fg-subtle"> {t("andAbove", { count: all.length - direct.length })}</span>}
-        </p>
-      )}
-      <Link to={`?tab=permissions&relation=${role}`} className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-link hover:underline">
-        <KeyRound aria-hidden className="size-3.5" />
+      <div className="min-w-0 max-w-[46rem] text-sm text-fg-muted">
+        <p>{t(`roleBody_${role}` as MessageKey)}</p>
+        {direct.length > 0 && (
+          <p className="mt-1 text-xs">
+            {t("heldAlsoBy", { roles: direct.join(", ") })}
+            {all.length > direct.length && ` ${t("andAbove", { count: all.length - direct.length })}`}
+          </p>
+        )}
+      </div>
+      <Link to={`?tab=permissions&relation=${role}`} className="text-sm text-link hover:underline md:text-end">
         {t("needsOnPlatform", { count })}
       </Link>
-    </div>
+    </li>
   );
 }
 
 function Roles({ dev }: { dev: Developer }) {
   const t = useT(messages);
   const rel = relationsOf(dev.model, "platform");
-  const rows = roleRows(rel);
   const count = (role: string) => dev.permissions.filter((p) => p.relation === role && (p.type === "platform" || p.type === "*")).length;
   return (
-    <div className="space-y-6">
+    <div className="space-y-[var(--d-gap-l)]">
       <p className="type-measure text-sm text-fg-muted">{t("rolesIntro")}</p>
-      <div role="list" aria-label={t("roleLadder")} className="space-y-2">
-        {rows.map((row, i) => (
-          <Fragment key={row.join()}>
-            {i > 0 && (
-              <div aria-hidden className="flex justify-center text-fg-subtle">
-                <ArrowDown className="size-4" />
-              </div>
-            )}
-            <div role="listitem" className="flex flex-wrap justify-center gap-3">
-              {row.map((r) => (
-                <RoleCard key={r} role={r} rel={rel} count={count(r)} />
-              ))}
-            </div>
-          </Fragment>
-        ))}
-      </div>
-      <Card className="p-5">
-        <h2 className="type-subheading mb-2 flex items-center gap-2 text-fg">
-          <Users aria-hidden className="size-4 text-fg-subtle" />
-          {t("beyondPlatformTitle")}
-        </h2>
-        <p className="type-measure text-sm text-fg-muted">{t("beyondPlatformBody")}</p>
+      <Card>
+        <ol aria-label={t("roleLadder")} className="divide-y divide-line">
+          {roleRows(rel).flat().map((r) => (
+            <RoleItem key={r} role={r} rel={rel} count={count(r)} />
+          ))}
+        </ol>
       </Card>
+      <section>
+        <h2 className="type-subheading mb-1 text-fg">{t("beyondPlatformTitle")}</h2>
+        <p className="type-measure text-sm text-fg-muted">{t("beyondPlatformBody")}</p>
+      </section>
     </div>
   );
 }
@@ -244,12 +231,6 @@ export function AuthorizationPage() {
       {(dev) => (
         <>
           <PageHeader title={t("authzTitle")} description={t("authzDescription")} />
-          <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Tile icon={ShieldCheck} label={t("statPermissions")} value={dev.permissions.length} />
-            <Tile icon={Users} label={t("statRoles")} value={roleRows(relationsOf(dev.model, "platform")).flat().length} />
-            <Tile icon={KeyRound} label={t("statDelegable")} value={dev.permissions.filter((p) => p.delegable).length} />
-            <Tile icon={Tags} label={t("statResourceTypes")} value={RESOURCE_TYPES.length} />
-          </div>
           <Tabs
             label={t("authzTitle")}
             panelId={PANEL}
@@ -269,17 +250,5 @@ export function AuthorizationPage() {
         </>
       )}
     </WithContent>
-  );
-}
-
-function Tile({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: number }) {
-  return (
-    <div className="flex items-center gap-3 rounded-xl bg-surface px-4 py-3">
-      <Icon aria-hidden className="size-5 text-accent" />
-      <div>
-        <div className="type-figure text-xl text-fg">{formatNumber(value)}</div>
-        <div className="text-xs text-fg-muted">{label}</div>
-      </div>
-    </div>
   );
 }

@@ -10,8 +10,7 @@ export function EventReferencePage() {
   const { types, live } = useCatalogTypes();
   return (
     <>
-      <PageHeader title={t("eventsTitle")} description={t("eventsLead")} />
-      {live.isSuccess && <p className="-mt-4 mb-4 text-xs text-fg-muted">{t("eventsLive")}</p>}
+      <PageHeader title={t("eventsTitle")} description={t("eventsLead")} meta={live.isSuccess ? t("eventsLive") : live.isError ? t("eventsOffline") : undefined} />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {types.map((x) => (
           <TypeCard key={x.code} type={x} />

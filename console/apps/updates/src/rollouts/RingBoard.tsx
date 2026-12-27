@@ -4,16 +4,16 @@ import { ChevronRight } from "lucide-react";
 import { clsx } from "clsx";
 import type { RingState, Rollout, RolloutStation } from "@openkaldera/sdk";
 import { Badge, Drawer, KeyValuePairs, type Tone } from "@openkaldera/ui";
-import { STATION_MARKS, currentRing, ringLabel, ringStations, rolloutSubject, stationMark } from "../model";
+import { STATION_MARKS, countMarks, currentRing, ringLabel, ringStations, rolloutSubject, stationMark, type StationMark } from "../model";
 import { ProgramStatusPanel } from "../programs/parts";
 import { fmt, useUpdatesT } from "../text";
 import { MarkGlyph } from "../MarkGlyph";
 
-export function MarkLegend() {
+function MarkLegend({ marks }: { marks: StationMark[] }) {
   const t = useUpdatesT();
   return (
     <ul aria-label={t("legendLabel")} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted">
-      {STATION_MARKS.map((m) => (
+      {marks.map((m) => (
         <li key={m} className="inline-flex items-center gap-1.5">
           <MarkGlyph mark={m} />
           {t(`mark_${m}`)}
@@ -45,6 +45,7 @@ export function RingBoard({ rollout }: { rollout: Rollout }) {
   const [open, setOpen] = useState<RolloutStation | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
   const current = currentRing(rollout);
+  const counts = countMarks(rollout.stations, rollout.version);
   const active = rollout.state === "running" || rollout.state === "paused" || rollout.state === "halted";
   return (
     <section aria-label={t("ringsLabel", { version: rolloutSubject(rollout) })} className="flex flex-col gap-3">
@@ -58,8 +59,8 @@ export function RingBoard({ rollout }: { rollout: Rollout }) {
               {i > 0 && <ChevronRight aria-hidden className="hidden size-5 shrink-0 self-center text-fg-subtle md:block" />}
               <div
                 className={clsx(
-                  "flex min-w-0 flex-1 flex-col gap-3 rounded-xl p-4",
-                  ring.state === "failed" ? "bg-bad-soft" : active && i === current ? "bg-surface ring-2 ring-accent" : "bg-surface",
+                  "flex min-w-0 flex-1 flex-col gap-3 rounded-xl bg-surface p-4",
+                  active && i === current && "ring-2 ring-inset ring-accent",
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -107,7 +108,7 @@ export function RingBoard({ rollout }: { rollout: Rollout }) {
           );
         })}
       </ol>
-      <MarkLegend />
+      <MarkLegend marks={STATION_MARKS.filter((m) => counts[m] > 0)} />
       {open && <StationDrawer station={rollout.stations.find((s) => s.station_id === open.station_id) ?? open} rollout={rollout} onClose={() => setOpen(null)} returnFocus={opener} />}
     </section>
   );

@@ -1,29 +1,29 @@
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { EmptyState, ErrorState, Loading } from "@openkaldera/ui";
+import clsx from "clsx";
+import { Button, EmptyState, ErrorState, Loading } from "@openkaldera/ui";
 import { useCriteriaInputs, useCriteriaState, useDvv, useFits } from "../api/client";
-import type { StoredFit, Volcano } from "../api/schemas";
-import { DecisionNotice, FcPage, num, Panel, RULES_READ, short, shortInZone, useFcPermissions, useFT, useVolcano, when } from "../shared/frame";
-import { RuleTile } from "../visual/RuleTile";
-import { DvvSpark } from "../visual/DvvSpark";
-import { WindowBar } from "../visual/WindowBar";
+import type { Volcano } from "../api/schemas";
+import { DecisionNotice, FcPage, Panel, RULES_READ, shortInZone, useFcPermissions, useFT, useVolcano, when } from "../shared/frame";
 import { kindText } from "../shared/text";
+import { Conditions, needText, ruleState, STATE_DOT, STATE_ORDER } from "../visual/Conditions";
+import { DvvSpark } from "../visual/DvvSpark";
+import { WindowBars } from "../visual/WindowBars";
 
 const link = "text-link hover:underline";
+const FIRST_RULES = 6;
 
 export function OverviewPage() {
   const t = useFT();
   const { volcano } = useVolcano();
   return (
-    <FcPage title={t("overviewTitle")} description={volcano ? t("overviewDescription", { volcano: volcano.display_name }) : undefined}>
+    <FcPage title={t("overviewTitle")} meta={volcano && <DecisionNotice />}>
       {volcano && (
-        <div className="flex flex-col gap-[var(--d-gap-s)]">
-          <DecisionNotice />
-          <div className="grid gap-[var(--d-gap-s)] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-            <RulesNow volcano={volcano} />
-            <div className="flex min-w-0 flex-col gap-[var(--d-gap-s)]">
-              <LatestFit volcano={volcano} />
-              <DvvNow volcano={volcano} />
-            </div>
+        <div className="flex flex-col gap-[var(--d-gap)]">
+          <RulesNow volcano={volcano} />
+          <div className="grid gap-[var(--d-gap)] lg:grid-cols-2">
+            <LatestFit volcano={volcano} />
+            <DvvNow volcano={volcano} />
           </div>
         </div>
       )}
@@ -31,43 +31,67 @@ export function OverviewPage() {
   );
 }
 
+/** Every rule with its conditions, firing ones first. */
 function RulesNow({ volcano }: { volcano: Volcano }) {
   const t = useFT();
   const perms = useFcPermissions();
   const canRead = perms.can(RULES_READ);
   const st = useCriteriaState(canRead ? volcano.id : null);
   const inputs = useCriteriaInputs(canRead ? volcano.id : null);
+  const [all, setAll] = useState(false);
   const unitOf = (kind: string) => inputs.data?.kinds.find((k) => k.kind === kind)?.unit ?? "";
-  const rules = st.data?.rules ?? [];
-  const firing = rules.filter((r) => r.firing).length;
-  const body = !canRead ? (
-    <p className="text-sm text-fg-muted">{perms.pending ? t("loading") : t("rulesNoAccess")}</p>
-  ) : st.error ? (
-    <ErrorState error={st.error} onRetry={() => void st.refetch()} />
-  ) : !st.data ? (
-    <Loading label={t("loading")} />
-  ) : rules.length === 0 ? (
-    <EmptyState title={t("noRulesTitle")} description={t("noRulesBody")} headingLevel={3} action={<Link to={`/forecast/rules?volcano=${volcano.id}`} className={link}>{t("openRules")}</Link>} />
-  ) : (
-    <ul aria-label={t("rulesListLabel", { n: rules.length })} className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(min(100%,22rem),1fr))]">
-      {rules.map((r) => (
-        <li key={r.rule.id} className="min-w-0">
-          <RuleTile rule={r.rule} states={r.conditions} firing={r.firing} incomplete={r.incomplete} lastFiredAt={r.last_fired_at} unitOf={unitOf} />
-        </li>
-      ))}
-    </ul>
-  );
+  const rules = (st.data?.rules ?? []).map((r) => ({ ...r, state: ruleState(r.rule, r) })).sort((a, b) => STATE_ORDER.indexOf(a.state) - STATE_ORDER.indexOf(b.state));
+  const firing = rules.filter((r) => r.state === "firing").length;
+  const shown = all ? rules : rules.slice(0, Math.max(FIRST_RULES, firing));
+  let body: ReactNode;
+  if (!canRead) body = <p className="text-sm text-fg-muted">{perms.pending ? t("loading") : t("rulesNoAccess")}</p>;
+  else if (st.error) body = <ErrorState error={st.error} onRetry={() => void st.refetch()} />;
+  else if (!st.data) body = <Loading label={t("loading")} />;
+  else if (rules.length === 0) body = <EmptyState title={t("noRulesTitle")} description={t("noRulesBody")} headingLevel={3} action={<Link to={`/forecast/rules?volcano=${volcano.id}`} className={link}>{t("openRules")}</Link>} />;
+  else
+    body = (
+      <>
+        <ul aria-label={t("rulesListLabel", { n: rules.length })} className="flex flex-col gap-2">
+          {shown.map((r) => (
+            <li key={r.rule.id} className={clsx("grid min-w-0 gap-x-8 gap-y-3 rounded-lg px-4 py-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,5fr)]", r.state === "firing" ? "bg-bad-soft" : "bg-surface-2")}>
+              <div className="min-w-0">
+                <h3 className="flex items-baseline gap-2 text-sm font-semibold text-fg">
+                  <span aria-hidden className={clsx("size-2.5 shrink-0 rounded-full", STATE_DOT[r.state])} />
+                  <span className="min-w-0 break-words">{r.rule.display_name}</span>
+                </h3>
+                <p className="ms-[1.125rem] mt-0.5 text-sm text-fg-muted">
+                  <span className={clsx("font-medium", r.state === "firing" ? "text-bad" : "text-fg")}>{t(`state_${r.state}`)}</span>
+                  <span> · {t("alarmSev", { sev: t(`sev_${r.rule.severity}`) })}</span>
+                </p>
+                <p className="ms-[1.125rem] mt-0.5 text-xs text-fg-muted">{r.last_fired_at ? t("lastFired", { at: shortInZone(r.last_fired_at) }) : t("neverFired")}</p>
+              </div>
+              <div className="min-w-0">
+                <Conditions rule={r.rule} states={r.conditions} unitOf={unitOf} />
+                <p className="mt-2 text-xs text-fg-muted">{needText(t, r.rule)}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+        {rules.length > shown.length && (
+          <div className="mt-2">
+            <Button size="sm" variant="ghost" onClick={() => setAll(true)}>
+              {t("showAllRules", { n: rules.length })}
+            </Button>
+          </div>
+        )}
+      </>
+    );
   return (
     <Panel
       id="fc-rules-now"
       title={t("rulesNowTitle")}
       actions={
-        <span className="flex items-center gap-[var(--d-gap-s)] text-xs text-fg-muted">
-          {st.data && <span>{t("rulesNowSummary", { firing, n: rules.length, at: shortInZone(st.data.at) })}</span>}
-          <Link to={`/forecast/rules?volcano=${volcano.id}`} className={link}>
+        <>
+          {st.data && rules.length > 0 && <span className="text-xs text-fg-muted">{t("rulesNowSummary", { firing, n: rules.length, at: shortInZone(st.data.at) })}</span>}
+          <Link to={`/forecast/rules?volcano=${volcano.id}`} className={clsx("text-sm", link)}>
             {t("editRules")}
           </Link>
-        </span>
+        </>
       }
     >
       {body}
@@ -78,9 +102,9 @@ function RulesNow({ volcano }: { volcano: Volcano }) {
 function LatestFit({ volcano }: { volcano: Volcano }) {
   const t = useFT();
   const q = useFits(volcano.id);
-  const f: StoredFit | undefined = q.data?.[0];
+  const f = q.data?.[0];
   return (
-    <Panel id="fc-latest-fit" title={t("latestFitTitle")} actions={<Link to={`/forecast/ffm?volcano=${volcano.id}`} className={link}>{t("openFfm")}</Link>}>
+    <Panel id="fc-latest-fit" title={t("latestFitTitle")} actions={<Link to={`/forecast/ffm?volcano=${volcano.id}`} className={clsx("text-sm", link)}>{volcano.fits > 1 ? t("allFits", { n: volcano.fits }) : t("openFfm")}</Link>}>
       {q.error ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : !q.data ? (
@@ -88,26 +112,14 @@ function LatestFit({ volcano }: { volcano: Volcano }) {
       ) : !f ? (
         <p className="text-sm text-fg-muted">{t("noFits")}</p>
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-4">
           <p className="text-sm">
             <Link to={`/forecast/ffm?volcano=${volcano.id}&fit=${f.id}`} className="font-medium text-link hover:underline">
               {f.label}
             </Link>
             <span className="text-fg-muted"> · {kindText(t, f.input.kind)}{f.input.station ? ` ${f.input.station}` : ""} · {when(f.created_at)}</span>
           </p>
-          {Object.values(f.result.fits).map((fit) => (
-            <div key={fit.method} className="flex flex-col gap-1">
-              <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-                <span className="font-medium text-fg">{t(fit.method === "mle" ? "method_mle" : "method_linear")}</span>
-                <span className="text-fg-muted">
-                  {fit.ok ? t("tfAt", { when: short(fit.tf) }) : fit.reason || t("fitNotOk")}
-                  {fit.ok && f.result.skill[fit.method]?.coverage !== null && f.result.skill[fit.method]?.coverage !== undefined ? ` · ${t("coverageShort", { pct: num((f.result.skill[fit.method]!.coverage ?? 0) * 100) })}` : ""}
-                </span>
-              </div>
-              {fit.ok && <WindowBar from={f.params.end ?? f.created_at} tf={fit.tf} lo={fit.lo} hi={fit.hi} label={t("windowLabel", { method: fit.method, lo: short(fit.lo), hi: fit.hi ? short(fit.hi) : t("openEnded"), tf: short(fit.tf) })} />}
-            </div>
-          ))}
-          <p className="text-xs text-fg-muted">{t("fitsCount", { n: volcano.fits })}</p>
+          <WindowBars f={f} />
         </div>
       )}
     </Panel>
@@ -119,7 +131,7 @@ function DvvNow({ volcano }: { volcano: Volcano }) {
   const on = volcano.noise.enabled;
   const q = useDvv(on ? volcano.id : null);
   return (
-    <Panel id="fc-dvv-now" title={t("dvvNowTitle")} actions={<Link to={`/forecast/dvv?volcano=${volcano.id}`} className={link}>{t("openDvv")}</Link>}>
+    <Panel id="fc-dvv-now" title={t("dvvNowTitle")} actions={<Link to={`/forecast/dvv?volcano=${volcano.id}`} className={clsx("text-sm", link)}>{t("openDvv")}</Link>}>
       {!on ? (
         <p className="text-sm text-fg-muted">
           {t("noiseOff")}{" "}

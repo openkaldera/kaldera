@@ -3,14 +3,14 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Compass, Plus } from "lucide-react";
 import { useCurrentApp } from "@openkaldera/app-sdk";
-import { Button, EmptyState, ErrorState, Flashbar, Loading } from "@openkaldera/ui";
+import { Button, EmptyState, ErrorState, Flashbar, ListFilter, Loading, Pager, shortList, textMatches, usePaged } from "@openkaldera/ui";
 import { usePlans } from "../api/client";
 import type { Plan } from "../api/schemas";
 import { PLAN_STATUSES, type PlanStatus } from "../model/domain";
 import { awaitingReview, planCompletion, planHealth, riskScore, slipDays } from "../model/plans";
 import { AvatarStack, Meter } from "../shared/bits";
 import { PlannerPage } from "../shared/Frame";
-import { StatStrip } from "../shared/StatStrip";
+import { StateFilter } from "../shared/StateFilter";
 import { fmt, usePT } from "../shared/text";
 import { useMe, usePermissionsFor, useToday } from "../shared/usePlanner";
 import { NewPlanDialog } from "./PlanForms";
@@ -70,17 +70,12 @@ function Plans({ plans }: { plans: Plan[] }) {
   const awaiting = awaitingReview(plans, me);
   const shown = [...plans.filter((p) => (status ? p.status === status : p.status !== "cancelled"))].sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || a.start.localeCompare(b.start));
 
+  const [query, setQuery] = useState("");
+  const found = shown.filter((p) => textMatches(query, `${p.title} ${t(`planKind_${p.kind}`)} ${p.stations.join(" ")}`));
+  const { rows, pager } = usePaged(found, `${status ?? ""}|${query}`);
+
   return (
-    <div className="flex flex-col gap-3">
-      <StatStrip
-        label={t("planPipeline")}
-        stats={PLAN_STATUSES.map((s) => ({
-          label: t(`planStatus_${s}`),
-          value: fmt.num(plans.filter((p) => p.status === s).length),
-          on: status === s,
-          onToggle: () => setParams(status === s ? {} : { status: s }, { replace: true }),
-        }))}
-      />
+    <div className="flex flex-col gap-[var(--d-gap)]">
       {perms.can("planner.plans.approve") && awaiting.length > 0 && (
         <Flashbar tone="warn" title={t("awaitingReview", { count: awaiting.length })}>
           {awaiting.map((p, i) => (
@@ -91,50 +86,71 @@ function Plans({ plans }: { plans: Plan[] }) {
           ))}
         </Flashbar>
       )}
-      <ul aria-label={t("plansList")} className="grid grid-cols-[repeat(auto-fill,minmax(min(20rem,100%),1fr))] gap-3">
-        {shown.map((p) => (
-          <PlanCard key={p.id} plan={p} todayDay={todayDay} />
-        ))}
-      </ul>
-      {shown.length === 0 && <EmptyState title={t("noPlansInStatus")} description={t("noPlansInStatusBody")} />}
+      <section aria-label={t("plansList")} className="rounded-xl bg-surface">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-2">
+          <StateFilter
+            label={t("planPipeline")}
+            items={PLAN_STATUSES.map((s) => ({ id: s, label: t(`planStatus_${s}`), count: plans.filter((p) => p.status === s).length }))}
+            value={status}
+            onChange={(s) =>
+              setParams((p) => {
+                const next = new URLSearchParams(p);
+                if (s) next.set("status", s);
+                else next.delete("status");
+                return next;
+              }, { replace: true })
+            }
+          />
+          <ListFilter count={shown.length} value={query} onChange={setQuery} className="me-2" />
+        </div>
+        {found.length === 0 ? (
+          query ? <EmptyState headingLevel={2} title={t("noMatchTitle")} description={t("noPlanMatch")} /> : <EmptyState headingLevel={2} title={t("noPlansInStatus")} description={t("noPlansInStatusBody")} />
+        ) : (
+          <ul className="divide-y divide-line">
+            {rows.map((p) => (
+              <PlanRow key={p.id} plan={p} todayDay={todayDay} />
+            ))}
+          </ul>
+        )}
+        {found.length > 25 && <Pager {...pager} noun={t("plansTitle").toLowerCase()} />}
+      </section>
     </div>
   );
 }
 
-function PlanCard({ plan: p, todayDay }: { plan: Plan; todayDay: string }) {
+function PlanRow({ plan: p, todayDay }: { plan: Plan; todayDay: string }) {
   const t = usePT();
   const base = useCurrentApp()?.basePath ?? "/planner";
   const h = planHealth(p, todayDay);
   const slip = slipDays(p);
   const high = p.risks.filter((r) => r.status === "open" && riskScore(r) >= 10).length;
   return (
-    <li>
-      <Link data-compact to={`${base}/plans/${encodeURIComponent(p.id)}`} className="flex h-full flex-col gap-2 rounded-xl bg-surface p-4 transition-colors hover:bg-surface-2">
-        <span className="flex items-start justify-between gap-2">
-          <span className="min-w-0">
-            <span className="block text-sm font-semibold text-fg">{p.title}</span>
-            <span className="text-xs text-fg-muted">{t(`planKind_${p.kind}`)}</span>
-          </span>
-          <PlanStatusBadge status={p.status} />
+    <li className="@container">
+      <Link
+        data-compact
+        to={`${base}/plans/${encodeURIComponent(p.id)}`}
+        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1.5 px-4 py-3 text-sm hover:bg-surface-2/60 @4xl:grid-cols-[minmax(0,1fr)_6.5rem_9.5rem_11rem_9.5rem_5.5rem]"
+      >
+        <span className="min-w-0">
+          <span className="block truncate font-medium text-fg">{p.title}</span>
+          <span className="block truncate text-xs text-fg-muted">{[t(`planKind_${p.kind}`), shortList(p.stations, 4)].filter(Boolean).join(" · ")}</span>
         </span>
-        <span className="flex items-center gap-2">
-          <Meter value={planCompletion(p)} tone={h === "late" ? "bad" : h === "at_risk" ? "warn" : "ok"} label={t("planProgress", { done: p.progress.done, total: p.progress.tasks })} />
+        <span><PlanStatusBadge status={p.status} /></span>
+        <span className="tabular-nums text-fg-muted">
+          {t("dateRange", { from: fmt.day(p.start), to: fmt.day(p.end) })}
+          {slip !== 0 && <span className={clsx("block text-xs", slip > 0 ? "font-medium text-warn" : "text-ok")}>{slip > 0 ? t("slip", { days: slip }) : t("slipEarly", { days: -slip })}</span>}
+        </span>
+        <span className="flex items-center gap-2 @max-4xl:min-w-28">
+          {p.progress.tasks > 0 && <Meter value={planCompletion(p)} tone={h === "late" ? "bad" : h === "at_risk" ? "warn" : "ok"} label={t("planProgress", { done: p.progress.done, total: p.progress.tasks })} />}
           <span className="shrink-0 text-xs tabular-nums text-fg-muted">{t("tasksDoneShort", { done: p.progress.done, total: p.progress.tasks })}</span>
         </span>
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
-          <span>{t("dateRange", { from: fmt.day(p.start), to: fmt.day(p.end) })}</span>
-          {slip > 0 && <span className="font-medium text-warn">{t("slip", { days: slip })}</span>}
-          {slip < 0 && <span className="text-ok">{t("slipEarly", { days: -slip })}</span>}
-          {h !== "none" && <span className={clsx("font-medium", h === "late" ? "text-bad" : h === "at_risk" ? "text-warn" : "text-ok")}>{t(`health_${h}`)}</span>}
-          {high > 0 && <span className="font-medium text-bad">{t("highRisks", { count: high })}</span>}
+        <span className="flex flex-wrap gap-x-3 text-xs">
+          {h !== "none" && <span className={h === "late" ? "font-medium text-bad" : h === "at_risk" ? "font-medium text-warn" : "text-fg-muted"}>{t(`health_${h}`)}</span>}
           {p.progress.overdue > 0 && <span className="font-medium text-bad">{t("overdueTasks", { count: p.progress.overdue })}</span>}
+          {high > 0 && <span className="font-medium text-bad">{t("highRisks", { count: high })}</span>}
         </span>
-        <span className="mt-auto flex items-center justify-between gap-2">
-          <AvatarStack emails={p.team.map((m) => m.email)} max={5} size="xs" />
-          <span className="text-xs text-fg-subtle">{p.stations.join(", ")}</span>
-        </span>
+        <span className="justify-self-end @4xl:justify-self-start"><AvatarStack emails={p.team.map((m) => m.email)} max={3} size="xs" /></span>
       </Link>
     </li>
   );
 }
-

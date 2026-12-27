@@ -7,21 +7,41 @@ import { logTicks, magnitudeTicks, type FmdData, type TypeLine } from "./statsDa
 const pad2 = (n: number) => String(n).padStart(2, "0");
 const compact = (v: number) => formatNumber(v, { notation: "compact", maximumFractionDigits: 1 });
 
-function timeTicks(t0: number, t1: number, tz: string, width: number): { t: number; label: string }[] {
-  const n = Math.max(2, Math.min(8, Math.floor(width / 90)));
+/** The room beside every chart against time, so that a day is at the same place in each. */
+const LEFT = 52;
+const RIGHT = 12;
+const AXIS_H = 18;
+
+/** The time axis: under the last of a stack of charts, or under one that stands alone. */
+type Span = { t0: number; t1: number; tz: string; axis: boolean };
+
+const xOf = ({ t0, t1 }: Span, width: number) => (t: number) => LEFT + (t1 > t0 ? (t - t0) / (t1 - t0) : 0.5) * (width - LEFT - RIGHT);
+
+function TimeAxis({ span, width, y }: { span: Span; width: number; y: number }) {
+  const { t0, t1, tz } = span;
+  const n = Math.max(2, Math.min(8, Math.floor((width - LEFT - RIGHT) / 90)));
   const long = t1 - t0 > 2 * 86_400_000;
-  return Array.from({ length: n }, (_, i) => {
-    const t = t0 + ((t1 - t0) * i) / (n - 1);
-    const p = localParts(t, tz);
-    return { t, label: long ? `${pad2(p.d)}/${pad2(p.mo)}` : `${pad2(p.h)}:${pad2(p.mi)}` };
-  });
+  const x = xOf(span, width);
+  return (
+    <>
+      {Array.from({ length: n }, (_, i) => {
+        const t = t0 + ((t1 - t0) * i) / (n - 1);
+        const p = localParts(t, tz);
+        return (
+          <text key={i} x={x(t)} y={y} textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} className="fill-fg-muted text-xs tabular-nums">
+            {long ? `${pad2(p.d)}/${pad2(p.mo)}` : `${pad2(p.h)}:${pad2(p.mi)}`}
+          </text>
+        );
+      })}
+    </>
+  );
 }
 
-export function FmdChart({ label, data, colors, mcLabel, xLabel, yLabel, height = 260 }: { label: string; data: FmdData; colors: { bar: string; point: string; fit: string; mc: string }; mcLabel: string; xLabel: string; yLabel: string; height?: number }) {
+export function FmdChart({ label, data, colors, mcLabel, xLabel, height = 260 }: { label: string; data: FmdData; colors: { bar: string; point: string; fit: string; mc: string }; mcLabel: string; xLabel: string; height?: number }) {
   const [ref, W] = useWidth();
   const left = 48;
   const right = 12;
-  const top = 22;
+  const top = 10;
   const bottom = 34;
   const w = W - left - right;
   const h = height - top - bottom;
@@ -61,75 +81,52 @@ export function FmdChart({ label, data, colors, mcLabel, xLabel, yLabel, height 
           <text key={m} x={x(m)} y={top + h + 14} textAnchor="middle" className="fill-fg-muted text-xs tabular-nums">{formatNumber(m, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</text>
         ))}
         <text x={left + w / 2} y={height - 2} textAnchor="middle" className="fill-fg-muted text-xs">{xLabel}</text>
-        <text x={4} y={10} className="fill-fg-muted text-xs">{yLabel}</text>
       </svg>
     </div>
   );
 }
 
-export type BPoint = { t: number; b: number; u: number; mc: number; n: number; title: string };
+export type TimePoint = { t: number; v: number; /** Standard error, drawn as a band. */ u?: number; title: string };
 
-export function BValueChart({ label, points, tz, colors, height = 220 }: { label: string; points: BPoint[]; tz: string; colors: { line: string; band: string; mc: string }; height?: number }) {
+/** One value against time, with its uncertainty as a band. */
+export function ValueChart({ label, points, span, color, height }: { label: string; points: TimePoint[]; span: Span; color: string; height: number }) {
   const [ref, W] = useWidth();
-  const left = 40;
-  const right = 40;
-  const top = 10;
-  const bottom = 22;
-  const w = W - left - right;
-  const h = height - top - bottom;
-  const t0 = points[0]?.t ?? 0;
-  const t1 = points[points.length - 1]?.t ?? 1;
-  const x = (t: number) => left + (t1 > t0 ? ((t - t0) / (t1 - t0)) * w : w / 2);
-  const lo = Math.floor(Math.min(...points.map((p) => p.b - p.u)) * 10) / 10 - 0.1;
-  const hi = Math.ceil(Math.max(...points.map((p) => p.b + p.u)) * 10) / 10 + 0.1;
+  const top = 8;
+  const h = Math.max(40, height - top - (span.axis ? AXIS_H : 6));
+  const x = xOf(span, W);
+  const lo = Math.floor(Math.min(...points.map((p) => p.v - (p.u ?? 0))) * 10) / 10 - 0.1;
+  const hi = Math.ceil(Math.max(...points.map((p) => p.v + (p.u ?? 0))) * 10) / 10 + 0.1;
   const y = (v: number) => top + h * (1 - (v - lo) / Math.max(0.1, hi - lo));
-  const mcLo = Math.floor(Math.min(...points.map((p) => p.mc)) * 10) / 10 - 0.1;
-  const mcHi = Math.ceil(Math.max(...points.map((p) => p.mc)) * 10) / 10 + 0.1;
-  const yMc = (v: number) => top + h * (1 - (v - mcLo) / Math.max(0.1, mcHi - mcLo));
-  const line = points.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)},${y(p.b).toFixed(1)}`).join("");
-  const band = [...points.map((p) => `${x(p.t).toFixed(1)},${y(p.b + p.u).toFixed(1)}`), ...[...points].reverse().map((p) => `${x(p.t).toFixed(1)},${y(p.b - p.u).toFixed(1)}`)].join(" ");
-  const mcLine = points.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)},${yMc(p.mc).toFixed(1)}`).join("");
-  const yTicks = steps(lo, hi);
-  const mcTicks = steps(mcLo, mcHi);
+  const line = points.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
+  const edge = (p: TimePoint, sign: 1 | -1) => `${x(p.t).toFixed(1)},${y(p.v + sign * (p.u ?? 0)).toFixed(1)}`;
+  const band = points.some((p) => p.u) ? [...points.map((p) => edge(p, 1)), ...[...points].reverse().map((p) => edge(p, -1))].join(" ") : "";
   return (
     <div ref={ref} className="w-full">
-      <svg role="img" aria-label={label} width={W} height={height} className="block overflow-visible">
-        {yTicks.map((v) => (
+      <svg role="img" aria-label={label} width={W} height={height} className="block">
+        {steps(lo, hi, h).map((v) => (
           <g key={v}>
-            <line x1={left} x2={W - right} y1={y(v)} y2={y(v)} className="stroke-line" strokeWidth={1} />
-            <text x={left - 6} y={y(v)} textAnchor="end" dominantBaseline="middle" className="fill-fg-subtle text-xs tabular-nums">{formatNumber(v, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</text>
+            <line x1={LEFT} x2={W - RIGHT} y1={y(v)} y2={y(v)} className="stroke-line" strokeWidth={1} />
+            <text x={LEFT - 6} y={y(v)} textAnchor="end" dominantBaseline="middle" className="fill-fg-muted text-xs tabular-nums">{formatNumber(v, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</text>
           </g>
         ))}
-        {mcTicks.map((v) => (
-          <text key={v} x={W - right + 6} y={yMc(v)} dominantBaseline="middle" className="text-xs tabular-nums" fill={colors.mc}>{formatNumber(v, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</text>
-        ))}
-        <polygon points={band} fill={colors.band} opacity={0.25} />
-        <path d={mcLine} fill="none" stroke={colors.mc} strokeWidth={1.25} strokeDasharray="4 3" />
-        <path d={line} fill="none" stroke={colors.line} strokeWidth={2} strokeLinejoin="round" />
+        {band && <polygon points={band} fill={color} opacity={0.2} />}
+        <path d={line} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" />
         {points.map((p) => (
-          <circle key={p.t} cx={x(p.t)} cy={y(p.b)} r={points.length > 60 ? 1.5 : 2.5} fill={colors.line}>
+          <circle key={p.t} cx={x(p.t)} cy={y(p.v)} r={points.length > 60 ? 1.5 : 2.5} fill={color}>
             <title>{p.title}</title>
           </circle>
         ))}
-        {timeTicks(t0, t1, tz, w).map((k) => (
-          <text key={k.t} x={x(k.t)} y={height - 4} textAnchor="middle" className="fill-fg-muted text-xs">{k.label}</text>
-        ))}
+        {span.axis && <TimeAxis span={span} width={W} y={height - 4} />}
       </svg>
     </div>
   );
 }
 
-export function CumulativeChart({ label, times, lines, tz, log, unit, height = 220 }: { label: string; times: number[]; lines: TypeLine[]; tz: string; log: boolean; unit: string; height?: number }) {
+export function CumulativeChart({ label, times, lines, span, log, unit, height }: { label: string; times: number[]; lines: TypeLine[]; span: Span; log: boolean; unit: string; height: number }) {
   const [ref, W] = useWidth();
-  const left = 52;
-  const right = 12;
-  const top = 22;
-  const bottom = 22;
-  const w = W - left - right;
-  const h = height - top - bottom;
-  const t0 = times[0] ?? 0;
-  const t1 = times[times.length - 1] ?? 1;
-  const x = (t: number) => left + (t1 > t0 ? ((t - t0) / (t1 - t0)) * w : w / 2);
+  const top = 8;
+  const h = Math.max(40, height - top - (span.axis ? AXIS_H : 6));
+  const x = xOf(span, W);
   const all = lines.flatMap((l) => l.values).filter((v) => v > 0);
   const max = log ? Math.max(1, ...all) : niceMax(Math.max(1, ...all));
   const lmax = Math.ceil(Math.log10(max));
@@ -137,21 +134,22 @@ export function CumulativeChart({ label, times, lines, tz, log, unit, height = 2
   const y = log
     ? (v: number) => top + h * (1 - (Math.log10(Math.max(v, 10 ** lmin)) - lmin) / Math.max(1, lmax - lmin))
     : (v: number) => top + h * (1 - v / max);
-  const ticks = log ? Array.from({ length: lmax - lmin + 1 }, (_, i) => 10 ** (lmin + i)).filter((_, i, a) => a.length <= 6 || i % Math.ceil(a.length / 6) === 0) : [0, 0.25, 0.5, 0.75, 1].map((f) => max * f);
+  const most = Math.max(2, Math.floor(h / 24));
+  const every = Math.ceil((lmax - lmin + 1) / most);
+  const ticks = log ? Array.from({ length: lmax - lmin + 1 }, (_, i) => 10 ** (lmin + i)).filter((_, i) => i % every === 0) : (h < 120 ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1]).map((f) => max * f);
   return (
     <div ref={ref} className="w-full">
-      <svg role="img" aria-label={label} width={W} height={height} className="block overflow-visible">
+      <svg role="img" aria-label={label} width={W} height={height} className="block">
         {ticks.map((v) => (
           <g key={v}>
-            <line x1={left} x2={W - right} y1={y(v)} y2={y(v)} className="stroke-line" strokeWidth={1} />
-            <text x={left - 6} y={y(v)} textAnchor="end" dominantBaseline="middle" className="fill-fg-subtle text-xs tabular-nums">{log ? `10${superscript(Math.round(Math.log10(v)))}` : compact(v)}</text>
+            <line x1={LEFT} x2={W - RIGHT} y1={y(v)} y2={y(v)} className="stroke-line" strokeWidth={1} />
+            <text x={LEFT - 6} y={y(v)} textAnchor="end" dominantBaseline="middle" className="fill-fg-muted text-xs tabular-nums">{log ? `10${superscript(Math.round(Math.log10(v)))}` : compact(v)}</text>
           </g>
         ))}
-        <text x={4} y={10} className="fill-fg-muted text-xs">{unit}</text>
         {lines.map((l) => (
           <path
             key={l.key}
-            d={l.values.map((v, i) => `${i ? "L" : "M"}${x(times[i] ?? t0).toFixed(1)},${y(v).toFixed(1)}`).join("")}
+            d={l.values.map((v, i) => `${i ? "L" : "M"}${x(times[i] ?? span.t0).toFixed(1)},${y(v).toFixed(1)}`).join("")}
             fill="none"
             stroke={l.color}
             strokeWidth={2}
@@ -160,17 +158,16 @@ export function CumulativeChart({ label, times, lines, tz, log, unit, height = 2
             <title>{`${l.key} · ${l.label}: ${compact(l.values[l.values.length - 1] ?? 0)} ${unit}`}</title>
           </path>
         ))}
-        {timeTicks(t0, t1, tz, w).map((k) => (
-          <text key={k.t} x={x(k.t)} y={height - 4} textAnchor="middle" className="fill-fg-muted text-xs">{k.label}</text>
-        ))}
+        {span.axis && <TimeAxis span={span} width={W} y={height - 4} />}
       </svg>
     </div>
   );
 }
 
-/** Round ticks between lo and hi: every 0.1, 0.2 or 0.5, at most six. */
-function steps(lo: number, hi: number): number[] {
-  const step = [0.1, 0.2, 0.5, 1].find((s) => (hi - lo) / s <= 6) ?? 1;
+/** Round ticks between lo and hi, as many as fit in the height. */
+function steps(lo: number, hi: number, height: number): number[] {
+  const most = Math.max(2, Math.min(6, Math.floor(height / 24)));
+  const step = [0.1, 0.2, 0.5, 1].find((s) => (hi - lo) / s <= most) ?? 1;
   const out: number[] = [];
   for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-9; v += step) out.push(Math.round(v * 10) / 10);
   return out;

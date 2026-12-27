@@ -86,7 +86,7 @@ export function SuggestionCard({ type, savedType, classification, types, disable
   );
 }
 
-function FeatureRow({ f, raw }: { f: Feature; raw?: boolean }) {
+export function FeatureRow({ f, raw }: { f: Feature; raw?: boolean }) {
   const t = useT(pickerMessages);
   const label = f.kind ? t(`feat_${f.kind}` as "feat_fi") : f.name;
   return (

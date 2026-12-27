@@ -1,4 +1,4 @@
-<!-- Translated from ../../console/design.md version 2754e3be2536 -->
+<!-- Translated from ../../console/design.md version d7c2cfdd6585 -->
 
 # Aturan desain
 
@@ -43,7 +43,7 @@ s dan 30 s. Mengubah ambang di sana mengubah semua aplikasi.
 
 Halaman operasional menjawab, dari atas ke bawah: adakah bagian yang tidak terpantau, di mana dan mengapa, sejak kapan,
 dan apa langkah berikutnya. Halaman ini disusun sebagai kesimpulan, visual ringkasan, daftar, lalu rincian. Tempat
-ditampilkan di peta (`GeoMap`), jalur data di `Pipeline` dengan hop pertama yang gagal ditandai, banyak hal serupa dalam
+ditampilkan di peta (`GeoMap`), jalur data sebagai daftar lapisan dengan lapisan pertama yang gagal ditandai (atau `Pipeline` untuk satu sumber), banyak hal serupa dalam
 matriks status, dan perubahan terhadap waktu dalam sparkline atau linimasa. Penghitung mentah, JSON, dan stempel waktu
 lengkap tetap berada di tampilan rincian dan tooltip. Papan situasi memiliki mode layar dinding (`/overview?wall=1`)
 untuk layar di kantor dan pos.

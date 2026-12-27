@@ -10,13 +10,17 @@ import { ASH, COMPASS_DEG, conePath, heightScale, useWidth } from "../shared/Plu
 import { fmt, useAT } from "../text";
 
 const SOURCE_SHAPE: Record<Observation["source"], "circle" | "square" | "diamond" | "triangle"> = { visual: "circle", camera: "square", pilot: "triangle", satellite: "diamond", radar: "diamond", other: "circle" };
-const RSAM_COLORS = ["var(--color-accent)", "#7c5cff", "#0ca678"];
+const SOURCE_MARK: Record<Observation["source"], string> = { visual: "●", camera: "■", pilot: "▲", satellite: "◆", radar: "◆", other: "●" };
+const RSAM_COLORS = ["var(--color-accent)", "var(--color-teal)", "var(--color-warn)"];
+/** Left of the plot, for the values of its axes. */
+const GUTTER = 56;
 
 export function ActivityChart({
   from,
   to,
-  observations,
-  rate,
+  bin,
+  observations: every,
+  rate: counts,
   rsam,
   notices,
   summitM,
@@ -24,28 +28,36 @@ export function ActivityChart({
 }: {
   from: number;
   to: number;
+  bin: "hour" | "day";
   observations: Observation[];
-  rate: { t: number; count: number }[];
+  /** Left out while loading or when the source fails. */
+  rate?: { t: number; count: number }[];
   rsam: { station: string; points: { t: number; v: number }[] }[];
   notices: Notice[];
   summitM: number | null;
-  onPick: (o: Observation) => void;
+  /** Left out for people who may not edit. */
+  onPick?: (o: Observation) => void;
 }) {
   const t = useAT();
   const [ref, width] = useWidth(800);
-  const VW = Math.round(Math.min(200, Math.max(96, width * 0.24)));
-  const L = VW + 8;
-  const R = 50;
+  // On a phone the volcano gives its room to the time axis.
+  const VW = width < 480 ? 0 : Math.round(Math.min(200, Math.max(96, width * 0.24)));
+  const L = VW + GUTTER;
+  const R = 44;
   const plotW = width - L - R;
   const x = (ms: number) => L + ((ms - from) / Math.max(1, to - from)) * plotW;
-  const H1 = 230;
-  const H2 = 76;
-  const H3 = 76;
-  const GAP = 26;
-  const top1 = 36;
+  const observations = every.filter((o) => Date.parse(o.observed_at) >= from && Date.parse(o.observed_at) <= to);
+  const rate = counts ?? [];
+  const quakes = rate.some((r) => r.count > 0);
+  const lines = rsam.filter((r) => r.points.length > 1);
+  const top1 = 30;
+  const H1 = 330;
+  const H2 = quakes ? 100 : 20;
+  const H3 = lines.length ? 100 : 20;
+  const GAP = 38;
   const top2 = H1 + GAP;
   const top3 = top2 + H2 + GAP;
-  const total = top3 + H3 + 22;
+  const total = top3 + H3 + 24;
 
   const asl = (o: Observation) => (o.height_m === null ? null : o.height_ref === "abv_source" ? o.height_m + (summitM ?? 0) : o.height_m);
   const heights = observations.map(asl).filter((v): v is number => v !== null);
@@ -55,13 +67,16 @@ export function ActivityChart({
   const cx = VW * 0.5;
   const rMax = Math.max(1, ...rate.map((r) => r.count));
   const binW = rate.length > 1 ? Math.max(1, x(rate[1]!.t) - x(rate[0]!.t) - 1) : 4;
-  const allRsam = rsam.flatMap((r) => r.points.map((p) => p.v)).filter((v) => v > 0);
+  const allRsam = lines.flatMap((r) => r.points.map((p) => p.v)).filter((v) => v > 0);
   const vMax = Math.max(1, ...allRsam);
+  const rsamColor = (station: string) => RSAM_COLORS[rsam.findIndex((r) => r.station === station) % RSAM_COLORS.length];
   const y3 = (v: number) => top3 + H3 - (v / vMax) * (H3 - 4);
   const sent = notices.filter((n) => n.status === "sent" && n.sent_at && Date.parse(n.sent_at) >= from && Date.parse(n.sent_at) <= to);
   const nTicks = width < 520 ? 3 : 5;
   const ticks = Array.from({ length: nTicks }, (_, i) => from + ((to - from) * i) / (nTicks - 1));
   const summary = t("chartSummary", { observations: observations.length, events: rate.reduce((a, r) => a + r.count, 0), notices: sent.length });
+  const sources = [...new Set(observations.map((o) => o.source))];
+  const arrows = observations.some((o) => o.height_m !== null && COMPASS_DEG[o.direction] !== undefined);
   const colW = Math.max(3, Math.min(10, plotW / Math.max(30, observations.length * 2)));
 
   return (
@@ -69,9 +84,9 @@ export function ActivityChart({
       <svg role="group" aria-label={summary} width={width} height={total} className="block text-fg-muted">
         {s.ticksM.map((m) => (
           <g key={`m${m}`}>
-            <line x1={VW * 0.15} x2={width - R} y1={s.y(m)} y2={s.y(m)} stroke="currentColor" strokeOpacity={m === 0 ? 0.5 : 0.12} />
-            <text x={L + 2} y={s.y(m) - 3} fontSize={12} fill="currentColor">
-              {m === 0 ? "" : t("hM", { v: fmt.num(m) })}
+            <line x1={L} x2={width - R} y1={s.y(m)} y2={s.y(m)} stroke="currentColor" strokeOpacity={m === 0 ? 0.5 : 0.12} />
+            <text x={L - 6} y={s.y(m) + 4} fontSize={12} textAnchor="end" fill="currentColor">
+              {fmt.num(m)}
             </text>
           </g>
         ))}
@@ -80,30 +95,34 @@ export function ActivityChart({
             {f >= 1000 ? t("hKft", { v: fmt.num(f / 1000) }) : fmt.num(f)}
           </text>
         ))}
-        <text x={width - R + 6} y={top1 - 16} fontSize={12} fill="currentColor">
+        <text x={width - R + 6} y={top1 - 14} fontSize={12} fill="currentColor">
           {t("hFtShort")}
         </text>
-        <text x={L} y={12} fontSize={12} fontWeight={600} fill="var(--color-fg)">
+        <text x={L} y={top1 - 14} fontSize={12} fontWeight={600} fill="var(--color-fg)">
           {t("timelinePlume")}
         </text>
-        <path d={conePath(cx, ySummit, H1, Math.min(VW * 0.48, (H1 - ySummit) * 2.2))} fill="var(--color-surface-2)" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round" />
-        <line x1={cx + 8} x2={width - R} y1={ySummit} y2={ySummit} stroke="currentColor" strokeOpacity={0.55} strokeDasharray="2 3" />
+        {VW > 0 && <path d={conePath(cx, ySummit, H1, Math.min(VW * 0.48, (H1 - ySummit) * 2.2))} fill="var(--color-surface-2)" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round" />}
+        <line x1={L} x2={width - R} y1={ySummit} y2={ySummit} stroke="currentColor" strokeOpacity={0.55} strokeDasharray="2 3" />
         {summitM !== null && (
-          <text x={cx} y={ySummit - 6} fontSize={12} textAnchor="middle" fill="currentColor">
-            {VW < 140 ? t("hM", { v: fmt.num(summitM) }) : t("plumeSummit", { height: t("hM", { v: fmt.num(summitM) }) })}
+          <text x={VW ? cx : width - R - 4} y={VW ? ySummit - 6 : ySummit + 15} fontSize={12} textAnchor={VW ? "middle" : "end"} fill="currentColor">
+            {VW && VW < 140 ? t("hM", { v: fmt.num(summitM) }) : t("plumeSummit", { height: t("hM", { v: fmt.num(summitM) }) })}
           </text>
         )}
         {sent.map((n) => (
-          <line key={n.id} x1={x(Date.parse(n.sent_at!))} x2={x(Date.parse(n.sent_at!))} y1={top1} y2={top3 + H3} stroke={CODE_COLOR[n.current_code]} strokeWidth={2} strokeDasharray="4 3" />
+          <line key={n.id} x1={x(Date.parse(n.sent_at!))} x2={x(Date.parse(n.sent_at!))} y1={top1} y2={top3 + H3} stroke={CODE_COLOR[n.current_code]} strokeWidth={1.5} strokeDasharray="4 3">
+            <title>{t("tickLabel", { number: n.number ?? "", code: t(`code_${n.current_code}`) })}</title>
+          </line>
         ))}
         {observations.map((o) => {
           const h = asl(o);
           const ox = x(Date.parse(o.observed_at));
           const label = h === null ? t("chartPointNone", { source: t(`src_${o.source}`), time: fmt.dateTime(o.observed_at) }) : t("chartPoint", { height: fmt.num(Math.round(h)), source: t(`src_${o.source}`), time: fmt.dateTime(o.observed_at) });
-          const pick = { role: "button", tabIndex: 0, "aria-label": label, onClick: () => onPick(o), onKeyDown: (e: KeyboardEvent) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onPick(o)) } as const;
+          const pick = onPick
+            ? ({ role: "button", tabIndex: 0, "aria-label": label, className: "cursor-pointer focus:outline-none [&:focus-visible>*]:stroke-[var(--color-accent)]", onClick: () => onPick(o), onKeyDown: (e: KeyboardEvent) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onPick(o)) } as const)
+            : ({ role: "img", "aria-label": label } as const);
           if (h === null)
             return (
-              <g key={o.id} {...pick} className="cursor-pointer focus:outline-none [&:focus-visible>*]:stroke-[var(--color-accent)]">
+              <g key={o.id} {...pick}>
                 <title>{label}</title>
                 <circle cx={ox} cy={ySummit - 8} r={4} fill="none" stroke="currentColor" strokeDasharray="2 2" />
               </g>
@@ -113,7 +132,7 @@ export function ActivityChart({
           const fill = ASH[o.colour];
           const shape = SOURCE_SHAPE[o.source];
           return (
-            <g key={o.id} {...pick} className="cursor-pointer focus:outline-none [&:focus-visible>*]:stroke-[var(--color-accent)]">
+            <g key={o.id} {...pick}>
               <title>{label}</title>
               <path d={`M${ox - colW * 0.3},${ySummit} L${ox - colW / 2},${yTop} L${ox + colW / 2},${yTop} L${ox + colW * 0.3},${ySummit} Z`} fill={fill} stroke="var(--color-fg)" strokeOpacity={0.35} />
               {shape === "square" ? (
@@ -136,45 +155,76 @@ export function ActivityChart({
           );
         })}
 
-        <text x={VW - 4} y={top2 + H2 / 2} fontSize={12} textAnchor="end" fill="currentColor">
-          {t("timelineRate")}
+        <text x={L} y={top2 - 12} fontSize={12} fontWeight={600} fill="var(--color-fg)">
+          {t(bin === "hour" ? "chartRateHour" : "chartRateDay")}
         </text>
-        <text x={L} y={top2 - 6} fontSize={12} fill="currentColor">
-          {t("chartRate", { max: fmt.num(rMax) })}
-        </text>
+        {quakes ? (
+          <>
+            <AxisEnd x={L} y={top2 + 4} v={rMax} />
+            <AxisEnd x={L} y={top2 + H2} v={0} />
+          </>
+        ) : (
+          <text x={L} y={top2 + 8} fontSize={12} fill="currentColor">
+            {t(counts ? "noQuakes" : "noRate")}
+          </text>
+        )}
         <line x1={L} x2={width - R} y1={top2 + H2} y2={top2 + H2} stroke="currentColor" strokeOpacity={0.3} />
         {rate.map((r) => {
           const h = (r.count / rMax) * (H2 - 4);
           return <rect key={r.t} x={x(r.t)} y={top2 + H2 - h} width={binW} height={h} fill="var(--color-info)" opacity={0.75} />;
         })}
 
-        <text x={VW - 4} y={top3 + H3 / 2} fontSize={12} textAnchor="end" fill="currentColor">
+        <text x={L} y={top3 - 12} fontSize={12} fontWeight={600} fill="var(--color-fg)">
           {t("timelineRsam")}
         </text>
-        <line x1={L} x2={width - R} y1={top3 + H3} y2={top3 + H3} stroke="currentColor" strokeOpacity={0.3} />
-        {rsam.map((r, i) =>
-          r.points.length > 1 ? <path key={r.station} d={r.points.map((p, k) => `${k ? "L" : "M"}${x(p.t).toFixed(1)},${y3(p.v).toFixed(1)}`).join(" ")} fill="none" stroke={RSAM_COLORS[i % RSAM_COLORS.length]} strokeWidth={1.5} /> : null,
+        {lines.length > 0 ? (
+          <>
+            <AxisEnd x={L} y={top3 + 4} v={Math.round(vMax)} />
+            <AxisEnd x={L} y={top3 + H3} v={0} />
+          </>
+        ) : (
+          <text x={L} y={top3 + 8} fontSize={12} fill="currentColor">
+            {t("noRsam")}
+          </text>
         )}
+        <line x1={L} x2={width - R} y1={top3 + H3} y2={top3 + H3} stroke="currentColor" strokeOpacity={0.3} />
+        {lines.map((r) => (
+          <path key={r.station} d={r.points.map((p, k) => `${k ? "L" : "M"}${x(p.t).toFixed(1)},${y3(p.v).toFixed(1)}`).join(" ")} fill="none" stroke={rsamColor(r.station)} strokeWidth={1.5} />
+        ))}
         {ticks.map((tk, i) => (
           <text key={tk} x={x(tk)} y={total - 4} fontSize={12} textAnchor={i === 0 ? "start" : i === ticks.length - 1 ? "end" : "middle"} fill="currentColor">
-            {fmt.date(tk)}
+            {fmt.tick(tk, to - from)}
           </text>
         ))}
       </svg>
       <ul aria-hidden className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted">
-        <li>{t("legendShapes")}</li>
-        <li>{t("legendArrows")}</li>
-        {rsam.map((r, i) => (
+        {sources.map((o) => (
+          <li key={o}>
+            {SOURCE_MARK[o]} {t(`src_${o}`)}
+          </li>
+        ))}
+        {arrows && <li>{t("legendArrows")}</li>}
+        {lines.map((r) => (
           <li key={r.station} className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-4" style={{ background: RSAM_COLORS[i % RSAM_COLORS.length] }} />
+            <span className="inline-block h-0.5 w-4" style={{ background: rsamColor(r.station) }} />
             {t("legendRsam", { station: r.station })}
           </li>
         ))}
-        <li className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-3 w-0 border-s-2 border-dashed border-fg-muted" />
-          {t("legendNotice")}
-        </li>
+        {sent.length > 0 && (
+          <li className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-3 w-0 border-s-2 border-dashed border-fg-muted" />
+            {t("legendNoticeCode")}
+          </li>
+        )}
       </ul>
     </div>
+  );
+}
+
+function AxisEnd({ x, y, v }: { x: number; y: number; v: number }) {
+  return (
+    <text x={x - 6} y={y + 4} fontSize={12} textAnchor="end" fill="currentColor">
+      {fmt.num(v)}
+    </text>
   );
 }

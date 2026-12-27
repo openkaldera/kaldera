@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Lock } from "lucide-react";
 import { formatNumber, inputZone, useT } from "@openkaldera/app-sdk";
 import { ApiError } from "@openkaldera/sdk";
-import { Container, DailyBars, EmptyState, ErrorState, Field, Input, Loading, PageHeader, SegmentedControl, StatTile, Table, Td, Th } from "@openkaldera/ui";
+import { Container, DailyBars, EmptyState, ErrorState, Field, FigureStrip, Input, Loading, PageHeader, Pager, SegmentedControl, Table, Td, Th, usePaged } from "@openkaldera/ui";
 import { useUsage } from "./api";
 import type { UsageRow } from "./contract_gen";
 import { assistantMessages } from "./messages";
@@ -31,6 +31,7 @@ export function UsagePage() {
   const [from, setFrom] = useState(() => day(new Date(Date.now() - 29 * 86_400_000)));
   const [by, setBy] = useState<By>("day");
   const usage = useUsage(from, to, by);
+  const { rows, pager } = usePaged(usage.data?.rows ?? [], `${from}|${to}|${by}`, 50);
   const header = <PageHeader title={t("usageTitle")} description={t("usageDescription")} />;
   if (usage.isError && usage.error instanceof ApiError && usage.error.status === 403)
     return (
@@ -43,7 +44,7 @@ export function UsagePage() {
   return (
     <>
       {header}
-      <div className="mb-3 flex flex-wrap items-end gap-3">
+      <div className="mb-[var(--d-gap)] flex flex-wrap items-end gap-3">
         <Field label={inputZone("UTC").label(t("from"))}>
           <Input type="date" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} />
         </Field>
@@ -66,13 +67,16 @@ export function UsagePage() {
       ) : usage.isError ? (
         <ErrorState error={usage.error} onRetry={() => usage.refetch()} />
       ) : (
-        <div className="flex flex-col gap-3">
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <StatTile label={t("turns")} value={num(usage.data.total.turns)} />
-            <StatTile label={t("inputTokens")} value={num(usage.data.total.input_tokens)} hint={t("cacheRead", { n: num(usage.data.total.cache_read_tokens) })} />
-            <StatTile label={t("outputTokens")} value={num(usage.data.total.output_tokens)} />
-            <StatTile label={t("cost")} value={cost(usage.data.total.cost)} hint={t("toolCalls", { n: num(usage.data.total.tool_calls) })} />
-          </div>
+        <div className="flex flex-col gap-[var(--d-gap)]">
+          <FigureStrip
+            label={t("usageTitle")}
+            items={[
+              { label: t("cost"), value: cost(usage.data.total.cost), lead: true },
+              { label: t("turns"), value: num(usage.data.total.turns), hint: t("toolCalls", { n: num(usage.data.total.tool_calls) }) },
+              { label: t("inputTokens"), value: num(usage.data.total.input_tokens), hint: t("cacheRead", { n: num(usage.data.total.cache_read_tokens) }) },
+              { label: t("outputTokens"), value: num(usage.data.total.output_tokens) },
+            ]}
+          />
           {by === "day" && (
             <Container title={t("tokensPerDay")}>
               <DailyBars label={t("tokensPerDay")} days={dailyTokens(usage.data.rows, from, to)} />
@@ -95,7 +99,7 @@ export function UsagePage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {usage.data.rows.map((r, i) => (
+                  {rows.map((r, i) => (
                     <tr key={i} className="border-b border-line last:border-0">
                       <Td>{label(r)}</Td>
                       <Td align="right">{num(r.turns)}</Td>
@@ -109,8 +113,8 @@ export function UsagePage() {
                 </tbody>
               </Table>
             )}
+            {pager.total > 50 && <Pager {...pager} noun={t("usageRows")} />}
           </Container>
-          <p className="text-xs text-fg-muted">{t("usageNever")}</p>
         </div>
       )}
     </>

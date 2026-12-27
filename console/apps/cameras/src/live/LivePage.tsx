@@ -5,7 +5,7 @@ import { resourceName, useDeleteLiveFeed, usePermissions, type LiveFeed } from "
 import { siteResource } from "@openkaldera/registry";
 import { Button, ConfirmDialog, Drawer, EmptyState, ErrorState, Flashbar, IconButton, Loading, useNow } from "@openkaldera/ui";
 import { camStatus, liveFor, recordedFor, stepCamera, stillFor, type Cam } from "../cams";
-import { galleryHref, liveHref } from "../links";
+import { galleryHref } from "../links";
 import { isStill, localDay } from "../model";
 import { isShortcut, useCams, useStoredFlag, useWide } from "../shared/hooks";
 import { Workspace } from "../shared/Workspace";
@@ -91,7 +91,6 @@ export function LivePage() {
   const stillStream = stillFor(cam, cams);
   const still = stillStream?.latest ? { sid: stillStream.sid, sha256: stillStream.latest.sha256, start: stillStream.latest.start } : null;
   const iso = at === null ? null : new Date(at).toISOString();
-  const hrefs = { live: liveHref(cam?.key ?? null, iso), wall: "", gallery: galleryHref(cam, cams, iso) };
   const list = (
     <CameraList
       cams={cams}
@@ -110,8 +109,6 @@ export function LivePage() {
   return (
     <Workspace
       title={t("liveTitle")}
-      view="live"
-      hrefs={hrefs}
       leading={
         wide ? (
           <IconButton icon={listOpen ? PanelLeftClose : PanelLeftOpen} label={listOpen ? t("hideCameraList") : t("showCameraList")} aria-expanded={listOpen} onClick={() => setListOpen(!listOpen)} />

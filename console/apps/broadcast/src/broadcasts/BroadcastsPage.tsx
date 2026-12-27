@@ -9,6 +9,7 @@ import { CELL, HEAD, ListPanel, SearchBox, StageFilter } from "../shared/list";
 import { usePerms } from "../shared/perms";
 import { BroadcastStatusBadge, ChannelIcons, DeliveryBar, DeliveryLegend, PriorityBadge } from "../shared/ui";
 import { fmt, useBT } from "../text";
+import { recipientsHref } from "./Analytics";
 
 const LANES: { key: string; statuses: BroadcastStatus[]; tone?: "warn" | "bad" }[] = [
   { key: "draft", statuses: ["draft"] },
@@ -16,10 +17,11 @@ const LANES: { key: string; statuses: BroadcastStatus[]; tone?: "warn" | "bad" }
   { key: "scheduled", statuses: ["scheduled"] },
   { key: "sending", statuses: ["sending"] },
   { key: "sent", statuses: ["sent"] },
-  { key: "failed", statuses: ["failed", "cancelled"], tone: "bad" },
+  { key: "failed", statuses: ["failed"], tone: "bad" },
+  { key: "cancelled", statuses: ["cancelled"] },
 ];
 
-export const whenOf = (b: Broadcast) => b.scheduled_at ?? b.sent_at ?? b.updated_at;
+const whenOf = (b: Broadcast) => b.scheduled_at ?? b.sent_at ?? b.updated_at;
 
 export function BroadcastsPage() {
   const t = useBT();
@@ -49,7 +51,6 @@ export function BroadcastsPage() {
     <>
       <PageHeader
         title={t("broadcastsTitle")}
-        description={t("broadcastsDescription")}
         actions={
           perms.can("broadcast.messages.create") && (
             <Link to="/broadcast/compose" className={buttonClass("primary")}>
@@ -80,7 +81,7 @@ export function BroadcastsPage() {
               <SearchBox label={t("searchBroadcasts")} value={q} onChange={(v) => set("q", v)} />
               <Select width="auto" aria-label={t("fPriority")} value={priority} onChange={(e) => set("priority", e.target.value)} options={[{ value: "", label: t("anyPriority") }, ...PRIORITIES.map((p) => ({ value: p, label: t(`pr_${p}`) }))]} />
               <div className="ms-auto max-lg:hidden">
-                <DeliveryLegend />
+                <DeliveryLegend stats={rows.map((b) => b.totals)} />
               </div>
             </>
           }
@@ -95,7 +96,6 @@ export function BroadcastsPage() {
                     <th scope="col" className={HEAD}>{t("colBroadcast")}</th>
                     <th scope="col" className={clsx(HEAD, "max-lg:hidden")}>{t("fPriority")}</th>
                     <th scope="col" className={HEAD}>{t("statusLabel")}</th>
-                    <th scope="col" className={clsx(HEAD, "max-xl:hidden")}>{t("sumChannels")}</th>
                     <th scope="col" className={clsx(HEAD, "max-md:hidden")}>{t("colWhen")}</th>
                     <th scope="col" className={clsx(HEAD, "w-[26%] max-md:hidden")}>{t("colDelivery")}</th>
                   </tr>
@@ -109,13 +109,13 @@ export function BroadcastsPage() {
                         </Link>
                         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted">
                           <span className="lg:hidden"><PriorityBadge priority={b.priority} /></span>
+                          <ChannelIcons channels={b.channels} />
                           <span>{b.created_by}</span>
                           <span className="md:hidden">{fmt.dateTime(whenOf(b))}</span>
                         </div>
                       </th>
                       <td className={clsx(CELL, "max-lg:hidden")}><PriorityBadge priority={b.priority} /></td>
                       <td className={clsx(CELL, "md:whitespace-nowrap")}><BroadcastStatusBadge status={b.status} /></td>
-                      <td className={clsx(CELL, "max-xl:hidden")}><ChannelIcons channels={b.channels} /></td>
                       <td className={clsx(CELL, "whitespace-nowrap tabular-nums text-fg-muted max-md:hidden")}>{fmt.dateTime(whenOf(b))}</td>
                       <td className={clsx(CELL, "max-md:hidden")}>
                         <Delivery b={b} />
@@ -145,7 +145,7 @@ function Delivery({ b }: { b: Broadcast }) {
           {t("deliveredOf", { delivered: fmt.num(b.totals.delivered), total: fmt.num(b.totals.total - b.totals.cancelled) })} · {fmt.pct(deliveryRate(b.totals))}%
         </span>
         <span>
-          {b.totals.failed > 0 && <span className="text-bad">{t("failedN", { count: b.totals.failed })}</span>}
+          {b.totals.failed > 0 && <Link to={recipientsHref(b.id, "failed")} className="text-bad hover:underline">{t("failedN", { count: b.totals.failed })}</Link>}
           {b.totals.failed > 0 && b.request_ack && " · "}
           {b.request_ack && t("acksN", { count: b.acknowledged })}
         </span>

@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { KeyRound, ShieldOff, Timer } from "lucide-react";
-import { formatDateTime, formatNumber, useT } from "@openkaldera/app-sdk";
+import { formatDateTime, useT } from "@openkaldera/app-sdk";
 import {
   ApiError,
   resourceName,
@@ -34,7 +33,6 @@ import {
   Pager,
   Select,
   shortDuration,
-  StatTile,
   StatusBadge,
   Table,
   tabId,
@@ -45,7 +43,6 @@ import {
   Timeline,
   useNow,
   usePaged,
-  When,
 } from "@openkaldera/ui";
 import { accessMessages } from "./messages";
 import { checkPublicKey, DURATIONS, grantLanes, grantMinutes, grantState, keyName, signInTooOld, sshCommand, timeLeft, type KeyCheck } from "./remote";
@@ -116,25 +113,23 @@ function GrantsOverview({ targets }: { targets: RemoteTargets }) {
   if (grants.isError) return <ErrorState error={grants.error} onRetry={() => grants.refetch()} />;
   const rows = grants.data;
   const active = rows.filter((g) => grantState(g, now) === "active");
+  const ended = rows.filter((g) => grantState(g, now) !== "active");
   return (
-    <div className="flex flex-col gap-6">
-      <div className="grid gap-4 sm:grid-cols-3">
-        <StatTile label={t("raTileActive")} value={formatNumber(active.length)} hint={t("raTileActiveHint", { people: new Set(active.map((g) => g.subject)).size })} icon={KeyRound} tone={active.length ? "info" : undefined} />
-        <StatTile label={t("raTileWeek")} value={formatNumber(rows.length)} hint={t("raTileWeekHint", { people: new Set(rows.map((g) => g.subject)).size })} icon={Timer} />
-        <StatTile label={t("raTileRevoked")} value={formatNumber(rows.filter((g) => g.revoked_at).length)} hint={t("raTileRevokedHint")} icon={ShieldOff} />
-      </div>
-
+    <div className="flex flex-col gap-[var(--d-gap-l)]">
       <ActiveGrants grants={active} now={now} labelOf={labelOf} onRevoke={setConfirm} />
 
-      <Container title={t("raTimelineTitle")} description={t("raTimelineDescription")}>
+      <Container title={t("raTimelineTitle")} flush>
         {rows.length === 0 ? (
-          <p className="text-sm text-fg-muted">{t("raNoGrants7d")}</p>
+          <p className="px-[var(--d-pad)] pb-[var(--d-pad)] text-sm text-fg-muted">{t("raNoGrants7d")}</p>
         ) : (
-          <Timeline label={t("raTimelineLabel")} from={now - WEEK} to={now} lanes={grantLanes(rows, now - WEEK, (g) => segmentText(t, g, labelOf(g.target)))} />
+          <>
+            <div className="px-[var(--d-pad)] pb-[var(--d-pad)]">
+              <Timeline label={t("raTimelineLabel")} from={now - WEEK} to={now} lanes={grantLanes(rows, now - WEEK, (g) => segmentText(t, g, labelOf(g.target)))} />
+            </div>
+            {ended.length > 0 && <EndedGrants grants={ended} now={now} labelOf={labelOf} />}
+          </>
         )}
       </Container>
-
-      <GrantsTable grants={rows} now={now} labelOf={labelOf} onRevoke={setConfirm} />
 
       <ConfirmDialog
         open={confirm !== null}
@@ -161,50 +156,82 @@ function segmentText(t: T, g: RemoteGrant, target: string): string {
     : t("raSegment", { target, duration, reason: g.reason });
 }
 
+function Target({ id, label }: { id: string; label: string }) {
+  const station = stationOfTarget(id);
+  if (!station) return <>{label}</>;
+  return (
+    <Link to={`/stations/${encodeURIComponent(station)}?tab=remote`} className="text-link hover:underline">
+      {label}
+    </Link>
+  );
+}
+
+const KeyMark = ({ g }: { g: RemoteGrant }) => (
+  <span className="block max-w-[18rem] truncate font-mono text-xs text-fg-muted" title={`${g.fingerprint} · ${g.key_id}`}>
+    {g.fingerprint}
+  </span>
+);
+
 function ActiveGrants({ grants, now, labelOf, onRevoke }: { grants: RemoteGrant[]; now: number; labelOf: (id: string) => string; onRevoke: (g: RemoteGrant) => void }) {
   const t = useT(accessMessages);
   return (
-    <Container title={t("raActiveTitle")} description={t("raActiveDescription")}>
+    <Container title={t("raActiveTitle")} flush>
       {grants.length === 0 ? (
-        <p className="text-sm text-fg-muted">{t("raNoActive")}</p>
+        <p className="px-[var(--d-pad)] pb-[var(--d-pad)] text-sm text-fg-muted">{t("raNoActive")}</p>
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {grants.map((g) => {
-            const left = timeLeft(g, now);
-            const total = shortDuration(grantMinutes(g) * 60);
-            return (
-              <li key={g.id} className="flex min-w-0 flex-col gap-2 rounded-lg bg-surface-2 p-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-medium text-fg" title={g.subject}>
-                      {g.subject}
+        <Table label={t("raActiveTitle")}>
+          <thead>
+            <tr>
+              <Th>{t("raColWho")}</Th>
+              <Th>{t("raColTarget")}</Th>
+              <Th>{t("raColReason")}</Th>
+              <Th>{t("raColLeft")}</Th>
+              <Th>
+                <span className="sr-only">{t("colActions")}</span>
+              </Th>
+            </tr>
+          </thead>
+          <tbody>
+            {grants.map((g) => {
+              const left = timeLeft(g, now);
+              const total = shortDuration(grantMinutes(g) * 60);
+              return (
+                <tr key={g.id}>
+                  <Td>
+                    <span className="font-medium">{g.subject}</span>
+                    <KeyMark g={g} />
+                  </Td>
+                  <Td>
+                    <Target id={g.target} label={labelOf(g.target)} />
+                  </Td>
+                  <Td>
+                    <span className="block min-w-40 max-w-md break-words">{g.reason}</span>
+                  </Td>
+                  <Td>
+                    <span className="block whitespace-nowrap" title={formatDateTime(g.issued_at)}>
+                      {shortDuration(left.seconds)} <span className="text-xs text-fg-muted">{t("raOfTotal", { total })}</span>
+                    </span>
+                    <div
+                      role="meter"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Math.round(left.fraction * 100)}
+                      aria-label={t("raTimeLeftLabel", { subject: g.subject, time: shortDuration(left.seconds), total })}
+                      className="mt-1 h-1.5 w-32 overflow-hidden rounded-full bg-tonal"
+                    >
+                      <div className={left.seconds <= 600 ? "h-full rounded-full bg-warn" : "h-full rounded-full bg-ok"} style={{ width: `${Math.max(2, left.fraction * 100)}%` }} />
                     </div>
-                    <div className="truncate text-xs text-fg-muted" title={g.reason}>
-                      {labelOf(g.target)} · {g.reason}
-                    </div>
-                  </div>
-                  <Button size="sm" variant="danger" onClick={() => onRevoke(g)} aria-label={t("raRevokeLabel", { subject: g.subject })}>
-                    {t("revoke")}
-                  </Button>
-                </div>
-                <div
-                  role="meter"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(left.fraction * 100)}
-                  aria-label={t("raTimeLeftLabel", { subject: g.subject, time: shortDuration(left.seconds), total })}
-                  className="h-2 overflow-hidden rounded-full bg-tonal"
-                >
-                  <div className={left.seconds <= 600 ? "h-full rounded-full bg-warn" : "h-full rounded-full bg-ok"} style={{ width: `${Math.max(2, left.fraction * 100)}%` }} />
-                </div>
-                <div className="flex justify-between text-xs text-fg-muted">
-                  <span>{t("raEndsIn", { time: shortDuration(left.seconds) })}</span>
-                  <span>{t("raOfTotal", { total })}</span>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                  </Td>
+                  <Td align="right">
+                    <Button size="sm" variant="danger" onClick={() => onRevoke(g)} aria-label={t("raRevokeLabel", { subject: g.subject })}>
+                      {t("revoke")}
+                    </Button>
+                  </Td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </Table>
       )}
     </Container>
   );
@@ -281,50 +308,46 @@ function RequestAccess({ targets }: { targets: RemoteTargets }) {
           </Alert>
         </div>
       )}
-      <form onSubmit={submit} noValidate className="grid gap-4 lg:grid-cols-2">
-        <div className="flex flex-col gap-4">
-          <FormField label={t("raTarget")} description={hostsText(t, targets, target)} stretch>
-            <Select value={target} onChange={(e) => setTarget(e.target.value)} options={targets.targets.map((x) => ({ value: x.id, label: x.label }))} />
-          </FormField>
-          <FormField
-            label={t("raPublicKey")}
-            description={t("raPublicKeyHint")}
-            errorText={shownKeyError ? t(`raKey_${shownKeyError}`) : null}
-            stretch
-          >
-            <Textarea
-              value={key}
-              onChange={(e) => {
-                setKey(e.target.value);
-                setKeyError(null);
-              }}
-              rows={3}
-              spellCheck={false}
-              autoComplete="off"
-              placeholder={t("raPublicKeyPlaceholder")}
-              className="font-mono text-xs"
-              invalid={!!shownKeyError}
-            />
-          </FormField>
-          <div>
-            <input ref={file} type="file" accept=".pub" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => readFile(e.target.files?.[0])} />
-            <Button type="button" size="sm" variant="secondary" onClick={() => file.current?.click()}>
-              {t("raChooseFile")}
-            </Button>
-          </div>
+      <form onSubmit={submit} noValidate className="flex max-w-xl flex-col gap-4">
+        <FormField label={t("raTarget")} description={hostsText(t, targets, target)} stretch>
+          <Select value={target} onChange={(e) => setTarget(e.target.value)} options={targets.targets.map((x) => ({ value: x.id, label: x.label }))} />
+        </FormField>
+        <FormField
+          label={t("raPublicKey")}
+          description={t("raPublicKeyHint")}
+          errorText={shownKeyError ? t(`raKey_${shownKeyError}`) : null}
+          stretch
+        >
+          <Textarea
+            value={key}
+            onChange={(e) => {
+              setKey(e.target.value);
+              setKeyError(null);
+            }}
+            rows={3}
+            spellCheck={false}
+            autoComplete="off"
+            placeholder={t("raPublicKeyPlaceholder")}
+            className="font-mono text-xs"
+            invalid={!!shownKeyError}
+          />
+        </FormField>
+        <div>
+          <input ref={file} type="file" accept=".pub" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => readFile(e.target.files?.[0])} />
+          <Button type="button" size="sm" variant="secondary" onClick={() => file.current?.click()}>
+            {t("raChooseFile")}
+          </Button>
         </div>
-        <div className="flex flex-col gap-4">
-          <FormField label={t("raReason")} description={t("raReasonHint")} errorText={reasonError} stretch>
-            <Textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={500} invalid={!!reasonError} />
-          </FormField>
-          <FormField label={t("raDuration")} description={t("raDurationHint", { until: formatDateTime(now + minutes * 60_000, { timeStyle: "short" }) })} stretch>
-            <Select value={String(minutes)} onChange={(e) => setMinutes(Number(e.target.value))} options={durations.map((m) => ({ value: String(m), label: shortDuration(m * 60) }))} />
-          </FormField>
-          <div className="flex justify-end">
-            <Button type="submit" variant="primary" loading={request.isPending} disabled={stale}>
-              {t("raSubmit")}
-            </Button>
-          </div>
+        <FormField label={t("raReason")} description={t("raReasonHint")} errorText={reasonError} stretch>
+          <Textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={500} invalid={!!reasonError} />
+        </FormField>
+        <FormField label={t("raDuration")} description={t("raDurationHint", { until: formatDateTime(now + minutes * 60_000, { timeStyle: "short" }) })} stretch>
+          <Select value={String(minutes)} onChange={(e) => setMinutes(Number(e.target.value))} options={durations.map((m) => ({ value: String(m), label: shortDuration(m * 60) }))} />
+        </FormField>
+        <div>
+          <Button type="submit" variant="primary" loading={request.isPending} disabled={stale}>
+            {t("raSubmit")}
+          </Button>
         </div>
       </form>
       {err && !(err instanceof ApiError && err.status === 401) && (
@@ -393,84 +416,57 @@ function Snippet({ text, label }: { text: string; label: string }) {
   );
 }
 
-function GrantsTable({ grants, now, labelOf, onRevoke }: { grants: RemoteGrant[]; now: number; labelOf: (id: string) => string; onRevoke: (g: RemoteGrant) => void }) {
+function EndedGrants({ grants, now, labelOf }: { grants: RemoteGrant[]; now: number; labelOf: (id: string) => string }) {
   const t = useT(accessMessages);
   const paged = usePaged(grants, "");
   return (
-    <Container title={t("raGrantsTitle")} description={t("raGrantsDescription")} flush>
-      {grants.length === 0 ? (
-        <p className="p-5 text-sm text-fg-muted">{t("raNoGrants7d")}</p>
-      ) : (
-        <>
-          <Table label={t("raGrantsTitle")}>
-            <thead>
-              <tr>
-                <Th>{t("raColWho")}</Th>
-                <Th>{t("raColTarget")}</Th>
-                <Th>{t("raColReason")}</Th>
-                <Th>{t("raColState")}</Th>
-                <Th>{t("raColIssued")}</Th>
-                <Th>{t("raColKey")}</Th>
-                <Th>
-                  <span className="sr-only">{t("colActions")}</span>
-                </Th>
+    <>
+      <Table label={t("raEndedTitle")}>
+        <thead>
+          <tr>
+            <Th>{t("raColWho")}</Th>
+            <Th>{t("raColTarget")}</Th>
+            <Th>{t("raColReason")}</Th>
+            <Th>{t("raColIssued")}</Th>
+            <Th>{t("raColState")}</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {paged.rows.map((g) => {
+            const revoked = grantState(g, now) === "revoked";
+            return (
+              <tr key={g.id}>
+                <Td>
+                  {g.subject}
+                  <KeyMark g={g} />
+                </Td>
+                <Td>
+                  <Target id={g.target} label={labelOf(g.target)} />
+                </Td>
+                <Td>
+                  <span className="block min-w-40 max-w-md break-words">{g.reason}</span>
+                </Td>
+                <Td className="whitespace-nowrap">
+                  {formatDateTime(g.issued_at)}
+                  <span className="block text-xs text-fg-muted">{t("raFor", { duration: shortDuration(grantMinutes(g) * 60) })}</span>
+                </Td>
+                <Td>
+                  {revoked ? (
+                    <>
+                      <StatusBadge status="stopped">{t("raStateRevoked", { time: shortDuration(ageSeconds(g.revoked_at, now) ?? 0) })}</StatusBadge>
+                      {g.revoked_by && <span className="block text-xs text-fg-muted">{t("revokedBy", { who: g.revoked_by })}</span>}
+                    </>
+                  ) : (
+                    <span className="text-fg-muted">{t("raStateExpired", { time: shortDuration(ageSeconds(g.expires_at, now) ?? 0) })}</span>
+                  )}
+                </Td>
               </tr>
-            </thead>
-            <tbody>
-              {paged.rows.map((g) => {
-                const state = grantState(g, now);
-                const station = stationOfTarget(g.target);
-                return (
-                  <tr key={g.id}>
-                    <Td>{g.subject}</Td>
-                    <Td>
-                      {station ? (
-                        <Link to={`/stations/${encodeURIComponent(station)}?tab=remote`} className="text-link hover:underline">
-                          {labelOf(g.target)}
-                        </Link>
-                      ) : (
-                        labelOf(g.target)
-                      )}
-                    </Td>
-                    <Td>
-                      <span className="line-clamp-2 max-w-xs break-words">{g.reason}</span>
-                    </Td>
-                    <Td>
-                      <StatusBadge status={state === "active" ? "ok" : state === "revoked" ? "stopped" : "unknown"}>
-                        {state === "active"
-                          ? t("raStateActive", { time: shortDuration(timeLeft(g, now).seconds) })
-                          : state === "revoked"
-                            ? t("raStateRevoked", { time: shortDuration(ageSeconds(g.revoked_at, now) ?? 0) })
-                            : t("raStateExpired", { time: shortDuration(ageSeconds(g.expires_at, now) ?? 0) })}
-                      </StatusBadge>
-                      <span className="block text-xs text-fg-muted">
-                        {state === "revoked" && g.revoked_by ? t("revokedBy", { who: g.revoked_by }) : t("raFor", { duration: shortDuration(grantMinutes(g) * 60) })}
-                      </span>
-                    </Td>
-                    <Td>
-                      <When at={g.issued_at} now={now} />
-                    </Td>
-                    <Td mono>
-                      <span className="block max-w-[14rem] truncate" title={`${g.fingerprint} · ${g.key_id}`}>
-                        {g.fingerprint}
-                      </span>
-                    </Td>
-                    <Td>
-                      {state === "active" && (
-                        <Button size="sm" variant="danger" onClick={() => onRevoke(g)} aria-label={t("raRevokeLabel", { subject: g.subject })}>
-                          {t("revoke")}
-                        </Button>
-                      )}
-                    </Td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </Table>
-          <Pager {...paged.pager} noun={t("raGrantsNoun")} />
-        </>
-      )}
-    </Container>
+            );
+          })}
+        </tbody>
+      </Table>
+      {grants.length > 25 && <Pager {...paged.pager} noun={t("raGrantsNoun")} />}
+    </>
   );
 }
 

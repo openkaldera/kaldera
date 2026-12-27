@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { HealthReport, StreamHealth, TrackedIncident } from "@openkaldera/sdk";
-import { flagCounts, flagNote, hopParts, ladder, matrixOf, streamFlags, streamStatus, verdict } from "./model";
+import { byStation, flagCounts, flagNote, hopParts, ladder, streamFlags, streamStatus, verdict } from "./model";
 
 const AT = Date.parse("2026-11-28T00:10:00Z");
 const iso = (s: number) => new Date(AT - s * 1000).toISOString();
@@ -40,12 +40,22 @@ describe("hops", () => {
   });
 });
 
-describe("matrix", () => {
-  it("groups streams by station and LOC.CHA, verticals first", () => {
-    const m = matrixOf(report([stream("FDSN:XX_ST02_00_H_H_N", 1, 1, 1), stream("FDSN:XX_ST01_00_H_H_Z", 1, 1, 1), stream("FDSN:XX_ST01_RS_U_X_Z", 1, 1, 1), stream("FDSN:XX_ST01__L_O_G", 1, 1, 1)]));
-    expect(m.rows.map((r) => r.key)).toEqual(["XX.ST01", "XX.ST02"]);
-    expect(m.columns).toEqual(["00.HHZ", "RS.UXZ", "00.HHN", "LOG"]);
-    expect(m.cells.get("XX.ST01|00.HHZ")?.sid).toBe("FDSN:XX_ST01_00_H_H_Z");
+describe("streams by station", () => {
+  it("puts stations in trouble first, and in one the troubled streams, then verticals", () => {
+    const flagged = { ...stream("FDSN:XX_ST03_00_H_H_Z", 1, 1, 1), quality: [{ kind: "flatline", severity: "fault", since: iso(60), detail: "" }] };
+    const rows = byStation(
+      report([
+        stream("FDSN:XX_ST01_00_H_H_N", 1, 1, 1), stream("FDSN:XX_ST01_RS_U_X_Z", 1, 1, 1), stream("FDSN:XX_ST01__L_O_G", 1, 1, 1), stream("FDSN:XX_ST01_00_H_H_Z", 1, 1, 1),
+        flagged,
+        stream("FDSN:XX_ST02_00_H_H_Z", 1, 1, 2), stream("FDSN:XX_ST02_00_H_H_E", 1, 1, 400, "archive"),
+      ]),
+      undefined,
+      AT,
+    );
+    expect(rows.map((r) => [r.station, r.status, r.attention])).toEqual([["ST02", "stopped", true], ["ST03", "ok", true], ["ST01", "ok", false]]);
+    expect(rows[0]).toMatchObject({ hops: ["archive"], causes: ["service/wavearchive"], newest: iso(2) });
+    expect(rows[0]!.streams.map((x) => x.code)).toEqual(["00.HHE", "00.HHZ"]);
+    expect(rows[2]!.streams.map((x) => x.code)).toEqual(["00.HHZ", "RS.UXZ", "00.HHN", "LOG"]);
   });
 });
 

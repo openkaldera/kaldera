@@ -6,13 +6,13 @@
 import { useState } from "react";
 import { Pencil, Play, Star, Trash2 } from "lucide-react";
 import { displayZone, inputZone, useNotify, zoneLabel } from "@openkaldera/app-sdk";
-import { Badge, Button, Card, CardHeader, ConfirmDialog, EmptyState, ErrorState, Field, Input, Loading, MultiSelect, Select, Table, Td, Textarea, Th } from "@openkaldera/ui";
+import { Badge, Button, Card, CardHeader, ConfirmDialog, EmptyState, ErrorState, Field, IconButton, Input, KeyValuePairs, ListFilter, Loading, MultiSelect, Pager, PanelSection, Select, Table, Td, Textarea, textMatches, Th, usePaged } from "@openkaldera/ui";
 import { useDeleteModel, useModels, usePatchModel, usePreferModel, useRunModel } from "../api/client";
 import { REFERENCE_GLOBAL, type ModelRun } from "../api/schemas";
 import { day, dayTime, isoDay, plain, pm, signed, volume } from "../shared/format";
-import { DfmWorkspace, ExportMenu, RangeControl, ReferenceControl, useDfmPermissions, useDT } from "../shared/frame";
+import { DfmWorkspace, ExportMenu, useDfmPermissions, useDT } from "../shared/frame";
 import { FormDialog } from "../shared/FormDialog";
-import { downloadCsv, downloadPng, downloadSvg, figure } from "../shared/exportFigure";
+import { downloadCsv } from "../shared/csv";
 import { useDfmNetwork } from "../shared/useNetwork";
 import { useWorkspace } from "../shared/useWorkspace";
 import { VectorMap } from "../shared/VectorMap";
@@ -26,53 +26,41 @@ export function SourcePage() {
   const notify = useNotify();
   const prefer = usePreferModel();
   const del = useDeleteModel();
+  const canRun = perms.can("deformation.models.run");
   const [running, setRunning] = useState(false);
   const [editing, setEditing] = useState<ModelRun | null>(null);
   const [deleting, setDeleting] = useState<ModelRun | null>(null);
   const list = models.data ?? [];
   const run = list.find((m) => m.id === ws.params.get("run")) ?? list.find((m) => m.preferred) ?? list[0] ?? null;
 
-  const toolbar = (
-    <>
-      <RangeControl />
-      {net.data && <ReferenceControl stations={net.data.stations} />}
-    </>
-  );
   const actions = (
     <>
-      {perms.can("deformation.models.run") && (
+      <ExportMenu items={[{ label: t("exportResidualsCsv"), disabled: !run, run: () => run && downloadCsv(`model-${run.id}.csv`, residualRows(run)) }]} />
+      {canRun && (
         <Button size="sm" variant="primary" onClick={() => setRunning(true)}>
           <Play aria-hidden className="size-4" />
           {t("runModel")}
         </Button>
       )}
-      <ExportMenu
-        items={[
-          { label: t("exportResidualsCsv"), disabled: !run, run: () => run && downloadCsv(`model-${run.id}.csv`, residualRows(run)) },
-          { label: t("exportMapSvg"), run: () => { const f = figure("model-map"); if (f) downloadSvg(`model-${run?.id}.svg`, f); } },
-          { label: t("exportMapPng"), run: () => { const f = figure("model-map"); if (f) downloadPng(`model-${run?.id}.png`, f); } },
-        ]}
-      />
     </>
   );
 
   return (
-    <DfmWorkspace title={t("navModel")} about={{ question: t("modelQuestion"), body: t("modelDescription") }} actions={actions} toolbar={toolbar} busy={models.isFetching}>
+    <DfmWorkspace title={t("navModel")} about={{ question: t("modelQuestion"), body: t("modelDescription") }} actions={actions} busy={models.isFetching}>
       {models.isPending || net.isPending ? (
         <Loading label={t("loading")} />
       ) : models.isError ? (
         <ErrorState error={models.error} onRetry={() => models.refetch()} />
       ) : !run || !net.data ? (
-        <EmptyState title={t("noModels")} description={t("noModelsHint")} action={perms.can("deformation.models.run") ? <Button variant="primary" onClick={() => setRunning(true)}>{t("runModel")}</Button> : undefined} />
+        <EmptyState title={t("noModels")} description={t("noModelsHint")} action={canRun ? <Button variant="primary" onClick={() => setRunning(true)}>{t("runModel")}</Button> : undefined} />
       ) : (
-        <div className="grid gap-[var(--d-gap)] lg:h-full lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-0">
-          <div className="flex min-w-0 flex-col gap-[var(--d-gap)] lg:min-h-0 lg:overflow-y-auto lg:p-[min(0.75rem,var(--d-pad))]">
-            <Card>
-              <CardHeader title={t("modelMapTitle", { title: run.title })} description={t("modelMapHint", { from: day(run.from), to: day(run.to), reference: run.reference })} />
-              <div className="p-[min(1rem,var(--d-pad))]">
+        <div className="grid gap-[var(--d-gap)] lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-0">
+          <div className="flex min-w-0 flex-col gap-[var(--d-gap)] lg:min-h-0 lg:gap-0 lg:overflow-y-auto lg:bg-surface">
+            <Card className="lg:rounded-none">
+              <CardHeader title={t("modelMapTitle")} description={t("modelMapHint", { from: day(run.from), to: day(run.to), reference: run.reference })} />
+              <div className="px-[min(1rem,var(--d-pad))] pb-[min(1rem,var(--d-pad))]">
                 <VectorMap
-                  label={t("modelMapTitle", { title: run.title })}
-                  figureId="model-map"
+                  label={t("modelMapTitle")}
                   volcano={net.data.volcano}
                   stations={net.data.stations.filter((s) => run.stations.includes(s.code) || s.code === run.reference)}
                   vectors={run.observed}
@@ -81,71 +69,56 @@ export function SourcePage() {
                 />
               </div>
             </Card>
-            <ResidualsCard run={run} />
+            <Residuals run={run} />
           </div>
-            <div className="flex min-w-0 flex-col gap-[var(--d-gap)] lg:min-h-0 lg:overflow-y-auto lg:border-s lg:border-line lg:p-[min(0.75rem,var(--d-pad))]">
-              <Card>
-                <CardHeader
-                  title={run.title}
-                  description={t("runBy", { who: run.created_by, date: dayTime(run.created_at), zone: zoneLabel(displayZone(), Date.parse(run.created_at)) })}
-                  actions={run.preferred ? <Badge tone="ok"><Star aria-hidden className="size-3" />{t("preferred")}</Badge> : undefined}
-                />
-                <dl className="grid grid-cols-2 gap-x-[var(--d-gap)] gap-y-[var(--d-gap-s)] px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))] text-sm">
-                  <Param label={t("depth")} value={t("kmValue", { value: pm(run.source.depth_km, run.source.sigma.depth_km, 2).replace("+", "") })} />
-                  <Param label={t("volumeRate")} value={t("volumeValue", { value: `${volume(run.source.dv_m3_per_yr)} ± ${plain(run.source.sigma.dv_m3_per_yr / 1e6, 2)}` })} />
-                  <Param label={t("eastOfSummit")} value={t("kmValue", { value: pm(run.source.east_km, run.source.sigma.east_km, 2) })} />
-                  <Param label={t("northOfSummit")} value={t("kmValue", { value: pm(run.source.north_km, run.source.sigma.north_km, 2) })} />
-                  <Param label={t("wrms")} value={t("mmYrValue", { value: plain(run.fit.wrms_mm_yr) })} />
-                  <Param label={t("chi2")} value={plain(run.fit.chi2r, 2)} />
-                </dl>
-                <div className="border-t border-line px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))]">
-                  <p aria-hidden className="mb-1 text-xs text-fg-muted">{t("varianceReduction", { value: Math.round(run.fit.variance_reduction * 100) })}</p>
-                  <div role="img" aria-label={t("varianceReduction", { value: Math.round(run.fit.variance_reduction * 100) })} className="h-3 w-full overflow-hidden rounded-md bg-surface-2">
-                    <div className={`h-full rounded-md ${run.fit.variance_reduction > 0.8 ? "bg-ok" : run.fit.variance_reduction > 0.5 ? "bg-warn" : "bg-bad"}`} style={{ width: `${Math.max(2, Math.round(Math.max(0, run.fit.variance_reduction) * 100))}%` }} />
-                  </div>
-                </div>
-                <p className="border-t border-line px-[min(1rem,var(--d-pad))] py-2 text-xs text-fg-muted">{run.method}</p>
-                {run.notes && <p className="border-t border-line px-[min(1rem,var(--d-pad))] py-2 text-sm text-fg">{run.notes}</p>}
-                {(!run.preferred || perms.can("deformation.models.run")) && (
-                <div className="flex flex-wrap gap-2 border-t border-line px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))]">
-                  {!run.preferred && (
-                    <Button size="sm" variant="secondary" disabled={!perms.can("deformation.models.prefer")} disabledReason={perms.reason("deformation.models.prefer")} loading={prefer.isPending} onClick={() => prefer.mutate(run.id, { onSuccess: () => notify({ type: "success", header: t("preferredSet", { title: run.title }) }) })}>
+          <div className="min-w-0 rounded-xl bg-surface lg:min-h-0 lg:overflow-y-auto lg:rounded-none lg:border-s lg:border-line">
+            <Card className="lg:rounded-none">
+              <CardHeader
+                title={run.title}
+                description={t("runBy", { who: run.created_by, date: dayTime(run.created_at), zone: zoneLabel(displayZone(), Date.parse(run.created_at)) })}
+                actions={
+                  canRun && (
+                    <>
+                      <IconButton icon={Pencil} label={t("edit")} onClick={() => setEditing(run)} />
+                      <IconButton icon={Trash2} label={t("delete")} disabled={run.preferred} disabledReason={run.preferred ? t("cannotDeletePreferred") : undefined} onClick={() => setDeleting(run)} />
+                    </>
+                  )
+                }
+              />
+              <div className="flex flex-col gap-[var(--d-gap-l)] px-[min(1rem,var(--d-pad))] pb-[var(--d-gap-l)]">
+                <div className="flex flex-wrap items-center gap-2">
+                  {run.preferred ? (
+                    <Badge tone="ok"><Star aria-hidden className="size-3" />{t("preferred")}</Badge>
+                  ) : (
+                    <Button size="sm" disabled={!perms.can("deformation.models.prefer")} disabledReason={perms.reason("deformation.models.prefer")} loading={prefer.isPending} onClick={() => prefer.mutate(run.id, { onSuccess: () => notify({ type: "success", header: t("preferredSet", { title: run.title }) }) })}>
                       <Star aria-hidden className="size-4" />
                       {t("makePreferred")}
                     </Button>
                   )}
-                  {perms.can("deformation.models.run") && (
-                    <>
-                      <Button size="sm" variant="ghost" onClick={() => setEditing(run)}>
-                        <Pencil aria-hidden className="size-4" />
-                        {t("edit")}
-                      </Button>
-                      <Button size="sm" variant="danger" disabled={run.preferred} disabledReason={run.preferred ? t("cannotDeletePreferred") : undefined} onClick={() => setDeleting(run)}>
-                        <Trash2 aria-hidden className="size-4" />
-                        {t("delete")}
-                      </Button>
-                    </>
-                  )}
+                  {run.fit.variance_reduction <= 0.8 && <Badge tone={run.fit.variance_reduction > 0.5 ? "warn" : "bad"}>{t(run.fit.variance_reduction > 0.5 ? "partialFit" : "poorFit")}</Badge>}
                 </div>
-                )}
-              </Card>
-              <Card>
-                <CardHeader title={t("runsTitle", { count: list.length })} />
-                <ul className="max-h-80 divide-y divide-line overflow-auto">
-                  {list.map((m) => (
-                    <li key={m.id}>
-                      <button type="button" aria-pressed={m.id === run.id} onClick={() => ws.set({ run: m.id })} className={`flex w-full items-center gap-[var(--d-gap-s)] px-[min(1rem,var(--d-pad))] py-2.5 text-start text-sm focus-visible:outline-2 focus-visible:outline-accent ${m.id === run.id ? "bg-accent-soft" : "hover:bg-surface-2"}`}>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate font-medium text-fg">{m.title}</span>
-                          <span className="block text-xs text-fg-muted">{t("runLine", { from: day(m.from), to: day(m.to), depth: plain(m.source.depth_km, 1), volume: volume(m.source.dv_m3_per_yr) })}</span>
-                        </span>
-                        {m.preferred && <Star aria-label={t("preferred")} className="size-4 shrink-0 text-ok" />}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </Card>
-            </div>
+                <dl className="flex flex-col gap-[var(--d-gap)]">
+                  <Lead label={t("depth")} value={pm(run.source.depth_km, run.source.sigma.depth_km, 2).replace("+", "")} unit={t("unitKm")} />
+                  <Lead label={t("volumeRate")} value={`${volume(run.source.dv_m3_per_yr)} ± ${plain(run.source.sigma.dv_m3_per_yr / 1e6, 2)}`} unit={t("unitVolumeRate")} />
+                </dl>
+                <KeyValuePairs
+                  columns={2}
+                  items={[
+                    { label: t("eastOfSummit"), value: t("kmValue", { value: pm(run.source.east_km, run.source.sigma.east_km, 2) }) },
+                    { label: t("northOfSummit"), value: t("kmValue", { value: pm(run.source.north_km, run.source.sigma.north_km, 2) }) },
+                    { label: t("motionExplained"), value: t("percent", { value: Math.round(run.fit.variance_reduction * 100) }) },
+                    { label: t("chi2"), value: plain(run.fit.chi2r, 2) },
+                    { label: t("wrms"), value: t("mmYrValue", { value: plain(run.fit.wrms_mm_yr) }) },
+                  ]}
+                />
+                {run.notes && <p className="whitespace-pre-line break-words text-sm text-fg">{run.notes}</p>}
+              </div>
+            </Card>
+            {list.length > 1 && <Runs list={list} chosen={run.id} onChoose={(id) => ws.set({ run: id })} />}
+            <PanelSection title={t("methodTitle")} defaultOpen={false}>
+              <p className="text-xs text-fg-muted">{run.method}</p>
+            </PanelSection>
+          </div>
         </div>
       )}
       {running && net.data && (
@@ -172,55 +145,77 @@ export function SourcePage() {
   );
 }
 
-function ResidualsCard({ run }: { run: ModelRun }) {
+function Runs({ list, chosen, onChoose }: { list: ModelRun[]; chosen: string; onChoose: (id: string) => void }) {
   const t = useDT();
+  const [query, setQuery] = useState("");
   return (
-    <Card>
+    <section className="border-t border-line pb-2">
+      <CardHeader title={t("runsTitle", { count: list.length })} actions={<ListFilter count={list.length} value={query} onChange={setQuery} className="w-36" />} />
+      <ul className="max-h-80 overflow-y-auto">
+        {list.filter((m) => textMatches(query, m.title)).map((m) => (
+          <li key={m.id}>
+            <button type="button" aria-pressed={m.id === chosen} onClick={() => onChoose(m.id)} className={`flex w-full items-center gap-2 px-[min(1rem,var(--d-pad))] py-2 text-start text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${m.id === chosen ? "bg-accent-soft" : "hover:bg-surface-2"}`}>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium text-fg">{m.title}</span>
+                <span className="block text-xs text-fg-muted">{t("runLine", { from: day(m.from), to: day(m.to), depth: plain(m.source.depth_km, 1), volume: volume(m.source.dv_m3_per_yr) })}</span>
+              </span>
+              {m.preferred && <Star aria-label={t("preferred")} className="size-4 shrink-0 text-ok" />}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Observed minus modelled per station, the worst fitted first. */
+function Residuals({ run }: { run: ModelRun }) {
+  const t = useDT();
+  const sorted = [...run.residuals].sort((a, b) => b.normalised - a.normalised);
+  const { rows, pager } = usePaged(sorted, run.id);
+  return (
+    <Card className="lg:rounded-none">
       <CardHeader title={t("residualsTitle")} description={t("residualsHint")} />
-      <div className="overflow-x-auto">
-        <Table label={t("residualsTitle")}>
-          <thead>
-            <tr>
-              <Th>{t("colStation")}</Th>
-              <Th>{t("colObserved")}</Th>
-              <Th>{t("colModelled")}</Th>
-              <Th>{t("colResidual")}</Th>
-              <Th>{t("colMisfit")}</Th>
+      <Table label={t("residualsTitle")}>
+        <thead>
+          <tr>
+            <Th>{t("colStation")}</Th>
+            <Th align="right">{t("colEast")}</Th>
+            <Th align="right">{t("colNorth")}</Th>
+            <Th align="right">{t("colUp")}</Th>
+            <Th align="right">{t("colMisfit")}</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.station}>
+              <Td><span className="font-medium">{r.station}</span></Td>
+              <Td align="right">{signed(r.ve)}</Td>
+              <Td align="right">{signed(r.vn)}</Td>
+              <Td align="right">{signed(r.vu)}</Td>
+              <Td align="right">
+                <span className="inline-flex items-center gap-2">
+                  {r.normalised > 2 && <Badge tone="warn">{t("poorFit")}</Badge>}
+                  {plain(r.normalised, 2)}
+                </span>
+              </Td>
             </tr>
-          </thead>
-          <tbody>
-            {run.observed.map((o) => {
-              const p = run.predicted.find((x) => x.station === o.station);
-              const r = run.residuals.find((x) => x.station === o.station);
-              if (!p || !r) return null;
-              return (
-                <tr key={o.station}>
-                  <Td><span className="font-medium">{o.station}</span></Td>
-                  <Td><span className="tabular-nums">{t("enuValue", { e: signed(o.ve), n: signed(o.vn), u: signed(o.vu) })}</span></Td>
-                  <Td><span className="tabular-nums">{t("enuValue", { e: signed(p.ve), n: signed(p.vn), u: signed(p.vu) })}</span></Td>
-                  <Td><span className="tabular-nums">{t("enuValue", { e: signed(r.ve), n: signed(r.vn), u: signed(r.vu) })}</span></Td>
-                  <Td>
-                    <span className="inline-flex items-center gap-2 tabular-nums">
-                      {plain(r.normalised, 2)}
-                      {r.normalised > 2 && <Badge tone="warn">{t("poorFit")}</Badge>}
-                    </span>
-                  </Td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </Table>
-      </div>
-      <p className="border-t border-line px-[min(1rem,var(--d-pad))] py-2 text-xs text-fg-muted">{t("residualUnits")}</p>
+          ))}
+        </tbody>
+      </Table>
+      {sorted.length > 25 && <Pager {...pager} noun={t("stationsNoun")} />}
     </Card>
   );
 }
 
-function Param({ label, value }: { label: string; value: string }) {
+function Lead({ label, value, unit }: { label: string; value: string; unit: string }) {
   return (
     <div>
-      <dt className="text-xs text-fg-muted">{label}</dt>
-      <dd className="font-semibold tabular-nums text-fg">{value}</dd>
+      <dt className="text-xs font-medium text-fg-muted">{label}</dt>
+      <dd>
+        <span className="type-figure text-2xl text-fg">{value}</span>
+        <span className="text-sm text-fg-muted"> {unit}</span>
+      </dd>
     </div>
   );
 }

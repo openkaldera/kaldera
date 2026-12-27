@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
+import { clsx } from "clsx";
 import { formatDateTime, formatNumber } from "@openkaldera/i18n";
 import { useT } from "@openkaldera/app-sdk";
 import { useChosenVolcano, VolcanoMissing } from "@openkaldera/registry";
 import { Badge, ChartStack, EmptyState, ErrorState, Flashbar, Loading, SegmentedControl, Select, Workspace, type StackedChart } from "@openkaldera/ui";
-import { useAlarms, useArrays, useDetections, useWindows } from "./api";
+import { useAlarms, useArrays, useDetections, useWindows, type Alarm, type Detection } from "./api";
 import { ArrayGeometry } from "./ArrayGeometry";
 import { ArrayMap } from "./ArrayMap";
 import { DetectionsTable } from "./DetectionsTable";
@@ -61,9 +62,9 @@ export function OverviewPage() {
 
   const names = new Map((arrays.data?.arrays ?? []).map((a) => [a.id, a.label]));
   const dets = detections.data ?? [];
-  const alarm = alarms.data?.[0];
   const lastExp = mine.map((a) => a.last_detection).filter((d) => d?.kind === "explosion")[0] ?? dets.find((d) => d.kind === "explosion");
   const counts = mine.reduce((s, a) => ({ explosion: s.explosion + a.counts_24h.explosion, degassing: s.degassing + a.counts_24h.degassing }), { explosion: 0, degassing: 0 });
+  const shown = dets.filter((d) => d.array_id === arr.id);
   const geo = arr.elements.map((e) => ({ sid: e.sid, x: e.x_m, y: e.y_m }));
 
   const pmcc: StackedChart = {
@@ -71,17 +72,15 @@ export function OverviewPage() {
     title: t("pmccTitle"),
     minHeight: 220,
     fallback: 320,
-    footer: (
-      <>
-        <CorrLegend />
-        <p className="mt-1">{t("pmccHint", { tol: formatNumber(arr.processing.baz_tolerance_deg) })}</p>
-      </>
-    ),
+    actions: arr.simulated && <Badge tone="info">{t("simulated")}</Badge>,
+    footer: (points.length > 0 || shown.length > 0) && <CorrLegend tolerance={arr.vent && arr.processing.baz_tolerance_deg} kinds={new Set(shown.map((d) => d.kind))} />,
     render: (h) =>
       windows.isError ? (
         <ErrorState error={windows.error} onRetry={() => windows.refetch()} />
       ) : windows.isPending ? (
         <Loading label={t("loading")} />
+      ) : points.length === 0 && shown.length === 0 ? (
+        <p className="text-sm text-fg-muted">{t("noWindows")}</p>
       ) : (
         <PmccPlot
           points={points}
@@ -89,7 +88,7 @@ export function OverviewPage() {
           to={Date.parse(to)}
           vent={arr.vent?.azimuth_deg ?? null}
           tolerance={arr.processing.baz_tolerance_deg}
-          detections={dets.filter((d) => d.array_id === arr.id)}
+          detections={shown}
           height={h}
         />
       ),
@@ -115,29 +114,27 @@ export function OverviewPage() {
         children: (
           <div className="flex flex-col gap-[var(--d-gap)]">
             <section>
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm font-semibold text-fg">{arr.label}</h2>
-                {arr.simulated && <Badge tone="info">{t("simulated")}</Badge>}
-              </div>
-              <p className="mb-2 text-xs text-fg-muted">{t("arrayLine", { channel: arr.channel, n: arr.elements.length, aperture: formatNumber(Math.round(arr.aperture_m)) })}</p>
-              <ArrayGeometry elements={geo} vent={arr.vent} label={t("geometryLabel", { array: arr.label })} />
-              <dl className="mt-2 grid grid-cols-2 gap-x-[var(--d-gap)] gap-y-1 text-xs">
-                <dt className="text-fg-muted">{t("band")}</dt>
-                <dd className="tabular-nums">{t("bandValue", { lo: formatNumber(arr.processing.band_hz[0]), hi: formatNumber(arr.processing.band_hz[1]) })}</dd>
-                <dt className="text-fg-muted">{t("windowStep")}</dt>
-                <dd className="tabular-nums">{t("windowStepValue", { w: formatNumber(arr.processing.window_s), s: formatNumber(arr.processing.step_s) })}</dd>
-                <dt className="text-fg-muted">{t("velocityRange")}</dt>
-                <dd className="tabular-nums">{t("velocityValue", { lo: formatNumber(arr.processing.velocity_m_s[0]), hi: formatNumber(arr.processing.velocity_m_s[1]) })}</dd>
-                <dt className="text-fg-muted">{t("seismicChannel")}</dt>
-                <dd className="break-all">{arr.seismic ?? "—"}</dd>
-                <dt className="text-fg-muted">{t("processedTo")}</dt>
-                <dd className="tabular-nums">{arr.processed_to ? formatDateTime(arr.processed_to, { timeStyle: "medium" }) : "—"}</dd>
-              </dl>
+              <h2 className="mb-[var(--d-gap-s)] text-sm font-semibold text-fg">{t("mapTitle")}</h2>
+              <ArrayMap data={{ volcanoes: vols.filter((v) => v.id === volcano), arrays: mine }} detections={dets} selected={arr.id} onSelect={(id) => set("array", id)} />
             </section>
             <section>
-              <h2 className="text-sm font-semibold text-fg">{t("mapTitle")}</h2>
-              <p className="mb-2 text-xs text-fg-muted">{t("mapHint")}</p>
-              <ArrayMap data={{ volcanoes: vols.filter((v) => v.id === volcano), arrays: mine }} detections={dets} selected={arr.id} onSelect={(id) => set("array", id)} />
+              <h2 className="text-sm font-semibold text-fg">{arr.label}</h2>
+              <p className="text-xs text-fg-muted">{t("arrayLine", { channel: arr.channel, n: arr.elements.length, aperture: formatNumber(Math.round(arr.aperture_m)) })}</p>
+              <p className="mb-[var(--d-gap-s)] text-xs tabular-nums text-fg-muted">{t("processedTo", { time: arr.processed_to ? formatDateTime(arr.processed_to, { timeStyle: "medium" }) : "—" })}</p>
+              <ArrayGeometry elements={geo} vent={arr.vent} label={t("geometryLabel", { array: arr.label })} />
+              <details className="mt-[var(--d-gap-s)] text-xs">
+                <summary className="cursor-pointer text-fg-muted">{t("section_processing")}</summary>
+                <dl className="mt-1.5 grid grid-cols-2 gap-x-[var(--d-gap)] gap-y-1">
+                  <dt className="text-fg-muted">{t("band")}</dt>
+                  <dd className="tabular-nums">{t("bandValue", { lo: formatNumber(arr.processing.band_hz[0]), hi: formatNumber(arr.processing.band_hz[1]) })}</dd>
+                  <dt className="text-fg-muted">{t("windowStep")}</dt>
+                  <dd className="tabular-nums">{t("windowStepValue", { w: formatNumber(arr.processing.window_s), s: formatNumber(arr.processing.step_s) })}</dd>
+                  <dt className="text-fg-muted">{t("velocityRange")}</dt>
+                  <dd className="tabular-nums">{t("velocityValue", { lo: formatNumber(arr.processing.velocity_m_s[0]), hi: formatNumber(arr.processing.velocity_m_s[1]) })}</dd>
+                  <dt className="text-fg-muted">{t("seismicChannel")}</dt>
+                  <dd className="break-all">{arr.seismic ?? "—"}</dd>
+                </dl>
+              </details>
             </section>
           </div>
         ),
@@ -150,10 +147,7 @@ export function OverviewPage() {
         ) : dets.length === 0 ? (
           <p className="text-sm text-fg-muted">{t("noDetections")}</p>
         ) : (
-          <>
-            <p className="pb-1 text-xs text-fg-muted">{t("detectionsHint", { n: dets.length })}</p>
-            <DetectionsTable rows={dets} arrays={names} />
-          </>
+          <DetectionsTable rows={dets} arrays={mine.length > 1 ? names : null} resetKey={`${volcano}:${hours}`} />
         ),
       }}
     >
@@ -164,27 +158,38 @@ export function OverviewPage() {
           </Flashbar>
         </div>
       )}
-      <dl className="flex shrink-0 flex-wrap items-baseline gap-x-[var(--d-gap-l)] gap-y-1 text-xs lg:border-b lg:border-line lg:bg-surface lg:px-[min(1rem,var(--d-pad))] lg:py-2">
-        <Stat label={t("tileAlarm")} value={alarm ? t(`level_${alarm.level}`) : t("alarmNone")} hint={alarm ? alarm.detail : t("alarmNoneHint")} tone={alarm ? (alarm.level === "warning" ? "text-bad" : "text-warn") : "text-ok"} />
-        <Stat label={t("tileExplosions")} value={formatNumber(counts.explosion)} hint={t("last24h")} />
-        <Stat label={t("tileDegassing")} value={formatNumber(counts.degassing)} hint={t("last24h")} />
-        <Stat
-          label={t("tileLargest")}
-          value={lastExp ? t("paAt1km", { pa: formatNumber(lastExp.reduced_pa, { maximumFractionDigits: 1 }) }) : "—"}
-          hint={lastExp ? formatDateTime(lastExp.onset, { dateStyle: "short", timeStyle: "short" }) : t("noExplosion")}
-        />
-      </dl>
+      <StatusStrip alarms={alarms.data} failed={alarms.isError} latest={lastExp ?? null} counts={counts} />
       <ChartStack charts={[pmcc]} enlarged={null} onEnlarge={() => undefined} />
     </Workspace>
   );
 }
 
-function Stat({ label, value, hint, tone = "text-fg" }: { label: string; value: string; hint: string; tone?: string }) {
+/** The explosion alarms standing now, else that there are none, and the last day's counts. */
+function StatusStrip({ alarms, failed, latest, counts }: { alarms: Alarm[] | undefined; failed: boolean; latest: Detection | null; counts: { explosion: number; degassing: number } }) {
+  const t = useT(infrasoundMessages);
+  const ground = alarms?.some((a) => a.level === "warning") ? "bg-bad-soft" : alarms?.length || failed ? "bg-warn-soft" : "bg-surface";
   return (
-    <div className="flex items-baseline gap-1.5">
-      <dt className="text-fg-muted">{label}</dt>
-      <dd className={`text-sm font-semibold tabular-nums ${tone}`}>{value}</dd>
-      <dd className="text-fg-muted">{hint}</dd>
+    <div className={clsx("flex shrink-0 flex-wrap items-center justify-between gap-x-[var(--d-gap-l)] gap-y-1 px-[min(1rem,var(--d-pad))] py-2 text-sm text-fg max-lg:mb-[var(--d-gap-s)] max-lg:rounded-xl lg:border-b lg:border-line", ground)}>
+      <div role="status" className="grid min-w-0 gap-1">
+        {alarms?.map((a) => (
+          <p key={a.id} className="flex flex-wrap items-center gap-x-2">
+            <Badge tone={a.level === "warning" ? "bad" : "warn"}>{t(`level_${a.level}`)}</Badge>
+            <span>{t("alarmLine", { detail: a.detail })}</span>
+          </p>
+        ))}
+        {failed && <p>{t("alarmUnknown")}</p>}
+        {!failed && alarms?.length === 0 && (
+          <p>
+            {t("alarmNone")}{" "}
+            {latest && (
+              <span className="tabular-nums text-fg-muted">
+                {t("latestExplosion", { pa: formatNumber(latest.reduced_pa, { maximumFractionDigits: 1 }), time: formatDateTime(latest.onset, { dateStyle: "short", timeStyle: "short" }) })}
+              </span>
+            )}
+          </p>
+        )}
+      </div>
+      <p className="text-fg-muted">{t("counts24h", counts)}</p>
     </div>
   );
 }

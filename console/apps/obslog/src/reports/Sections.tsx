@@ -211,7 +211,7 @@ export function LaharSection({ s, tz }: { s: Snapshot; tz: string }) {
     <Card>
       <CardHeader title={t("laharTitle")} />
       <Body s={l}>
-        {l.rain.length > 0 && <BarList label={t("rainLabel")} items={l.rain.map((r) => ({ key: r.river, label: t("rainItem", { river: r.display_name || r.river, mm: fmt.num(r.total_mm, 1) }), count: Math.round(r.total_mm) }))} />}
+        {l.rain.length > 0 && <BarList label={t("rainLabel")} items={l.rain.map((r) => ({ key: r.river, label: r.display_name || r.river, count: r.total_mm, text: t("rainTotal", { mm: fmt.num(r.total_mm, 1) }) }))} max={l.rain.length} />}
         <p className="mt-3 text-sm">{t("flowLine", { flows: l.flow_events.length, lahars: l.lahars.length })}</p>
         {l.lahars.length > 0 && (
           <ul className="mt-1 text-sm text-fg-muted">

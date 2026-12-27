@@ -26,6 +26,7 @@ export function ArrayMap({ data, detections, selected, onSelect }: { data: Array
       points={points}
       links={[]}
       hiddenCount={0}
+      reach={56}
       selectedId={selected}
       onSelect={(id) => !id.startsWith("vent:") && onSelect(id)}
       underlay={({ project, unit }) => (

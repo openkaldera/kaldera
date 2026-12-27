@@ -40,6 +40,8 @@ export const hypocentreSchema = z.object({
   longitude: z.number(),
   depth_km: z.number(),
   magnitude: num,
+  semi_major_km: num,
+  depth_uncertainty_km: num,
 });
 
 export const alertSchema = z.object({

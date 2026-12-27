@@ -1,11 +1,11 @@
 import { useState, type ChangeEvent } from "react";
-import { Download, History, Upload } from "lucide-react";
+import { ChevronDown, ChevronRight, Download, History, Upload } from "lucide-react";
 import { useNotify, useT, type Messages } from "@openkaldera/app-sdk";
 import { formatDateTime, formatRelative, usePlatformPermissions } from "@openkaldera/sdk";
 import { Badge, Button, Container, Dialog, EmptyState, ErrorState, Field, Flashbar, Input, ListFilter, Loading, PageHeader, Pager, Select, textMatches, usePaged } from "@openkaldera/ui";
 import { stationsMessages } from "../messages";
 import { downloadExport, importInventory, useApplyImport, useInventory, useInventoryHistory, useRollback, type EpochDiff, type ImportFormat, type ImportResult, type Network, type Stream } from "./api";
-import { EpochLegend, EpochTimeline, epochRange, type EpochLane, type EpochTone } from "./EpochTimeline";
+import { EpochLegend, EpochStrip, EpochTimeline, epochRange, YearAxis, type EpochLane, type EpochSpan, type EpochTone } from "./EpochTimeline";
 
 const ms = (iso: string | null | undefined) => (iso ? Date.parse(iso) : null);
 
@@ -18,10 +18,21 @@ export function InventoryPage() {
   const [importing, setImporting] = useState(false);
   const [history, setHistory] = useState<string | null>(null);
   const can = perms.can("registry.inventory.update");
+  const nets = q.data?.networks ?? [];
+  const stations = nets.reduce((n, x) => n + x.stations.length, 0);
+  const streams = nets.reduce((n, x) => n + x.stations.reduce((m, s) => m + s.streams.length, 0), 0);
+  const latest = [...(q.data?.versions ?? [])].sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0];
   const header = (
     <PageHeader
       title={t("invTitle")}
-      description={t("invDescription")}
+      meta={
+        nets.length > 0 && (
+          <span>
+            {t("invSummary", { networks: nets.length, stations, streams })}
+            {latest && ` · ${t("invLastChangeLine", { when: formatRelative(latest.updated_at), who: latest.updated_by })}`}
+          </span>
+        )
+      }
       actions={
         <div className="flex gap-2">
           <Button onClick={() => downloadExport().catch((e: Error) => notify({ type: "error", header: t("invExportFailed"), content: e.message }))}>
@@ -44,23 +55,15 @@ export function InventoryPage() {
         <ErrorState error={q.error} onRetry={() => q.refetch()} />
       </>
     );
-  const nets = q.data.networks;
-  const stations = nets.reduce((n, x) => n + x.stations.length, 0);
-  const streams = nets.reduce((n, x) => n + x.stations.reduce((m, s) => m + s.streams.length, 0), 0);
-  const latest = [...q.data.versions].sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0];
   return (
     <>
       {header}
       {importing && <ImportDialog onClose={() => setImporting(false)} />}
       {history && <HistoryDialog code={history} current={q.data.versions.find((v) => v.code === history)?.version ?? 0} canRollback={can} onClose={() => setHistory(null)} />}
-      <p className="mb-4 text-sm text-fg-muted">
-        {t("invSummary", { networks: nets.length, stations, streams })}
-        {latest && ` · ${t("invLastChangeLine", { when: formatRelative(latest.updated_at), who: latest.updated_by })}`}
-      </p>
       {nets.length === 0 ? (
         <EmptyState title={t("invEmpty")} description={t("invEmptyHint")} />
       ) : (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-[var(--d-gap-l)]">
           {nets.map((n) => {
             const v = q.data.versions.find((x) => x.code === n.code);
             return (
@@ -77,7 +80,7 @@ export function InventoryPage() {
                   )
                 }
               >
-                <NetworkEpochs network={n} />
+                {n.stations.length > 0 && <NetworkEpochs network={n} />}
               </Container>
             );
           })}
@@ -95,51 +98,77 @@ function streamLabel(s: { location: string; channel: string; kind: string; sampl
   return `${s.location ? `${s.location}.` : ""}${s.channel} · ${rate}`;
 }
 
-/** One timeline per station on a shared axis, flowing into as many balanced columns as the width allows. */
+const PAGE = 25;
+// The same label width and right margin as EpochTimeline, so an opened station's streams line up with its summary bar.
+const ROW = "grid grid-cols-[min(200px,38%)_minmax(0,1fr)] items-center pe-2";
+
+/** One row per station on a shared time axis; opening it shows each stream's epochs. */
 function NetworkEpochs({ network: n }: { network: Network }) {
   const t = useT(stationsMessages);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const toggle = (k: string) => setOpen((o) => new Set(o.has(k) ? [...o].filter((x) => x !== k) : [...o, k]));
   const [query, setQuery] = useState("");
   const all = networkLanes(n, t, open);
-  const { rows: stations, pager } = usePaged(all.filter((s) => textMatches(query, s.title)), query, 40);
+  const { rows: stations, pager } = usePaged(all.filter((s) => textMatches(query, s.title)), query, PAGE);
   const range = epochRange(all.flatMap((s) => s.lanes));
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <EpochLegend items={[{ tone: "current", text: t("invLegendOpen") }, { tone: "closed", text: t("invLegendClosed") }]} />
         <ListFilter count={all.length} value={query} onChange={setQuery} />
       </div>
-      <div className="columns-1 gap-6 lg:columns-2 xl:columns-3 min-[112.5rem]:columns-4">
-        {stations.map((st) => (
-          <section key={st.title} className="mb-4 break-inside-avoid" aria-label={st.title}>
-            <h3 className="mb-1 text-sm font-semibold">{st.title}</h3>
-            <EpochTimeline label={t("invTimelineLabel", { code: `${n.code} ${st.title}` })} lanes={st.lanes} range={range} />
-            {st.runs.length > 0 && (
-              <div className="mt-1 flex flex-wrap gap-1.5">
-                {st.runs.map((r) => (
-                  <button
-                    key={r.key}
-                    type="button"
-                    aria-expanded={open.has(r.key)}
-                    onClick={() => toggle(r.key)}
-                    className="rounded-full bg-tonal px-2 py-0.5 text-xs text-fg-muted hover:bg-tonal-hover hover:text-fg"
-                  >
-                    {t(open.has(r.key) ? "invRunCollapse" : "invRunExpand", { run: r.label })}
-                  </button>
-                ))}
-              </div>
-            )}
-          </section>
-        ))}
+      <div className={ROW}>
+        <span />
+        <YearAxis range={range} />
       </div>
-      {all.length > 40 && <Pager page={pager.page} pageSize={pager.pageSize} total={pager.total} onPage={pager.onPage} noun={t("stations").toLowerCase()} />}
+      <ul className="divide-y divide-line">
+        {stations.map((st) => {
+          const key = `station|${st.title}`;
+          const isOpen = open.has(key);
+          const Chevron = isOpen ? ChevronDown : ChevronRight;
+          return (
+            <li key={st.title} className="py-1.5">
+              <div className={ROW}>
+                <button type="button" aria-expanded={isOpen} onClick={() => toggle(key)} className="flex min-w-0 items-start gap-1 pe-3 text-start">
+                  <Chevron aria-hidden className="mt-0.5 size-4 shrink-0 text-fg-muted" />
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold text-fg" title={st.title}>{st.title}</span>
+                    <span className="block text-xs text-fg-muted">{t("invStationCounts", { streams: st.streams, closed: st.closed })}</span>
+                  </span>
+                </button>
+                {!isOpen && <EpochStrip spans={st.spans} range={range} />}
+              </div>
+              {isOpen && (
+                <div className="mt-1 mb-2">
+                  <EpochTimeline label={t("invTimelineLabel", { code: `${n.code} ${st.title}` })} lanes={st.lanes} range={range} />
+                  {st.runs.length > 0 && (
+                    <div className="mt-1 flex flex-wrap gap-1.5">
+                      {st.runs.map((r) => (
+                        <button
+                          key={r.key}
+                          type="button"
+                          aria-expanded={open.has(r.key)}
+                          onClick={() => toggle(r.key)}
+                          className="rounded-md bg-tonal px-2 py-0.5 text-xs text-fg-muted hover:bg-tonal-hover hover:text-fg"
+                        >
+                          {t(open.has(r.key) ? "invRunCollapse" : "invRunExpand", { run: r.label })}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {pager.total > PAGE && <Pager {...pager} noun={t("stationsNoun")} />}
     </div>
   );
 }
 
 type Run = { key: string; label: string };
-type StationLanes = { title: string; lanes: EpochLane[]; runs: Run[] };
+type StationLanes = { title: string; streams: number; closed: number; spans: EpochSpan[]; lanes: EpochLane[]; runs: Run[] };
 
 /** Derived bands (SS.UX0, SS.UX1, …) share a location, a channel stem and their epochs: shown as one lane until
  * opened. Four or more make a run. */
@@ -183,7 +212,15 @@ function networkLanes(n: Network, t: T, open: Set<string>): StationLanes[] {
       shown.push({ key: k, label });
       lanes.push(open.has(k) ? lane(sid, eps) : lane(sid, eps, label));
     }
-    out.push({ title, lanes, runs: shown });
+    const spans = new Map(st.streams.map((e) => [`${e.start ?? ""}/${e.end ?? ""}`, { start: ms(e.start), end: ms(e.end) }]));
+    out.push({
+      title,
+      streams: bySid.size,
+      closed: st.streams.filter((e) => e.end).length,
+      spans: [...spans.values()].sort((a, b) => Number(a.end === null) - Number(b.end === null) || (a.start ?? 0) - (b.start ?? 0)),
+      lanes,
+      runs: shown,
+    });
   }
   return out;
 }

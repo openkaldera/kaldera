@@ -15,7 +15,7 @@ export function SourceMechanism({ event: e, timeZone }: { event: CatalogEvent; t
   if (!s && !m) return null;
   const deg = (v: number) => `${formatNumber(Math.round(v))}°`;
   return (
-    <div className={`mb-4 grid gap-4 ${s && m ? "xl:grid-cols-2" : ""}`}>
+    <div className={`grid gap-[var(--d-gap)] ${s && m ? "xl:grid-cols-2" : ""}`}>
       {s && (
         <Card>
           <CardHeader title={t("sourceTitle")} description={t("sourceBody")} actions={<Badge tone="info">{s.agency}</Badge>} />

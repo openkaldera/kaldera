@@ -1,4 +1,3 @@
-import { clsx } from "clsx";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { Bookmark, FilterX, Search, SlidersHorizontal, Trash2, User } from "lucide-react";
@@ -7,7 +6,7 @@ import { Button, Checkbox, ConfirmDialog, Dialog, ErrorState, FormField, IconBut
 import { usePlans, useDeleteView, useSaveView, useViews } from "../api/client";
 import { PRIORITIES, TASK_KINDS, TASK_STATUSES } from "../model/domain";
 import { activeFilters, DUE_WINDOWS, filterToParams, GROUPS, parseFilter, SORTS, type TaskFilter } from "../model/tasks";
-import { STATUS_ICON, STATUS_TEXT } from "../shared/bits";
+import { DisplayMenu } from "../shared/menus";
 import { usePT } from "../shared/text";
 import { useMe, usePeople, useStations } from "../shared/usePlanner";
 
@@ -54,10 +53,8 @@ export function FilterBar({ filter, setFilter, count, grouping = true, path, ext
   const saved = (views.data ?? []).find((v) => canonical(v.query) === current);
   const builtin = BUILTIN_VIEWS.find((v) => canonical(v.query) === current);
   const viewValue = saved ? `saved:${saved.id}` : builtin ? `builtin:${builtin.id}` : "";
-  const toggleStatus = (s: TaskFilter["status"][number]) => setFilter({ status: filter.status.includes(s) ? filter.status.filter((x) => x !== s) : [...filter.status, s] });
   const inPanel = filter.kind.length + filter.priority.length + filter.station.length + (mine ? 0 : filter.assignee.length) + Number(!!filter.plan) + Number(!!filter.due);
   const open = more ?? inPanel > 0;
-  const toggle = "inline-flex h-8 items-center gap-1.5 rounded-control px-2 text-sm";
 
   return (
     <div className="flex shrink-0 flex-col gap-2 border-b border-line bg-surface px-3 py-2 lg:px-4">
@@ -66,29 +63,18 @@ export function FilterBar({ filter, setFilter, count, grouping = true, path, ext
           <Search aria-hidden className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-fg-subtle" />
           <input ref={search} type="search" aria-label={t("searchTasks")} title={t("searchPlaceholder")} aria-keyshortcuts="/" value={filter.q} onChange={(e) => setFilter({ q: e.target.value })} placeholder={t("searchTasks")} className={`${inputClass} ps-8`} />
         </div>
-        <button type="button" aria-pressed={mine} onClick={() => setFilter({ assignee: mine ? [] : ["me"] })} className={`${toggle} ${mine ? "bg-accent-soft font-medium text-accent" : "text-fg-muted hover:bg-surface-2"}`}>
+        <button type="button" aria-pressed={mine} onClick={() => setFilter({ assignee: mine ? [] : ["me"] })} className={`inline-flex h-8 items-center gap-1.5 rounded-control px-2 text-sm ${mine ? "bg-accent-soft font-medium text-accent" : "text-fg-muted hover:bg-surface-2"}`}>
           <User aria-hidden className="size-4" />
           {t("filterMine")}
         </button>
-        <div role="group" aria-label={t("filterStatus")} className="flex gap-0.5">
-          {TASK_STATUSES.map((s) => {
-            const Icon = STATUS_ICON[s];
-            const on = filter.status.includes(s);
-            return (
-              <button key={s} type="button" aria-pressed={on} title={t(`status_${s}`)} onClick={() => toggleStatus(s)} className={`${toggle} ${on ? "bg-accent-soft font-medium text-fg" : "text-fg-muted hover:bg-surface-2"}`}>
-                <Icon aria-hidden className={`size-4 ${STATUS_TEXT[s]}`} />
-                <span className="max-2xl:sr-only">{t(`status_${s}`)}</span>
-              </button>
-            );
-          })}
-        </div>
+        <MultiSelect width="auto" className="min-w-32" label={t("filterStatus")} empty={t("anyStatus")} value={filter.status} onChange={(v) => setFilter({ status: v as TaskFilter["status"] })} options={TASK_STATUSES.map((s) => ({ value: s, label: t(`status_${s}`) }))} />
         <Button size="sm" variant={open ? "secondary" : "ghost"} aria-expanded={open} aria-controls="planner-filters" onClick={() => setMore(!open)}>
           <SlidersHorizontal aria-hidden className="size-4" />
           {t("moreFilters", { count: inPanel })}
         </Button>
         <Select
           width="auto"
-          className={clsx("max-w-44", !open && "max-sm:hidden")}
+          className="max-w-44"
           aria-label={t("savedViews")}
           value={viewValue}
           onChange={(e) => {
@@ -109,19 +95,24 @@ export function FilterBar({ filter, setFilter, count, grouping = true, path, ext
           activeFilters(filter) > 0 && !builtin && <IconButton icon={Bookmark} label={t("saveView")} onClick={() => setSaving(true)} />
         )}
         {activeFilters(filter) > 0 && (
-          <IconButton icon={FilterX} label={t("clearFilters")} onClick={() => setFilter({ q: "", status: [], kind: [], priority: [], assignee: [], station: [], plan: "", due: "" })} />
+          <Button size="sm" variant="ghost" onClick={() => setFilter({ q: "", status: [], kind: [], priority: [], assignee: [], station: [], plan: "", due: "" })}>
+            <FilterX aria-hidden className="size-4" />
+            {t("clearFilters")}
+          </Button>
         )}
         <div className="ms-auto flex flex-wrap items-center gap-2">
-          {extra}
-          {grouping && (
-            <>
-              <Select width="auto" className={clsx("max-w-44", !open && "max-sm:hidden")} aria-label={t("groupBy")} value={filter.group} onChange={(e) => setFilter({ group: e.target.value as TaskFilter["group"] })} options={GROUPS.map((g) => ({ value: g, label: t(`group_${g}`) }))} />
-              <Select width="auto" className={clsx("max-w-44", !open && "max-sm:hidden")} aria-label={t("sortBy")} value={filter.sort} onChange={(e) => setFilter({ sort: e.target.value as TaskFilter["sort"] })} options={SORTS.map((s) => ({ value: s, label: t(`sort_${s}`) }))} />
-            </>
-          )}
           <span aria-live="polite" className="whitespace-nowrap text-sm tabular-nums text-fg-muted">
             {t("taskCount", { count })}
           </span>
+          {extra}
+          {grouping && (
+            <DisplayMenu
+              items={[
+                ...GROUPS.map((g) => ({ key: `group-${g}`, label: t(`group_${g}`), checked: filter.group === g, onSelect: () => setFilter({ group: g }) })),
+                ...SORTS.map((s, i) => ({ key: `sort-${s}`, label: t(`sort_${s}`), checked: filter.sort === s, rule: i === 0, onSelect: () => setFilter({ sort: s }) })),
+              ]}
+            />
+          )}
         </div>
       </div>
       <div id="planner-filters" hidden={!open} className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6 [&[hidden]]:hidden">

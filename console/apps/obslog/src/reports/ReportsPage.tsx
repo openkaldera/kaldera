@@ -96,17 +96,12 @@ export function ReportsPage() {
         </div>
       )}
       <Card className="mb-4 p-4">
-        <h2 className="mb-1 text-sm font-semibold text-fg">{t("coverageTitle", { days: COVER_DAYS })}</h2>
-        <p className="mb-3 text-xs text-fg-muted">{t("coverageHint")}</p>
-        {dailies.isError ? <ErrorState error={dailies.error} onRetry={() => dailies.refetch()} /> : <Coverage reports={dailies.data?.reports ?? []} now={now} tz={tz} />}
+        <h2 className="mb-2 text-sm font-semibold text-fg">{t("coverageTitle", { days: COVER_DAYS })}</h2>
+        {dailies.isError ? <ErrorState error={dailies.error} onRetry={() => dailies.refetch()} /> : dailies.isPending ? <Loading label={t("loading")} /> : <Coverage reports={dailies.data.reports} now={now} tz={tz} />}
       </Card>
-      <div className="mb-3 flex flex-wrap items-end gap-3">
-        <FormField label={t("fKindFilter")}>
-          <Select width="auto" value={kind} onChange={(e) => setFilter("kind", e.target.value)} options={[{ value: "", label: t("allKinds") }, ...REPORT_KINDS.map((k) => ({ value: k, label: t(`rkind_${k}`) }))]} />
-        </FormField>
-        <FormField label={t("fStatusFilter")}>
-          <Select width="auto" value={status} onChange={(e) => setFilter("status", e.target.value)} options={[{ value: "", label: t("allStatuses") }, ...REPORT_STATUSES.map((k) => ({ value: k, label: t(`rstatus_${k}`) }))]} />
-        </FormField>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <Select width="auto" aria-label={t("fKindFilter")} value={kind} onChange={(e) => setFilter("kind", e.target.value)} options={[{ value: "", label: t("allKinds") }, ...REPORT_KINDS.map((k) => ({ value: k, label: t(`rkind_${k}`) }))]} />
+        <Select width="auto" aria-label={t("fStatusFilter")} value={status} onChange={(e) => setFilter("status", e.target.value)} options={[{ value: "", label: t("allStatuses") }, ...REPORT_STATUSES.map((k) => ({ value: k, label: t(`rstatus_${k}`) }))]} />
       </div>
       <Card>
         {reports.isError ? (
@@ -120,7 +115,7 @@ export function ReportsPage() {
             <ul className="divide-y divide-line">
               {reports.data.reports.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
-                  <Badge>{t(`rkind_${r.kind}`)}</Badge>
+                  <span className="w-20 shrink-0 text-sm text-fg-muted">{t(`rkind_${r.kind}`)}</span>
                   <Link to={op(`reports/${encodeURIComponent(r.id)}`)} className="min-w-0 font-semibold text-link hover:underline">
                     {periodText(t, r)}
                   </Link>
@@ -129,7 +124,7 @@ export function ReportsPage() {
                   <span className="text-xs text-fg-muted">{r.created_by}</span>
                   <span className="ms-auto flex items-center gap-2">
                     {r.publication && <Badge tone={r.publication.status === "sent" ? "ok" : r.publication.status === "failed" ? "bad" : "warn"}>{t(`pub_${r.publication.status}`)}</Badge>}
-                    <Badge tone={statusTone(r)}>{t(`rstatus_${r.status}`)}</Badge>
+                    {r.status === "signed" ? <span className="text-sm text-fg-muted">{t("rstatus_signed")}</span> : <Badge tone={statusTone(r)}>{t(`rstatus_${r.status}`)}</Badge>}
                   </span>
                 </li>
               ))}
@@ -156,6 +151,7 @@ function Coverage({ reports, now, tz }: { reports: Report[]; now: number; tz: st
   const days = Array.from({ length: COVER_DAYS }, (_, i) => zonedDate(now - (COVER_DAYS - 1 - i) * DAY, tz));
   const byDay = new Map<string, Report>();
   for (const r of [...reports].sort((a, b) => a.version - b.version)) byDay.set(zonedDate(Date.parse(r.period_start), tz), r);
+  const shown = days.map((d) => byDay.get(d));
   const fill = (r: Report | undefined) => (!r ? "transparent" : r.status === "signed" ? "var(--c-ok)" : r.status === "submitted" ? "var(--c-info)" : "var(--c-fg-subtle)");
   return (
     <div>
@@ -163,11 +159,11 @@ function Coverage({ reports, now, tz }: { reports: Report[]; now: number; tz: st
         {days.map((d) => {
           const r = byDay.get(d);
           const label = t("coverageDay", { date: fmt.date(zonedMidnight(d, tz), tz), status: r ? t(`rstatus_${r.status}`) : t("noReport") });
-          const cell = <span className="block h-8 rounded-sm border border-line" style={{ background: fill(r) }} />;
+          const cell = <span className="block h-6 rounded-sm border border-line" style={{ background: fill(r) }} />;
           return (
             <li key={d}>
               {r ? (
-                <Link to={op(`reports/${encodeURIComponent(r.id)}`)} aria-label={label} title={label} className="block rounded-sm focus-visible:outline-2 focus-visible:outline-accent">
+                <Link to={op(`reports/${encodeURIComponent(r.id)}`)} aria-label={label} title={label} data-compact="" className="block rounded-sm focus-visible:outline-2 focus-visible:outline-accent">
                   {cell}
                 </Link>
               ) : (
@@ -184,16 +180,18 @@ function Coverage({ reports, now, tz }: { reports: Report[]; now: number; tz: st
         <span>{t("today")}</span>
       </div>
       <p className="mt-2 flex flex-wrap gap-3 text-xs text-fg-muted">
-        {(["signed", "submitted", "draft"] as const).map((s) => (
+        {(["signed", "submitted", "draft"] as const).filter((s) => shown.some((r) => r?.status === s)).map((s) => (
           <span key={s} className="inline-flex items-center gap-1">
             <span aria-hidden className="inline-block size-3 rounded-sm border border-line" style={{ background: fill({ status: s } as Report) }} />
             {t(`rstatus_${s}`)}
           </span>
         ))}
-        <span className="inline-flex items-center gap-1">
-          <span aria-hidden className="inline-block size-3 rounded-sm border border-line" />
-          {t("noReport")}
-        </span>
+        {shown.includes(undefined) && (
+          <span className="inline-flex items-center gap-1">
+            <span aria-hidden className="inline-block size-3 rounded-sm border border-line" />
+            {t("noReport")}
+          </span>
+        )}
       </p>
     </div>
   );

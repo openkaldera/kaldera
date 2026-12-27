@@ -1,240 +1,133 @@
-/** Every catalogue the caller can read, as cards; and making a new one. */
+/** Every catalogue the caller can read, over one shared year: the official record first, the separate ones under it. */
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
-import { Plus, Users } from "lucide-react";
-import { useQueries } from "@tanstack/react-query";
-import { z } from "zod";
-import { formatNumber, formatRelative, useT } from "@openkaldera/app-sdk";
-import { apiFetch, usePlatformPermissions } from "@openkaldera/sdk";
-import { Badge, Button, Card, Checkbox, Dialog, EmptyState, ErrorState, Field, Input, Loading, PageHeader, Select, Textarea, Toggle } from "@openkaldera/ui";
-import { DEFAULT_TOLERANCE, eventsUrl, sourceInput, useCataloguesRights, MAIN, useCatalogues, useCreateCatalogue, useVolcanoes, type Catalogue, type CatalogueInput, type CatalogueRights, type ExternalSource, type Volcano } from "../api";
+import { Archive, Plus, type LucideIcon } from "lucide-react";
+import { formatNumber, useLocale, useT } from "@openkaldera/app-sdk";
+import { usePlatformPermissions } from "@openkaldera/sdk";
+import { Button, Card, EmptyState, ErrorState, ListFilter, Loading, PageHeader, textMatches, Toggle } from "@openkaldera/ui";
+import { MAIN, typeInfo, useCatalogues, useCataloguesRights, useEventTypes, useVolcanoes, type Catalogue, type CatalogueKind } from "../api";
 import { pickerMessages } from "../messages";
-import { catalogueName, KIND_ICON, KindBadge, RightsBadge } from "./CatalogueSwitcher";
-import { volcanoesOf, writeStored } from "./current";
-import { parseTolerance, toleranceForm } from "./matchData";
-import { fdsnwsOk, SourceFields, ToleranceFields } from "./SourceFields";
-import { useAppBase, useWho, type Who } from "./useCurrentCatalogue";
+import { useActivities } from "./activity";
+import { CatalogueLane, LaneAxis, type LaneProps, type LaneType } from "./CatalogueLane";
+import { KIND_ICON } from "./CatalogueSwitcher";
+import { CreateCatalogueDialog } from "./CreateCatalogueDialog";
+import { readStored, resolveCatalogue } from "./current";
+import { useWho } from "./useCurrentCatalogue";
 
-const YEAR = 365 * 86_400_000;
+const GROUPS: (CatalogueKind | "archived")[] = ["official", "research", "training", "external", "archived"];
+const PAD = "px-[min(1rem,var(--d-pad))]";
 
 export function CataloguesPage() {
   const t = useT(pickerMessages);
+  const locale = useLocale();
   const who = useWho();
   const [archived, setArchived] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [week, setWeek] = useState<number | null>(null);
+  const [search, setSearch] = useState("");
+  const [today] = useState(() => Date.now());
   const q = useCatalogues(archived);
   const volcanoes = useVolcanoes();
-  const [creating, setCreating] = useState(false);
+  const types = useEventTypes();
   const platform = usePlatformPermissions(["events.catalogues.create"]);
-  const list = [...(q.data ?? [])].sort((a, b) => (a.id === MAIN ? -1 : b.id === MAIN ? 1 : Number(!!a.archived_at) - Number(!!b.archived_at) || a.display_name.localeCompare(b.display_name)));
+  const list = q.data ?? [];
   const rightsOf = useCataloguesRights(list);
+  const activities = useActivities(list, volcanoes.data ?? (volcanoes.isError ? [] : undefined));
+
+  const main = list.find((c) => c.id === MAIN);
+  const others = list.filter((c) => c.id !== MAIN).sort((a, b) => a.display_name.localeCompare(b.display_name));
+  const found = others.filter((c) => !search.trim() || textMatches(search, [c.display_name, c.id, c.description, c.settings.source?.agency ?? ""].join(" ")));
+  const current = resolveCatalogue(null, readStored(who.subject), q.data ? list.filter((c) => !c.archived_at).map((c) => c.id) : null);
+
+  const held = new Set([...activities.values()].flatMap((a) => Object.keys(a?.types ?? {})));
+  const order = (types.data ?? []).map((x) => x.code);
+  const laneTypes: LaneType[] = [...held].sort((a, b) => (order.indexOf(a) + 1 || 999) - (order.indexOf(b) + 1 || 999)).map((code) => ({ code, ...typeInfo(types.data, code, locale) }));
+  const mainActivity = activities.get(MAIN);
+  const mainTypes = mainActivity && (week === null ? mainActivity.types : mainActivity.weeks[week]!.types);
+
+  const lane = (c: Catalogue): LaneProps => ({
+    c, activity: activities.get(c.id), types: laneTypes, rights: rightsOf(c), volcanoes: volcanoes.data ?? [], who, current: c.id === current, week, onWeek: setWeek, today,
+  });
+  const newButton = (
+    <Button variant="primary" onClick={() => setCreating(true)} disabledReason={platform.reason("events.catalogues.create")}>
+      <Plus aria-hidden className="size-4" />
+      {t("createCatalogue")}
+    </Button>
+  );
   return (
     <>
-      <PageHeader
-        title={t("cataloguesTitle")}
-        description={t("cataloguesDescription")}
-        actions={
-          <>
-            <Toggle checked={archived} onChange={setArchived}>{t("showArchived")}</Toggle>
-            <Button variant="primary" onClick={() => setCreating(true)} disabledReason={platform.reason("events.catalogues.create")}>
-              <Plus aria-hidden className="size-4" />
-              {t("createCatalogue")}
-            </Button>
-          </>
-        }
-      />
+      <PageHeader title={t("cataloguesTitle")} description={t("cataloguesDescription")} actions={newButton} />
       {q.isPending ? (
         <Loading label={t("loading")} />
       ) : q.isError ? (
         <ErrorState error={q.error} onRetry={() => q.refetch()} />
       ) : (
-        <>
-          <ul className="grid gap-[var(--d-gap)] md:grid-cols-2 xl:grid-cols-3">
-            {list.map((c) => (
-              <li key={c.id}>
-                <CatalogueCard c={c} who={who} rights={rightsOf(c)} volcanoes={volcanoes.data ?? []} />
-              </li>
-            ))}
-          </ul>
-          {list.filter((c) => c.id !== MAIN).length === 0 && (
-            <Card className="mt-[var(--d-gap)]">
-              <EmptyState title={t("cataloguesEmpty")} description={t("cataloguesEmptyBody")} />
+        <div className="flex flex-col gap-[var(--d-gap)]">
+          {main && (
+            <Card className="@container">
+              <div className={`flex flex-col gap-2 py-4 ${PAD}`}>
+                <LaneAxis week={week} today={today} />
+                <CatalogueLane {...lane(main)} />
+                {laneTypes.length > 0 && (
+                  <ul aria-label={t("copyTypes")} className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs @5xl:ps-[16.25rem]">
+                    {laneTypes.map((x) => (
+                      <li key={x.code} title={x.name} className="inline-flex items-center gap-1.5">
+                        <span aria-hidden className="size-2.5 rounded-sm" style={{ backgroundColor: x.color }} />
+                        <span className="font-medium text-fg">{x.code}</span>
+                        {mainTypes && <span className="tabular-nums text-fg-muted">{formatNumber(mainTypes[x.code] ?? 0)}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             </Card>
           )}
-        </>
+          <Card className="@container">
+            <header className={`flex flex-wrap items-center gap-x-4 gap-y-2 pb-1 pt-4 ${PAD}`}>
+              <div className="min-w-48 flex-1">
+                <h2 className="type-heading text-fg">{t("separateTitle")}</h2>
+                <p className="text-xs text-fg-muted">{t("separateBody")}</p>
+              </div>
+              <ListFilter count={others.length} value={search} onChange={setSearch} label={t("findCatalogue")} />
+              <Toggle checked={archived} onChange={setArchived}>{t("showArchived")}</Toggle>
+            </header>
+            {others.length === 0 ? (
+              <EmptyState title={t("cataloguesEmpty")} description={t("cataloguesEmptyBody")} />
+            ) : found.length === 0 ? (
+              <p role="status" className={`py-6 text-sm text-fg-muted ${PAD}`}>{t("noCatalogueMatch", { q: search.trim() })}</p>
+            ) : (
+              <>
+                <div className={`pt-2 ${PAD}`}>
+                  <LaneAxis week={week} today={today} />
+                </div>
+                {GROUPS.map((g) => {
+                  const mine = found.filter((c) => (c.archived_at ? "archived" : c.kind) === g);
+                  if (mine.length === 0) return null;
+                  const Icon: LucideIcon = g === "archived" ? Archive : KIND_ICON[g];
+                  return (
+                    <section key={g} aria-labelledby={`catalogues-${g}`} className="py-3">
+                      <div className={`flex flex-wrap items-baseline gap-x-2 ${PAD}`}>
+                        <h3 id={`catalogues-${g}`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-fg">
+                          <Icon aria-hidden className="size-4 self-center text-fg-muted" />
+                          {g === "archived" ? t("archivedBadge") : t(`kind_${g}`)}
+                        </h3>
+                        <p className="text-xs text-fg-muted">{t(`kindWhat_${g}`)}</p>
+                      </div>
+                      <ul className="mt-1 divide-y divide-line">
+                        {mine.map((c) => (
+                          <li key={c.id} className={`py-3 ${PAD}`}>
+                            <CatalogueLane {...lane(c)} />
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  );
+                })}
+              </>
+            )}
+          </Card>
+        </div>
       )}
       <CreateCatalogueDialog open={creating} onClose={() => setCreating(false)} volcanoes={volcanoes.data ?? []} />
     </>
-  );
-}
-
-/** Events of the last year and the newest one, over the volcanoes a catalogue covers. */
-function useCatalogueActivity(c: Catalogue, volcanoes: Volcano[]) {
-  const end = Math.ceil(Date.now() / 3_600_000) * 3_600_000;
-  const body = z.object({ events: z.array(z.object({ time: z.string() })).nullish(), total: z.number().nullish() });
-  const results = useQueries({
-    queries: volcanoesOf(volcanoes, c).map((v) => ({
-      queryKey: ["events", "list", "activity", c.id, v.id, end],
-      queryFn: () => apiFetch(eventsUrl({ volcano: v.id, catalogue: c.id, start: end - YEAR, end, limit: 1, total: true }), body),
-      staleTime: 300_000,
-    })),
-  });
-  if (results.length === 0 || results.some((r) => r.isError)) return null;
-  if (results.some((r) => !r.data)) return undefined;
-  const total = results.reduce((n, r) => n + (r.data?.total ?? r.data?.events?.length ?? 0), 0);
-  const last = results.map((r) => r.data?.events?.[0]?.time).filter((x): x is string => !!x).sort().pop() ?? null;
-  return { total, last };
-}
-
-function CatalogueCard({ c, who, rights, volcanoes }: { c: Catalogue; who: Who; rights: CatalogueRights; volcanoes: Volcano[] }) {
-  const t = useT(pickerMessages);
-  const base = useAppBase();
-  const navigate = useNavigate();
-  const activity = useCatalogueActivity(c, volcanoes);
-  const Icon = KIND_ICON[c.kind];
-  const names = c.volcanoes.length === 0 ? [t("allVolcanoes")] : c.volcanoes.map((id) => volcanoes.find((v) => v.id === id)?.display_name ?? id);
-  const name = catalogueName(t, c);
-  return (
-    <Card className={`flex h-full flex-col gap-[var(--d-gap-s)] p-[min(1rem,var(--d-pad))] ${c.archived_at ? "opacity-75" : ""}`}>
-      <div className="flex items-start gap-[var(--d-gap-s)]">
-        <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-fg-muted">
-          <Icon className="size-5" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="type-subheading break-words text-fg">
-            <Link to={`${base}/catalogues/${encodeURIComponent(c.id)}`} aria-label={t("openCatalogue", { name })} className="hover:underline">
-              {name}
-            </Link>
-          </h2>
-          <p className="truncate text-xs text-fg-muted">{names.join(", ")}</p>
-        </div>
-        <KindBadge kind={c.kind} agency={c.settings.source?.agency} />
-      </div>
-      {c.description && <p className="line-clamp-2 text-sm text-fg-muted">{c.description}</p>}
-      <dl className="grid grid-cols-2 gap-2 text-sm">
-        <div>
-          <dt className="sr-only">{t("navEvents")}</dt>
-          <dd className="type-figure text-xl text-fg">{activity ? formatNumber(activity.total) : "–"}</dd>
-          <dd className="text-xs text-fg-muted">{activity ? t("eventCount", { count: activity.total }) : activity === null ? t("eventCountUnknown") : t("loading")}</dd>
-        </div>
-        <div>
-          <dt className="sr-only">{t("membersTitle")}</dt>
-          <dd className="inline-flex items-center gap-1.5 text-fg">
-            <Users aria-hidden className="size-4 text-fg-subtle" />
-            {c.id === MAIN ? "—" : t("memberCount", { count: c.members.length })}
-          </dd>
-          <dd className="text-xs text-fg-muted">{activity?.last ? t("lastEvent", { time: formatRelative(activity.last) }) : activity ? t("noEventsYet") : ""}</dd>
-        </div>
-      </dl>
-      <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-line pt-[min(0.75rem,var(--d-pad))]">
-        <RightsBadge rights={rights} />
-        {c.archived_at && <Badge tone="warn">{t("archivedBadge")}</Badge>}
-        {rights.read && !c.archived_at && (
-          <Button
-            size="sm"
-            variant="ghost"
-            className="ms-auto"
-            onClick={() => {
-              writeStored(who.subject, c.id);
-              navigate(`${base}/events${c.id === MAIN ? "" : `?catalogue=${encodeURIComponent(c.id)}`}`);
-            }}
-          >
-            {t("workHere")}
-          </Button>
-        )}
-      </div>
-    </Card>
-  );
-}
-
-export function CreateCatalogueDialog({ open, onClose, volcanoes }: { open: boolean; onClose: () => void; volcanoes: Volcano[] }) {
-  const t = useT(pickerMessages);
-  const navigate = useNavigate();
-  const base = useAppBase();
-  const create = useCreateCatalogue();
-  const empty: CatalogueInput = { id: "", display_name: "", kind: "training", volcanoes: [], description: "", visibility: "members", settings: { automatic: [] } };
-  const [form, setForm] = useState<CatalogueInput>(empty);
-  const emptySource: ExternalSource = { agency: "", fdsnws: "", description: "" };
-  const [source, setSource] = useState(emptySource);
-  const [tolerance, setTolerance] = useState(() => toleranceForm(DEFAULT_TOLERANCE));
-  const external = form.kind === "external";
-  const match = parseTolerance(tolerance);
-  const externalOk = !external || (!!source.agency.trim() && fdsnwsOk(source.fdsnws) && !!match);
-  const close = () => {
-    setForm(empty);
-    setSource(emptySource);
-    setTolerance(toleranceForm(DEFAULT_TOLERANCE));
-    create.reset();
-    onClose();
-  };
-  const toggleVolcano = (id: string, on: boolean) => setForm((f) => ({ ...f, volcanoes: on ? [...f.volcanoes, id] : f.volcanoes.filter((v) => v !== id) }));
-  const idOk = !form.id || /^[a-z0-9][a-z0-9-]{0,62}$/.test(form.id);
-  return (
-    <Dialog
-      open={open}
-      onClose={close}
-      title={t("createCatalogueTitle")}
-      footer={
-        <>
-          <Button variant="ghost" onClick={close}>{t("cancel")}</Button>
-          <Button
-            variant="primary"
-            form="create-catalogue"
-            type="submit"
-            loading={create.isPending}
-            disabled={!form.display_name.trim() || !idOk || !externalOk}
-          >
-            {t("create")}
-          </Button>
-        </>
-      }
-    >
-      <form
-        id="create-catalogue"
-        className="grid gap-[var(--d-gap)] sm:grid-cols-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const settings = external && match ? { automatic: [], source: sourceInput(source), match } : form.settings;
-          create.mutate({ ...form, id: form.id || undefined, display_name: form.display_name.trim(), settings }, { onSuccess: (c) => { close(); navigate(`${base}/catalogues/${encodeURIComponent(c.id)}`); } });
-        }}
-      >
-        <Field label={t("catalogueName")}>
-          <Input value={form.display_name} required maxLength={200} onChange={(e) => setForm({ ...form, display_name: e.target.value })} />
-        </Field>
-        <Field label={t("catalogueId")} hint={t("catalogueIdHint")} error={idOk ? null : t("catalogueIdHint")}>
-          <Input value={form.id} maxLength={63} onChange={(e) => setForm({ ...form, id: e.target.value.toLowerCase() })} />
-        </Field>
-        <Field label={t("catalogueKind")}>
-          <Select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as CatalogueInput["kind"] })} options={(["training", "research", "external"] as const).map((k) => ({ value: k, label: t(`kind_${k}`) }))} />
-        </Field>
-        <Field label={t("visibility")}>
-          <Select value={form.visibility} onChange={(e) => setForm({ ...form, visibility: e.target.value as CatalogueInput["visibility"] })} options={(["members", "platform"] as const).map((v) => ({ value: v, label: t(`visibility_${v}`) }))} />
-        </Field>
-        <fieldset className="sm:col-span-2">
-          <legend className="mb-1.5 text-xs font-medium text-fg">{t("catalogueVolcanoes")}</legend>
-          <div className="flex flex-wrap gap-x-[var(--d-gap)] gap-y-1">
-            {volcanoes.map((v) => (
-              <Checkbox key={v.id} checked={form.volcanoes.includes(v.id)} onChange={(on) => toggleVolcano(v.id, on)}>{v.display_name}</Checkbox>
-            ))}
-          </div>
-          {form.volcanoes.length === 0 && <p className="mt-1 text-xs text-fg-muted">{t("allVolcanoes")}</p>}
-        </fieldset>
-        <div className="sm:col-span-2">
-          <Field label={t("catalogueDescription")}>
-            <Textarea value={form.description} maxLength={4000} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-          </Field>
-        </div>
-        {external && (
-          <fieldset className="grid gap-[var(--d-gap)] rounded-lg bg-surface-2 p-[min(0.75rem,var(--d-pad))] sm:col-span-2 sm:grid-cols-2">
-            <legend className="float-start text-xs font-semibold text-fg sm:col-span-2">{t("extSourceTitle")}</legend>
-            <p className="text-xs text-fg-muted sm:col-span-2">{t("extCreateNote")}</p>
-            <SourceFields value={source} onChange={setSource} />
-            <div className="sm:col-span-2">
-              <ToleranceFields value={tolerance} onChange={setTolerance} />
-            </div>
-          </fieldset>
-        )}
-        {create.isError && <div className="sm:col-span-2"><ErrorState error={create.error} /></div>}
-      </form>
-    </Dialog>
   );
 }

@@ -21,12 +21,12 @@ export function Deliveries({ alertId, tz }: { alertId: string; tz: string }) {
   const t = useT(pickerMessages);
   const q = useDeliveries(alertId);
   const list = q.data ?? [];
-  if (q.isError) return <p className="text-xs text-fg-muted">{t("deliveriesUnavailable")}</p>;
+  if (q.isError) return <p className="mt-1 text-xs text-fg-muted">{t("deliveriesUnavailable")}</p>;
   if (!q.isSuccess) return null;
-  if (!list.length) return <p className="text-xs text-fg-muted">{t("deliveriesNone")}</p>;
+  if (!list.length) return <p className="mt-1 text-xs text-fg-muted">{t("deliveriesNone")}</p>;
   return (
-    <div>
-      <p className="type-eyebrow mb-1">{t("deliveriesTitle")}</p>
+    <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+      <p className="text-xs text-fg-muted">{t("deliveriesTitle")}</p>
       <ul className="flex flex-wrap gap-1.5">
         {list.map((d, i) => {
           const s = STATUS[statusOf(d)];

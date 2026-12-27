@@ -121,10 +121,12 @@ describe("ExternalAppsPanel", () => {
   it("disables and removes after confirming", async () => {
     const calls = stub();
     mount();
-    fireEvent.click(await screen.findByRole("button", { name: "Disable" }));
+    fireEvent.click(await screen.findByRole("button", { name: "More for Weather" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Disable" }));
     fireEvent.click(within(await screen.findByRole("alertdialog", { name: "Disable Weather?" })).getByRole("button", { name: "Disable" }));
     await waitFor(() => expect(calls.some((c) => c.url === "/api/iam/v1/apps/weather/disable")).toBe(true));
-    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    fireEvent.click(screen.getByRole("button", { name: "More for Weather" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Remove" }));
     const confirm = await screen.findByRole("alertdialog", { name: "Remove Weather?" });
     expect(within(confirm).getByText(/every grant on it/)).toBeTruthy();
     fireEvent.click(within(confirm).getByRole("button", { name: "Remove" }));

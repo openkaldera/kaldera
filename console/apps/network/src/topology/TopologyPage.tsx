@@ -13,7 +13,7 @@ export function TopologyPage() {
     <WithNetwork>
       {({ doc }) => (
         <>
-          <PageHeader title={t("topology")} description={t("topologyDescription")} />
+          <PageHeader title={t("topology")} />
           <Container flush>
             <div className="p-[min(1rem,var(--d-pad))]">
               <TopologyGraph

@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { useMemo } from "react";
 import { Link } from "react-router";
 import { CircleCheck, PartyPopper } from "lucide-react";
@@ -9,7 +10,6 @@ import { addDays } from "../model/dates";
 import { isOverdue, sortTasks } from "../model/tasks";
 import { workload } from "../model/workload";
 import { NewTaskButton, PlannerPage } from "../shared/Frame";
-import { StatStrip, type Stat } from "../shared/StatStrip";
 import { useTaskActions, useTaskOrder } from "../shared/taskActions";
 import { fmt, usePT } from "../shared/text";
 import { useParam } from "../shared/useParam";
@@ -78,51 +78,43 @@ function Today({ tasks, todayDay, scope }: { tasks: Task[]; todayDay: string; sc
   }, [scoped, todayDay]);
   useTaskOrder(groups.flatMap((g) => g.list.slice(0, GROUP_ROWS).map((x) => x.id)));
   const q = (s: string) => `${base}/tasks?${scope === "me" ? "assignee=me&" : ""}${s}`;
-  const count = (fits: (x: Task) => boolean) => scoped.filter(fits).length;
-  const tile = (label: string, n: number, tone: Stat["tone"], query: string): Stat => ({ label, value: fmt.num(n), tone: n > 0 ? tone : "neutral", to: q(query) });
+  const doneToday = scoped.filter((x) => x.completed_at === todayDay).length;
 
   return (
-    <div className="flex flex-col gap-3">
-      <StatStrip
-        label={t("tilesLabel")}
-        stats={[
-          tile(t("tileOverdue"), count((x) => isOverdue(x, todayDay)), "bad", "due=overdue"),
-          tile(t("tileDueToday"), count((x) => x.status !== "done" && x.due === todayDay), "warn", "due=today&status=todo&status=in_progress&status=blocked"),
-          tile(t("tileInProgress"), count((x) => x.status === "in_progress"), "info", "status=in_progress"),
-          tile(t("tileBlocked"), count((x) => x.status === "blocked"), "bad", "status=blocked"),
-          tile(t("tileDoneToday"), count((x) => x.completed_at === todayDay), "ok", "status=done&sort=updated"),
-        ]}
-      />
-      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_21rem]">
-        <Container title={scope === "me" ? t("myDayTitle") : t("teamDayTitle")} flush className="overflow-hidden">
-          {groups.length === 0 ? (
-            <EmptyState icon={PartyPopper} tone="ok" title={t("clearTitle")} description={t("clearBody")} />
-          ) : (
-            groups.map((g) => (
-              <section key={g.key} aria-labelledby={`day-${g.key}`}>
-                <h3 id={`day-${g.key}`} className="flex h-8 items-center gap-2 border-b border-line bg-surface-2/60 px-4 text-xs font-semibold text-fg">
-                  {t(`dayGroup_${g.key}`)}
-                  <span className="font-normal tabular-nums text-fg-muted">{g.list.length}</span>
-                  {g.list.length > GROUP_ROWS && (
-                    <Link to={q(g.query)} className="ms-auto font-normal text-link hover:underline">{t("seeAll", { count: g.list.length })}</Link>
-                  )}
-                </h3>
-                <ul className="divide-y divide-line border-b border-line">
-                  {g.list.slice(0, GROUP_ROWS).map((x) => (
-                    <TaskRow key={x.id} task={x} todayDay={todayDay} action={<DoneButton task={x} />} />
-                  ))}
-                </ul>
-              </section>
-            ))
-          )}
-        </Container>
-        <div className="flex min-w-0 flex-col gap-3">
-          <Waiting plans={plans.data ?? []} />
-          <WeekPanel tasks={scoped} load={scope === "me" ? load : undefined} todayDay={todayDay} />
-          <MaintenanceDue schedules={schedules.data ?? []} />
-          <ActivePlans plans={plans.data ?? []} todayDay={todayDay} />
-        </div>
+    <div className="grid items-start gap-[var(--d-gap)] lg:grid-cols-[minmax(0,1fr)_21rem] lg:grid-rows-[auto_1fr]">
+      <Container
+        title={scope === "me" ? t("myDayTitle") : t("teamDayTitle")}
+        actions={doneToday > 0 && <Link to={q("status=done&sort=updated")} className="text-sm text-link hover:underline">{t("doneTodayCount", { count: doneToday })}</Link>}
+        flush
+        className="overflow-hidden"
+      >
+        {groups.length === 0 ? (
+          <EmptyState icon={PartyPopper} tone="ok" title={t("clearTitle")} description={t("clearBody")} />
+        ) : (
+          groups.map((g) => (
+            <section key={g.key} aria-labelledby={`day-${g.key}`} className="pb-3">
+              <h3 id={`day-${g.key}`} className={clsx("flex h-9 items-center gap-2 px-4 text-sm font-semibold", g.key === "overdue" ? "text-bad" : "text-fg")}>
+                {t(`dayGroup_${g.key}`)}
+                <span className="font-normal tabular-nums text-fg-muted">{g.list.length}</span>
+                {g.list.length > GROUP_ROWS && (
+                  <Link to={q(g.query)} className="ms-auto font-normal text-link hover:underline">{t("seeAll", { count: g.list.length })}</Link>
+                )}
+              </h3>
+              <ul className="divide-y divide-line">
+                {g.list.slice(0, GROUP_ROWS).map((x) => (
+                  <TaskRow key={x.id} task={x} todayDay={todayDay} action={<DoneButton task={x} />} />
+                ))}
+              </ul>
+            </section>
+          ))
+        )}
+      </Container>
+      <div className="flex min-w-0 flex-col gap-[var(--d-gap)] lg:row-span-2">
+        <Waiting plans={plans} />
+        <MaintenanceDue schedules={schedules} />
+        <WeekPanel tasks={scoped} load={scope === "me" ? load : undefined} todayDay={todayDay} />
       </div>
+      <ActivePlans plans={plans} todayDay={todayDay} />
     </div>
   );
 }

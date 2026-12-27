@@ -169,7 +169,7 @@ export const LineTable = forwardRef<
       className="group/grid relative min-h-0 flex-1 overflow-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
     >
       <div role="rowgroup" className={clsx("sticky top-0 z-10 border-b border-line bg-surface-2", stacked ? "sr-only" : "min-w-max sm:min-w-0")}>
-        <div role="row" aria-rowindex={1} className="grid items-center text-xs font-semibold uppercase tracking-wide text-fg-muted" style={{ gridTemplateColumns: template, height: HEAD_H }}>
+        <div role="row" aria-rowindex={1} className="grid items-center text-xs font-semibold text-fg-muted" style={{ gridTemplateColumns: template, height: HEAD_H }}>
           {[...cols, "message" as const].map((c) => (
             <div key={c} role="columnheader" className="truncate border-s-2 border-transparent px-2 first:ps-3">
               {headers[c]}

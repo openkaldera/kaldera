@@ -84,7 +84,7 @@ function setup(id = "regional") {
 }
 
 async function ready() {
-  await screen.findByRole("heading", { level: 1, name: "Import into REGIONAL" });
+  await screen.findByRole("heading", { level: 1, name: "REGIONAL" });
   await screen.findByRole("option", { name: "VTA" });
   await screen.findByRole("option", { name: "Volcano 1" });
 }

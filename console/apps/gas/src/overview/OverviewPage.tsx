@@ -1,11 +1,12 @@
+import { useState } from "react";
 import { Link } from "react-router";
-import { Activity, FlaskConical, Wind, Gauge } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { formatRelative } from "@openkaldera/app-sdk";
-import { ErrorState, Flashbar, Loading, StatTile, useNow, EmptyState } from "@openkaldera/ui";
+import { EmptyState, ErrorState, FigureStrip, ListFilter, Loading, Pager, Table, Td, textMatches, Th, useNow, usePaged } from "@openkaldera/ui";
 import { useDailyFlux, useInstruments, useOverview, useTrends } from "../api/client";
 import type { Alarm, Instrument, InstrumentState, Overview } from "../api/schemas";
 import { GasPage, useGT, useVolcano } from "../shared/frame";
-import { INSTRUMENT_STATE_COLOR, LevelBadge, num, Panel, ratio, SampleBadge, td } from "../shared/ui";
+import { allSample, bearingText, INSTRUMENT_STATE_COLOR, LevelBadge, num, Panel, ratio, SampleBadge } from "../shared/ui";
 import { PlumeLegend, PlumeMap } from "../visual/PlumeMap";
 import { TimeStack } from "../visual/TimeStack";
 
@@ -19,90 +20,72 @@ export function OverviewPage() {
     if (o.error || ins.error) return <ErrorState error={o.error ?? ins.error} onRetry={() => { void o.refetch(); void ins.refetch(); }} />;
     if (!o.data || !ins.data || !volcano) return <Loading label={t("loading")} />;
     if (ins.data.length === 0) return <EmptyState title={t("noInstruments")} description={t("noInstrumentsBody")} headingLevel={2} action={<Link to="/gas/settings" className="text-link hover:underline">{t("openSettings")}</Link>} />;
+    const plume = o.data.plume;
     return (
       <div className="flex flex-col gap-[var(--d-gap-l)]">
         <AlarmStrip alarms={o.data.alarms} now={now} />
-        <Tiles o={o.data} />
-        <div className="grid items-start gap-[var(--d-gap-l)] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <Panel id="gs-plume" title={t("plumeTitle")} actions={o.data.plume ? <span className="text-xs text-fg-muted">{t("asOf", { when: formatRelative(o.data.plume.at, now) })}</span> : undefined}>
-            <PlumeMap volcano={volcano} instruments={ins.data} overview={o.data} />
-            <div className="mt-[var(--d-gap-s)]"><PlumeLegend /></div>
+        <Figures o={o.data} now={now} />
+        <div className="grid gap-[var(--d-gap-l)] xl:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]">
+          <Month volcano={volcano.id} o={o.data} />
+          <Panel id="gs-plume" title={t("plumeTitle")}>
+            <div className="flex flex-col gap-2">
+              {plume && <p className="text-sm text-fg-muted">{t("plumeToward", { dir: bearingText(plume.direction_deg), speed: num(plume.speed_ms, 1) })} · {t("plumeHeightAt", { m: num(plume.height_m) })}</p>}
+              <PlumeMap volcano={volcano} instruments={ins.data} overview={o.data} />
+              <PlumeLegend instruments={ins.data} overview={o.data} />
+            </div>
           </Panel>
-          <div className="flex min-w-0 flex-col gap-[var(--d-gap-l)]">
-            <Panel id="gs-instruments" title={t("instrumentsTitle")}>
-              <ul className="flex flex-col divide-y divide-line">
-                {ins.data.map((i) => <InstrumentRow key={i.id} i={i} st={o.data!.instruments.find((s) => s.instrument_id === i.id)} now={now} />)}
-              </ul>
-            </Panel>
-            <Month volcano={volcano.id} o={o.data} />
-          </div>
         </div>
+        <Instruments instruments={ins.data} states={o.data.instruments} now={now} />
       </div>
     );
   })();
-  return <GasPage title={t("overviewTitle")} description={volcano ? t("overviewDescription", { volcano: volcano.name }) : undefined}>{body}</GasPage>;
+  return (
+    <GasPage title={t("overviewTitle")} description={volcano ? t("overviewDescription", { volcano: volcano.name }) : undefined} meta={allSample(ins.data ?? []) ? <SampleBadge /> : undefined}>
+      {body}
+    </GasPage>
+  );
 }
 
+/** Every active gas alarm on one ground, a line each. */
 export function AlarmStrip({ alarms, now }: { alarms: Alarm[]; now: number }) {
   const t = useGT();
-  if (alarms.length === 0) return <Flashbar tone="ok" title={t("allQuiet")}>{t("allQuietBody")}</Flashbar>;
+  if (alarms.length === 0)
+    return (
+      <p role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-muted">
+        <CheckCircle2 aria-hidden className="size-4 shrink-0 text-ok" />
+        <span className="font-medium text-fg">{t("allQuiet")}</span>
+        {t("allQuietBody")}
+      </p>
+    );
   return (
-    <section aria-label={t("alarmsNow")} className="grid gap-[var(--d-gap-s)] lg:grid-cols-2">
+    <section aria-label={t("alarmsNow")} className={`flex flex-col gap-1.5 rounded-xl px-[min(1rem,var(--d-pad))] py-2.5 ${alarms.some((a) => a.level === "warning") ? "bg-bad-soft" : "bg-warn-soft"}`}>
       {alarms.map((a) => (
-        <div key={a.id} className={`flex flex-col gap-1 rounded-xl p-[min(1rem,var(--d-pad))] ${a.level === "warning" ? "bg-bad-soft" : "bg-warn-soft"}`}>
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="type-subheading text-fg">{t(`ak_${a.kind}`)}</h2>
-            <LevelBadge level={a.level} />
-            <span className="ms-auto text-xs text-fg-muted">{t("since", { when: formatRelative(a.since, now) })}</span>
-          </div>
-          <p className="text-sm text-fg">
+        <div key={a.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm">
+          <h2 className="font-semibold text-fg">{t(`ak_${a.kind}`)}</h2>
+          <LevelBadge level={a.level} />
+          <p className="text-fg">
             {a.kind === "so2_flux" ? t("alarmFlux", { value: num(a.value), threshold: num(a.threshold) }) : t("alarmRatio", { value: num(a.value, 2), threshold: num(a.threshold, 2), baseline: a.baseline === null ? "—" : num(a.baseline, 2) })}
           </p>
-          <p className="text-xs text-fg-muted">{t("alarmRouted")}</p>
+          <span className="ms-auto text-xs text-fg-muted">{t("since", { when: formatRelative(a.since, now) })}</span>
         </div>
       ))}
+      <p className="text-xs text-fg-muted">{t("alarmRouted")}</p>
     </section>
   );
 }
 
-function Tiles({ o }: { o: Overview }) {
+function Figures({ o, now }: { o: Overview; now: number }) {
   const t = useGT();
-  const latestRatio = o.instruments.map((s) => s.reading).filter((r) => r && r.quality !== "poor" && r.co2_so2 !== null).sort((a, b) => b!.at.localeCompare(a!.at))[0];
-  const fluxAlarm = o.alarms.find((a) => a.kind === "so2_flux");
-  const ratioAlarm = o.alarms.find((a) => a.kind === "co2_so2");
+  const latest = o.instruments.map((s) => s.reading).filter((r) => r && r.quality !== "poor" && r.co2_so2 !== null).sort((a, b) => b!.at.localeCompare(a!.at))[0];
+  const flux = o.alarms.find((a) => a.kind === "so2_flux");
+  const co2 = o.alarms.find((a) => a.kind === "co2_so2");
+  const tone = (a?: Alarm) => (a ? (a.level === "warning" ? ("bad" as const) : ("warn" as const)) : undefined);
   return (
-    <section aria-label={t("tilesLabel")} className="grid grid-cols-2 gap-[var(--d-gap-s)] lg:grid-cols-4">
-      <StatTile icon={Wind} label={t("tileFluxNow")} value={o.plume ? td(o.plume.flux_t_d) : "—"} hint={o.plume ? t("tileFluxNowHint", { err: num(o.plume.flux_err_t_d) }) : t("noGoodScan")}
-        tone={fluxAlarm ? (fluxAlarm.level === "warning" ? "bad" : "warn") : "neutral"} />
-      <StatTile icon={Gauge} label={t("tileToday")} value={o.today.mean_t_d === null ? "—" : td(o.today.mean_t_d)} hint={t("tileTodayHint", { n: o.today.used, y: o.yesterday.mean_t_d === null ? "—" : num(o.yesterday.mean_t_d) })} />
-      <StatTile icon={Activity} label={t("tileRatio")} value={ratio(latestRatio?.co2_so2 ?? null, 1)} hint={ratioAlarm?.baseline ? t("tileRatioHint", { b: num(ratioAlarm.baseline, 1) }) : t("tileRatioNone")}
-        tone={ratioAlarm ? "warn" : "neutral"} />
-      <StatTile icon={FlaskConical} label={t("tilePending")} value={String(o.samples_pending)} hint={<Link to="/gas/campaigns" className="text-link hover:underline">{t("tilePendingHint")}</Link>} />
-    </section>
-  );
-}
-
-function InstrumentRow({ i, st, now }: { i: Instrument; st?: InstrumentState; now: number }) {
-  const t = useGT();
-  const to = i.kind === "multigas" ? `/gas/multigas?instrument=${i.id}` : i.kind === "scanning_doas" ? `/gas/doas?instrument=${i.id}` : "/gas/doas?tab=traverses";
-  const state = st?.state ?? "offline";
-  return (
-    <li className="flex items-start gap-[var(--d-gap-s)] py-2.5">
-      <span aria-hidden className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: INSTRUMENT_STATE_COLOR[state] }} />
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <Link to={to} className="type-subheading text-fg hover:underline">{i.display_name}</Link>
-          <span className="text-xs text-fg-muted">{t(`kind_${i.kind}`)}</span>
-          {i.origin === "sample" && <SampleBadge />}
-        </div>
-        <p className="text-sm text-fg-muted">
-          {t(`is_${state}`)}
-          {st?.last_at ? ` · ${formatRelative(st.last_at, now)}` : ""}
-          {st?.scan ? ` · ${td(st.scan.flux_t_d)}` : ""}
-          {st?.reading ? ` · ${t("co2so2Short", { v: ratio(st.reading.co2_so2, 1) })}` : ""}
-        </p>
-      </div>
-    </li>
+    <FigureStrip label={t("figuresLabel")} items={[
+      { label: t("figFluxNow"), lead: true, tone: tone(flux), ...(o.plume ? { value: `${num(o.plume.flux_t_d)} ± ${num(o.plume.flux_err_t_d)}`, unit: "t/d", hint: t("figFluxNowHint", { when: formatRelative(o.plume.at, now) }) } : { value: "—", hint: t("noGoodScan") }) },
+      { label: t("figToday"), ...(o.today.mean_t_d === null ? { value: "—" } : { value: o.today.err_t_d === null ? num(o.today.mean_t_d) : `${num(o.today.mean_t_d)} ± ${num(o.today.err_t_d)}`, unit: "t/d" }), hint: t("figTodayHint", { n: o.today.used, y: o.yesterday.mean_t_d === null ? "—" : num(o.yesterday.mean_t_d) }) },
+      { label: "CO₂/SO₂", value: ratio(latest?.co2_so2 ?? null, 1), tone: tone(co2), hint: latest ? t("figRatioHint", { when: formatRelative(latest.at, now) }) : t("figRatioNone") },
+    ]} />
   );
 }
 
@@ -110,17 +93,59 @@ function Month({ volcano, o }: { volcano: string; o: Overview }) {
   const t = useGT();
   const daily = useDailyFlux(volcano, 30);
   const tr = useTrends(volcano, 30);
-  if (!daily.data) return <Loading label={t("loading")} />;
-  const days = daily.data.map((d) => d.day);
   const co2 = tr.data?.ratios.co2_so2;
   return (
     <Panel id="gs-month" title={t("monthTitle")} actions={<Link to="/gas/trends" className="text-sm text-link hover:underline">{t("openTrends")}</Link>}>
-      <TimeStack label={t("monthTitle")} days={days} panels={[
-        { id: "flux", kind: "bars", label: t("so2Flux"), unit: "t/d", color: "var(--gs-so2)", values: daily.data.map((d) => d.mean_t_d), err: daily.data.map((d) => d.err_t_d), dots: daily.data.map((d) => d.traverse_t_d),
-          thresholds: [{ value: o.thresholds.flux_watch_t_d, label: t("level_watch"), tone: "warn" }, { value: o.thresholds.flux_warning_t_d, label: t("level_warning"), tone: "bad" }] },
-        ...(co2 ? [{ id: "co2", kind: "line" as const, label: "CO₂/SO₂", unit: "", color: "var(--gs-co2)", values: co2.map((d) => d.median), lo: co2.map((d) => d.min), hi: co2.map((d) => d.max), digits: 1 }] : []),
-      ]} />
-      <p className="mt-2 text-xs text-fg-muted">{t("monthKey")}</p>
+      {daily.error ? <ErrorState error={daily.error} onRetry={() => void daily.refetch()} /> : !daily.data ? <Loading label={t("loading")} /> : (
+        <TimeStack label={t("monthTitle")} days={daily.data.map((d) => d.day)} panels={[
+          { id: "flux", kind: "bars", size: 280, label: t("so2Flux"), unit: "t/d", color: "var(--gs-so2)", values: daily.data.map((d) => d.mean_t_d), err: daily.data.map((d) => d.err_t_d), dots: daily.data.map((d) => d.traverse_t_d),
+            thresholds: [{ value: o.thresholds.flux_watch_t_d, label: t("level_watch"), tone: "warn" }, { value: o.thresholds.flux_warning_t_d, label: t("level_warning"), tone: "bad" }] },
+          ...(co2 ? [{ id: "co2", kind: "line" as const, size: 140, label: "CO₂/SO₂", unit: "", color: "var(--gs-co2)", values: co2.map((d) => d.median), lo: co2.map((d) => d.min), hi: co2.map((d) => d.max), digits: 1 }] : []),
+        ]} />
+      )}
+    </Panel>
+  );
+}
+
+const ORDER: InstrumentState["state"][] = ["offline", "stale", "ok", "field", "night", "inactive"];
+
+/** Every instrument with its latest value, those in trouble first. */
+function Instruments({ instruments, states, now }: { instruments: Instrument[]; states: InstrumentState[]; now: number }) {
+  const t = useGT();
+  const [query, setQuery] = useState("");
+  const mixed = !allSample(instruments);
+  const rows = instruments
+    .map((i) => ({ i, st: states.find((s) => s.instrument_id === i.id), state: states.find((s) => s.instrument_id === i.id)?.state ?? ("offline" as const) }))
+    .filter(({ i }) => textMatches(query, `${i.display_name} ${t(`kind_${i.kind}`)}`))
+    .sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state) || a.i.display_name.localeCompare(b.i.display_name));
+  const paged = usePaged(rows, query);
+  return (
+    <Panel id="gs-instruments" title={t("instrumentsTitle")} actions={<ListFilter count={instruments.length} value={query} onChange={setQuery} />}>
+      <Table label={t("instrumentsTitle")}>
+        <thead>
+          <tr><Th>{t("instrument")}</Th><Th>{t("status")}</Th><Th>{t("lastData")}</Th><Th align="right">{t("fluxTd")}</Th><Th align="right">CO₂/SO₂</Th><Th>{t("quality")}</Th></tr>
+        </thead>
+        <tbody>
+          {paged.rows.map(({ i, st, state }) => {
+            const to = i.kind === "multigas" ? `/gas/multigas?instrument=${i.id}` : i.kind === "scanning_doas" ? `/gas/doas?instrument=${i.id}` : "/gas/doas?tab=traverses";
+            const quality = st?.scan?.quality ?? st?.reading?.quality;
+            return (
+              <tr key={i.id}>
+                <Td>
+                  <Link to={to} className="font-medium text-link hover:underline">{i.display_name}</Link> <span className="text-xs text-fg-muted">{t(`kind_${i.kind}`)}</span>{" "}
+                  {mixed && i.origin === "sample" && <SampleBadge />}
+                </Td>
+                <Td><span className="inline-flex items-center gap-2 whitespace-nowrap"><span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: INSTRUMENT_STATE_COLOR[state] }} />{t(`is_${state}`)}</span></Td>
+                <Td className="whitespace-nowrap">{st?.last_at ? formatRelative(st.last_at, now) : "—"}</Td>
+                <Td align="right" className="whitespace-nowrap">{st?.scan ? `${num(st.scan.flux_t_d)} ± ${num(st.scan.flux_err_t_d)}` : "—"}</Td>
+                <Td align="right">{ratio(st?.reading?.co2_so2, 1)}</Td>
+                <Td>{quality ? t(`q_${quality}`) : "—"}</Td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </Table>
+      {rows.length > 25 && <Pager {...paged.pager} noun={t("instrumentsNoun")} />}
     </Panel>
   );
 }

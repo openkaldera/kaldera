@@ -117,7 +117,7 @@ the reviewer role on the external catalogue. Each event keeps its source: agency
 name, and who imported it and when.
 
 The typical use is to pull a regional agency's tectonic events around the volcano and lay them over the local
-catalogue. Picker → Catalogues → *external catalogue* → Compare with main draws both on a map and a time axis, with
+catalogue. Picker → Catalogues → *external catalogue* → Compare draws both on a map and a time axis, with
 the matched pairs joined. `GET /v1/catalogues/{id}/match` serves the same comparison to scripts.
 
 From SeisComP, export events as QuakeML and import the file:

@@ -16,7 +16,7 @@ export function SiteSurveysTab({ doc, siteId, recordReason }: { doc: NetworkDocu
       title={t("surveysTitle")}
       description={t("surveysDescription")}
       actions={
-        <Button variant="primary" onClick={() => setRecording(true)} disabled={!!recordReason} disabledReason={recordReason}>
+        <Button onClick={() => setRecording(true)} disabled={!!recordReason} disabledReason={recordReason}>
             <Plus aria-hidden className="size-4" />
           {t("recordDataset")}
         </Button>

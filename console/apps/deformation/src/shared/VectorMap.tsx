@@ -23,7 +23,6 @@ function nice(v: number): number {
 
 export function VectorMap({
   label,
-  figureId,
   volcano,
   stations,
   vectors,
@@ -35,7 +34,6 @@ export function VectorMap({
   vertical = true,
 }: {
   label: string;
-  figureId: string;
   volcano: { lon: number; lat: number; name: string };
   stations: Station[];
   vectors: Vector[];
@@ -76,56 +74,55 @@ export function VectorMap({
   const refU = nice(maxU / 2);
   // An arrow ends in its ellipse: together they stay on the map, clear of the coordinates along its edges.
   const reach = Math.max(0, ...all.map((v) => Math.hypot(v.ve, v.vn) * kH + (ellipses ? errorEllipse(v.se, v.sn, v.corr ?? 0).major * kH : 0)));
+  const sinks = all.some((v) => v.vu < 0);
   const pos = new Map(stations.map((s) => [s.code, s]));
 
   return (
     <figure className="min-w-0">
-      <div data-figure-wrap={figureId}>
-        <GeoMap
-          label={label}
-          points={points}
-          links={[]}
-          hiddenCount={0}
-          reach={Math.min(110, reach)}
-          selectedId={selected}
-          onSelect={onSelect ? (id) => id !== "volcano" && onSelect(id) : undefined}
-          underlay={({ project, unit }) =>
-            ellipses &&
-            vectors.map((v) => {
+      <GeoMap
+        label={label}
+        points={points}
+        links={[]}
+        hiddenCount={0}
+        reach={Math.min(110, reach)}
+        selectedId={selected}
+        onSelect={onSelect ? (id) => id !== "volcano" && onSelect(id) : undefined}
+        underlay={({ project, unit }) =>
+          ellipses &&
+          vectors.map((v) => {
+            const s = pos.get(v.station);
+            if (!s) return null;
+            const p = project(s);
+            const k = kH * unit;
+            const el = errorEllipse(v.se, v.sn, v.corr ?? 0);
+            return <ellipse key={v.station} cx={p.x + v.ve * k} cy={p.y - v.vn * k} rx={Math.max(el.major * k, unit)} ry={Math.max(el.minor * k, unit)} transform={`rotate(${el.azimuth - 90} ${p.x + v.ve * k} ${p.y - v.vn * k})`} fill="var(--c-fg)" fillOpacity={0.08} stroke="var(--c-fg-muted)" strokeWidth={unit} />;
+          })
+        }
+        overlay={({ project, unit }) => (
+          <g aria-hidden>
+            {source && <SourceGlyph at={project(source)} unit={unit} />}
+            {modelled?.map((v) => {
+              const s = pos.get(v.station);
+              return s ? <Arrow key={`m-${v.station}`} at={project(s)} dx={v.ve * kH * unit} dy={-v.vn * kH * unit} unit={unit} color="var(--c-accent)" dashed /> : null;
+            })}
+            {vectors.map((v) => {
               const s = pos.get(v.station);
               if (!s) return null;
               const p = project(s);
-              const k = kH * unit;
-              const el = errorEllipse(v.se, v.sn, v.corr ?? 0);
-              return <ellipse key={v.station} cx={p.x + v.ve * k} cy={p.y - v.vn * k} rx={Math.max(el.major * k, unit)} ry={Math.max(el.minor * k, unit)} transform={`rotate(${el.azimuth - 90} ${p.x + v.ve * k} ${p.y - v.vn * k})`} fill="var(--c-fg)" fillOpacity={0.08} stroke="var(--c-fg-muted)" strokeWidth={unit} />;
-            })
-          }
-          overlay={({ project, unit }) => (
-            <g aria-hidden>
-              {source && <SourceGlyph at={project(source)} unit={unit} />}
-              {modelled?.map((v) => {
-                const s = pos.get(v.station);
-                return s ? <Arrow key={`m-${v.station}`} at={project(s)} dx={v.ve * kH * unit} dy={-v.vn * kH * unit} unit={unit} color="var(--c-accent)" dashed /> : null;
-              })}
-              {vectors.map((v) => {
-                const s = pos.get(v.station);
-                if (!s) return null;
-                const p = project(s);
-                return (
-                  <g key={v.station}>
-                    <Arrow at={p} dx={v.ve * kH * unit} dy={-v.vn * kH * unit} unit={unit} color="var(--c-fg)" />
-                    {vertical && <VerticalBar at={p} h={v.vu * kU * unit} sigma={v.su * kU * unit} unit={unit} />}
-                    {modelled && vertical && (() => {
-                      const m = modelled.find((x) => x.station === v.station);
-                      return m ? <line x1={p.x + 9 * unit} x2={p.x + 23 * unit} y1={p.y - m.vu * kU * unit} y2={p.y - m.vu * kU * unit} stroke="var(--c-accent)" strokeWidth={2.5 * unit} strokeDasharray={`${3 * unit} ${2 * unit}`} /> : null;
-                    })()}
-                  </g>
-                );
-              })}
-            </g>
-          )}
-        />
-      </div>
+              return (
+                <g key={v.station}>
+                  <Arrow at={p} dx={v.ve * kH * unit} dy={-v.vn * kH * unit} unit={unit} color="var(--c-fg)" />
+                  {vertical && <VerticalBar at={p} h={v.vu * kU * unit} sigma={v.su * kU * unit} unit={unit} />}
+                  {modelled && vertical && (() => {
+                    const m = modelled.find((x) => x.station === v.station);
+                    return m ? <line x1={p.x - 23 * unit} x2={p.x - 9 * unit} y1={p.y - m.vu * kU * unit} y2={p.y - m.vu * kU * unit} stroke="var(--c-accent)" strokeWidth={2.5 * unit} strokeDasharray={`${3 * unit} ${2 * unit}`} /> : null;
+                  })()}
+                </g>
+              );
+            })}
+          </g>
+        )}
+      />
       <figcaption className="mt-2 flex flex-wrap items-center gap-x-[min(1.25rem,var(--d-gap-l))] gap-y-2 text-xs text-fg-muted">
         <span className="inline-flex items-center gap-2">
           <svg aria-hidden width={refH * kH + 10} height={12}>
@@ -136,11 +133,11 @@ export function VectorMap({
         </span>
         {vertical && (
           <span className="inline-flex items-center gap-2">
-            <svg aria-hidden width={26} height={Math.max(14, refU * kU) + 2}>
+            <svg aria-hidden width={sinks ? 26 : 15} height={Math.max(14, refU * kU) + 2}>
               <rect x={4} y={1} width={7} height={Math.max(4, refU * kU)} fill={UP} />
-              <rect x={15} y={1} width={7} height={Math.max(4, refU * kU)} fill={DOWN} />
+              {sinks && <rect x={15} y={1} width={7} height={Math.max(4, refU * kU)} fill={DOWN} />}
             </svg>
-            {t("keyVertical", { value: plain(refU, 0) })}
+            {t(sinks ? "keyVertical" : "keyUplift", { value: plain(refU, 0) })}
           </span>
         )}
         {ellipses && (
@@ -186,7 +183,7 @@ function Arrow({ at, dx, dy, unit, color, dashed }: { at: { x: number; y: number
 }
 
 function VerticalBar({ at, h, sigma, unit }: { at: { x: number; y: number }; h: number; sigma: number; unit: number }) {
-  const x = at.x + 12 * unit;
+  const x = at.x - 20 * unit;
   const up = h >= 0;
   const color = up ? UP : DOWN;
   const y1 = at.y;

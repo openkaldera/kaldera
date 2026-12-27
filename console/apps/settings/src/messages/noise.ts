@@ -3,6 +3,7 @@ export const noiseMessages = {
   en: {
     nzTitle: "Velocity changes (dv/v)",
     nzDescription: "Daily correlations of ambient noise between station pairs, or of one station with itself, and the seismic velocity change dv/v measured from them by the forecasting tools.",
+    nzMore: "Stacking and stretching",
     nzEnabled: "Ambient-noise monitoring",
     nzPairsCount: "{n, plural, =0 {no pairs} one {# pair} other {# pairs}}",
     nzPairs: "Pairs",
@@ -29,6 +30,7 @@ export const noiseMessages = {
   id: {
     nzTitle: "Perubahan kecepatan (dv/v)",
     nzDescription: "Korelasi harian derau ambien antarpasangan stasiun, atau satu stasiun dengan dirinya, dan perubahan kecepatan seismik dv/v yang diukur darinya oleh alat prakiraan.",
+    nzMore: "Penumpukan dan peregangan",
     nzEnabled: "Pemantauan derau ambien",
     nzPairsCount: "{n, plural, =0 {tanpa pasangan} other {# pasangan}}",
     nzPairs: "Pasangan",

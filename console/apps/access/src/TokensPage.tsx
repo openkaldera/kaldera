@@ -1,22 +1,38 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
+import { Plus } from "lucide-react";
 import { formatDateTime, useT } from "@openkaldera/app-sdk";
 import { ApiError, useIssueServiceToken, usePlatformPermissions, useRevokeServiceToken, useServiceTokens, type ServiceToken } from "@openkaldera/sdk";
-import { ageSeconds, Button, ConfirmDialog, Container, ErrorState, Field, Input, Loading, PageHeader, Pager, Select, shortDuration, StatusBadge, Table, Td, Th, usePaged, When, OneTimeSecret } from "@openkaldera/ui";
+import { ageSeconds, Button, ConfirmDialog, Container, Dialog, ErrorState, Field, formatRelative, Input, ListFilter, Loading, OneTimeSecret, PageHeader, Pager, Select, shortDuration, StatusBadge, Table, Td, textMatches, Th, usePaged } from "@openkaldera/ui";
 import { accessMessages } from "./messages";
 import { LIFETIMES, tokenState, validTokenSubject } from "./model";
 import { Requires, type T } from "./shared";
 
 export function TokensPage() {
   const t = useT(accessMessages);
+  const perms = usePlatformPermissions(["iam.serviceTokens.create"]);
+  const [issuing, setIssuing] = useState(false);
+  const [issued, setIssued] = useState<Issued[]>([]);
   return (
     <>
-      <PageHeader title={t("serviceTokens")} description={t("tokensDescription")} />
+      <PageHeader
+        title={t("serviceTokens")}
+        description={t("tokensDescription")}
+        actions={
+          <Button variant="primary" onClick={() => setIssuing(true)} disabledReason={perms.reason("iam.serviceTokens.create")}>
+            <Plus aria-hidden className="size-4" />
+            {t("issueTitle")}
+          </Button>
+        }
+      />
       <Requires permission="iam.serviceTokens.list">
-        <IssueToken />
-        <div className="mt-6">
+        <div className="flex flex-col gap-[var(--d-gap-l)]">
+          {issued.map((x) => (
+            <IssuedNote key={x.token} issued={x} onHide={() => setIssued((was) => was.filter((y) => y !== x))} />
+          ))}
           <IssuedTokens />
         </div>
+        {issuing && <IssueToken onClose={() => setIssuing(false)} onIssued={(x) => setIssued((was) => [x, ...was])} />}
       </Requires>
     </>
   );
@@ -31,31 +47,36 @@ function lifetimeHint(t: T, life: string, kind: Kind): string {
 }
 
 type Kind = "service" | "device";
+type Issued = { principal: string; token: string; expires_at: string; never_expires: boolean };
 
-function IssueToken() {
+/** Issues a token. It is shown once, on the page behind, so that closing the form cannot lose it. */
+function IssueToken({ onClose, onIssued }: { onClose: () => void; onIssued: (x: Issued) => void }) {
   const t = useT(accessMessages);
   const issue = useIssueServiceToken();
   const perms = usePlatformPermissions(["iam.serviceTokens.create"]);
   const [kind, setKind] = useState<Kind>("device");
-  const [subject, setSubject] = useState("ST01");
+  const [subject, setSubject] = useState("");
   const [life, setLife] = useState<string>("life1y");
   const [error, setError] = useState<string | null>(null);
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
     const chosen = LIFETIMES.find((l) => l.key === life)!;
     if (!validTokenSubject(kind, subject)) return setError(kind === "service" ? t("badServiceName") : t("badDeviceId"));
     if (chosen.hours === null && kind !== "device") return setError(t("neverOnlyDevices"));
-    issue.mutate(
-      chosen.hours === null ? { kind, subject: subject.trim(), never_expires: true } : { kind, subject: subject.trim(), ttl_hours: chosen.hours },
-      { onError: (err) => setError(err instanceof ApiError ? err.message : t("issueTokenFailed")) },
-    );
+    try {
+      const r = await issue.mutateAsync(
+        chosen.hours === null ? { kind, subject: subject.trim(), never_expires: true } : { kind, subject: subject.trim(), ttl_hours: chosen.hours },
+      );
+      onIssued({ principal: r.principal || `${kind}:${r.subject}`, token: r.token, expires_at: r.expires_at, never_expires: r.never_expires });
+      onClose();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t("issueTokenFailed"));
+    }
   };
-  const result = issue.data;
-  const principal = result ? result.principal || `${kind}:${result.subject}` : "";
   return (
-    <Container title={t("issueTitle")} description={t("issueDescription")}>
-      <form onSubmit={submit} className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+    <Dialog open onClose={onClose} title={t("issueTitle")} description={t("issueDescription")}>
+      <form onSubmit={submit} className="flex flex-col gap-4">
         <Field label={t("tokenKind")}>
           <Select
             value={kind}
@@ -76,34 +97,42 @@ function IssueToken() {
         <Field label={t("validFor")} hint={lifetimeHint(t, life, kind)}>
           <Select value={life} onChange={(e) => setLife(e.target.value)} options={LIFETIMES.map((l) => ({ value: l.key, label: t(l.key), disabled: l.hours === null && kind !== "device" }))} />
         </Field>
-        {/* A blank label line, so the button sits in the row of inputs rather than level with the hints below them. */}
-        <div className="flex flex-col gap-1.5">
-          <span aria-hidden className="h-4" />
-          <Button type="submit" variant="primary" size="sm" className="w-full" loading={issue.isPending} disabledReason={perms.reason("iam.serviceTokens.create")}>
+        {error && (
+          <p role="alert" className="text-sm text-bad">
+            {error}
+          </p>
+        )}
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={onClose}>
+            {t("cancel")}
+          </Button>
+          <Button type="submit" variant="primary" loading={issue.isPending} disabledReason={perms.reason("iam.serviceTokens.create")}>
             {t("issueToken")}
           </Button>
         </div>
       </form>
-      {error && (
-        <p role="alert" className="mt-3 text-sm text-bad">
-          {error}
-        </p>
-      )}
-      {result && (
-        <div className="mt-4 flex flex-col gap-3">
-          <OneTimeSecret
-            title={result.never_expires ? t("tokenIssuedNever", { subject: principal }) : t("tokenIssued", { subject: principal, expires: formatDateTime(result.expires_at) })}
-            secret={result.token}
-          />
-          <p className="text-sm text-fg-muted">
-            {t("tokenGrantHint")}{" "}
-            <Link to={`/access/bindings?principal=${encodeURIComponent(principal)}`} className="font-medium text-link hover:underline">
-              {t("tokenGrantLink", { principal })}
-            </Link>
-          </p>
-        </div>
-      )}
-    </Container>
+    </Dialog>
+  );
+}
+
+function IssuedNote({ issued, onHide }: { issued: Issued; onHide: () => void }) {
+  const t = useT(accessMessages);
+  const { principal } = issued;
+  return (
+    <OneTimeSecret
+      title={issued.never_expires ? t("tokenIssuedNever", { subject: principal }) : t("tokenIssued", { subject: principal, expires: formatDateTime(issued.expires_at) })}
+      secret={issued.token}
+    >
+      <p className="mt-2 text-sm text-fg-muted">
+        {t("tokenGrantHint")}{" "}
+        <Link to={`/access/bindings?principal=${encodeURIComponent(principal)}`} className="font-medium text-link hover:underline">
+          {t("tokenGrantLink", { principal })}
+        </Link>
+      </p>
+      <Button size="sm" className="mt-3" onClick={onHide}>
+        {t("tokenHide")}
+      </Button>
+    </OneTimeSecret>
   );
 }
 
@@ -114,24 +143,31 @@ function IssuedTokens() {
   const perms = usePlatformPermissions(["iam.serviceTokens.revoke"]);
   const [confirm, setConfirm] = useState<ServiceToken | null>(null);
   const now = Date.now();
-  const rows = tokens.data ?? [];
-  const paged = usePaged(rows, "");
+  const [query, setQuery] = useState("");
+  const all = tokens.data ?? [];
+  // Those that still work first, the soonest to end leading; then the ended ones, newest first.
+  const works = (r: ServiceToken) => !r.revoked_at && (r.never_expires || Date.parse(r.expires_at) > now);
+  const ends = (r: ServiceToken) => (r.never_expires ? Infinity : Date.parse(r.expires_at));
+  const sorted = [
+    ...all.filter(works).sort((a, b) => (ends(a) === ends(b) ? 0 : ends(a) - ends(b))),
+    ...all.filter((r) => !works(r)).sort((a, b) => Date.parse(b.issued_at) - Date.parse(a.issued_at)),
+  ];
+  const rows = query.trim() ? sorted.filter((r) => textMatches(query.trim(), `${r.principal} ${r.subject} ${r.issued_by}`)) : sorted;
+  const paged = usePaged(rows, query);
   if (tokens.isPending) return <Loading label={t("issuedTitle")} />;
   if (tokens.isError) return <ErrorState error={tokens.error} onRetry={() => tokens.refetch()} />;
   return (
-    <Container title={t("issuedTitle")} description={t("issuedDescription")} flush>
-      {rows.length === 0 ? (
-        <p className="p-5 text-sm text-fg-muted">{t("noIssued")}</p>
+    <Container title={t("issuedTitle")} actions={<ListFilter count={all.length} value={query} onChange={setQuery} />} flush>
+      {all.length === 0 ? (
+        <p className="px-[var(--d-pad)] pb-[var(--d-pad)] text-sm text-fg-muted">{t("noIssued")}</p>
       ) : (
         <>
           <Table label={t("issuedTitle")}>
             <thead>
               <tr>
                 <Th>{t("colPrincipal")}</Th>
-                <Th>{t("tokenKind")}</Th>
                 <Th>{t("colExpiry")}</Th>
                 <Th>{t("colIssued")}</Th>
-                <Th>{t("colBy")}</Th>
                 <Th>
                   <span className="sr-only">{t("colActions")}</span>
                 </Th>
@@ -143,12 +179,12 @@ function IssuedTokens() {
                 const left = (Date.parse(r.expires_at) - now) / 1000;
                 return (
                   <tr key={r.id}>
-                    <Td mono>
-                      <Link to={`/access/bindings?principal=${encodeURIComponent(r.principal || `${r.kind}:${r.subject}`)}`} className="text-link hover:underline">
+                    <Td>
+                      <Link to={`/access/bindings?principal=${encodeURIComponent(r.principal || `${r.kind}:${r.subject}`)}`} className="font-mono text-xs font-medium text-link hover:underline">
                         {r.principal || r.subject}
                       </Link>
+                      <span className="block text-xs text-fg-muted">{r.kind === "device" ? t("kindDevice") : r.kind === "service" ? t("kindService") : r.kind || "—"}</span>
                     </Td>
-                    <Td>{r.kind === "device" ? t("kindDevice") : r.kind === "service" ? t("kindService") : r.kind || "—"}</Td>
                     <Td>
                       <StatusBadge status={state}>
                         {revoked
@@ -162,12 +198,12 @@ function IssuedTokens() {
                       {revoked && r.revoked_by && <span className="block text-xs text-fg-muted">{t("revokedBy", { who: r.revoked_by })}</span>}
                     </Td>
                     <Td>
-                      <When at={r.issued_at} now={now} />
+                      <span title={formatRelative(r.issued_at, now)}>{formatDateTime(r.issued_at)}</span>
+                      <span className="block text-xs text-fg-muted">{t("revokedBy", { who: r.issued_by })}</span>
                     </Td>
-                    <Td>{r.issued_by}</Td>
-                    <Td>
+                    <Td align="right">
                       {!revoked && (left > 0 || r.never_expires) && (
-                        <Button size="sm" variant="danger" onClick={() => setConfirm(r)} disabledReason={perms.reason("iam.serviceTokens.revoke")} aria-label={t("revokeLabel", { subject: r.subject })}>
+                        <Button size="sm" variant="ghost" onClick={() => setConfirm(r)} disabledReason={perms.reason("iam.serviceTokens.revoke")} aria-label={t("revokeLabel", { subject: r.subject })}>
                           {t("revoke")}
                         </Button>
                       )}

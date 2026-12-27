@@ -1,12 +1,12 @@
 /** Where alerts go: channels (with the name of their secret, never its value) and the routes that pick which
  * volcanoes, rules and severities reach them, drawn as a flow from rules through routes to channels. */
-import { useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import clsx from "clsx";
 import { useSearchParams } from "react-router";
-import { KeyRound, Plus, Send, Trash2 } from "lucide-react";
+import { ChevronDown, KeyRound, Plus, Send, Trash2 } from "lucide-react";
 import { formatNumber, useNotify, useT } from "@openkaldera/app-sdk";
 import { formatDateTime, SettingsDraft, SettingsHistoryButton, SettingsSaveBar, SettingsTransfer, usePlatformPermissions, useSaveSettingsDoc, useSettingsDocs, type SettingsEntry } from "@openkaldera/sdk";
-import { Button, Container, EmptyState, ErrorState, Field, Input, Loading, PageHeader, Select, tabId, Tabs, Toggle } from "@openkaldera/ui";
+import { Button, Container, EmptyState, ErrorState, Field, Input, Loading, PageHeader, Select, shortList, tabId, Tabs, Toggle } from "@openkaldera/ui";
 import {
   CHANNEL_KINDS, channelProblems, EMPTY_ROUTING, NAME_RE, ROUTING_BASE, ROUTING_SCOPE, routeMatches, routingProblems, SEVERITIES, TRANSITIONS,
   useTestChannel, type Channel, type ChannelKind, type Route, type RoutingDoc,
@@ -21,7 +21,6 @@ const TEST = "events.alertRouting.test";
 const TABS = ["routes", "channels", "messages"] as const;
 type Tab = (typeof TABS)[number];
 
-
 type RuleRef = { volcano: string; volcanoName: string; id: string; name: string; severity: string };
 
 function countChanges(a: unknown, b: unknown): number {
@@ -35,9 +34,9 @@ function countChanges(a: unknown, b: unknown): number {
 }
 
 /** Every volcano's alert rules, from the volcanoes' settings. */
-function useRules(): RuleRef[] {
+function useRules() {
   const docs = useSettingsDocs(SETTINGS_BASE);
-  return useMemo(() => {
+  const rules = useMemo<RuleRef[]>(() => {
     if (!docs.data) return [];
     return [...docs.data.values()]
       .sort((a, b) => a.scope.localeCompare(b.scope))
@@ -46,6 +45,7 @@ function useRules(): RuleRef[] {
         return (d.alerts?.rules ?? []).map((r) => ({ volcano: e.scope, volcanoName: d.display_name || e.scope, id: r.id, name: r.display_name || r.id, severity: r.severity }));
       });
   }, [docs.data]);
+  return { rules, docs };
 }
 
 export function RoutingPage() {
@@ -80,7 +80,9 @@ function RoutingEditor({ entry, can, reason, canTest }: { entry: SettingsEntry |
   const saved = useMemo(() => ({ ...EMPTY_ROUTING, ...(structuredClone(entry?.doc ?? {}) as RoutingDoc) }), [entry]);
   const [d, setD] = useState<RoutingDoc>(saved);
   const save = useSaveSettingsDoc(ROUTING_BASE);
-  const rules = useRules();
+  const { rules, docs: ruleDocs } = useRules();
+  const [openChannels, setOpenChannels] = useState<ReadonlySet<string>>(new Set());
+  const [openRoutes, setOpenRoutes] = useState<ReadonlySet<number>>(new Set());
   const problems = routingProblems(d);
   const channels = d.channels ?? {};
   const routes = d.routes ?? [];
@@ -110,6 +112,7 @@ function RoutingEditor({ entry, can, reason, canTest }: { entry: SettingsEntry |
     let i = Object.keys(channels).length + 1;
     while (channels[`channel-${i}`]) i++;
     setChannels((c) => ({ ...c, [`channel-${i}`]: { kind: "telegram" } }));
+    setOpenChannels((o) => withKey(o, `channel-${i}`));
   };
   const renameChannel = (from: string, to: string) => {
     setD((x) => {
@@ -117,11 +120,17 @@ function RoutingEditor({ entry, can, reason, canTest }: { entry: SettingsEntry |
       for (const [k, v] of Object.entries(x.channels ?? {})) next[k === from ? to : k] = v;
       return { ...x, channels: next, routes: (x.routes ?? []).map((r) => ({ ...r, channels: r.channels.map((c) => (c === from ? to : c)) })) };
     });
+    setOpenChannels((o) => withKey(o, to));
   };
   const addRoute = () => {
     let i = routes.length + 1;
     while (routes.some((r) => r.name === `route-${i}`)) i++;
     setRoutes((r) => [...r, { name: `route-${i}`, channels: [], transitions: ["firing", "resolved"] }]);
+    setOpenRoutes((o) => withKey(o, routes.length));
+  };
+  const removeRoute = (i: number) => {
+    setRoutes((all) => all.filter((_, j) => j !== i));
+    setOpenRoutes((o) => new Set([...o].filter((j) => j !== i).map((j) => (j > i ? j - 1 : j))));
   };
 
   return (
@@ -139,30 +148,41 @@ function RoutingEditor({ entry, can, reason, canTest }: { entry: SettingsEntry |
       <Tabs label={t("routingTitle")} panelId="alert-routing" value={tab} onChange={setTab} tabs={tabs} />
       <div role="tabpanel" id="alert-routing" aria-labelledby={tabId("alert-routing", tab)} className="mt-5">
         {tab === "routes" && (
-          <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
-          <Container title={t("routingRoutes")} description={t("routingRoutesBody")} actions={<Button size="sm" onClick={addRoute} disabled={!can || Object.keys(channels).length === 0} disabledReason={!can ? reason : t("addChannelFirst")}><Plus aria-hidden className="size-4" />{t("addRoute")}</Button>}>
-            {routes.length === 0 ? (
-              <p className="text-sm text-fg-muted">{t("noRoutes")}</p>
-            ) : (
-              <ul className="grid gap-3">
-                {routes.map((r, i) => (
-                  <RouteCard
-                    key={i}
-                    r={r}
-                    channels={channels}
-                    rules={rules}
-                    taken={routes.filter((_, j) => j !== i).map((x) => x.name)}
-                    disabled={!can}
-                    onChange={(v) => setRoutes((all) => all.map((x, j) => (j === i ? v : x)))}
-                    onRemove={() => setRoutes((all) => all.filter((_, j) => j !== i))}
-                  />
-                ))}
-              </ul>
-            )}
-          </Container>
-          <Container title={t("routingFlow")} description={t("routingFlowBody")}>
-            <Flow rules={rules} routes={routes} channels={channels} />
-          </Container>
+          <div className="flex flex-col gap-[var(--d-gap-l)]">
+            <Container title={t("routingFlow")}>
+              {ruleDocs.isPending ? (
+                <Loading label={t("loading")} />
+              ) : ruleDocs.isLoadingError ? (
+                <ErrorState error={ruleDocs.error} onRetry={() => ruleDocs.refetch()} />
+              ) : (
+                <Flow rules={rules} routes={routes} channels={channels} />
+              )}
+            </Container>
+            <Container title={t("routingRoutes")} description={t("routingRoutesBody")} actions={<Button size="sm" onClick={addRoute} disabled={!can || Object.keys(channels).length === 0} disabledReason={!can ? reason : t("addChannelFirst")}><Plus aria-hidden className="size-4" />{t("addRoute")}</Button>}>
+              {routes.length === 0 ? (
+                <p className="text-sm text-fg-muted">{t("noRoutes")}</p>
+              ) : (
+                <ul className="grid gap-2">
+                  {routes.map((r, i) => (
+                    <RouteCard
+                      key={i}
+                      r={r}
+                      channels={channels}
+                      rules={rules}
+                      taken={routes.filter((_, j) => j !== i).map((x) => x.name)}
+                      disabled={!can}
+                      opened={openRoutes.has(i)}
+                      onToggle={() => setOpenRoutes((o) => toggled(o, i))}
+                      onChange={(v) => {
+                        setRoutes((all) => all.map((x, j) => (j === i ? v : x)));
+                        setOpenRoutes((o) => withKey(o, i));
+                      }}
+                      onRemove={() => removeRoute(i)}
+                    />
+                  ))}
+                </ul>
+              )}
+            </Container>
           </div>
         )}
         {tab === "channels" && (
@@ -170,7 +190,7 @@ function RoutingEditor({ entry, can, reason, canTest }: { entry: SettingsEntry |
             {Object.keys(channels).length === 0 ? (
               <p className="text-sm text-fg-muted">{t("noChannels")}</p>
             ) : (
-              <ul className="grid items-start gap-3 xl:grid-cols-2">
+              <ul className="grid gap-2">
                 {Object.entries(channels).map(([name, c]) => (
                   <ChannelCard
                     key={name}
@@ -180,7 +200,12 @@ function RoutingEditor({ entry, can, reason, canTest }: { entry: SettingsEntry |
                     usedBy={routes.filter((r) => r.channels.includes(name)).map((r) => r.name)}
                     disabled={!can}
                     testable={canTest && !!entry && countChanges((saved.channels ?? {})[name], c) === 0}
-                    onChange={(v) => setChannels((all) => ({ ...all, [name]: v }))}
+                    opened={openChannels.has(name)}
+                    onToggle={() => setOpenChannels((o) => toggled(o, name))}
+                    onChange={(v) => {
+                      setChannels((all) => ({ ...all, [name]: v }));
+                      setOpenChannels((o) => withKey(o, name));
+                    }}
                     onRename={(to) => renameChannel(name, to)}
                     onRemove={() => setChannels((all) => Object.fromEntries(Object.entries(all).filter(([k]) => k !== name)))}
                   />
@@ -191,7 +216,7 @@ function RoutingEditor({ entry, can, reason, canTest }: { entry: SettingsEntry |
         )}
         {tab === "messages" && (
           <Container title={t("routingMessages")}>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="flex max-w-xl flex-col gap-4">
               <Field label={t("routingLanguage")}>
                 <Select value={d.language ?? "id"} disabled={!can} onChange={(e) => setD((x) => ({ ...x, language: e.target.value as "id" | "en" }))} options={[{ value: "id", label: "Bahasa Indonesia" }, { value: "en", label: "English" }]} />
               </Field>
@@ -208,14 +233,39 @@ function RoutingEditor({ entry, can, reason, canTest }: { entry: SettingsEntry |
         can={can && problems.length === 0}
         reason={!can ? reason : problems.length ? t("routingInvalid", { items: problems.join(", ") }) : undefined}
         onSave={onSave}
-        onReset={() => setD(saved)}
+        onReset={() => {
+          setD(saved);
+          setOpenChannels(new Set());
+          setOpenRoutes(new Set());
+        }}
       />
     </>
   );
 }
 
-function ChannelCard({ name, c, others, usedBy, disabled, testable, onChange, onRename, onRemove }: {
-  name: string; c: Channel; others: string[]; usedBy: string[]; disabled: boolean; testable: boolean;
+const withKey = <K,>(set: ReadonlySet<K>, k: K): ReadonlySet<K> => (set.has(k) ? set : new Set([...set, k]));
+const toggled = <K,>(set: ReadonlySet<K>, k: K): ReadonlySet<K> => (set.has(k) ? new Set([...set].filter((x) => x !== k)) : new Set([...set, k]));
+
+/** One saved item as a line that opens to its fields. */
+function FoldRow({ open, onToggle, icon, title, summary, children }: { open: boolean; onToggle: () => void; icon?: ReactNode; title: string; summary: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <li className="rounded-lg bg-surface-2">
+      <button type="button" aria-expanded={open} aria-controls={open ? id : undefined} onClick={onToggle} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-start hover:bg-tonal">
+        {icon}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium text-fg">{title}</span>
+          <span className="block text-xs text-fg-muted">{summary}</span>
+        </span>
+        <ChevronDown aria-hidden className={clsx("size-4 shrink-0 text-fg-muted transition-transform", open && "rotate-180")} />
+      </button>
+      {open && <div id={id} className="px-3 pb-3 pt-2">{children}</div>}
+    </li>
+  );
+}
+
+function ChannelCard({ name, c, others, usedBy, disabled, testable, opened, onToggle, onChange, onRename, onRemove }: {
+  name: string; c: Channel; others: string[]; usedBy: string[]; disabled: boolean; testable: boolean; opened: boolean; onToggle: () => void;
   onChange: (c: Channel) => void; onRename: (to: string) => void; onRemove: () => void;
 }) {
   const t = useT(settingsMessages);
@@ -227,9 +277,14 @@ function ChannelCard({ name, c, others, usedBy, disabled, testable, onChange, on
   const set = (p: Partial<Channel>) => onChange({ ...c, ...p });
   const secretLabel = c.kind === "telegram" ? t("secretToken") : c.kind === "email" ? t("secretPassword") : t("secretUrl");
   return (
-    <li className="rounded-lg bg-surface-2 p-3">
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <span aria-hidden className="grid size-8 place-items-center rounded-full bg-accent-soft text-accent"><Icon className="size-4" /></span>
+    <FoldRow
+      open={opened || problems.length > 0}
+      onToggle={onToggle}
+      icon={<Icon aria-hidden className="size-4 shrink-0 text-fg-muted" />}
+      title={name}
+      summary={`${t(`kind_${c.kind}`)} · ${usedBy.length ? t("channelUsedBy", { routes: shortList(usedBy, 3) }) : t("channelUnused")}`}
+    >
+      <div className="mb-3 flex flex-wrap items-start gap-3">
         <div className="min-w-40 flex-1">
           <Field label={t("channelName")} error={nameBad}>
             <Input value={draftName} disabled={disabled} invalid={!!nameBad} onChange={(e) => setDraftName(e.target.value.trim())} onBlur={() => !nameBad && draftName !== name && onRename(draftName)} />
@@ -269,20 +324,17 @@ function ChannelCard({ name, c, others, usedBy, disabled, testable, onChange, on
           <Input value={c.secret ?? ""} disabled={disabled} autoComplete="off" spellCheck={false} className="font-mono" onChange={(e) => set({ secret: e.target.value.trim() || undefined })} />
         </Field>
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-fg-muted">
-        <span>{usedBy.length ? t("channelUsedBy", { routes: usedBy.join(", ") }) : t("channelUnused")}</span>
-        <span className="ms-auto flex items-center gap-2">
-          {test.data && <span role="status" className={test.data.ok ? "text-ok" : "text-bad"}>{test.data.ok ? t("testSent") : t("testFailed", { reason: test.data.error ?? "" })}</span>}
-          <Button size="sm" onClick={() => test.mutate(name)} loading={test.isPending} disabled={!testable} disabledReason={testable ? undefined : t("testNeedsSaved")}>
-            <Send aria-hidden className="size-4" />
-            {t("testChannel")}
-          </Button>
-          <Button size="sm" variant="ghost" onClick={onRemove} disabled={disabled || usedBy.length > 0} disabledReason={usedBy.length ? t("channelInUse") : undefined} aria-label={t("removeChannel", { name })}>
-            <Trash2 aria-hidden className="size-4" />
-          </Button>
-        </span>
+      <div className="mt-3 flex flex-wrap items-center justify-end gap-2 text-xs">
+        {test.data && <span role="status" className={test.data.ok ? "text-ok" : "text-bad"}>{test.data.ok ? t("testSent") : t("testFailed", { reason: test.data.error ?? "" })}</span>}
+        <Button size="sm" onClick={() => test.mutate(name)} loading={test.isPending} disabled={!testable} disabledReason={testable ? undefined : t("testNeedsSaved")}>
+          <Send aria-hidden className="size-4" />
+          {t("testChannel")}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onRemove} disabled={disabled || usedBy.length > 0} disabledReason={usedBy.length ? t("channelInUse") : undefined} aria-label={t("removeChannel", { name })}>
+          <Trash2 aria-hidden className="size-4" />
+        </Button>
       </div>
-    </li>
+    </FoldRow>
   );
 }
 
@@ -313,18 +365,25 @@ function Chips<V extends string>({ label, all, chosen, onChange, disabled, rende
   );
 }
 
-function RouteCard({ r, channels, rules, taken, disabled, onChange, onRemove }: {
-  r: Route; channels: Record<string, Channel>; rules: RuleRef[]; taken: string[]; disabled: boolean; onChange: (r: Route) => void; onRemove: () => void;
+function RouteCard({ r, channels, rules, taken, disabled, opened, onToggle, onChange, onRemove }: {
+  r: Route; channels: Record<string, Channel>; rules: RuleRef[]; taken: string[]; disabled: boolean; opened: boolean; onToggle: () => void; onChange: (r: Route) => void; onRemove: () => void;
 }) {
   const t = useT(settingsMessages);
-  const volcanoes = [...new Map(rules.map((x) => [x.volcano, x.volcanoName])).entries()];
-  const ruleIds = [...new Set(rules.filter((x) => !r.volcanoes?.length || r.volcanoes.includes(x.volcano)).map((x) => x.id))];
+  const volcanoes = [...new Map([...(r.volcanoes ?? []).map((v) => [v, v] as const), ...rules.map((x) => [x.volcano, x.volcanoName] as const)]).entries()];
+  const ruleIds = [...new Set([...rules.filter((x) => !r.volcanoes?.length || r.volcanoes.includes(x.volcano)).map((x) => x.id), ...(r.rules ?? [])])];
   const nameBad = !r.name ? t("routeNameRequired") : taken.includes(r.name) ? t("routeNameTaken") : null;
   const escalate = (r.escalate_after_s ?? 0) > 0;
   const set = (p: Partial<Route>) => onChange({ ...r, ...p });
   const none = <V,>(v: V[]) => (v.length ? v : undefined);
+  const bad = !!nameBad || !r.channels.length || r.channels.some((c) => !channels[c]);
+  const summary = [
+    r.volcanoes?.length ? shortList(r.volcanoes.map((id) => volcanoes.find(([v]) => v === id)?.[1] ?? id), 3) : t("anyVolcano"),
+    r.rules?.length ? shortList(r.rules, 3) : t("anyRule"),
+    r.severities?.length ? r.severities.map((x) => t(`severity_${x}`)).join(", ") : t("anySeverity"),
+    escalate ? t("flowAfter", { min: formatNumber((r.escalate_after_s ?? 0) / 60) }) : r.transitions?.length ? r.transitions.map((x) => t(`transition_${x}`)).join(", ") : t("defaultTransitions"),
+  ].join(" · ");
   return (
-    <li className="rounded-lg bg-surface-2 p-3">
+    <FoldRow open={opened || bad} onToggle={onToggle} title={r.name || "?"} summary={summary}>
       <div className="mb-3 flex flex-wrap items-end gap-2">
         <div className="min-w-40 flex-1">
           <Field label={t("routeName")} error={nameBad}>
@@ -372,7 +431,7 @@ function RouteCard({ r, channels, rules, taken, disabled, onChange, onRemove }: 
           }}
         />
       </div>
-    </li>
+    </FoldRow>
   );
 }
 
@@ -400,44 +459,46 @@ function Flow({ rules, routes, channels }: { rules: RuleRef[]; routes: Route[]; 
   );
   const cell = "flex items-center gap-1.5 truncate text-xs";
   return (
-    <figure aria-label={t("routingFlow")}>
-      <div className="mb-1 grid grid-cols-[minmax(0,1fr)_2rem_minmax(0,1fr)_2rem_minmax(0,1fr)] text-xs font-medium text-fg-muted">
-        <span>{t("flowRules")}</span><span /><span>{t("flowRoutes")}</span><span /><span>{t("flowChannels")}</span>
-      </div>
-      <div className="grid grid-cols-[minmax(0,1fr)_2rem_minmax(0,1fr)_2rem_minmax(0,1fr)]">
-        <ul style={{ height: h }}>
-          {rules.length === 0 ? (
-            <li className={clsx(cell, "text-fg-subtle")} style={{ height: ROW }}>{t("flowNoRules")}</li>
-          ) : (
-            rules.map((x) => (
-              <li key={`${x.volcano}/${x.id}`} className={cell} style={{ height: ROW }} title={`${x.volcanoName} · ${x.name}`}>
-                <span aria-hidden className={clsx("size-2 shrink-0 rounded-full", SEVERITY_DOT[x.severity] ?? "bg-info")} />
-                <span className="truncate"><span className="text-fg-muted">{x.volcanoName} · </span>{x.name}</span>
+    <figure aria-label={t("routingFlow")} className="overflow-x-auto">
+      <div className="min-w-[32rem]">
+        <div className="mb-1 grid grid-cols-[minmax(0,1fr)_2rem_minmax(0,1fr)_2rem_minmax(0,1fr)] text-xs font-medium text-fg-muted">
+          <span>{t("flowRules")}</span><span /><span>{t("flowRoutes")}</span><span /><span>{t("flowChannels")}</span>
+        </div>
+        <div className="grid max-h-[26rem] grid-cols-[minmax(0,1fr)_2rem_minmax(0,1fr)_2rem_minmax(0,1fr)] overflow-y-auto" role="group" aria-label={t("routingFlow")} tabIndex={rows > 12 ? 0 : undefined}>
+          <ul style={{ height: h }}>
+            {rules.length === 0 ? (
+              <li className={clsx(cell, "text-fg-subtle")} style={{ height: ROW }}>{t("flowNoRules")}</li>
+            ) : (
+              rules.map((x) => (
+                <li key={`${x.volcano}/${x.id}`} className={cell} style={{ height: ROW }} title={`${x.volcanoName} · ${x.name}`}>
+                  <span aria-hidden className={clsx("size-2 shrink-0 rounded-full", SEVERITY_DOT[x.severity] ?? "bg-info")} />
+                  <span className="truncate"><span className="text-fg-muted">{x.volcanoName} · </span>{x.name}</span>
+                </li>
+              ))
+            )}
+          </ul>
+          {links(left)}
+          <ul style={{ height: h }}>
+            {routes.map((r, j) => (
+              <li key={j} className={clsx(cell, "font-medium", reached.has(j) ? "text-fg" : "text-fg-subtle")} style={{ height: ROW }}>
+                <span className="truncate rounded bg-surface-2 px-1.5 py-0.5">{r.name || "?"}</span>
+                {(r.escalate_after_s ?? 0) > 0 && <span className="shrink-0 text-fg-muted">{t("flowAfter", { min: formatNumber((r.escalate_after_s ?? 0) / 60) })}</span>}
               </li>
-            ))
-          )}
-        </ul>
-        {links(left)}
-        <ul style={{ height: h }}>
-          {routes.map((r, j) => (
-            <li key={j} className={clsx(cell, "font-medium", reached.has(j) ? "text-fg" : "text-fg-subtle")} style={{ height: ROW }}>
-              <span className="truncate rounded bg-surface-2 px-1.5 py-0.5">{r.name || "?"}</span>
-              {(r.escalate_after_s ?? 0) > 0 && <span className="shrink-0 text-fg-muted">{t("flowAfter", { min: formatNumber((r.escalate_after_s ?? 0) / 60) })}</span>}
-            </li>
-          ))}
-        </ul>
-        {links(right)}
-        <ul style={{ height: h }}>
-          {chNames.map((n) => {
-            const Icon = KIND_ICON[channels[n]!.kind];
-            return (
-              <li key={n} className={cell} style={{ height: ROW }}>
-                <Icon aria-hidden className="size-3.5 shrink-0 text-fg-muted" />
-                <span className="truncate">{n}</span>
-              </li>
-            );
-          })}
-        </ul>
+            ))}
+          </ul>
+          {links(right)}
+          <ul style={{ height: h }}>
+            {chNames.map((n) => {
+              const Icon = KIND_ICON[channels[n]!.kind];
+              return (
+                <li key={n} className={cell} style={{ height: ROW }}>
+                  <Icon aria-hidden className="size-3.5 shrink-0 text-fg-muted" />
+                  <span className="truncate">{n}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       </div>
       <figcaption className="sr-only">{t("flowSummary", { links: left.length, routes: routes.length, channels: chNames.length })}</figcaption>
     </figure>

@@ -1,8 +1,9 @@
 /** How a volcano's reports are laid out, written on the page itself with the last period's data in it. */
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router";
-import { ArrowLeft, Download, FileText, MoreHorizontal, RefreshCw, Trash2, Upload } from "lucide-react";
+import { useNavigate } from "react-router";
+import { Download, FileText, RefreshCw, Trash2, Upload } from "lucide-react";
 import { useLocale, useNotify } from "@openkaldera/app-sdk";
+import { useUnsaved } from "@openkaldera/sdk";
 import { Alert, Button, Checkbox, ConfirmDialog, EmptyState, ErrorState, FormField, Input, Loading, PageHeader, Select, usePageTitle } from "@openkaldera/ui";
 import { useDeleteTemplate, usePicture, usePreview, useSaveTemplate, useTemplate, type TemplateInput } from "../api/hooks";
 import { layoutSchema, REPORT_KINDS, templateSchema, type Report, type ReportDocument, type Template, type Volcano } from "../api/schemas";
@@ -10,11 +11,11 @@ import { exampleTemplate } from "../document/example";
 import { PictureButton } from "../document/PictureButton";
 import { BlockOptions, Section } from "../editor/BlockOptions";
 import { setAttrs } from "../editor/commands";
-import { Menu } from "@openkaldera/ui";
 import { schema, toNode } from "../editor/schema";
 import type { Editor } from "../editor/useEditor";
 import { DeskFrame, DocumentDesk } from "../editor/Workspace";
 import { needsData } from "../reports/ReportDesk";
+import { MoreMenu } from "../shared/MoreMenu";
 import { op } from "../shared/paths";
 import { useVolcano } from "../shared/volcano";
 import { useOT } from "../text";
@@ -63,12 +64,6 @@ function Header({ volcano, actions }: { volcano: Volcano; actions?: React.ReactN
     <PageHeader
       title={t("templateTitle")}
       description={t("templateDescription", { volcano: volcano.display_name || volcano.id })}
-      breadcrumbs={
-        <Link to={op("settings")} className="inline-flex items-center gap-1 text-link hover:underline">
-          <ArrowLeft aria-hidden className="size-3.5" />
-          {t("settingsTitle")}
-        </Link>
-      }
       actions={actions}
     />
   );
@@ -122,12 +117,11 @@ function TemplateEditor({ volcano, saved, start }: { volcano: Volcano; saved: Te
         notify({ type: "success", header: t("templateSaved") });
       },
     });
+  const [gone, setGone] = useState(false);
+  useUnsaved(dirty && !gone);
   useEffect(() => {
-    if (!dirty) return;
-    const leave = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", leave);
-    return () => window.removeEventListener("beforeunload", leave);
-  }, [dirty]);
+    if (gone) navigate(op("settings"));
+  }, [gone]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const download = () => {
     const { volcano: _v, version: _n, ...rest } = x;
@@ -166,25 +160,19 @@ function TemplateEditor({ volcano, saved, start }: { volcano: Volcano; saved: Te
         meta={
           <span className="px-1.5" role="status">
             {t("templateOf", { volcano: volcano.display_name || volcano.id })} · {t(dirty ? "save_waiting" : "save_saved")}
+            {preview.isPending && ` · ${t("refreshing")}`}
           </span>
         }
         actions={
           <>
-            <Button size="sm" loading={preview.isPending} disabled={!readable} onClick={() => fill(x)}>
-              <RefreshCw aria-hidden className="size-4" />
-              {t("readAgain")}
-            </Button>
-            <Menu
-              label={t("moreActions")}
-              className="flex size-8 items-center justify-center rounded-control bg-tonal text-fg hover:bg-tonal-hover"
+            <MoreMenu
               items={[
+                { key: "read", icon: RefreshCw, label: t("readAgain"), disabled: !readable || preview.isPending, onSelect: () => fill(x) },
                 { key: "in", icon: Upload, label: t("importTemplate"), onSelect: () => file.current?.click() },
                 { key: "out", icon: Download, label: t("exportTemplate"), onSelect: download },
                 ...(saved ? [{ key: "del", icon: Trash2, label: t("deleteTemplate"), danger: true, rule: true, onSelect: () => setAsking(true) }] : []),
               ]}
-            >
-              <MoreHorizontal aria-hidden className="size-4" />
-            </Menu>
+            />
             <Button size="sm" variant="primary" loading={save.isPending} disabled={!!why} disabledReason={why} onClick={store}>
               {t("saveTemplate")}
             </Button>
@@ -224,7 +212,7 @@ function TemplateEditor({ volcano, saved, start }: { volcano: Volcano; saved: Te
         busy={del.isPending}
         error={del.error}
         onCancel={() => setAsking(false)}
-        onConfirm={() => del.mutate(volcano.id, { onSuccess: () => navigate(op("settings")) })}
+        onConfirm={() => del.mutate(volcano.id, { onSuccess: () => setGone(true) })}
       />
     </>
   );

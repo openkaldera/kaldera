@@ -1,7 +1,7 @@
 /** Event depth through time: a cluster deepening or rising shows here first. */
 import { extent, markerRadius, ticks } from "./geometry";
 import { localTime } from "../shared/util";
-import { Common, DEPTH_M as M, DEPTH_TITLE_Y, Dot, Links, useWidth } from "./marks";
+import { Common, Dot, Links, M, useWidth } from "./marks";
 
 export function DepthTime(c: Common & { depth: [number, number]; summitKm: number; height?: number }) {
   const [ref, w] = useWidth(300);
@@ -30,7 +30,6 @@ export function DepthTime(c: Common & { depth: [number, number]; summitKm: numbe
             {days > 2 ? localTime(t, c.tz).slice(5, 10) : localTime(t, c.tz).slice(11, 16)}
           </text>
         ))}
-        <text x={4} y={DEPTH_TITLE_Y} className="fill-fg-muted text-xs">{c.axes.depth}</text>
         <Links c={c} at={(p) => [st(p.t), sd(p.depth_km)]} />
         {c.placed.map((p) => (
           <Dot key={p.key} p={p} cx={st(p.t)} cy={sd(p.depth_km)} r={markerRadius(p.magnitude, 0.75)} c={c} />

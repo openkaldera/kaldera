@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { UsersRound } from "lucide-react";
 import { dayEnd, formatDateTime, useInputZone, useT } from "@openkaldera/app-sdk";
 import { useIamGroups, usePlatformPermissions, useUpdateIamUser, type IamUser } from "@openkaldera/sdk";
-import { Button, Container, Field, Input } from "@openkaldera/ui";
+import { Button, Container, ErrorState, Field, Input, Loading } from "@openkaldera/ui";
 import { accessMessages } from "./messages";
 import { dateValue } from "./model";
 
@@ -19,23 +19,19 @@ export function AccountExpiry({ user }: { user: IamUser }) {
     update.mutate({ expires_at: dayEnd(ends, zone.zone) });
   };
   return (
-    <Container title={t("accountTitle")} description={t("accountDescription")}>
-      <form onSubmit={save} className="flex flex-col gap-5">
-        <div className="max-w-xs">
-          <Field label={zone.label(t("accountEnds"))} hint={t("accountEndsHint")}>
-            <Input type="date" value={ends} onChange={(e) => setEnds(e.target.value)} />
-          </Field>
-        </div>
-        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-4">
-          <span role="status" className={`text-sm ${update.error ? "text-bad" : "text-fg-muted"}`}>
-            {update.error ? t("saveFailed", { reason: update.error.message }) : update.isSuccess ? t("saved") : ""}
-          </span>
-          <Button type="submit" loading={update.isPending} disabledReason={perms.reason("iam.users.update")}>
-            {t("saveAccount")}
-          </Button>
-        </div>
-      </form>
-    </Container>
+    <form onSubmit={save} className="flex flex-col gap-2">
+      <Field label={zone.label(t("accountEnds"))} hint={t("accountEndsHint")}>
+        <Input type="date" value={ends} onChange={(e) => setEnds(e.target.value)} />
+      </Field>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" size="sm" loading={update.isPending} disabledReason={perms.reason("iam.users.update")}>
+          {t("saveAccount")}
+        </Button>
+        <span role="status" className={`text-sm ${update.error ? "text-bad" : "text-fg-muted"}`}>
+          {update.error ? t("saveFailed", { reason: update.error.message }) : update.isSuccess ? t("saved") : ""}
+        </span>
+      </div>
+    </form>
   );
 }
 
@@ -45,8 +41,12 @@ export function UserGroups({ email }: { email: string }) {
   const groups = useIamGroups();
   const mine = (groups.data ?? []).flatMap((g) => g.members.filter((m) => m.user === email).map((m) => ({ g, m })));
   return (
-    <Container title={t("userGroupsTitle")} description={t("userGroupsDescription")}>
-      {mine.length === 0 ? (
+    <Container title={t("userGroupsTitle")}>
+      {groups.isPending ? (
+        <Loading label={t("loadingGroups")} />
+      ) : groups.isError ? (
+        <ErrorState error={groups.error} onRetry={() => groups.refetch()} />
+      ) : mine.length === 0 ? (
         <p className="text-sm text-fg-muted">{t("userNoGroups")}</p>
       ) : (
         <ul className="flex flex-col divide-y divide-line">

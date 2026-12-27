@@ -8,7 +8,7 @@ import { cameraName, localDay } from "../model";
 import { fmt, useCamerasT } from "../text";
 import { MediaImage } from "./MediaImage";
 import { Viewer } from "./Viewer";
-import { useAppPath } from "./ViewSwitch";
+import { useAppPath } from "./path";
 
 /** The viewer loads older pages as it reaches the end. */
 export function FrameGrid({ cameras, from, to, pageSize = 60 }: { cameras: MediaStream[]; from: string; to: string; pageSize?: number }) {

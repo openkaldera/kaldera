@@ -40,8 +40,8 @@ export function MessageStep({ draft, onChange }: { draft: BroadcastInput; onChan
   const tz = draft.timezone;
   const exp = cap.expires ? epochToZoned(Date.parse(cap.expires), tz) : { date: "", time: "" };
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem] 2xl:grid-cols-[minmax(0,1fr)_28rem]">
-      <div className="flex min-w-0 flex-col gap-6">
+    <div className="grid gap-[var(--d-gap)] xl:grid-cols-[minmax(0,1fr)_24rem] 2xl:grid-cols-[minmax(0,1fr)_28rem]">
+      <div className="flex min-w-0 flex-col gap-[var(--d-gap)]">
         <Container title={t("msgSource")}>
           <div className="grid gap-4 md:grid-cols-2">
             <Field label={t("fTemplate")} hint={t("fTemplateHint")}>
@@ -72,10 +72,10 @@ export function MessageStep({ draft, onChange }: { draft: BroadcastInput; onChan
         </Container>
 
         {vars.length > 0 && (
-          <Container title={t("fillVariables")} description={t("fillVariablesHint")}>
+          <Container title={t("fillVariables")}>
             <div className="grid gap-3 sm:grid-cols-2">
               {vars.map((v) => (
-                <Field key={v} label={(BROADCAST_VARIABLES as readonly string[]).includes(v) ? t(`var_${v as (typeof BROADCAST_VARIABLES)[number]}`) : v} hint={`{{${v}}}`}>
+                <Field key={v} label={(BROADCAST_VARIABLES as readonly string[]).includes(v) ? t(`var_${v as (typeof BROADCAST_VARIABLES)[number]}`) : v}>
                   <Input value={draft.variables[v] ?? ""} onChange={(e) => onChange({ ...draft, variables: { ...draft.variables, [v]: e.target.value } })} />
                 </Field>
               ))}
@@ -85,7 +85,7 @@ export function MessageStep({ draft, onChange }: { draft: BroadcastInput; onChan
 
         <Container
           title={t("templateMessages")}
-          description={draft.channels.length ? t("msgChannelsHint") : t("msgNoChannels")}
+          description={draft.channels.length ? undefined : t("msgNoChannels")}
           actions={
             <>
               {missing.map((l) => (

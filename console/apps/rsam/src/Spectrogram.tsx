@@ -25,6 +25,7 @@ export function Spectrogram({
   start,
   end,
   height,
+  axis = true,
   onRangeChange,
   events,
 }: {
@@ -35,6 +36,8 @@ export function Spectrogram({
   end: number;
   /** The whole figure: the plot, its time axis and the row under it. */
   height: number;
+  /** Whether the times are written under the plot; off when a chart below it has them. */
+  axis?: boolean;
   onRangeChange?: (r: { start: number; end: number }) => void;
   events: ChartEvent[];
 }) {
@@ -48,8 +51,9 @@ export function Spectrogram({
   const [drag, setDrag] = useState<{ from: number; to: number } | null>(null);
 
   const nb = bands.length;
+  const axisH = axis ? AXIS_H : 4;
   const plotW = Math.max(0, width - PLOT_LEFT - PLOT_RIGHT);
-  const plotH = Math.max(MIN_BAND_PX * nb, height - AXIS_H - TOP - FOOT_H);
+  const plotH = Math.max(MIN_BAND_PX * nb, height - axisH - TOP - FOOT_H);
   const bandPx = plotH / nb;
   const cols = Math.round(plotW);
 
@@ -71,7 +75,7 @@ export function Spectrogram({
     const el = canvas.current;
     if (!el || width === 0) return;
     const dpr = window.devicePixelRatio || 1;
-    const h = plotH + AXIS_H + TOP;
+    const h = plotH + axisH + TOP;
     el.width = Math.round(width * dpr);
     el.height = Math.round(h * dpr);
     let ctx: CanvasRenderingContext2D | null = null;
@@ -155,9 +159,9 @@ export function Spectrogram({
       ctx.moveTo(x, top + plotH);
       ctx.lineTo(x, top + plotH + 4);
       ctx.stroke();
-      ctx.fillText(tickText(tick, step, end - start), x, top + plotH + 7);
+      if (axis) ctx.fillText(tickText(tick, step, end - start), x, top + plotH + 7);
     }
-  }, [grid, limits, rows, bands, nb, width, plotW, plotH, cols, bandPx, start, end, theme, zone, events]);
+  }, [grid, limits, rows, bands, nb, width, plotW, plotH, cols, bandPx, start, end, theme, zone, events, axis, axisH]);
 
   const colTime = (c: number) => start + ((c + 0.5) / Math.max(1, cols)) * (end - start);
   const valueText = (v: number) => (Number.isFinite(v) ? t("amplitudeValue", { value: formatNumber(v, { maximumFractionDigits: 0 }) }) : t("noData"));
@@ -245,7 +249,7 @@ export function Spectrogram({
       <figcaption id={`${id}-label`} className="sr-only">
         {label}
       </figcaption>
-      <div ref={host} className="relative w-full select-none" style={{ height: plotH + AXIS_H + TOP }}>
+      <div ref={host} className="relative w-full select-none" style={{ height: plotH + axisH + TOP }}>
         <canvas
           ref={canvas}
           role="img"
@@ -263,9 +267,6 @@ export function Spectrogram({
           }}
           onPointerUp={onUp}
         />
-        <span className="absolute text-xs text-fg-muted" style={{ left: 0, top: plotH + TOP + 6 }} aria-hidden>
-          {t("hz")}
-        </span>
         {cursor && <div aria-hidden className="pointer-events-none absolute w-px bg-white" style={{ left: cursorX, top: TOP, height: plotH, boxShadow: OUTLINE }} />}
         {cursor && (
           <div
@@ -293,9 +294,9 @@ export function Spectrogram({
           title={t("spectroHelp")}
           onKeyDown={onKey}
           onFocus={() => cursor === null && cols > 0 && setCursor({ col: cols - 1, band: Math.floor(nb / 2) })}
-          className="min-w-0 flex-1 rounded-control px-[min(0.75rem,var(--d-pad))] py-1.5 text-end text-xs tabular-nums text-fg-muted focus-visible:outline-2 focus-visible:outline-accent"
+          className="min-h-7 min-w-0 flex-1 rounded-control px-[min(0.75rem,var(--d-pad))] py-1.5 text-end text-xs tabular-nums text-fg-muted focus-visible:outline-2 focus-visible:outline-accent"
         >
-          {readout || t("spectroHint")}
+          {readout}
         </div>
       </div>
       <p id={`${id}-help`} className="sr-only">

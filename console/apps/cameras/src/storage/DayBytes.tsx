@@ -3,7 +3,7 @@ import { fmt, useCamerasT } from "../text";
 
 const dayLabel = (day: string) => formatDateTime(`${day}T00:00:00Z`, { day: "numeric", month: "short", timeZone: "UTC" });
 
-export function DayBytes({ days, height = 120 }: { days: { day: string; bytes: number }[]; height?: number }) {
+export function DayBytes({ days, height }: { days: { day: string; bytes: number }[]; height: number }) {
   const t = useCamerasT();
   const W = 600;
   const n = Math.max(1, days.length);
@@ -16,6 +16,7 @@ export function DayBytes({ days, height = 120 }: { days: { day: string; bytes: n
   const ticks = days.filter((_, i) => i === 0 || i === n - 1 || i === Math.floor((n - 1) / 2));
   return (
     <figure className="w-full">
+      <div aria-hidden className="mb-1 text-xs tabular-nums text-fg-muted">{total > 0 ? fmt.bytes(max) : ""}</div>
       <svg role="img" aria-label={name} viewBox={`0 0 ${W} ${height}`} preserveAspectRatio="none" className="block w-full" style={{ height }}>
         <line x1={0} x2={W} y1={height - 0.5} y2={height - 0.5} stroke="var(--c-line)" />
         {days.map((d, i) => {

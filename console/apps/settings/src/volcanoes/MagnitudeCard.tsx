@@ -2,7 +2,7 @@ import { useT } from "@openkaldera/app-sdk";
 import { Container, Field, Input, Select, Textarea } from "@openkaldera/ui";
 import type { WoodAnderson } from "../api/volcanoSettings";
 import { settingsMessages } from "../messages";
-import { Num, type Edit } from "./fields";
+import { MoreFields, Num, type Edit } from "./fields";
 
 /** How events are typed and how large they are. */
 export function Magnitude({ d, set, disabled }: Edit) {
@@ -31,26 +31,36 @@ export function Magnitude({ d, set, disabled }: Edit) {
             />
           </Field>
         </div>
-        <div className="col-span-2 grid grid-cols-1 items-start gap-3 sm:grid-cols-3">
-          <Num label={t("mlConstant")} hint={t("mlHint")} value={d.magnitude?.ml_constant} onChange={(v) => set((x) => ({ ...x, magnitude: { ...x.magnitude, ml_constant: v } }))} disabled={disabled} />
-          <Num label={t("mlDistanceA")} hint={t("mlDistanceHint")} value={d.magnitude?.ml_distance?.a} onChange={(v) => setMlDistance({ a: v })} disabled={disabled} />
-          <Num label={t("mlDistanceB")} value={d.magnitude?.ml_distance?.b} onChange={(v) => setMlDistance({ b: v })} disabled={disabled} />
+        <div className="col-span-2">
+          <MoreFields label={t("mlMore")}>
+            <p className="text-xs text-fg-muted">{t("mlHint")} {t("mlDistanceHint")}</p>
+            <div className="grid grid-cols-2 items-start gap-3 sm:grid-cols-3">
+              <Num label={t("mlConstant")} value={d.magnitude?.ml_constant} onChange={(v) => set((x) => ({ ...x, magnitude: { ...x.magnitude, ml_constant: v } }))} disabled={disabled} />
+              <Num label={t("mlDistanceA")} value={d.magnitude?.ml_distance?.a} onChange={(v) => setMlDistance({ a: v })} disabled={disabled} />
+              <Num label={t("mlDistanceB")} value={d.magnitude?.ml_distance?.b} onChange={(v) => setMlDistance({ b: v })} disabled={disabled} />
+            </div>
+          </MoreFields>
         </div>
-        <div className="col-span-2 grid grid-cols-2 items-start gap-3 sm:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))]">
-          <Field label={t("waAmplitude")} hint={t("waHint")}>
-            <Select
-              value={d.magnitude?.wa?.amplitude ?? "zero-to-peak"}
-              disabled={disabled}
-              onChange={(e) => setWa({ amplitude: e.target.value as "zero-to-peak" | "peak-to-peak" })}
-              options={[
-                { value: "zero-to-peak", label: t("waZeroToPeak") },
-                { value: "peak-to-peak", label: t("waPeakToPeak") },
-              ]}
-            />
-          </Field>
-          <Num label={t("waA")} value={d.magnitude?.wa?.a} onChange={(v) => setWa({ a: v })} disabled={disabled} />
-          <Num label={t("waB")} value={d.magnitude?.wa?.b} onChange={(v) => setWa({ b: v })} disabled={disabled} />
-          <Num label={t("waC")} value={d.magnitude?.wa?.c} onChange={(v) => setWa({ c: v })} disabled={disabled} />
+        <div className="col-span-2">
+          <MoreFields label={t("waMore")}>
+            <p className="text-xs text-fg-muted">{t("waHint")}</p>
+            <div className="grid grid-cols-2 items-start gap-3 sm:grid-cols-4">
+              <Field label={t("waAmplitude")}>
+                <Select
+                  value={d.magnitude?.wa?.amplitude ?? "zero-to-peak"}
+                  disabled={disabled}
+                  onChange={(e) => setWa({ amplitude: e.target.value as "zero-to-peak" | "peak-to-peak" })}
+                  options={[
+                    { value: "zero-to-peak", label: t("waZeroToPeak") },
+                    { value: "peak-to-peak", label: t("waPeakToPeak") },
+                  ]}
+                />
+              </Field>
+              <Num label={t("waA")} value={d.magnitude?.wa?.a} onChange={(v) => setWa({ a: v })} disabled={disabled} />
+              <Num label={t("waB")} value={d.magnitude?.wa?.b} onChange={(v) => setWa({ b: v })} disabled={disabled} />
+              <Num label={t("waC")} value={d.magnitude?.wa?.c} onChange={(v) => setWa({ c: v })} disabled={disabled} />
+            </div>
+          </MoreFields>
         </div>
       </div>
     </Container>

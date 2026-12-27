@@ -1,11 +1,12 @@
 /**
  * The shifts of the last days as a grid: a row per post, a cell per shift, filled by how many observations it holds
- * and marked when signed. Below, the same shifts as a list.
+ * and marked when signed. Below, the same shifts day by day.
  */
+import { useState } from "react";
 import { Link } from "react-router";
 import { Lock } from "lucide-react";
 import { VolcanoMissing } from "@openkaldera/registry";
-import { Badge, Card, EmptyState, ErrorState, Loading, PageHeader, useNow } from "@openkaldera/ui";
+import { Badge, Card, EmptyState, ErrorState, Loading, PageHeader, Pager, SegmentedControl, useNow, usePaged } from "@openkaldera/ui";
 import { usePosts, useShifts } from "../api/hooks";
 import type { Shift } from "../api/schemas";
 import { op } from "../shared/paths";
@@ -14,6 +15,8 @@ import { fmt, useOT } from "../text";
 
 const DAY = 86_400_000;
 const DAYS = 7;
+
+const overdue = (s: Shift, now: number) => s.status !== "signed" && Date.parse(s.end) < now;
 
 export function LogPage() {
   const t = useOT();
@@ -37,48 +40,33 @@ export function LogPage() {
       <PageHeader title={t("shiftsTitle")} description={t("shiftsDescription", { volcano: volcano.display_name })} />
       {shifts.isError ? (
         <ErrorState error={shifts.error} onRetry={() => shifts.refetch()} />
-      ) : shifts.isPending ? (
+      ) : shifts.isPending || posts.isPending ? (
         <Loading label={t("loading")} />
       ) : list.length === 0 ? (
         <EmptyState title={t("noShifts")} description={t("noShiftsBody")} />
       ) : (
         <>
+          {posts.isError && (
+            <div className="mb-4">
+              <ErrorState error={posts.error} onRetry={() => posts.refetch()} />
+            </div>
+          )}
           <Card className="mb-4 p-4">
-            <h2 className="mb-1 text-sm font-semibold text-fg">{t("shiftGridTitle", { days: DAYS })}</h2>
-            <p className="mb-3 text-xs text-fg-muted">{t("shiftGridHint")}</p>
+            <h2 className="mb-3 text-sm font-semibold text-fg">{t("shiftGridTitle", { days: DAYS })}</h2>
             <ShiftGrid rows={rows} names={names} shifts={list} from={Date.parse(from)} to={now} tz={tz} />
           </Card>
-          <Card>
-            <ul className="divide-y divide-line">
-              {list.map((s) => (
-                <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
-                  <Link to={op(`shifts/${encodeURIComponent(s.id)}`)} className="min-w-0 font-semibold text-link hover:underline">
-                    {names.get(s.post_id) ?? s.post_id}
-                  </Link>
-                  <span className="text-sm text-fg">
-                    {fmt.date(s.start, tz)} · {fmt.time(s.start, tz)}–{fmt.time(s.end, tz)}
-                  </span>
-                  <span className="text-sm text-fg-muted">{t("entryCount", { count: s.entry_count })}</span>
-                  {s.observers.length > 0 && <span className="truncate text-xs text-fg-muted">{s.observers.join(", ")}</span>}
-                  <span className="ms-auto">
-                    {s.status === "signed" ? (
-                      <Badge tone="ok">
-                        <Lock aria-hidden className="size-3" />
-                        {t("shiftSignedBy", { who: s.signed_by })}
-                      </Badge>
-                    ) : (
-                      <Badge tone={Date.parse(s.end) < now ? "warn" : "info"}>{t(Date.parse(s.end) < now ? "shiftUnsigned" : "shiftOpen")}</Badge>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </Card>
+          <ShiftList shifts={list} names={names} now={now} tz={tz} />
         </>
       )}
     </>
   );
 }
+
+const LEGEND = [
+  { label: "shiftSigned", mark: "border border-fg", is: (s: Shift) => s.status === "signed" },
+  { label: "shiftUnsigned", mark: "border-2 border-dashed border-warn", is: overdue },
+  { label: "shiftOpen", mark: "", is: (s: Shift, now: number) => s.status !== "signed" && !overdue(s, now) },
+] as const;
 
 function ShiftGrid({ rows, names, shifts, from, to, tz }: { rows: string[]; names: Map<string, string>; shifts: Shift[]; from: number; to: number; tz: string }) {
   const t = useOT();
@@ -98,19 +86,20 @@ function ShiftGrid({ rows, names, shifts, from, to, tz }: { rows: string[]; name
                 const b = Math.min(to, Date.parse(s.end));
                 if (b <= a) return null;
                 const signed = s.status === "signed";
-                const label = t("shiftCell", { post: names.get(post) ?? post, from: fmt.dateTime(s.start, tz), count: s.entry_count, status: t(signed ? "shiftSigned" : "shiftOpen") });
+                const late = overdue(s, to);
+                const label = t("shiftCell", { post: names.get(post) ?? post, from: fmt.dateTime(s.start, tz), count: s.entry_count, status: t(signed ? "shiftSigned" : late ? "shiftUnsigned" : "shiftOpen") });
                 return (
                   <Link
                     key={s.id}
                     to={op(`shifts/${encodeURIComponent(s.id)}`)}
                     aria-label={label}
                     title={label}
-                    className="absolute inset-y-0.5 rounded-sm border focus-visible:outline-2 focus-visible:outline-accent"
+                    className={`absolute inset-y-0.5 rounded-sm focus-visible:outline-2 focus-visible:outline-accent ${late ? "border-2 border-dashed" : "border"}`}
                     style={{
                       left: `${((a - from) / span) * 100}%`,
                       width: `max(4px, calc(${((b - a) / span) * 100}% - 2px))`,
                       background: `color-mix(in srgb, var(--c-accent) ${20 + (s.entry_count / most) * 70}%, transparent)`,
-                      borderColor: signed ? "var(--c-fg)" : "transparent",
+                      borderColor: signed ? "var(--c-fg)" : late ? "var(--c-warn)" : "transparent",
                     }}
                   />
                 );
@@ -129,16 +118,75 @@ function ShiftGrid({ rows, names, shifts, from, to, tz }: { rows: string[]; name
         </div>
       </div>
       <p className="flex flex-wrap items-center gap-3 text-xs text-fg-muted">
-        <span className="inline-flex items-center gap-1">
-          <span aria-hidden className="inline-block h-3 w-5 rounded-sm border border-fg" style={{ background: "color-mix(in srgb, var(--c-accent) 55%, transparent)" }} />
-          {t("legendSigned")}
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <span aria-hidden className="inline-block h-3 w-5 rounded-sm" style={{ background: "color-mix(in srgb, var(--c-accent) 55%, transparent)" }} />
-          {t("legendOpen")}
-        </span>
+        {LEGEND.filter((l) => shifts.some((x) => l.is(x, to))).map((l) => (
+          <span key={l.label} className="inline-flex items-center gap-1">
+            <span aria-hidden className={`inline-block h-3 w-5 rounded-sm ${l.mark}`} style={{ background: "color-mix(in srgb, var(--c-accent) 55%, transparent)" }} />
+            {t(l.label)}
+          </span>
+        ))}
         <span>{t("legendShade")}</span>
       </p>
     </div>
+  );
+}
+
+function ShiftList({ shifts, names, now, tz }: { shifts: Shift[]; names: Map<string, string>; now: number; tz: string }) {
+  const t = useOT();
+  const [show, setShow] = useState<"all" | "unsigned">("all");
+  const unsigned = shifts.filter((s) => overdue(s, now));
+  const { rows, pager } = usePaged(show === "all" ? shifts : unsigned, show);
+  const days: { day: string; shifts: Shift[] }[] = [];
+  for (const s of rows) {
+    const day = fmt.date(s.start, tz);
+    if (days.at(-1)?.day === day) days.at(-1)!.shifts.push(s);
+    else days.push({ day, shifts: [s] });
+  }
+  return (
+    <Card>
+      <div className="px-4 pt-3">
+        <SegmentedControl
+          label={t("shiftsShown")}
+          value={show}
+          onChange={setShow}
+          options={[
+            { value: "all", label: t("shiftsAll"), count: shifts.length },
+            { value: "unsigned", label: t("shiftUnsigned"), count: unsigned.length },
+          ]}
+        />
+      </div>
+      {rows.length === 0 && <p className="px-4 py-6 text-sm text-fg-muted">{t("noneUnsigned")}</p>}
+      {days.map((d) => (
+        <section key={d.day} className="px-4 pt-4 last-of-type:pb-3">
+          <h2 className="mb-1 text-sm font-semibold text-fg">{d.day}</h2>
+          <ul>
+            {d.shifts.map((s) => (
+              <li key={s.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 py-1.5 text-sm md:grid md:grid-cols-[7rem_minmax(0,1fr)_8rem_minmax(0,20rem)]">
+                <span className="tabular-nums text-fg-muted">
+                  {fmt.time(s.start, tz)}–{fmt.time(s.end, tz)}
+                </span>
+                <span className="min-w-0">
+                  <Link to={op(`shifts/${encodeURIComponent(s.id)}`)} className="font-medium text-link hover:underline">
+                    {names.get(s.post_id) ?? s.post_id}
+                  </Link>
+                  {s.observers.some((o) => o !== s.signed_by) && <span className="ms-2 break-words text-xs text-fg-muted">{s.observers.join(", ")}</span>}
+                </span>
+                <span className="tabular-nums text-fg-muted">{t("entryCount", { count: s.entry_count })}</span>
+                <span className="min-w-0">
+                  {s.status === "signed" ? (
+                    <span className="inline-flex max-w-full items-center gap-1.5 text-fg-muted">
+                      <Lock aria-hidden className="size-3 shrink-0" />
+                      <span className="truncate">{t("shiftSignedBy", { who: s.signed_by })}</span>
+                    </span>
+                  ) : (
+                    <Badge tone={overdue(s, now) ? "warn" : "info"}>{t(overdue(s, now) ? "shiftUnsigned" : "shiftOpen")}</Badge>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {pager.total > 25 && <Pager {...pager} noun={t("shiftsNoun")} />}
+    </Card>
   );
 }

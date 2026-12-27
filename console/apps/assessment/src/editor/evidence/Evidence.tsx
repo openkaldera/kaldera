@@ -10,7 +10,7 @@ import type { EventType, Snapshot, Volcano } from "../../api/schemas";
 import { assessmentMessages } from "../../messages";
 import { AlertsList } from "./AlertsList";
 import { CountsChart, type Series } from "./CountsChart";
-import { EvidenceTiles } from "./EvidenceTiles";
+import { EvidenceFigures } from "./EvidenceFigures";
 import { HypoPlot } from "./HypoPlot";
 import { TypeComparison } from "./TypeComparison";
 import { VisualObservations } from "./VisualObservations";
@@ -50,27 +50,27 @@ export function Evidence({ s, tz, volcano, types, canRefresh, refreshing, onRefr
           </span>
         </p>
       )}
-      <EvidenceTiles s={s} typeName={(c) => info(c).name} />
+      <EvidenceFigures s={s} typeName={(c) => info(c).name} />
       <Card>
-        <CardHeader title={t(s.bin === "hour" ? "countsPerHour" : "countsPerDay")} description={t("countsDescription", { zone: zoneLabel(tz) })} />
-        <div className="grid gap-6 p-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <CountsChart label={t("countsChartLabel", { count: s.totals.events })} bins={bins} series={series} bin={s.bin} tz={tz} />
+        <CardHeader title={t(s.bin === "hour" ? "countsPerHour" : "countsPerDay")} description={t("countsZone", { zone: zoneLabel(tz) })} />
+        <div className="flex flex-col gap-5 px-4 pb-4 pt-1">
+          <CountsChart label={t("countsChartLabel", { count: s.totals.events })} bins={bins} series={series} bin={s.bin} tz={tz} height={280} />
           <TypeComparison s={s} typeInfo={info} />
         </div>
       </Card>
       <Card>
-        <CardHeader title={t("hypoTitle", { count: s.hypocentres.located })} description={t("hypoDescription")} />
-        <div className="p-4">
+        <CardHeader title={t("alertsTitle", { count: s.alerts.length })} />
+        <div className="px-4 pb-3">
+          <AlertsList alerts={s.alerts} tz={tz} />
+        </div>
+      </Card>
+      <Card>
+        <CardHeader title={t("hypoTitle", { count: s.hypocentres.located })} />
+        <div className="px-4 pb-4 pt-1">
           <HypoPlot rows={s.hypocentres.rows} summit={summit} color={(c) => info(c).color} />
         </div>
       </Card>
       {period && <VisualObservations volcano={period.volcano} from={period.from} to={period.to} />}
-      <Card>
-        <CardHeader title={t("alertsTitle", { count: s.alerts.length })} />
-        <div className="px-4 pb-2">
-          <AlertsList alerts={s.alerts} tz={tz} />
-        </div>
-      </Card>
     </div>
   );
 }

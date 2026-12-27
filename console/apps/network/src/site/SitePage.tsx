@@ -2,15 +2,15 @@ import { useMemo } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { Archive, EyeOff } from "lucide-react";
 import { useT } from "@openkaldera/app-sdk";
-import { formatNumber, useGateways, useLiveFeeds, usePermissions, useStationStatus } from "@openkaldera/sdk";
-import { EmptyState, ErrorState, Loading, PageHeader, StatusIndicator, Tabs } from "@openkaldera/ui";
+import { useGateways, useLiveFeeds, usePermissions, useStationStatus } from "@openkaldera/sdk";
+import { EmptyState, ErrorState, Loading, PageHeader, SegmentedControl, StatusIndicator, tabId, Tabs } from "@openkaldera/ui";
 import {
   ChangeHistory,
   Gallery,
-  hasGeo,
   KIND_LABEL,
   isCurrent,
   isRetired,
+  ROLE_LABEL,
   workRecords,
   WorkLog,
   siteLabel,
@@ -29,10 +29,11 @@ import { SiteOverviewTab } from "./SiteOverviewTab";
 import { SiteReadingsTab } from "./SiteReadingsTab";
 import { SiteSurveysTab } from "./SiteSurveysTab";
 
-const TABS = ["overview", "rooms", "cameras", "maintenance", "media", "surveys", "readings", "history", "access"] as const;
+/** Related sections share one tab; `?tab=` names the section, so a link opens straight to it. */
+const GROUPS = [["overview"], ["rooms"], ["cameras"], ["maintenance", "history"], ["surveys", "readings", "media"], ["access"]] as const;
 /** Places with buildings: their rooms are on a tab of their own. */
 const BUILDINGS = ["office", "post", "depot"];
-type Tab = (typeof TABS)[number];
+type Tab = (typeof GROUPS)[number][number];
 
 export function SitePage() {
   const t = useT(networkMessages);
@@ -41,7 +42,7 @@ export function SitePage() {
   const status = useStationStatus();
   const gateways = useGateways();
   const [params, setParams] = useSearchParams();
-  const tab: Tab = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as Tab) : "overview";
+  const tab = GROUPS.flat().find((x) => x === params.get("tab")) ?? "overview";
 
   if (net.isPending) return <Loading label={t("loadingSite")} />;
   if (net.isError) return <ErrorState error={net.error} onRetry={() => net.refetch()} />;
@@ -98,21 +99,42 @@ function SiteView({
   const datasets = useMemo(() => doc.datasets.filter((d) => d.site_id === siteId), [doc, siteId]);
   const readings = useMemo(() => doc.manual_observations.filter((m) => m.site_id === siteId), [doc, siteId]);
   const restricted = site.classification === "restricted";
-  const position = hasGeo(site.placement)
-    ? `${formatNumber(site.placement.lat, { maximumFractionDigits: 4 })}, ${formatNumber(site.placement.lon, { maximumFractionDigits: 4 })}`
-    : t("restricted");
+  const rooms = doc.sites.filter((r) => r.parent_id === site.id && (!isRetired(r) || isRetired(site))).length;
+  const work = workRecords(doc, "site", siteId).filter(isCurrent).length;
+  const named = (text: string, count: number) => (count > 0 ? t("withCount", { text, count }) : text);
+  const label: Record<Tab, string> = {
+    overview: t("tabOverview"),
+    rooms: named(t("tabRooms"), rooms),
+    cameras: named(t("tabCameras"), cameras.length),
+    maintenance: named(t("tabMaintenance"), work),
+    history: t("tabHistory"),
+    surveys: named(t("tabSurveys"), datasets.length),
+    readings: named(t("tabReadings"), readings.length),
+    media: named(t("tabMedia"), attachments.length),
+    access: t("tabAccess"),
+  };
+  const groups = GROUPS.filter((g) => (g[0] !== "rooms" || BUILDINGS.includes(site.kind)) && (g[0] !== "cameras" || cameras.length > 0)) as readonly (readonly Tab[])[];
+  const group = groups.find((g) => g.includes(tab)) ?? groups[0]!;
+  const groupLabel = (g: readonly Tab[]) => (g[0] === "surveys" ? named(t("tabRecords"), datasets.length + readings.length + attachments.length) : label[g[0]!]);
 
   return (
     <>
       <PageHeader
         title={site.kind === "station" ? `${site.code} · ${site.display_name}` : site.display_name}
-        description={t("siteDescription", { kind: KIND_LABEL[site.kind], planned: String(site.planned_only), position })}
-        actions={
+        meta={
           <>
             {status !== "facility" && status !== "planned" && <StatusIndicator status={status} />}
-            <PlaceActions doc={doc} site={site} labels afterDelete={site.kind === "station" ? "/network/stations" : "/network/places"} />
+            <span>{[t("siteDescription", { kind: KIND_LABEL[site.kind], planned: String(site.planned_only) }), ...site.roles.map((r) => ROLE_LABEL[r])].join(" · ")}</span>
+            {restricted && (
+              <span role="note" className="inline-flex items-center gap-1.5" title={t("restrictedSiteBody")}>
+                <EyeOff aria-hidden className="size-4 text-warn" />
+                <span className="font-medium text-fg">{t("restrictedSite")}</span>
+                <span className="sr-only">{t("restrictedSiteBody")}</span>
+              </span>
+            )}
           </>
         }
+        actions={<PlaceActions doc={doc} site={site} labels afterDelete={site.kind === "station" ? "/network/stations" : "/network/places"} />}
       />
 
       {isRetired(site) && (
@@ -125,34 +147,10 @@ function SiteView({
         </div>
       )}
 
-      {restricted && (
-        <div role="note" className="mb-[var(--d-gap-l)] flex items-start gap-[var(--d-gap-s)] rounded-lg bg-warn-soft px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))]">
-          <EyeOff aria-hidden className="mt-0.5 size-4 shrink-0 text-warn" />
-          <p className="type-body text-fg">
-            <span className="font-semibold">{t("restrictedSite")}</span> {t("restrictedSiteBody")}
-          </p>
-        </div>
-      )}
+      <Tabs label={t("siteSections")} value={group[0]!} onChange={onTab} panelId="site-panel" tabs={groups.map((g) => ({ id: g[0]!, label: groupLabel(g) }))} />
 
-      <Tabs
-        label={t("siteSections")}
-        value={tab}
-        onChange={onTab}
-        panelId="site-panel"
-        tabs={[
-          { id: "overview", label: t("tabOverview") },
-          ...(BUILDINGS.includes(site.kind) ? [{ id: "rooms" as const, label: t("tabRooms", { count: doc.sites.filter((r) => r.parent_id === site.id && (!isRetired(r) || isRetired(site))).length }) }] : []),
-          ...(cameras.length ? [{ id: "cameras" as const, label: t("tabCameras", { count: cameras.length }) }] : []),
-          { id: "maintenance", label: t("tabMaintenance", { count: workRecords(doc, "site", siteId).filter(isCurrent).length }) },
-          { id: "media", label: t("tabMedia", { count: attachments.length }) },
-          { id: "surveys", label: t("tabSurveys", { count: datasets.length }) },
-          { id: "readings", label: t("tabReadings", { count: readings.length }) },
-          { id: "history", label: t("tabHistory") },
-          { id: "access", label: t("tabAccess") },
-        ]}
-      />
-
-      <div id="site-panel" role="tabpanel" className="mt-[var(--d-gap-l)]">
+      <div id="site-panel" role="tabpanel" aria-labelledby={tabId("site-panel", group[0]!)} className="mt-[var(--d-gap-l)] flex flex-col gap-[var(--d-gap-l)]">
+        {group.length > 1 && <SegmentedControl label={groupLabel(group)} value={tab} onChange={onTab} options={group.map((id) => ({ value: id, label: label[id] }))} />}
         {tab === "overview" && <SiteOverviewTab doc={doc} site={site} linkReason={perms.reason("registry.links.create")} probes={probes} now={now} />}
 
         {tab === "rooms" && BUILDINGS.includes(site.kind) && <RoomsPanel doc={doc} building={site} addReason={perms.reason("registry.sites.create")} />}

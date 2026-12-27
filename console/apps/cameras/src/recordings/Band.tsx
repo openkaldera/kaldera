@@ -94,9 +94,9 @@ export function Axis({ from, to }: { from: number; to: number }) {
   const long = to - from > 2 * 86_400_000;
   const ticks = [0, 0.25, 0.5, 0.75, 1];
   return (
-    <div aria-hidden className="relative h-4 text-xs text-fg-muted">
-      {ticks.map((f) => (
-        <span key={f} className="absolute top-0 whitespace-nowrap" style={{ insetInlineStart: pct(f), transform: f === 0 ? undefined : f === 1 ? "translateX(-100%)" : "translateX(-50%)" }}>
+    <div aria-hidden className="@container relative h-4 text-xs text-fg-muted">
+      {ticks.map((f, i) => (
+        <span key={f} className={`absolute top-0 whitespace-nowrap ${i % 2 ? "@max-md:hidden" : ""}`} style={{ insetInlineStart: pct(f), transform: f === 0 ? undefined : f === 1 ? "translateX(-100%)" : "translateX(-50%)" }}>
           {long ? fmt.day(timeAt(f, from, to)) : fmt.hour(timeAt(f, from, to))}
         </span>
       ))}

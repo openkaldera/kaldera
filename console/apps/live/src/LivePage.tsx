@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import { AudioWaveform, Pause, Play, Plus } from "lucide-react";
+import { AudioWaveform, ChevronDown, Pause, Play, Plus } from "lucide-react";
 import { formatNumber, formatSeconds, useDisplayZone, useT } from "@openkaldera/app-sdk";
 import {
   ChannelBuffer,
@@ -22,7 +22,7 @@ import {
   type SavedView,
   type SortOrder,
 } from "@openkaldera/sdk";
-import { Badge, Button, Card, EmptyState, ErrorState, Field, FigureButton, IconButton, inputClass, Loading, LiveStrip, PageHeader, SegmentedControl, type LiveStripHandle } from "@openkaldera/ui";
+import { Badge, Button, buttonClass, EmptyState, ErrorState, FigureButton, Loading, LiveStrip, Menu, SegmentedControl, Workspace, type LiveStripHandle } from "@openkaldera/ui";
 import { AnalyseDrawer } from "./AnalyseDrawer";
 import { ChannelDrawer } from "./ChannelDrawer";
 import { liveMessages } from "./messages";
@@ -39,6 +39,8 @@ const DEFAULT_CHANNELS = 3;
 /** Above this many channels the view starts compact. */
 const COMPACT_ABOVE = 8;
 
+const BAR = "flex shrink-0 flex-wrap items-center gap-x-[var(--d-gap-l)] gap-y-2 bg-surface px-[min(1rem,var(--d-pad))] max-lg:mb-[var(--d-gap-s)] max-lg:rounded-xl lg:border-b lg:border-line";
+
 type Density = "comfortable" | "compact";
 
 declare global {
@@ -53,15 +55,18 @@ export function LivePage() {
   const channels = useMemo(() => (streams.data ?? []).filter((s) => s.kind === "waveform" || s.kind === "scalar").map(toChannel), [streams.data]);
 
   if (streams.isPending) return <Loading label={t("loadingStreams")} />;
-  if (streams.isError) return <ErrorState error={streams.error} onRetry={() => streams.refetch()} />;
-  if (channels.length === 0) {
+  if (streams.isError)
     return (
-      <>
-        <PageHeader title={t("title")} description={t("description")} />
-        <EmptyState headingLevel={2} title={t("noStreams")} description={t("noStreamsBody")} />
-      </>
+      <Workspace title={t("title")}>
+        <ErrorState error={streams.error} onRetry={() => streams.refetch()} />
+      </Workspace>
     );
-  }
+  if (channels.length === 0)
+    return (
+      <Workspace title={t("title")}>
+        <EmptyState headingLevel={2} title={t("noStreams")} description={t("noStreamsBody")} />
+      </Workspace>
+    );
   return <LiveView channels={channels} />;
 }
 
@@ -215,22 +220,36 @@ function LiveView({ channels }: { channels: Channel[] }) {
   };
 
   return (
-    <>
-      <PageHeader
-        title={t("title")}
-        description={t("description")}
-        actions={
-          <Button onClick={() => setPaused((p) => !p)} aria-pressed={paused} aria-describedby="live-pause-help" disabled={selected.length === 0}>
+    <Workspace
+      title={t("title")}
+      controls={<SegmentedControl label={t("window")} value={String(minutes)} onChange={(m) => update({ minutes: Number(m) })} options={WINDOWS.map((w) => ({ value: String(w.minutes), label: t(w.label) }))} />}
+      actions={
+        <>
+          <Menu
+            label={t("display")}
+            className={buttonClass("ghost", "sm")}
+            items={[
+              { key: "selected", label: t("sortSelected"), checked: order === "selected", onSelect: () => setOrder("selected") },
+              { key: "station", label: t("sortStation"), checked: order === "station", onSelect: () => setOrder("station") },
+              { key: "comfortable", label: t("comfortable"), checked: density === "comfortable", rule: true, onSelect: () => setDensityChoice("comfortable") },
+              { key: "compact", label: t("compact"), checked: density === "compact", onSelect: () => setDensityChoice("compact") },
+            ]}
+          >
+            {t("display")}
+            <ChevronDown aria-hidden className="size-4" />
+          </Menu>
+          <Button size="sm" onClick={() => setPaused((p) => !p)} aria-pressed={paused} aria-describedby="live-pause-help" disabled={selected.length === 0}>
             {paused ? <Play aria-hidden className="size-4" /> : <Pause aria-hidden className="size-4" />}
             {paused ? t("resume") : t("pause")}
           </Button>
-        }
-      />
+        </>
+      }
+    >
       <p id="live-pause-help" className="sr-only">
         {t("pauseHelp")}
       </p>
-
-      <Card className="mb-[var(--d-gap)] flex flex-col gap-[var(--d-gap-s)] p-[min(1rem,var(--d-pad))]">
+      <div className={`${BAR} py-2`}>
+        <StatusLine status={status} paused={paused} now={now} onRetry={() => setAttempt((n) => n + 1)} />
         <SelectionChips
           sids={sids}
           byCode={byCode}
@@ -242,42 +261,9 @@ function LiveView({ channels }: { channels: Channel[] }) {
             </Button>
           }
         />
-        <div className="flex flex-wrap items-end gap-[var(--d-gap)]">
-          <Field label={t("window")}>
-            <select className={inputClass} value={minutes} onChange={(e) => update({ minutes: Number(e.target.value) })}>
-              {WINDOWS.map((w) => (
-                <option key={w.minutes} value={w.minutes}>
-                  {t(w.label)}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label={t("sort")}>
-            <select className={inputClass} value={order} onChange={(e) => setOrder(e.target.value as SortOrder)}>
-              <option value="selected">{t("sortSelected")}</option>
-              <option value="station">{t("sortStation")}</option>
-            </select>
-          </Field>
-          <div className="flex flex-col gap-1.5">
-            <span id="live-density" className="text-sm font-medium text-fg">
-              {t("density")}
-            </span>
-            <SegmentedControl
-              labelledBy="live-density"
-              value={density}
-              onChange={setDensityChoice}
-              options={[
-                { value: "comfortable", label: t("comfortable") },
-                { value: "compact", label: t("compact") },
-              ]}
-            />
-          </div>
-        </div>
-      </Card>
-
-      <StatusLine status={status} paused={paused} now={now} onRetry={() => setAttempt((n) => n + 1)} />
+      </div>
       {lost !== null && (
-        <div role="status" className="mb-[var(--d-gap)] flex items-center justify-between gap-[var(--d-gap-s)] rounded-lg bg-surface px-[min(1rem,var(--d-pad))] py-2 text-sm text-fg-muted">
+        <div role="status" className={`${BAR} justify-between py-1 text-sm text-fg-muted`}>
           <span>{t("lost", { count: lost })}</span>
           <Button size="sm" variant="ghost" onClick={() => setLost(null)}>
             {t("dismiss")}
@@ -288,11 +274,12 @@ function LiveView({ channels }: { channels: Channel[] }) {
       {selected.length === 0 ? (
         <EmptyState headingLevel={2} title={t("noneSelected")} description={t("noneSelectedBody")} />
       ) : (
-        <Card className={density === "compact" ? "px-[min(1rem,var(--d-pad))] py-2" : "p-[min(1rem,var(--d-pad))]"}>
-          <div data-figure-actions className="flex justify-end">
+        <section aria-label={t("traces")} className="bg-surface px-[min(1rem,var(--d-pad))] pb-[var(--d-gap)] max-lg:rounded-xl lg:flex-1">
+          <div data-figure-actions className="flex min-h-8 items-center justify-between text-xs text-fg-muted">
+            <span>{sids.every((sid) => byCode.get(sid)?.kind === "waveform" && byCode.get(sid)?.group === "seismic") && t("counts")}</span>
             <FigureButton title={t("title")} />
           </div>
-          <ul className={density === "compact" ? "flex flex-col" : "flex flex-col gap-[var(--d-gap-s)]"}>
+          <ul className={density === "compact" ? "flex flex-col" : "flex flex-col gap-[var(--d-gap)]"}>
             {sids.map((sid, i) => (
               <ChannelStrip
                 key={sid}
@@ -307,7 +294,7 @@ function LiveView({ channels }: { channels: Channel[] }) {
               />
             ))}
           </ul>
-        </Card>
+        </section>
       )}
 
       <AnalyseDrawer sid={analysing} channels={channels} minutes={minutes} timeZone={zone} onClose={() => setAnalysing(null)} />
@@ -325,7 +312,7 @@ function LiveView({ channels }: { channels: Channel[] }) {
         codes={codes}
         onLoadView={loadView}
       />
-    </>
+    </Workspace>
   );
 }
 
@@ -353,7 +340,7 @@ function StatusLine({ status, paused, now, onRetry }: { status: LiveStatus; paus
   const tone = status.state === "error" ? "text-bad" : status.state === "live" && !paused ? "text-ok" : "text-fg-muted";
   const countdown = status.state === "reconnecting" ? Math.max(0, Math.ceil((status.retryAt - Math.max(now, Date.now())) / 1000)) : null;
   return (
-    <div className="mb-[var(--d-gap)] flex flex-wrap items-center gap-[var(--d-gap-s)] text-sm">
+    <div className="flex flex-wrap items-center gap-[var(--d-gap-s)] text-sm">
       <span className={`inline-flex items-center gap-2 ${tone}`}>
         <span aria-hidden className={`size-2 rounded-full bg-current ${status.state === "live" && !paused ? "motion-safe:animate-pulse" : ""}`} />
         <span role="status" aria-live="polite">
@@ -409,6 +396,19 @@ function ChannelStrip({
       <Badge tone="warn">{t("stale")}</Badge>
     </span>
   );
+  const label = channel ? shortLabel(channel) : sid;
+  const name = (
+    <button
+      type="button"
+      onClick={onAnalyse}
+      aria-label={t("analyseChannel", { channel: label, sid })}
+      title={buffer ? `${sid} · ${t("rate", { rate: buffer.rate })}` : sid}
+      className={`inline-flex min-w-0 max-w-full items-center gap-1.5 font-mono font-medium text-link hover:underline focus-visible:outline-2 focus-visible:outline-accent ${density === "compact" ? "text-xs" : "text-sm"}`}
+    >
+      <span className="truncate">{label}</span>
+      <AudioWaveform aria-hidden className="size-3.5 shrink-0" />
+    </button>
+  );
   const summary = (
     <p id={`${id}-summary`} className="sr-only">
       {stats ? t("summary", { min: fmt(stats.min), max: fmt(stats.max), mean: fmt(stats.mean) }) : t("summaryEmpty")}
@@ -418,16 +418,13 @@ function ChannelStrip({
   if (density === "compact") {
     const peak = stats ? Math.max(Math.abs(stats.min), Math.abs(stats.max)) : null;
     return (
-      <li className="grid grid-cols-[13rem_1fr] items-start gap-[var(--d-gap-s)] border-b border-line/50 last:border-0">
-        <div className="flex min-w-0 flex-col justify-center py-1" style={{ minHeight: 40 }}>
-          <span className="truncate font-mono text-xs font-medium text-fg" title={sid}>
-            {channel ? shortLabel(channel) : sid}
-          </span>
+      <li className="grid items-start gap-x-[var(--d-gap-s)] sm:grid-cols-[13rem_minmax(0,1fr)] border-b border-line/50 last:border-0">
+        <div className="flex min-w-0 flex-col items-start justify-center py-1 sm:min-h-10">
+          {name}
           <span className="flex flex-wrap items-center gap-x-2 text-xs tabular-nums text-fg-muted">
             <span>{latencyText}</span>
             {peak !== null && <span>{t("peak", { value: compactNumber().format(peak) })}</span>}
             {staleBadge}
-            <IconButton label={t("analyseChannel", { sid })} icon={AudioWaveform} size="sm" onClick={onAnalyse} />
           </span>
         </div>
         <div>
@@ -440,14 +437,9 @@ function ChannelStrip({
   return (
     <li>
       <div className="mb-1 flex flex-wrap items-center gap-[var(--d-gap-s)]">
-        <span className="font-mono text-sm font-medium text-fg">{sid}</span>
-        {buffer && <span className="text-xs text-fg-muted">{t("rate", { rate: buffer.rate })}</span>}
+        {name}
         <span className="text-xs tabular-nums text-fg-muted">{latencyText}</span>
         {staleBadge}
-        <Button size="sm" variant="ghost" className="ms-auto" onClick={onAnalyse} aria-label={t("analyseChannel", { sid })}>
-          <AudioWaveform aria-hidden className="size-4" />
-          {t("analyse")}
-        </Button>
       </div>
       <LiveStrip label={t("stripLabel", { sid })} describedBy={`${id}-summary`} showTimeAxis={last} onHandle={onHandle} />
       {summary}

@@ -1,4 +1,5 @@
 /** The composer's form, one panel per group of ICAO elements. */
+import { useEffect, useState } from "react";
 import { clsx } from "clsx";
 import { Camera, Eye, Radar, Satellite, Plane, RotateCcw, Sparkles, X } from "lucide-react";
 import { Button, Checkbox, Container, FormField, Input, Select, Textarea } from "@openkaldera/ui";
@@ -20,6 +21,7 @@ import {
   type Problem,
 } from "../model/vona";
 import { CODE_COLOR, onColor, useCodeName } from "../shared/codes";
+import { PlumeProfile } from "../shared/PlumeProfile";
 import { fmt, useAT } from "../text";
 
 export type SectionProps = { f: NoticeFields; set: (patch: Partial<NoticeFields>) => void; problem: (field: Problem["field"]) => string | null; disabled?: boolean };
@@ -29,18 +31,14 @@ const numOrNull = (v: string) => (v.trim() === "" || Number.isNaN(Number(v)) ? n
 
 export function VolcanoSection({ f, set, problem, disabled, volcanoes, onVolcano, onReset }: SectionProps & { volcanoes: RegistryVolcano[]; onVolcano: (id: string) => void; onReset: () => void }) {
   const t = useAT();
+  const wrong = (["volcano_name", "volcano_number", "lat", "lon", "area", "source_elev_m"] as const).some((k) => problem(k));
+  const [open, setOpen] = useState(wrong);
+  useEffect(() => {
+    if (wrong) setOpen(true);
+  }, [wrong]);
   return (
-    <Container
-      title={t("secVolcano")}
-      description={t("secVolcanoHint")}
-      actions={
-        <Button size="sm" variant="ghost" onClick={onReset} disabled={disabled || !f.volcano}>
-          <RotateCcw aria-hidden className="size-4" />
-          {t("resetFromRegistry")}
-        </Button>
-      }
-    >
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+    <Container title={t("secVolcano")}>
+      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
         <FormField label={t("fVolcano")} errorText={problem("volcano")} stretch>
           <Select value={f.volcano} onChange={(e) => onVolcano(e.target.value)} disabled={disabled} placeholder={t("chooseVolcano")} options={volcanoes.map((v) => ({ value: v.id, label: v.display_name }))} />
         </FormField>
@@ -56,28 +54,40 @@ export function VolcanoSection({ f, set, problem, disabled, volcanoes, onVolcano
             ]}
           />
         </FormField>
-        <FormField label={t("fName")} constraintText={counter(t, f.volcano_name, LIMITS.volcano_name)} errorText={problem("volcano_name")} stretch>
-          <Input value={f.volcano_name} onChange={(e) => set({ volcano_name: e.target.value.toUpperCase() })} disabled={disabled} className="uppercase" />
-        </FormField>
-        <FormField label={t("fNumber")} description={t("fNumberHint")} errorText={problem("volcano_number")} stretch>
-          <Input value={f.volcano_number} inputMode="numeric" onChange={(e) => set({ volcano_number: e.target.value.trim() })} disabled={disabled} />
-        </FormField>
-        <FormField label={t("fLat")} description={t("fLatHint")} errorText={problem("lat")} stretch>
-          <Input type="number" step="0.0001" value={f.lat ?? ""} onChange={(e) => set({ lat: numOrNull(e.target.value) })} disabled={disabled} />
-        </FormField>
-        <FormField label={t("fLon")} errorText={problem("lon")} stretch>
-          <Input type="number" step="0.0001" value={f.lon ?? ""} onChange={(e) => set({ lon: numOrNull(e.target.value) })} disabled={disabled} />
-        </FormField>
-        <FormField label={t("fArea")} description={t("fAreaHint")} errorText={problem("area")} stretch>
-          <Input value={f.area} onChange={(e) => set({ area: e.target.value.toUpperCase() })} disabled={disabled} className="uppercase" />
-        </FormField>
-        <FormField label={t("fElev")} description={f.source_elev_m !== null ? t("elevBoth", { m: fmt.num(Math.round(f.source_elev_m)), ft: fmt.num(Math.round(toFeet(f.source_elev_m))) }) : t("elevUnknown")} errorText={problem("source_elev_m")} stretch>
-          <div className="flex gap-2">
-            <Input type="number" value={f.source_elev_m ?? ""} onChange={(e) => set({ source_elev_m: numOrNull(e.target.value) })} disabled={disabled} aria-label={t("fElevM")} />
-            <Select width="auto" aria-label={t("fElevUnit")} value={f.source_elev_unit} onChange={(e) => set({ source_elev_unit: e.target.value as "M" | "FT" })} disabled={disabled} options={[{ value: "M", label: t("unitM") }, { value: "FT", label: t("unitFT") }]} />
-          </div>
-        </FormField>
       </div>
+      <details className="mt-4" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+        <summary className="cursor-pointer rounded text-sm text-fg-muted">
+          <span className="font-medium text-link">{t("registryDetails")}</span>{" "}
+          {[f.volcano_name, f.volcano_number, f.source_elev_m !== null && t("hM", { v: fmt.num(Math.round(f.source_elev_m)) })].filter(Boolean).join(" · ")}
+        </summary>
+        <div className="mt-4 grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+          <FormField label={t("fName")} constraintText={counter(t, f.volcano_name, LIMITS.volcano_name)} errorText={problem("volcano_name")} stretch>
+            <Input value={f.volcano_name} onChange={(e) => set({ volcano_name: e.target.value.toUpperCase() })} disabled={disabled} className="uppercase" />
+          </FormField>
+          <FormField label={t("fNumber")} description={t("fNumberHint")} errorText={problem("volcano_number")} stretch>
+            <Input value={f.volcano_number} inputMode="numeric" onChange={(e) => set({ volcano_number: e.target.value.trim() })} disabled={disabled} />
+          </FormField>
+          <FormField label={t("fLat")} description={t("fLatHint")} errorText={problem("lat")} stretch>
+            <Input type="number" step="0.0001" value={f.lat ?? ""} onChange={(e) => set({ lat: numOrNull(e.target.value) })} disabled={disabled} />
+          </FormField>
+          <FormField label={t("fLon")} errorText={problem("lon")} stretch>
+            <Input type="number" step="0.0001" value={f.lon ?? ""} onChange={(e) => set({ lon: numOrNull(e.target.value) })} disabled={disabled} />
+          </FormField>
+          <FormField label={t("fArea")} description={t("fAreaHint")} errorText={problem("area")} stretch>
+            <Input value={f.area} onChange={(e) => set({ area: e.target.value.toUpperCase() })} disabled={disabled} className="uppercase" />
+          </FormField>
+          <FormField label={t("fElev")} description={f.source_elev_m !== null ? t("elevBoth", { m: fmt.num(Math.round(f.source_elev_m)), ft: fmt.num(Math.round(toFeet(f.source_elev_m))) }) : t("elevUnknown")} errorText={problem("source_elev_m")} stretch>
+            <div className="flex gap-2">
+              <Input type="number" value={f.source_elev_m ?? ""} onChange={(e) => set({ source_elev_m: numOrNull(e.target.value) })} disabled={disabled} aria-label={t("fElevM")} />
+              <Select width="auto" aria-label={t("fElevUnit")} value={f.source_elev_unit} onChange={(e) => set({ source_elev_unit: e.target.value as "M" | "FT" })} disabled={disabled} options={[{ value: "M", label: t("unitM") }, { value: "FT", label: t("unitFT") }]} />
+            </div>
+          </FormField>
+        </div>
+        <Button size="sm" variant="ghost" className="mt-3" onClick={onReset} disabled={disabled || !f.volcano}>
+          <RotateCcw aria-hidden className="size-4" />
+          {t("resetFromRegistry")}
+        </Button>
+      </details>
     </Container>
   );
 }
@@ -87,7 +97,7 @@ export function CodeSection({ f, set, problem, disabled, previous, publicLevel }
   const name = useCodeName();
   const changed = previous !== f.current_code;
   return (
-    <Container title={t("secCode")} description={t("secCodeHint")}>
+    <Container title={t("secCode")}>
       <fieldset>
         <legend className="sr-only">{t("fCurrentCode")}</legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
@@ -116,7 +126,7 @@ export function ActivitySection({ f, set, problem, disabled, eruptionHint, onUse
   const t = useAT();
   const eruption = reportsEruption(f.activity);
   return (
-    <Container title={t("secActivity")} description={t("secActivityHint")}>
+    <Container title={t("secActivity")}>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <FormField label={t("fActivity")} errorText={problem("activity")} stretch>
           <Select value={f.activity} onChange={(e) => set({ activity: e.target.value as NoticeFields["activity"] })} disabled={disabled} options={ACTIVITY.map((a) => ({ value: a, label: t(`act_${a}`) }))} />
@@ -136,7 +146,7 @@ export function ActivitySection({ f, set, problem, disabled, eruptionHint, onUse
           </Button>
         </div>
       )}
-      <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 items-start gap-4 md:grid-cols-2">
         <FormField label={t("fOnset")} description={eruption ? t("utcHint") : t("onsetNilHint")} errorText={problem("onset_kind") ?? problem("onset_at")} stretch>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Select
@@ -173,7 +183,7 @@ export function CloudSection({ f, set, problem, disabled, observations, attached
   const eruption = reportsEruption(f.activity);
   const ft = f.cloud_height_m !== null ? Math.round(toFeet(f.cloud_height_m)) : null;
   return (
-    <Container title={t("secCloud")} description={eruption ? t("secCloudHint") : t("secCloudNoEruption")}>
+    <Container title={t("secCloud")} description={eruption ? undefined : t("secCloudNoEruption")}>
       <fieldset>
         <legend className="mb-2 text-sm font-semibold text-fg">{t("fCloudKind")}</legend>
         <div className="flex flex-wrap gap-2">
@@ -189,9 +199,9 @@ export function CloudSection({ f, set, problem, disabled, observations, attached
 
       {eruption && observations.length > 0 && (
         <div className="mt-4">
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">{t("recentObservations")}</h3>
+          <h3 className="mb-2 text-sm font-semibold text-fg">{t("recentObservations")}</h3>
           <ul className="flex flex-col gap-2">
-            {observations.slice(0, 4).map((o) => {
+            {observations.slice(0, 3).map((o) => {
               const Icon = SOURCE_ICON[o.source];
               return (
                 <li key={o.id} className="flex flex-wrap items-center gap-3 rounded-lg bg-surface-2 px-3 py-2 text-sm">
@@ -213,7 +223,7 @@ export function CloudSection({ f, set, problem, disabled, observations, attached
       )}
 
       {f.cloud_kind === "height" && (
-        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 items-start gap-4 md:grid-cols-2">
           <FormField label={t("fCloudHeightM")} description={ft !== null ? t("heightBoth", { m: fmt.num(f.cloud_height_m!), ft: fmt.num(ft) }) : t("heightEither")} errorText={problem("cloud_height_m")} stretch>
             <div className="grid grid-cols-2 gap-2">
               <Input type="number" min={0} aria-label={t("heightInM")} value={f.cloud_height_m ?? ""} onChange={(e) => set({ cloud_height_m: numOrNull(e.target.value) })} disabled={disabled} />
@@ -235,7 +245,7 @@ export function CloudSection({ f, set, problem, disabled, observations, attached
       )}
 
       {f.cloud_kind !== "none" && (
-        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 items-start gap-4 md:grid-cols-2">
           <FormField label={t("fHeightSource")} constraintText={counter(t, f.height_source, LIMITS.height_source)} errorText={problem("height_source")} stretch>
             <div className="flex flex-col gap-2">
               <Input value={f.height_source} onChange={(e) => set({ height_source: e.target.value.toUpperCase() })} disabled={disabled} className="uppercase" list="aviation-height-sources" aria-label={t("fHeightSource")} />
@@ -251,6 +261,23 @@ export function CloudSection({ f, set, problem, disabled, observations, attached
           </FormField>
         </div>
       )}
+      {f.cloud_kind !== "none" && (
+        <div className="mt-5">
+          <PlumeProfile
+            summitM={f.source_elev_m}
+            code={f.current_code}
+            showFL
+            height={260}
+            caption={t("plumeLiveCaption")}
+            column={{
+              kind: f.cloud_height_m === null ? "unknown" : f.cloud_kind,
+              topM: f.cloud_height_m === null ? null : f.cloud_ref === "abv_source" ? f.cloud_height_m + (f.source_elev_m ?? 0) : f.cloud_height_m,
+              above: f.cloud_above,
+              movement: f.movement,
+            }}
+          />
+        </div>
+      )}
     </Container>
   );
 }
@@ -258,7 +285,7 @@ export function CloudSection({ f, set, problem, disabled, observations, attached
 export function MessageSection({ f, set, problem, disabled, assessmentHint, onUseAssessment }: SectionProps & { assessmentHint: string | null; onUseAssessment: () => void }) {
   const t = useAT();
   return (
-    <Container title={t("secMessage")} description={t("secMessageHint")}>
+    <Container title={t("secMessage")}>
       <div className="grid grid-cols-1 gap-4">
         <FormField label={t("fRemarks")} description={t("fRemarksHint")} constraintText={counter(t, f.remarks, LIMITS.remarks)} errorText={problem("remarks")} stretch>
           <Textarea rows={4} value={f.remarks} onChange={(e) => set({ remarks: e.target.value.toUpperCase() })} disabled={disabled} className="uppercase" />
@@ -295,7 +322,7 @@ export function EvidenceList({ observations, ids, onRemove, disabled }: { observ
   const t = useAT();
   if (ids.length === 0) return null;
   return (
-    <Container title={t("secEvidence")} description={t("secEvidenceHint")}>
+    <Container title={t("secEvidence")}>
       <ul className="flex flex-wrap gap-2">
         {ids.map((id) => {
           const o = observations.find((x) => x.id === id);

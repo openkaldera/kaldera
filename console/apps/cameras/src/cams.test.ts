@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { LiveFeed, MediaStream } from "@openkaldera/sdk";
 import { camerasOf, camStatus, feedKey, groupByPlace, liveFor, recordedFor, stepCamera, stillFor } from "./cams";
-import { camFromSids, galleryHref, liveHref, momentHref } from "./links";
+import { galleryHref, liveHref, momentHref } from "./links";
 
 const NOW = Date.parse("2026-12-05T10:00:00Z");
 const feed = (id: string, site: string, ready = false) => ({ id, site_id: site, label: id.toUpperCase(), path: `live/${id}`, state: { ready, viewers: 0 } }) as LiveFeed;
@@ -54,11 +54,6 @@ describe("links between the views", () => {
     expect([g.get("from"), g.get("to"), g.get("at")]).toEqual(["2026-12-05T08:30:00.000Z", "2026-12-05T09:30:00.000Z", "2026-12-05T09:00:00.000Z"]);
     expect(galleryHref(cams[0], cams)).toBe("gallery");
     expect(new URLSearchParams(momentHref("2026-12-05T09:00:00.000Z").split("?")[1]).has("cam")).toBe(false);
-  });
-  it("comes back from the gallery to the station's live feed when there is one", () => {
-    expect(camFromSids(["vis"], cams)?.key).toBe("feed:crater");
-    expect(camFromSids(["clip"], camerasOf([], [stream("clip", "video")], SITES))?.key).toBe("clip");
-    expect(camFromSids([], cams)).toBeUndefined();
   });
 });
 

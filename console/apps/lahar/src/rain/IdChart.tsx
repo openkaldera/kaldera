@@ -8,18 +8,6 @@ import { useLT } from "../shared/frame";
 const XS = [0.2, 0.5, 1, 2, 5, 10, 24, 48];
 const YS = [1, 2, 5, 10, 20, 50, 100];
 
-/** What the curves and the ringed dot mean, for the panel that carries the chart. */
-export function IdKey() {
-  const t = useLT();
-  return (
-    <span className="flex flex-wrap gap-x-3 text-xs text-fg-muted">
-      <span className="inline-flex items-center gap-1"><span aria-hidden className="inline-block h-0.5 w-4 bg-warn" />{t("alarm_watch")}</span>
-      <span className="inline-flex items-center gap-1"><span aria-hidden className="inline-block h-0.5 w-4 bg-bad" />{t("alarm_warning")}</span>
-      <span className="inline-flex items-center gap-1"><span aria-hidden className="inline-block size-2.5 rounded-full border-2 border-fg bg-[var(--lh-rain-3)]" />{t("idCurrent")}</span>
-    </span>
-  );
-}
-
 /**
  * Storms on intensity-duration axes (both logarithmic) against the watch and warning curves: each storm is a dot at
  * its duration and mean intensity; the ongoing storm is the large ringed one.
@@ -28,7 +16,7 @@ export function IdChart({ events, th, height: h }: { events: RainEvent[]; th: Th
   const t = useLT();
   const [ref, w] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
-  const pad = { l: 44, r: 14, t: 10, b: 34 };
+  const pad = { l: 44, r: 64, t: 10, b: 34 };
   const iw = Math.max(10, w - pad.l - pad.r);
   const ih = h - pad.t - pad.b;
   const lx = (v: number) => pad.l + ((Math.log10(v) - Math.log10(XS[0]!)) / (Math.log10(XS[XS.length - 1]!) - Math.log10(XS[0]!))) * iw;
@@ -38,6 +26,11 @@ export function IdChart({ events, th, height: h }: { events: RainEvent[]; th: Th
       const d = XS[0]! * Math.pow(XS[XS.length - 1]! / XS[0]!, i / 39);
       return `${i ? "L" : "M"}${lx(d).toFixed(1)},${ly(Math.min(YS[YS.length - 1]!, idIntensity(c, d))).toFixed(1)}`;
     }).join("");
+  const endY = (c: { a: number; b: number }) => ly(Math.min(YS[YS.length - 1]!, idIntensity(c, XS[XS.length - 1]!)));
+  const labels = [
+    { level: "watch", y: endY(th.watch) + 4, color: "var(--c-warn)" },
+    { level: "warning", y: Math.min(endY(th.warning), endY(th.watch) - 14) + 4, color: "var(--c-bad)" },
+  ] as const;
   const sel = hover !== null ? events[hover] : null;
   return (
     <figure className="min-w-0">
@@ -58,8 +51,11 @@ export function IdChart({ events, th, height: h }: { events: RainEvent[]; th: Th
             ))}
             <text x={pad.l + iw / 2} y={h - 2} textAnchor="middle" fontSize={12} fill="var(--c-fg-muted)">{t("idAxisX")}</text>
             <text x={12} y={pad.t + ih / 2} textAnchor="middle" fontSize={12} fill="var(--c-fg-muted)" transform={`rotate(-90 12 ${pad.t + ih / 2})`}>{t("idAxisY")}</text>
-            <path d={curve(th.watch)} fill="none" stroke="var(--c-warn)" strokeWidth={2} strokeDasharray="6 4" />
-            <path d={curve(th.warning)} fill="none" stroke="var(--c-bad)" strokeWidth={2} />
+            <path d={curve(th.watch)} fill="none" stroke="var(--c-warn)" strokeWidth={1.5} strokeDasharray="6 4" />
+            <path d={curve(th.warning)} fill="none" stroke="var(--c-bad)" strokeWidth={1.5} />
+            {labels.map((l) => (
+              <text key={l.level} x={pad.l + iw + 6} y={l.y} fontSize={12} fill={l.color}>{t(`alarm_${l.level}`)}</text>
+            ))}
             {events.map((e, i) => {
               const cx = lx(Math.min(Math.max(e.duration_h, XS[0]!), XS[XS.length - 1]!));
               const cy = ly(Math.min(e.mean_mm_h, YS[YS.length - 1]!));
@@ -67,6 +63,9 @@ export function IdChart({ events, th, height: h }: { events: RainEvent[]; th: Th
                 <g key={e.start} onPointerEnter={() => setHover(i)} onPointerLeave={() => setHover(null)}>
                   <circle cx={cx} cy={cy} r={14} fill="transparent" />
                   <circle cx={cx} cy={cy} r={e.ongoing ? 8 : 5} fill={e.ongoing ? "var(--lh-rain-3)" : "var(--c-fg-muted)"} fillOpacity={e.ongoing ? 1 : 0.55} stroke={e.ongoing ? "var(--c-fg)" : "var(--c-surface)"} strokeWidth={2} />
+                  {e.ongoing && (
+                    <text x={cx + (cx > w - 130 ? -13 : 13)} y={cy - 8} textAnchor={cx > w - 130 ? "end" : "start"} fontSize={12} fontWeight={600} fill="var(--c-fg)" stroke="var(--c-surface)" strokeWidth={3} paintOrder="stroke">{t("idCurrent")}</text>
+                  )}
                 </g>
               );
             })}

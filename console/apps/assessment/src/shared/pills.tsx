@@ -21,5 +21,5 @@ export function StatusPill({ status }: { status: Status }) {
 
 export function KindLabel({ kind }: { kind: Kind }) {
   const t = useT(assessmentMessages);
-  return <span className="text-xs font-semibold uppercase tracking-wide text-fg-muted">{t(KIND_KEY[kind])}</span>;
+  return <span className="text-xs text-fg-muted">{t(KIND_KEY[kind])}</span>;
 }

@@ -10,7 +10,10 @@ export function CountsChart({ label, bins, series, bin, tz, height = 170 }: { la
   const bottom = 20;
   const n = Math.max(1, bins.length);
   const totals = bins.map((_, i) => series.reduce((s, x) => s + (x.values[i] ?? 0), 0));
-  const max = niceMax(Math.max(1, ...totals));
+  const peak = Math.max(1, ...totals);
+  const step = Math.ceil(niceMax(peak / 4));
+  const max = Math.ceil(peak / step) * step;
+  const levels = Array.from({ length: max / step + 1 }, (_, i) => i * step);
   const plotW = W - left - 4;
   const bw = plotW / n;
   const h = height - bottom - 6;
@@ -18,10 +21,10 @@ export function CountsChart({ label, bins, series, bin, tz, height = 170 }: { la
   return (
     <div ref={ref} className="w-full">
       <svg role="img" aria-label={label} width={W} height={height} className="block overflow-visible">
-        {[0, 0.5, 1].map((f) => (
-          <g key={f}>
-            <line x1={left} x2={W - 4} y1={6 + h * (1 - f)} y2={6 + h * (1 - f)} className="stroke-line" strokeWidth={1} />
-            <text x={left - 6} y={6 + h * (1 - f)} textAnchor="end" dominantBaseline="middle" className="fill-fg-subtle text-xs tabular-nums">{formatNumber(max * f)}</text>
+        {levels.map((v) => (
+          <g key={v}>
+            <line x1={left} x2={W - 4} y1={6 + h * (1 - v / max)} y2={6 + h * (1 - v / max)} className="stroke-line" strokeWidth={1} />
+            <text x={left - 6} y={6 + h * (1 - v / max)} textAnchor="end" dominantBaseline="middle" className="fill-fg-subtle text-xs tabular-nums">{formatNumber(v)}</text>
           </g>
         ))}
         {bins.map((b, i) => {

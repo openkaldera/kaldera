@@ -15,7 +15,7 @@ export function MagnitudeBasisNotice({ event: e, pickerLink }: { event: CatalogE
   const on = names.get(b.analystStale ? b.analystOrigin : e.magnitude_origin_id) ?? "–";
   const pref = names.get(preferredOriginId(e)) ?? "–";
   return (
-    <div role="status" className="mb-4 flex flex-wrap items-center gap-3 rounded-lg bg-warn-soft px-4 py-2.5 text-sm text-warn">
+    <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl bg-warn-soft px-4 py-2.5 text-sm text-warn">
       <AlertTriangle aria-hidden className="size-4 shrink-0" />
       <p className="min-w-0 flex-1">
         <strong className="font-semibold">{t("mbOlderOrigin")}</strong> {t(b.analystStale ? "mbAnalystBody" : "mbPreferredBody", { on, preferred: pref })}

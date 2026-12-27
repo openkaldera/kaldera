@@ -70,14 +70,15 @@ describe("rsam page deep links", () => {
 });
 
 describe("rsam page charts", () => {
-  const pressed = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-pressed");
+  const openCharts = () => fireEvent.click(screen.getByRole("button", { name: "Charts" }));
 
   it("draws the default charts the station has, adds one on request and remembers it", async () => {
     mount("/rsam?station=S01", [rs("S01"), ...spectral("S01")]);
-    expect(await screen.findByRole("region", { name: "RSAM at XX.S01" })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "RSAM at XX.S01 (counts)" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Frequency Index at XX.S01" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "DSAR at XX.S01" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "DSAR" }));
+    openCharts();
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "DSAR" }));
     expect(screen.getByRole("region", { name: "DSAR at XX.S01" })).toBeTruthy();
     cleanup();
     mount("/rsam?station=S01", [rs("S01"), ...spectral("S01")]);
@@ -94,15 +95,15 @@ describe("rsam page charts", () => {
 
   it("says why a chart cannot be turned on, and keeps the last one", async () => {
     mount("/rsam?station=S01");
-    await screen.findByRole("region", { name: "RSAM at XX.S01" });
-    expect(pressed("RSAM")).toBe("true");
-    for (const [name, why] of [["RSAM", "At least one chart stays on"], ["DR", /has no DR streams/], ["SSAM", /not registered/]] as const) {
-      const b = screen.getByRole("button", { name });
-      expect(b.getAttribute("aria-disabled")).toBe("true");
-      expect(b.getAttribute("title")).toMatch(why);
-      fireEvent.click(b);
+    await screen.findByRole("region", { name: "RSAM at XX.S01 (counts)" });
+    openCharts();
+    for (const [name, why] of [[/^RSAM/, /at least one chart stays on/], [/^Reduced displacement/, /once source location/], [/^SSAM/, /no stream at this station/]] as const) {
+      const item = screen.getByRole("menuitemcheckbox", { name });
+      expect(item.hasAttribute("disabled")).toBe(true);
+      expect(item.textContent).toMatch(why);
     }
-    expect(screen.getByRole("region", { name: "RSAM at XX.S01" })).toBeTruthy();
+    expect(screen.getByRole("menuitemcheckbox", { name: /^RSAM/ }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("region", { name: "RSAM at XX.S01 (counts)" })).toBeTruthy();
     expect(screen.getByText(/has no SSAM, Frequency Index or DSAR streams/)).toBeTruthy();
   });
 });

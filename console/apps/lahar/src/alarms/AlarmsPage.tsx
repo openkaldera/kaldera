@@ -2,17 +2,16 @@ import { useEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router";
 import { clsx } from "clsx";
 import { formatDateTime, formatRelative } from "@openkaldera/app-sdk";
-import { EmptyState, ErrorState, Loading, Timeline, useNow, type TimelineLane } from "@openkaldera/ui";
+import { Container, EmptyState, ErrorState, Loading, Timeline, useNow, type TimelineLane } from "@openkaldera/ui";
 import { useBroadcastRef } from "../api/broadcast";
-import { SEVERITY, type Alarm, type AlarmState, type River, type WarningRecord } from "../api/schemas";
+import type { Alarm, AlarmState, River, WarningRecord } from "../api/schemas";
 import { LaharPage, useLaharPermissions, useLT } from "../shared/frame";
 import { reasonText } from "../shared/reasons";
 import { AlarmBadge, alarmLabel, alarmStyle } from "../shared/ui";
-import { useLaharData, type LaharData } from "../shared/useLaharData";
+import { alarmOf, riversBySeverity, useLaharData, type LaharData } from "../shared/useLaharData";
 import { AlarmActions } from "./AlarmActions";
 
 const FRESH: Record<AlarmState, "ok" | "late" | "stopped"> = { normal: "ok", watch: "late", warning: "stopped", flow: "stopped" };
-const LADDER: AlarmState[] = ["normal", "watch", "warning", "flow"];
 
 export function AlarmsPage() {
   const t = useLT();
@@ -28,11 +27,7 @@ export function AlarmsPage() {
   ) : (
     <AlarmsBody d={q.data} />
   );
-  return (
-    <LaharPage title={t("alarmsTitle")} description={t("alarmsDescription")}>
-      {body}
-    </LaharPage>
-  );
+  return <LaharPage title={t("alarmsTitle")}>{body}</LaharPage>;
 }
 
 function AlarmsBody({ d }: { d: LaharData }) {
@@ -40,117 +35,141 @@ function AlarmsBody({ d }: { d: LaharData }) {
   const now = useNow(30_000);
   const [params] = useSearchParams();
   const focus = params.get("river");
-  const from = now - 48 * 3_600_000;
-  const lanes: TimelineLane[] = d.rivers.map((r) => {
-    const a = d.overview.alarms.find((x) => x.river_id === r.id);
-    const h = a?.history ?? [];
+  const rivers = riversBySeverity(d);
+  const active = rivers.filter((r) => (alarmOf(d, r.id)?.state ?? "normal") !== "normal").length;
+  const lanes: TimelineLane[] = rivers.map((r) => {
+    const h = alarmOf(d, r.id)?.history ?? [];
     return {
       key: r.id,
       label: r.display_name,
       segments: h.map((s, i) => ({ start: Date.parse(s.at), end: h[i + 1] ? Date.parse(h[i + 1]!.at) : null, status: FRESH[s.state], label: `${r.display_name}: ${alarmLabel(t, s.state)}, ${formatDateTime(s.at, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}` })),
     };
   });
-  const sorted = [...d.rivers].sort((a, b) => SEVERITY[stateOf(d, b.id)] - SEVERITY[stateOf(d, a.id)]);
   return (
-    <div className="flex flex-col gap-6">
-      <section aria-labelledby="lh-tl" className="rounded-xl bg-surface p-4">
-        <h2 id="lh-tl" className="type-heading mb-3 text-fg">{t("historyTitle")}</h2>
-        <Timeline label={t("historyLabel")} lanes={lanes} from={from} to={now} />
-        <p className="mt-2 text-xs text-fg-muted">{t("historyKey")}</p>
+    <div className="flex flex-col gap-[var(--d-gap)]">
+      <section aria-labelledby="lh-active" className="@container overflow-hidden rounded-xl bg-surface">
+        <h2 id="lh-active" className="type-heading px-4 py-3.5 text-fg">{active > 0 ? t("activeAlerts", { n: active, total: rivers.length }) : t("allNormal")}</h2>
+        <ul className="divide-y divide-line">
+          {rivers.map((r) => {
+            const a = alarmOf(d, r.id);
+            return a ? <AlarmRow key={r.id} d={d} river={r} alarm={a} now={now} focused={focus === r.id} /> : null;
+          })}
+        </ul>
       </section>
-      <div className="grid gap-4 xl:grid-cols-2">
-        {sorted.map((r) => {
-          const a = d.overview.alarms.find((x) => x.river_id === r.id);
-          return a ? <AlarmCard key={r.id} d={d} river={r} alarm={a} now={now} focused={focus === r.id} /> : null;
-        })}
-      </div>
+      <Container
+        title={t("historyTitle")}
+        actions={
+          <ul aria-label={t("legend")} className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted">
+            {([["bg-ok", "alarm_normal"], ["bg-warn", "alarm_watch"], ["bg-bad", "warningOrFlow"]] as const).map(([ground, key]) => (
+              <li key={key} className="inline-flex items-center gap-1.5"><span aria-hidden className={clsx("size-2.5 rounded-sm", ground)} />{t(key)}</li>
+            ))}
+          </ul>
+        }
+      >
+        <Timeline label={t("historyLabel")} lanes={lanes} from={now - 48 * 3_600_000} to={now} />
+      </Container>
     </div>
   );
 }
 
-const stateOf = (d: LaharData, id: string) => d.overview.alarms.find((a) => a.river_id === id)?.state ?? "normal";
-
-function AlarmCard({ d, river, alarm, now, focused }: { d: LaharData; river: River; alarm: Alarm; now: number; focused: boolean }) {
+function AlarmRow({ d, river, alarm, now, focused }: { d: LaharData; river: River; alarm: Alarm; now: number; focused: boolean }) {
   const t = useLT();
   const perms = useLaharPermissions();
-  const ref = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLLIElement>(null);
   useEffect(() => {
-    if (focused) ref.current?.scrollIntoView?.({ block: "start" });
+    if (focused) ref.current?.scrollIntoView?.({ block: "nearest" });
   }, [focused]);
-  const th = river.thresholds;
   const event = alarm.flow_event_id ? d.events.find((e) => e.id === alarm.flow_event_id) ?? null : null;
-  const row = (label: string, w: number | string, x: number | string) => (
-    <tr className="border-b border-line last:border-0">
-      <th scope="row" className="py-1.5 pe-3 text-left font-normal text-fg-muted">{label}</th>
-      <td className="py-1.5 pe-3 text-right tabular-nums text-warn">{w}</td>
-      <td className="py-1.5 text-right tabular-nums text-bad">{x}</td>
-    </tr>
-  );
+  const urgent = alarm.state === "flow" || alarm.state === "warning";
   return (
-    <article ref={ref} aria-labelledby={`lh-al-${river.id}`} className={clsx("flex min-w-0 flex-col gap-4 rounded-xl p-4", alarmStyle(alarm.state).ground, focused && "ring-2 ring-accent")}>
-      <header className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 id={`lh-al-${river.id}`} className="type-heading text-fg">{river.display_name}</h2>
-          <p className="text-xs text-fg-muted">{t("since", { when: formatRelative(alarm.since, now) })}</p>
+    <li
+      ref={ref}
+      aria-current={focused || undefined}
+      className={clsx("grid gap-x-6 gap-y-3 px-4 py-4 @4xl:grid-cols-[13rem_minmax(0,1fr)_auto]", urgent && "bg-bad-soft", focused && "outline-2 -outline-offset-2 outline-accent")}
+    >
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <h3 className="type-subheading min-w-0 break-words text-fg">{river.display_name}</h3>
+          <AlarmBadge state={alarm.state} size={alarm.state === "normal" ? "md" : "lg"} />
         </div>
-        <ol aria-label={t("ladderLabel")} className="flex items-center gap-1">
-          {LADDER.map((s) => (
-            <li key={s} aria-current={s === alarm.state ? "step" : undefined} className={clsx("rounded-md", s === alarm.state ? "" : "opacity-40")}>
-              {s === alarm.state ? <AlarmBadge state={s} size="lg" /> : <span className="px-1.5 text-xs text-fg-muted">{alarmLabel(t, s)}</span>}
-            </li>
-          ))}
-        </ol>
-      </header>
-      {alarm.reasons.length > 0 ? (
-        <ul className="flex flex-col gap-1 text-sm text-fg">
-          {alarm.reasons.map((r) => (
-            <li key={`${r.kind}-${r.detector_id}`} className="flex items-center gap-2">
-              <span aria-hidden className="inline-block size-2 shrink-0 rounded-full" style={{ background: alarmStyle(r.level).fill }} />
-              {reasonText(t, r, d.detectors)}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-sm text-fg-muted">{t("noReasons")}</p>
-      )}
-      {alarm.acknowledged && (
-        <p className="rounded-md bg-tonal px-3 py-2 text-sm text-fg">{t("ackLine", { who: alarm.acknowledged.by, when: formatRelative(alarm.acknowledged.at, now), note: alarm.acknowledged.note })}</p>
-      )}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {event ? <Link to={`/lahar/flow/events/${event.id}`} className="text-sm text-link hover:underline">{t("openDetection")}</Link> : <span />}
-        <AlarmActions river={river} alarm={alarm} points={d.points.filter((p) => p.river_id === river.id)} event={event} volcano={d.volcano.name} />
+        <p className="mt-1 text-xs text-fg-muted">{t("since", { when: formatRelative(alarm.since, now) })}</p>
       </div>
-      {alarm.warnings.length > 0 && (
-        <section aria-label={t("warningsSent")}>
-          <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-fg-muted">{t("warningsSent")}</h3>
-          <ul className="flex flex-col gap-1">
-            {alarm.warnings.map((w) => <WarningRow key={w.broadcast_id + w.at} w={w} now={now} canRead={perms.can("broadcast.messages.list")} />)}
+      <div className="flex min-w-0 flex-col gap-3">
+        {alarm.reasons.length > 0 ? (
+          <ul className="flex flex-col gap-1 text-sm text-fg">
+            {alarm.reasons.map((r) => (
+              <li key={`${r.kind}-${r.detector_id}`} className="flex items-baseline gap-2">
+                <span aria-hidden className="inline-block size-2 shrink-0 rounded-full" style={{ background: alarmStyle(r.level).fill }} />
+                <span className="min-w-0">
+                  {reasonText(t, r, d.detectors)}
+                  <span className="sr-only">, {alarmLabel(t, r.level)}</span>
+                </span>
+              </li>
+            ))}
           </ul>
-        </section>
-      )}
-      <details className="group">
-        <summary className="cursor-pointer text-sm font-medium text-fg">{t("thresholdsOf", { river: river.display_name })}</summary>
-        <table className="mt-2 w-full text-sm">
-          <caption className="sr-only">{t("thresholdsOf", { river: river.display_name })}</caption>
-          <thead className="text-xs text-fg-muted">
-            <tr className="border-b border-line">
-              <th scope="col" className="py-1.5 text-left font-medium">{t("threshold")}</th>
-              <th scope="col" className="py-1.5 text-right font-medium">{t("alarm_watch")}</th>
-              <th scope="col" className="py-1.5 text-right font-medium">{t("alarm_warning")}</th>
+        ) : (
+          <p className="text-sm text-fg-muted">{t("noReasons")}</p>
+        )}
+        {alarm.acknowledged && (
+          <p className="text-sm text-fg">
+            <span className="text-fg-muted">{t("ackNoteLabel")} </span>
+            {t("ackLine", { who: alarm.acknowledged.by, when: formatRelative(alarm.acknowledged.at, now), note: alarm.acknowledged.note })}
+          </p>
+        )}
+        {alarm.warnings.length > 0 && (
+          <section aria-label={t("warningsSentTo", { river: river.display_name })}>
+            <h4 className="text-xs font-medium text-fg-muted">{t("warningsSent")}</h4>
+            <ul className="mt-1 flex flex-col gap-1">
+              {alarm.warnings.map((w) => <WarningRow key={w.broadcast_id + w.at} w={w} now={now} canRead={perms.can("broadcast.messages.list")} />)}
+            </ul>
+          </section>
+        )}
+        <RiverThresholds river={river} canEdit={perms.can("lahar.settings.update")} />
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 @4xl:flex-col @4xl:items-end">
+        <AlarmActions river={river} alarm={alarm} points={d.points.filter((p) => p.river_id === river.id)} event={event} volcano={d.volcano.name} />
+        {event && <Link to={`/lahar/flow/events/${event.id}`} className="text-sm text-link hover:underline">{t("openDetection")}</Link>}
+      </div>
+    </li>
+  );
+}
+
+function RiverThresholds({ river, canEdit }: { river: River; canEdit: boolean }) {
+  const t = useLT();
+  const th = river.thresholds;
+  const title = t("thresholdsOf", { river: river.display_name });
+  const rows: [string, number | string, number | string][] = [
+    [t("pair_rain_1h_mm"), th.rain_1h_mm.watch, th.rain_1h_mm.warning],
+    [t("pair_rain_3h_mm"), th.rain_3h_mm.watch, th.rain_3h_mm.warning],
+    [t("pair_rain_24h_mm"), th.rain_24h_mm.watch, th.rain_24h_mm.warning],
+    [t("pair_event_total_mm"), th.event_total_mm.watch, th.event_total_mm.warning],
+    [t("idCurveRow"), t("idCurveValue", th.id_curve.watch), t("idCurveValue", th.id_curve.warning)],
+    [t("flowAmplitude"), th.flow.watch, t("flowDetectionValue", { v: th.flow.detection, s: th.flow.min_duration_s })],
+  ];
+  return (
+    <details>
+      <summary className="w-fit cursor-pointer text-xs font-medium text-fg-muted hover:text-fg">{title}</summary>
+      <table className="mt-2 w-full max-w-xl text-sm">
+        <caption className="sr-only">{title}</caption>
+        <thead className="text-xs text-fg-muted">
+          <tr className="border-b border-line">
+            <th scope="col" className="py-1.5 text-start font-medium">{t("threshold")}</th>
+            <th scope="col" className="py-1.5 ps-3 text-end font-medium">{t("alarm_watch")}</th>
+            <th scope="col" className="py-1.5 ps-3 text-end font-medium">{t("alarm_warning")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([label, watch, warning]) => (
+            <tr key={label} className="border-b border-line last:border-0">
+              <th scope="row" className="py-1.5 text-start font-normal text-fg-muted">{label}</th>
+              <td className="py-1.5 ps-3 text-end tabular-nums text-fg">{watch}</td>
+              <td className="py-1.5 ps-3 text-end tabular-nums text-fg">{warning}</td>
             </tr>
-          </thead>
-          <tbody>
-            {row(t("rain1h"), `${th.rain_1h_mm.watch} mm`, `${th.rain_1h_mm.warning} mm`)}
-            {row(t("rain3h"), `${th.rain_3h_mm.watch} mm`, `${th.rain_3h_mm.warning} mm`)}
-            {row(t("rain24h"), `${th.rain_24h_mm.watch} mm`, `${th.rain_24h_mm.warning} mm`)}
-            {row(t("stormTotal"), `${th.event_total_mm.watch} mm`, `${th.event_total_mm.warning} mm`)}
-            {row(t("idCurveRow"), t("idCurveValue", th.id_curve.watch), t("idCurveValue", th.id_curve.warning))}
-            {row(t("flowAmplitude"), `${th.flow.watch}`, t("flowDetectionValue", { v: th.flow.detection, s: th.flow.min_duration_s }))}
-          </tbody>
-        </table>
-        {perms.can("lahar.settings.update") && <Link to={`/lahar/settings?tab=thresholds&river=${river.id}`} className="mt-2 inline-block text-sm text-link hover:underline">{t("editThresholds")}</Link>}
-      </details>
-    </article>
+          ))}
+        </tbody>
+      </table>
+      {canEdit && <Link to={`/lahar/settings?tab=thresholds&river=${river.id}`} className="mt-2 inline-block text-sm text-link hover:underline">{t("editThresholds")}</Link>}
+    </details>
   );
 }
 

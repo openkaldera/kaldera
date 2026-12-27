@@ -10,8 +10,9 @@ export const LEVEL_COLOR: Record<LogLevel, string> = {
   unknown: "var(--c-control)",
 };
 
-const SERVICE_COLORS = ["var(--c-accent)", "var(--c-teal)", "var(--c-info)", "var(--c-brand)", "var(--c-accent-strong)", "var(--c-fg-muted)"];
-const OTHER_COLOR = "var(--c-control)";
+const light = (c: string) => `color-mix(in srgb, var(${c}) 45%, var(--c-surface))`;
+const SERVICE_COLORS = ["var(--c-accent)", "var(--c-teal)", light("--c-accent"), light("--c-teal"), "var(--c-fg-muted)", light("--c-fg-muted")];
+const OTHER_COLOR = "color-mix(in srgb, var(--c-fg-muted) 22%, var(--c-surface))";
 
 type Shape = "square" | "circle" | "triangle" | "diamond" | "down" | "cross" | "ring" | "dashed" | "bar";
 const LEVEL_SHAPE: Record<LogLevel, Shape> = { error: "cross", warn: "triangle", info: "square", debug: "ring", unknown: "dashed" };

@@ -14,8 +14,7 @@ export const CODE_COLOR: Record<CodeOrNil, string> = {
   nil: "#868e96",
 };
 
-export const LEVEL_COLOR: Record<PublicLevel, string> = { normal: "#2f9e44", waspada: "#f2c200", siaga: "#f76707", awas: "#e03131" };
-const LEVEL_RANK: Record<PublicLevel, number> = { normal: 1, waspada: 2, siaga: 3, awas: 4 };
+const LEVEL_COLOR: Record<PublicLevel, string> = { normal: "#2f9e44", waspada: "#f2c200", siaga: "#f76707", awas: "#e03131" };
 
 export const onColor = (c: string) => (contrastRatio("#0b0d11", c) > contrastRatio("#ffffff", c) ? "#0b0d11" : "#ffffff");
 
@@ -42,32 +41,21 @@ export function CodeBlock({ code, caption }: { code: CodeOrNil; caption: string 
   const name = useCodeName();
   const bg = CODE_COLOR[code];
   return (
-    <div className="flex min-h-24 min-w-0 flex-col justify-between rounded-lg px-4 py-3" style={{ background: bg, color: onColor(bg) }}>
-      <span className="text-xs font-semibold uppercase tracking-wider opacity-90">{caption}</span>
+    <div className="flex min-w-0 flex-col gap-1 rounded-lg px-4 py-3" style={{ background: bg, color: onColor(bg) }}>
+      <span className="text-xs font-medium">{caption}</span>
       <span className="text-3xl font-bold uppercase leading-tight tracking-wide">{name(code)}</span>
     </div>
   );
 }
 
-export function LevelBlock({ level, caption, empty }: { level: PublicLevel | null; caption: string; empty: string }) {
+/** The public alert level in words beside its colour: quieter than the aviation code, which this app decides. */
+export function LevelLine({ level, empty }: { level: PublicLevel | null; empty: string }) {
   const t = useAT();
-  if (!level)
-    return (
-      <div className="flex min-h-24 min-w-0 flex-col justify-between rounded-lg border border-dashed border-line px-4 py-3">
-        <span className="text-xs font-semibold uppercase tracking-wider text-fg-muted">{caption}</span>
-        <span className="text-sm text-fg-muted">{empty}</span>
-      </div>
-    );
-  const bg = LEVEL_COLOR[level];
+  if (!level) return <span className="text-fg-muted">{empty}</span>;
   return (
-    <div className="flex min-h-24 min-w-0 flex-col justify-between rounded-lg px-4 py-3" style={{ background: `color-mix(in srgb, ${bg} 18%, transparent)` }}>
-      <span className="text-xs font-semibold uppercase tracking-wider text-fg-muted">{caption}</span>
-      <span className="flex items-center gap-2">
-        <span aria-hidden className="inline-flex size-7 items-center justify-center rounded-full text-xs font-bold" style={{ background: bg, color: onColor(bg) }}>
-          {["I", "II", "III", "IV"][LEVEL_RANK[level] - 1]}
-        </span>
-        <span className="text-xl font-semibold text-fg">{t(`level_${level}`)}</span>
-      </span>
-    </div>
+    <span className="inline-flex items-center gap-2 font-medium text-fg">
+      <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: LEVEL_COLOR[level] }} />
+      {t(`level_${level}`)}
+    </span>
   );
 }

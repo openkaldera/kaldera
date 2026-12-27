@@ -13,7 +13,7 @@ export function History({ plan }: { plan: Plan }) {
   if (plan.reviews.length === 0) return <EmptyState icon={HistoryIcon} title={t("noHistoryTitle")} description={t("noHistoryBody")} />;
   return (
     <Container title={t("approvalTrail")}>
-      <ol className="relative ms-2 flex flex-col gap-5 border-s border-line ps-5">
+      <ol className="relative ms-4 flex flex-col gap-5 border-s border-line ps-5">
         {[...plan.reviews].reverse().map((r) => (
           <li key={r.id} className="relative">
             <span className="absolute -start-[2.05rem] top-0">

@@ -17,7 +17,6 @@ export function StoreDetail({ s, onClose }: { s: Store; onClose: () => void }) {
   return (
     <Container
       title={x.name(s.id)}
-      description={x.holds(s.id)}
       actions={
         <IconButton variant="ghost" size="md" icon={X} label={t("close")} onClick={onClose} />
       }

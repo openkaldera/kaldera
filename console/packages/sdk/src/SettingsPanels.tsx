@@ -235,24 +235,27 @@ function HistoryDialog({
   );
 }
 
-/** A version someone else saved while an editor had unsaved changes: take it, or keep the changes on top of it. */
-export type NewerSettings = { entry: Pick<SettingsEntry, "version" | "updated_by">; take: () => void; keep: () => void };
+/** A version someone else saved (or the removal, when `entry` is null) while an editor had unsaved changes: take it, or keep the changes on top of it. */
+export type NewerSettings = { entry: Pick<SettingsEntry, "version" | "updated_by"> | null; take: () => void; keep: () => void };
 const NewerContext = createContext<NewerSettings | null>(null);
 
 /**
  * Holds the entry an editor started from. When someone else saves a newer version, an editor without changes starts
- * again from it; one with unsaved changes stays, and its save bar asks which to go on with.
+ * again from it; one with unsaved changes stays, and its save bar asks which to go on with. The same goes for a
+ * scope someone removed: kept changes are saved as a new document.
  */
 export function SettingsDraft<E extends SettingsEntry | undefined>({ base, entry, children }: { base: string; entry: E; children: (entry: E) => ReactNode }) {
   const dirty = useHasUnsaved("view");
-  const own = useOwnVersion(base, entry?.scope);
-  const [held, setHeld] = useState({ entry, key: 0 });
+  const [held, setHeld] = useState({ entry, key: 0, own: 0 });
+  const own = useOwnVersion(base, entry?.scope ?? held.entry?.scope);
   const from = held.entry?.version ?? 0;
   const sameScope = !held.entry || !entry || held.entry.scope === entry.scope;
   const moved = !sameScope || from !== (entry?.version ?? 0);
-  const kept = moved && sameScope && dirty && own <= from;
-  if (moved && !kept) setHeld({ entry, key: held.key + 1 });
-  const newer = kept && entry ? { entry, take: () => setHeld({ entry, key: held.key + 1 }), keep: () => setHeld({ entry, key: held.key }) } : null;
+  const kept = moved && sameScope && dirty && own <= Math.max(from, held.own);
+  const take = () => setHeld({ entry, key: held.key + 1, own });
+  if (moved && !kept) take();
+  const keep = () => setHeld({ entry: entry?.version ? entry : { ...held.entry!, version: 0 }, key: held.key, own });
+  const newer = kept ? { entry: entry?.version ? entry : null, take, keep } : null;
   return (
     <NewerContext.Provider value={newer}>
       <Fragment key={held.key}>{children(held.entry)}</Fragment>
@@ -294,9 +297,10 @@ export function SettingsSaveBar({
       {newer && (
         <div role="alert" className="flex w-full flex-wrap items-center gap-3 border-b border-line pb-3 text-sm">
           <p className="min-w-48 flex-1">
-            <strong className="font-medium text-warn">{t("settingsNewer", { who: newer.entry.updated_by, version: newer.entry.version })}</strong> {t("settingsNewerBody")}
+            <strong className="font-medium text-warn">{newer.entry ? t("settingsNewer", { who: newer.entry.updated_by, version: newer.entry.version }) : t("settingsGone")}</strong>{" "}
+            {newer.entry ? t("settingsNewerBody") : t("settingsGoneBody")}
           </p>
-          <Button size="sm" onClick={newer.take}>{t("settingsNewerTake", { version: newer.entry.version })}</Button>
+          <Button size="sm" onClick={newer.take}>{newer.entry ? t("settingsNewerTake", { version: newer.entry.version }) : t("settingsReset")}</Button>
           <Button size="sm" onClick={newer.keep}>{t("settingsNewerKeep")}</Button>
         </div>
       )}

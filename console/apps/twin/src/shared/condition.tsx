@@ -11,6 +11,9 @@ export type TT = ReturnType<typeof useTT>;
 export const FRESH: Record<Condition, Freshness> = { ok: "ok", degraded: "late", down: "stopped", unknown: "unknown", planned: "unknown" };
 export const conditionColor = (c: Condition) => FRESHNESS_COLOR[FRESH[c]];
 
+/** The order of a list that puts trouble on top. */
+export const WORST_FIRST: Record<Condition, number> = { down: 0, degraded: 1, unknown: 2, planned: 3, ok: 4 };
+
 const CONDITION_KEY = { ok: "condOk", degraded: "condDegraded", down: "condDown", unknown: "condUnknown", planned: "condPlanned" } as const;
 export const conditionText = (t: TT, c: Condition) => t(CONDITION_KEY[c]);
 

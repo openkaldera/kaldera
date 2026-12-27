@@ -2,7 +2,6 @@
 export const templatesMessages = {
   en: {
     templatesTitle: "Templates",
-    templatesDescription: "Reviewed wording for recurring messages, in each language and channel, with variables filled in when sent.",
     searchTemplates: "Search templates",
     templatesNoun: "templates",
     colCoverage: "Written for",
@@ -111,7 +110,6 @@ export const templatesMessages = {
   },
   id: {
     templatesTitle: "Templat",
-    templatesDescription: "Kata-kata yang sudah ditinjau untuk pesan berulang, di setiap bahasa dan kanal, dengan variabel yang diisi saat dikirim.",
     searchTemplates: "Cari templat",
     templatesNoun: "templat",
     colCoverage: "Ditulis untuk",

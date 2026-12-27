@@ -1,6 +1,6 @@
 /** The vocabulary's recent changes: who did what, when. */
 import { formatRelative, useT } from "@openkaldera/app-sdk";
-import { Card, CardHeader } from "@openkaldera/ui";
+import { Card, CardHeader, ErrorState, Loading } from "@openkaldera/ui";
 import { useTypeChanges } from "../api/eventTypes";
 import { settingsMessages } from "../messages";
 
@@ -11,16 +11,20 @@ export function TypeHistory() {
   return (
     <Card>
       <CardHeader title={t("historyTitle")} />
-      {list.length === 0 ? (
+      {q.isPending ? (
+        <Loading label={t("loading")} />
+      ) : q.isLoadingError ? (
+        <ErrorState error={q.error} onRetry={() => q.refetch()} />
+      ) : list.length === 0 ? (
         <p className="px-4 py-3 text-sm text-fg-muted">{t("historyEmpty")}</p>
       ) : (
         <ol className="divide-y divide-line">
           {list.map((c) => (
-            <li key={c.seq} className="px-4 py-2 text-sm">
-              <span className="font-medium text-fg">{c.actor}</span>{" "}
-              <span className="text-fg-muted">{t(`action_${c.action}` as "action_create")}</span>{" "}
+            <li key={c.seq} className="flex flex-wrap items-baseline gap-x-1.5 px-4 py-2 text-sm">
+              <span className="font-medium text-fg">{c.actor}</span>
+              <span className="text-fg-muted">{t(`action_${c.action}` as "action_create")}</span>
               {c.code && <span className="font-mono text-xs font-semibold text-fg">{c.code}</span>}
-              <span className="block text-xs text-fg-muted">{formatRelative(c.at)}</span>
+              <span className="ms-auto text-xs text-fg-muted">{formatRelative(c.at)}</span>
             </li>
           ))}
         </ol>

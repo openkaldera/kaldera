@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ArrowRight, Download, FilePen, Printer, RotateCcw, ShieldCheck, Undo2 } from "lucide-react";
 import { useNotify, useShell } from "@openkaldera/app-sdk";
-import { Button, buttonClass, Container, CopyButton, Dialog, EmptyState, ErrorState, errorSummary, Flashbar, FormField, Loading, PageHeader, ProportionBar, Textarea } from "@openkaldera/ui";
+import { Button, buttonClass, Container, CopyButton, DataTable, Dialog, EmptyState, ErrorState, errorSummary, Flashbar, FormField, Loading, PageHeader, Textarea, type Column } from "@openkaldera/ui";
 import { useDeliveries, useNotice, useNoticeAction, useObservations, useRetryDeliveries } from "../api/hooks";
 import type { Delivery, Notice } from "../api/schemas";
 import { CodeChip } from "../shared/codes";
@@ -67,11 +67,7 @@ function NoticeView({ n }: { n: Notice }) {
     <>
       <PageHeader
         title={title}
-        breadcrumbs={
-          <Link to={ap("notices")} className="text-link hover:underline">
-            {t("navNotices")}
-          </Link>
-        }
+        meta={<StatusBadge notice={n} />}
         actions={
           <>
             {n.status === "pending_approval" && canReview && (
@@ -107,7 +103,7 @@ function NoticeView({ n }: { n: Notice }) {
           </>
         }
       />
-      <div className="mb-4 flex flex-col gap-3">
+      <div className="mb-[var(--d-gap)] flex flex-col gap-3 empty:hidden">
         {n.status_indicator && <Flashbar tone="warn" title={t("indicatorBanner", { indicator: n.status_indicator })} />}
         {n.corrected_by && (
           <Flashbar tone="warn" title={t("correctedBanner")}>
@@ -126,8 +122,8 @@ function NoticeView({ n }: { n: Notice }) {
         {n.status === "pending_approval" && <Flashbar tone="info" title={t("pendingBanner", { by: n.submitted_by })}>{own ? t("pendingOwn") : canReview ? t("pendingReview") : t("pendingWait")}</Flashbar>}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="flex min-w-0 flex-col gap-4">
+      <div className="flex flex-col gap-[var(--d-gap)]">
+        <div className="grid grid-cols-1 items-start gap-[var(--d-gap)] lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <Container
             title={n.status === "sent" ? t("textAsSent") : t("textAwaiting")}
             description={n.subject ?? undefined}
@@ -146,13 +142,9 @@ function NoticeView({ n }: { n: Notice }) {
           >
             {n.text ? <pre tabIndex={0} aria-label={t("textAsSent")} className="overflow-auto whitespace-pre-wrap break-words px-5 py-4 font-mono text-sm leading-6 text-fg">{n.text}</pre> : <p className="px-5 py-4 text-sm text-fg-muted">{t("noTextYet")}</p>}
           </Container>
-          {n.status === "sent" && <Deliveries n={n} />}
-        </div>
-        <div className="flex min-w-0 flex-col gap-4">
           <Facts n={n} />
-          <History n={n} />
-          <Evidence n={n} />
         </div>
+        {n.status === "sent" && <Deliveries n={n} />}
       </div>
 
       <Dialog
@@ -193,46 +185,36 @@ function NoticeView({ n }: { n: Notice }) {
   );
 }
 
+/** What the notice says in short, who handled it and when, and the observations behind it. */
 function Facts({ n }: { n: Notice }) {
   const t = useAT();
-  const row = (label: string, value: React.ReactNode) => (
-    <div className="flex flex-wrap justify-between gap-x-4 gap-y-0.5 border-b border-line py-2 text-sm last:border-0">
+  const changed = !!n.previous_code && n.previous_code !== n.current_code;
+  const row = (label: string, value: ReactNode) => (
+    <div className="grid grid-cols-[7rem_minmax(0,1fr)] gap-3 py-1 text-sm">
       <dt className="text-fg-muted">{label}</dt>
-      <dd className="min-w-0 text-end text-fg">{value}</dd>
+      <dd className="min-w-0 text-fg">{value}</dd>
     </div>
   );
   return (
     <Container title={t("factsTitle")}>
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        {n.previous_code && <CodeChip code={n.previous_code} size="md" />}
-        {n.previous_code && <ArrowRight aria-label={t("changedTo")} className="size-5 text-fg-muted" />}
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        {changed && <CodeChip code={n.previous_code!} />}
+        {changed && <ArrowRight aria-label={t("changedTo")} className="size-4 text-fg-muted" />}
         <CodeChip code={n.current_code} size="md" />
-        <StatusBadge notice={n} />
       </div>
       <dl>
         {row(t("fIssued"), n.issued_at ? `${fmt.utc(n.issued_at)} UTC` : t("notIssued"))}
         {row(t("fActivity"), t(`act_${n.activity}`))}
         {row(t("fCloudKind"), n.cloud_kind === "height" && n.cloud_height_m !== null ? t("obsHeight", { m: fmt.num(n.cloud_height_m), ref: t(`ref_${n.cloud_ref}`) }) : t(`cloud_${n.cloud_kind}`))}
-        {row(t("draftedBy"), n.created_by || "—")}
-        {row(t("submittedBy"), n.submitted_by || "—")}
-        {row(t("approvedBy"), n.approved_by || "—")}
-        {row(t("sentBy"), n.sent_by || "—")}
       </dl>
-    </Container>
-  );
-}
-
-function History({ n }: { n: Notice }) {
-  const t = useAT();
-  return (
-    <Container title={t("historyTitle")}>
-      <ol className="relative ms-2 border-s border-line">
+      <Evidence n={n} />
+      <h3 className="mb-2 mt-5 text-sm font-semibold text-fg">{t("historyTitle")}</h3>
+      <ol className="flex flex-col gap-2">
         {[...n.history].reverse().map((h, i) => (
-          <li key={i} className="mb-3 ms-4 last:mb-0">
-            <span aria-hidden className="absolute -start-1.5 mt-1.5 size-3 rounded-full border-2 border-surface bg-accent" />
-            <p className="text-sm text-fg">{t(`hist_${h.action}`, { by: h.by })}</p>
+          <li key={i} className="text-sm">
+            <p className="break-words text-fg">{t(`hist_${h.action}`, { by: h.by })}</p>
             <p className="text-xs text-fg-muted">{fmt.dateTime(h.at)}</p>
-            {h.comment && <p className="mt-1 rounded-md bg-surface-2 px-2 py-1 text-sm text-fg">{h.comment}</p>}
+            {h.comment && <p className="mt-1 rounded-md bg-surface-2 px-2 py-1 text-fg">{h.comment}</p>}
           </li>
         ))}
       </ol>
@@ -246,22 +228,32 @@ function Evidence({ n }: { n: Notice }) {
   if (n.observation_ids.length === 0) return null;
   const list = (obs.data ?? []).filter((o) => n.observation_ids.includes(o.id));
   return (
-    <Container title={t("secEvidence")}>
+    <>
+      <div className="mb-2 mt-5 flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-sm font-semibold text-fg">{t("secEvidence")}</h3>
+        <Link to={ap(`observations?volcano=${encodeURIComponent(n.volcano)}`)} aria-label={t("openObservations")} className="text-sm text-link hover:underline">
+          {t("seeAll")}
+        </Link>
+      </div>
       <ul className="flex flex-col gap-2 text-sm">
         {list.map((o) => (
-          <li key={o.id} className="flex flex-wrap justify-between gap-2">
-            <span className="text-fg">{o.height_m !== null ? t("obsHeight", { m: fmt.num(o.height_m), ref: t(`ref_${o.height_ref}`) }) : t("obsNoHeight")} · {t(`src_${o.source}`)}</span>
-            <span className="text-fg-muted">{fmt.dateTime(o.observed_at)}</span>
+          <li key={o.id}>
+            <p className="text-fg">{o.height_m !== null ? t("obsHeight", { m: fmt.num(o.height_m), ref: t(`ref_${o.height_ref}`) }) : t("obsNoHeight")}</p>
+            <p className="text-xs text-fg-muted">
+              {t(`src_${o.source}`)} · {fmt.dateTime(o.observed_at)}
+            </p>
           </li>
         ))}
       </ul>
-      <Link to={ap("observations")} className="mt-3 inline-block text-sm font-medium text-link hover:underline">
-        {t("openObservations")}
-      </Link>
-    </Container>
+    </>
   );
 }
 
+const DELIVERY_ORDER = { bad: 0, wait: 1, ok: 2 } as const;
+const outcome = (d: Delivery): keyof typeof DELIVERY_ORDER => (["delivered", "read"].includes(d.status) || (d.channel === "aftn" && d.status === "sent") ? "ok" : d.status === "failed" || d.status === "excluded" ? "bad" : "wait");
+const isStub = (d: Delivery) => d.reason === "gateway_stub";
+
+/** One row per recipient, failures first. */
 function Deliveries({ n }: { n: Notice }) {
   const t = useAT();
   const perms = usePerms();
@@ -270,14 +262,48 @@ function Deliveries({ n }: { n: Notice }) {
   const q = useDeliveries(n.id, true);
   const retry = useRetryDeliveries();
   const rows = q.data ?? [];
-  const ok = rows.filter((d) => ["delivered", "read"].includes(d.status) || (d.channel === "aftn" && d.status === "sent")).length;
-  const failed = rows.filter((d) => d.status === "failed" || d.status === "excluded").length;
-  const waiting = rows.length - ok - failed;
+  const count = (o: keyof typeof DELIVERY_ORDER) => rows.filter((d) => outcome(d) === o).length;
   const retryable = rows.some((d) => d.retryable || d.reason === "no_contact");
+  const columns = useMemo<Column<Delivery>[]>(
+    () => [
+      { id: "state", header: t("colStatus"), sortValue: (d) => DELIVERY_ORDER[outcome(d)], cell: (d) => <DeliveryBadge d={d} /> },
+      { id: "name", header: t("colRecipient"), sortValue: (d) => d.recipient_name, cell: (d) => <span className="font-medium">{d.recipient_name}</span> },
+      { id: "kind", header: t("colKind"), sortValue: (d) => d.kind, cell: (d) => t(`kind_${d.kind as "vaac"}`) },
+      {
+        id: "address",
+        header: t("colAddress"),
+        cell: (d) => (
+          <span className="break-all text-fg-muted">
+            {t(`channel_${d.channel}`)} · {d.address}
+          </span>
+        ),
+      },
+      { id: "reason", header: t("colReason"), cell: (d) => (isStub(d) ? null : reason(d.reason)) },
+      { id: "updated", header: t("colUpdated"), sortValue: (d) => (d.updated_at ? Date.parse(d.updated_at) : 0), cell: (d) => <span className="whitespace-nowrap text-fg-muted">{d.updated_at ? fmt.ago(d.updated_at) : "—"}</span> },
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [t],
+  );
+  if (q.isPending) return <Loading />;
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   return (
-    <Container
+    <DataTable
+      label={t("deliveriesTitle")}
       title={t("deliveriesTitle")}
-      description={t("deliveriesHint")}
+      description={
+        rows.length > 0 && (
+          <>
+            {t("deliverySummary", { delivered: count("ok"), waiting: count("wait"), failed: count("bad") })}
+            {rows.some(isStub) && <span className="block">{reason("gateway_stub")}</span>}
+          </>
+        )
+      }
+      items={rows}
+      columns={columns}
+      trackBy={(d) => d.recipient_id}
+      filterPlaceholder={t("searchRecipients")}
+      filterValue={(d) => `${d.recipient_name} ${d.address}`}
+      defaultSort={{ columnId: "state", descending: false }}
       actions={
         perms.can("aviation.notices.send") &&
         retryable && (
@@ -296,49 +322,7 @@ function Deliveries({ n }: { n: Notice }) {
           </Button>
         )
       }
-    >
-      {q.isPending ? (
-        <Loading />
-      ) : q.isError ? (
-        <ErrorState error={q.error} onRetry={() => q.refetch()} />
-      ) : rows.length === 0 ? (
-        <EmptyState title={t("noDeliveries")} description={t("noDeliveriesBody")} />
-      ) : (
-        <>
-          <ProportionBar
-            label={t("deliveriesTitle")}
-            items={[
-              { key: "ok", label: t("dsumDelivered"), count: ok, tone: "ok" },
-              { key: "wait", label: t("dsumWaiting"), count: waiting, tone: "info" },
-              { key: "bad", label: t("dsumFailed"), count: failed, tone: "bad" },
-            ]}
-          />
-          <ul className="mt-4 divide-y divide-line">
-            {rows.map((d) => (
-              <DeliveryRow key={d.recipient_id} d={d} reason={reason(d.reason)} />
-            ))}
-          </ul>
-        </>
-      )}
-    </Container>
-  );
-}
-
-function DeliveryRow({ d, reason }: { d: Delivery; reason: string }) {
-  const t = useAT();
-  return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium text-fg">{d.recipient_name}</span>
-        <span className="block break-all text-xs text-fg-muted">
-          {t(`kind_${d.kind as "vaac"}`)} · {t(`channel_${d.channel}`)} · {d.address}
-        </span>
-        {reason && <span className="block text-xs text-fg-muted">{reason}</span>}
-      </span>
-      <span className="flex flex-col items-end gap-0.5">
-        <DeliveryBadge d={d} />
-        {d.updated_at && <span className="text-xs text-fg-muted">{fmt.ago(d.updated_at)}</span>}
-      </span>
-    </li>
+      empty={<EmptyState title={t("noDeliveries")} description={t("noDeliveriesBody")} />}
+    />
   );
 }

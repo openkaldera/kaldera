@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { clsx } from "clsx";
-import { Ban, Check, CircleUser, GitMerge, Megaphone, MessageSquareReply, Pencil, ShieldCheck, Trash2, UserPlus } from "lucide-react";
+import { Ban, Check, CircleUser, GitMerge, Megaphone, MessageSquareReply, MoreHorizontal, Pencil, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import { useNotify } from "@openkaldera/app-sdk";
-import { Button, buttonClass, ConfirmDialog, Container, Dialog, EmptyState, ErrorState, Field, Loading, PageHeader, Select, Textarea } from "@openkaldera/ui";
+import { Button, buttonClass, ConfirmDialog, Container, Dialog, EmptyState, ErrorState, Field, Loading, Menu, PageHeader, Select, Textarea } from "@openkaldera/ui";
 import { useActivity, useContact, useDeleteContact, useGroups, useOrganisations, useSetConsent } from "../api/hooks";
 import { CHANNEL_KINDS, CONSENT_SOURCES, type Activity, type ChannelKind, type Contact, type ConsentSource } from "../api/schemas";
 import { addressFor, displayAddress, validAddress } from "../model/address";
@@ -52,16 +52,15 @@ export function ContactPage() {
               </Button>
             )}
             {perms.can("broadcast.contacts.delete") && (
-              <Button variant="danger" onClick={() => setDeleting(true)}>
-                <Trash2 aria-hidden className="size-4" />
-                {t("delete")}
-              </Button>
+              <Menu label={t("moreActions")} className={buttonClass("ghost", "md", true)} items={[{ key: "delete", label: t("delete"), icon: Trash2, danger: true, onSelect: () => setDeleting(true) }]}>
+                <MoreHorizontal aria-hidden className="size-4" />
+              </Menu>
             )}
           </>
         }
       />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="flex min-w-0 flex-col gap-6">
+      <div className="grid gap-[var(--d-gap)] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="flex min-w-0 flex-col gap-[var(--d-gap)]">
           <Container title={t("reachTitle")} description={t("contactReachDescription")}>
             <ul className="grid gap-3 sm:grid-cols-2">
               {CHANNEL_KINDS.map((ch) => (
@@ -204,7 +203,7 @@ function Details({ contact: c }: { contact: Contact }) {
   const orgs = useOrganisations();
   const orgMap = new Map((orgs.data ?? []).map((o) => [o.id, o]));
   const mine = (groups.data ?? []).filter((g) => isMember(c, g, orgMap));
-  const row = (label: string, value: React.ReactNode) => (
+  const row = (label: string, value: React.ReactNode) => value && (
     <div className="grid gap-1 py-2 sm:grid-cols-[10rem_minmax(0,1fr)]">
       <dt className="text-xs font-medium text-fg-muted">{label}</dt>
       <dd className="min-w-0 break-words text-sm text-fg">{value}</dd>
@@ -219,12 +218,10 @@ function Details({ contact: c }: { contact: Contact }) {
             <Link className="text-link hover:underline" to={`/broadcast/organisations/${c.organisation_id}`}>
               {c.organisation_name}
             </Link>
-          ) : (
-            "—"
-          ),
+          ) : null,
         )}
-        {row(t("fRole"), c.role || "—")}
-        {row(t("fRegion"), c.region || "—")}
+        {row(t("fRole"), c.role)}
+        {row(t("fRegion"), c.region)}
         {row(t("fLanguage"), t(`lang_${c.language}`))}
         {row(
           t("fPhones"),
@@ -236,9 +233,7 @@ function Details({ contact: c }: { contact: Contact }) {
                 </li>
               ))}
             </ul>
-          ) : (
-            "—"
-          ),
+          ) : null,
         )}
         {row(
           t("fEmails"),
@@ -250,13 +245,13 @@ function Details({ contact: c }: { contact: Contact }) {
                 </li>
               ))}
             </ul>
-          ) : (
-            "—"
-          ),
+          ) : null,
         )}
         {row(
           t("fGroups"),
-          mine.length ? (
+          groups.isError || orgs.isError ? (
+            t("dqUnknown")
+          ) : mine.length ? (
             <div className="flex flex-wrap gap-1">
               {mine.map((g) => (
                 <Link key={g.id} to={`/broadcast/groups/${g.id}`} className="rounded-full">
@@ -264,11 +259,9 @@ function Details({ contact: c }: { contact: Contact }) {
                 </Link>
               ))}
             </div>
-          ) : (
-            "—"
-          ),
+          ) : null,
         )}
-        {row(t("fNotes"), c.notes ? <span className="whitespace-pre-line">{c.notes}</span> : "—")}
+        {row(t("fNotes"), c.notes ? <span className="whitespace-pre-line">{c.notes}</span> : null)}
         {row(t("lastChanged"), t("atBy", { when: fmt.dateTime(c.updated_at), who: c.updated_by || t("unknownPerson") }))}
       </dl>
     </Container>

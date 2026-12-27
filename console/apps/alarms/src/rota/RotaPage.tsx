@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { clsx } from "clsx";
-import { ArrowLeftRight, NotebookPen, Trash2, UserPlus } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, NotebookPen, Trash2, UserPlus } from "lucide-react";
 import { formatDateTime, formatRelative, useInputZone, zoneTicks } from "@openkaldera/app-sdk";
-import { Button, EmptyState, ErrorState, Field, IconButton, Input, Loading, Select, Textarea, useNow } from "@openkaldera/ui";
+import { Button, buttonClass, EmptyState, ErrorState, Field, IconButton, Input, Loading, Menu, Select, Textarea, useNow } from "@openkaldera/ui";
 import { useCreateOverride, useDeleteOverride, useOverrides, useRota, useSwap, useWriteHandover } from "../api/client";
 import type { TeamRota } from "../api/schemas";
 import { FormDialog } from "../shared/FormDialog";
@@ -33,7 +33,7 @@ function Rota() {
   const from = Date.parse(q.data.from);
   const to = Date.parse(q.data.to);
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-[var(--d-gap)]">
       {q.data.teams.map((tm) => <TeamSection key={tm.team_id} team={tm} from={from} to={to} />)}
     </div>
   );
@@ -52,25 +52,33 @@ function TeamSection({ team: tm, from, to }: { team: TeamRota; from: number; to:
   const canEdit = perms.can("alarms.rota.update");
   const headingId = `rota-${tm.team_id}`;
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-5 rounded-xl bg-surface p-[var(--d-pad)]">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id={headingId} className="type-heading text-fg">{tm.display_name}</h2>
           <p className="text-xs text-fg-muted">{t("shiftsOf", { n: tm.shift_hours })} · {t("membersCount", { n: tm.members.length })}</p>
         </div>
         {canEdit && (
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" onClick={() => setDialog("override")}><UserPlus aria-hidden className="size-4" />{t("cover")}</Button>
-            <Button size="sm" onClick={() => setDialog("swap")}><ArrowLeftRight aria-hidden className="size-4" />{t("swap")}</Button>
             <Button size="sm" onClick={() => setDialog("handover")}><NotebookPen aria-hidden className="size-4" />{t("writeHandover")}</Button>
+            <Menu
+              label={t("changeShifts")}
+              className={buttonClass("ghost", "sm")}
+              items={[
+                { key: "cover", icon: UserPlus, label: t("cover"), onSelect: () => setDialog("override") },
+                { key: "swap", icon: ArrowLeftRight, label: t("swap"), onSelect: () => setDialog("swap") },
+              ]}
+            >
+              {t("changeShifts")}
+              <ChevronDown aria-hidden className="size-4" />
+            </Menu>
           </div>
         )}
       </div>
-      <div className="flex flex-col gap-3 rounded-xl bg-surface p-4 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-8">
-        <h3 className="type-eyebrow lg:basis-full">{t("onDutyNow")}</h3>
+      <div className="flex flex-wrap items-center gap-x-10 gap-y-3">
         {d.primary ? (
           <div className="flex items-center gap-3">
-            <Person email={d.primary} name={name(d.primary)} size="lg" faceOnly label={t("targetPrimary")} />
+            <Person email={d.primary} name={name(d.primary)} size="lg" faceOnly label={t("onDutyNow")} />
             <div className="flex min-w-0 flex-col">
               <span className="text-base font-semibold text-fg">{name(d.primary)}{d.primary === me && ` · ${t("you")}`}</span>
               <span className="text-xs text-fg-muted">{t("targetPrimary")}{d.override_id && ` · ${t("covering")}`} · {t("untilTime", { time: formatDateTime(d.until, dayHhmm) })}</span>
@@ -79,23 +87,12 @@ function TeamSection({ team: tm, from, to }: { team: TeamRota; from: number; to:
         ) : (
           <p className="text-sm text-bad">{t("noOneOnDuty")}</p>
         )}
-        <div className="flex flex-wrap gap-x-5 gap-y-2">
-          {d.secondary && <Labelled label={t("targetSecondary")}><Person email={d.secondary} name={name(d.secondary)} size="sm" /></Labelled>}
-          {d.head && <Labelled label={t("targetHead")}><Person email={d.head} name={name(d.head)} size="sm" /></Labelled>}
-        </div>
-        {tm.next_handover && (
-          <div className="flex items-center gap-2 rounded-lg bg-surface-2 p-2 text-sm">
-            <span className="text-xs text-fg-muted">{t("nextHandover")}</span>
-            <span className="flex items-center -space-x-1">
-              <Person email={tm.next_handover.from} name={name(tm.next_handover.from)} size="sm" faceOnly />
-              <Person email={tm.next_handover.to} name={name(tm.next_handover.to)} size="sm" faceOnly />
-            </span>
-            <span className="min-w-0 text-fg">{t("handoverLine", { from: name(tm.next_handover.from), to: name(tm.next_handover.to), when: formatRelative(tm.next_handover.at, now) })}</span>
-          </div>
-        )}
+        {d.secondary && <Labelled label={t("targetSecondary")}>{name(d.secondary)}</Labelled>}
+        {d.head && <Labelled label={t("targetHead")}>{name(d.head)}</Labelled>}
+        {tm.next_handover && <Labelled label={t("nextHandover")}>{t("nextLine", { to: name(tm.next_handover.to), when: formatRelative(tm.next_handover.at, now) })}</Labelled>}
       </div>
       <Strip team={tm} from={from} to={to} now={now} name={name} />
-      <div className="grid items-start gap-4 lg:grid-cols-2 lg:[&>*:only-child]:col-span-2">
+      <div className="grid items-start gap-x-8 gap-y-5 lg:grid-cols-2 lg:[&>*:only-child]:col-span-2">
         <Handovers team={tm} name={name} />
         <Overrides team={tm} name={name} canEdit={canEdit} />
       </div>
@@ -108,9 +105,9 @@ function TeamSection({ team: tm, from, to }: { team: TeamRota; from: number; to:
 
 function Labelled({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <span className="flex flex-col gap-1">
+    <span className="flex flex-col gap-0.5">
       <span className="text-xs text-fg-muted">{label}</span>
-      {children}
+      <span className="text-sm text-fg">{children}</span>
     </span>
   );
 }
@@ -124,8 +121,8 @@ function Strip({ team: tm, from, to, now, name }: { team: TeamRota; from: number
   const days = zoneTicks(from, to, 24 * HOUR).filter((d) => d > from);
   const handed = new Set(tm.handovers.map((h) => h.shift));
   return (
-    <div className="rounded-xl bg-surface p-4">
-      <h3 className="type-eyebrow mb-2">{t("calendarTitle")}</h3>
+    <div className="min-w-0">
+      <h3 className="sr-only">{t("calendarTitle")}</h3>
       <div className="overflow-x-auto pb-1">
         <div className="relative h-24 min-w-[56rem]">
           {days.map((d) => (
@@ -174,11 +171,11 @@ function Strip({ team: tm, from, to, now, name }: { team: TeamRota; from: number
             {m.display_name}
           </li>
         ))}
-        <li className="inline-flex items-center gap-1.5">
+        {tm.segments.some((x) => x.kind !== "rotation") && <li className="inline-flex items-center gap-1.5">
           <span aria-hidden className="size-3 rounded-sm" style={{ background: "repeating-linear-gradient(135deg, var(--c-fg-muted) 0 3px, transparent 3px 6px)" }} />
           {t("keyCover")}
-        </li>
-        <li>✎ {t("keyHandover")}</li>
+        </li>}
+        {handed.size > 0 && <li>✎ {t("keyHandover")}</li>}
       </ul>
     </div>
   );
@@ -188,8 +185,8 @@ function Handovers({ team: tm, name }: { team: TeamRota; name: (e: string) => st
   const t = useAT();
   const list = [...tm.handovers].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 3);
   return (
-    <div className="flex flex-col gap-3 rounded-xl bg-surface p-4">
-      <h3 className="type-eyebrow">{t("handoverNotes")}</h3>
+    <div className="flex min-w-0 flex-col gap-2">
+      <h3 className="type-subheading text-fg">{t("handoverNotes")}</h3>
       {list.length === 0 ? (
         <p className="text-sm text-fg-muted">{t("noHandovers")}</p>
       ) : (
@@ -216,8 +213,8 @@ function Overrides({ team: tm, name, canEdit }: { team: TeamRota; name: (e: stri
   const list = (q.data ?? []).filter((o) => Date.parse(o.end) > Date.now()).sort((a, b) => a.start.localeCompare(b.start));
   if (list.length === 0) return null;
   return (
-    <div className="rounded-xl bg-surface p-4">
-      <h3 className="type-eyebrow mb-2">{t("overridesTitle")}</h3>
+    <div className="min-w-0">
+      <h3 className="type-subheading text-fg">{t("overridesTitle")}</h3>
       <ul className="flex flex-col divide-y divide-line">
         {list.map((o) => (
           <li key={o.id} className="flex flex-wrap items-center gap-3 py-2">

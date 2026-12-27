@@ -7,7 +7,7 @@ import { camStatus, type Cam } from "../cams";
 import { cameraName, isStill } from "../model";
 import { useFullscreen, useOnScreen } from "../shared/hooks";
 import { MediaImage, MediaVideo } from "../shared/MediaImage";
-import { useAppPath } from "../shared/ViewSwitch";
+import { useAppPath } from "../shared/path";
 import { fmt, useCamerasT } from "../text";
 import { LiveVideo, type Still } from "./LiveVideo";
 import { useStreamT } from "./streamMessages";
@@ -85,6 +85,10 @@ export const Stage = forwardRef<StageHandle, Props>(function Stage({ cam, live, 
   } else stateText = [t(`status_${status.label}`), status.at ? ageText(Math.max(0, (now - Date.parse(status.at)) / 1000), status.status === "unknown" ? "ok" : status.status) : null].filter(Boolean).join(" · ");
   const tone = at !== null ? "unknown" : feed ? (playing ? "ok" : relayDown || pic.state === "failed" || pic.state === "denied" ? "stopped" : "unknown") : status.status;
 
+  const hasPicture = feed ? playing || !!still : at !== null ? !!frame : !!newest;
+  // The panel itself says why there is no picture, so the bar does not say it too.
+  const showBadge = feed ? playing || !wanted : at !== null || !!newest;
+
   const step = (dir: 1 | -1) => src && at !== null && onStep((frame ? Date.parse(frame.start) : at) + dir * src.segment_seconds * 1000);
   return (
     <section ref={root} aria-label={cam.name} className="flex min-w-0 flex-1 flex-col bg-canvas">
@@ -93,9 +97,7 @@ export const Stage = forwardRef<StageHandle, Props>(function Stage({ cam, live, 
           <h2 className="truncate text-sm font-semibold text-fg">{cam.name}</h2>
           <p className="truncate text-xs text-fg-muted">{cam.place}</p>
         </div>
-        <StatusBadge status={tone}>
-          {stateText}
-        </StatusBadge>
+        {showBadge && <StatusBadge status={tone}>{stateText}</StatusBadge>}
         <span role="status" className="sr-only">
           {stateText.split(" · ")[0]}
         </span>
@@ -119,7 +121,7 @@ export const Stage = forwardRef<StageHandle, Props>(function Stage({ cam, live, 
           {fs.supported && <IconButton icon={fs.on ? Minimize : Maximize} label={fs.on ? t("exitFullscreen") : t("fullscreen")} onClick={fs.toggle} />}
         </div>
       </div>
-      <div ref={clip} className="relative min-h-0 flex-1 bg-black max-lg:aspect-video max-lg:flex-none">
+      <div ref={clip} className={`relative min-h-0 flex-1 max-lg:aspect-video max-lg:flex-none ${hasPicture ? "bg-black" : "bg-surface-2"}`}>
         {feed ? (
           <>
             <LiveVideo
@@ -174,8 +176,8 @@ export const Stage = forwardRef<StageHandle, Props>(function Stage({ cam, live, 
   );
 });
 
-function Centered({ children }: { children: ReactNode }) {
-  return <div className="absolute inset-0 z-[2] flex flex-col items-center justify-center gap-3 bg-black/40 p-4 text-center text-sm text-white">{children}</div>;
+function Centered({ over = false, children }: { over?: boolean; children: ReactNode }) {
+  return <div className={`absolute inset-0 z-[2] flex flex-col items-center justify-center gap-3 p-4 text-center text-sm ${over ? "bg-black/40 text-white" : "text-fg-muted"}`}>{children}</div>;
 }
 
 function Overlay({ state, waiting, over, onPlay, onRetry }: { state: string; waiting: boolean; over: boolean; onPlay: () => void; onRetry: () => void }) {
@@ -191,7 +193,7 @@ function Overlay({ state, waiting, over, onPlay, onRetry }: { state: string; wai
     );
   if (state === "idle")
     return (
-      <Centered>
+      <Centered over={over}>
         <Button variant="primary" onClick={onPlay}>
           <Play aria-hidden className="size-4" />
           {t("liveWatch")}
@@ -199,7 +201,7 @@ function Overlay({ state, waiting, over, onPlay, onRetry }: { state: string; wai
       </Centered>
     );
   return (
-    <Centered>
+    <Centered over={over}>
       {(state === "connecting" || waiting) && <Loader2 aria-hidden className="size-6 animate-spin motion-reduce:animate-none" />}
       {state === "denied" && <ShieldOff aria-hidden className="size-6" />}
       {state === "failed" && <VideoOff aria-hidden className="size-6" />}

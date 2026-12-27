@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { CalendarPlus, LayoutTemplate, ListChecks, Plus, Repeat, Trash2, X } from "lucide-react";
+import { CalendarPlus, LayoutTemplate, Plus, Trash2, X } from "lucide-react";
 import { useCurrentApp, useNotify } from "@openkaldera/app-sdk";
 import { Button, ConfirmDialog, Container, Dialog, EmptyState, ErrorState, FormField, IconButton, Input, Loading, Select, Textarea, buttonClass } from "@openkaldera/ui";
 import { useCreateTaskTemplate, useDeleteTaskTemplate, useTaskTemplates, useTemplates } from "../api/client";
 import type { TaskTemplate } from "../api/schemas";
 import { INTERVAL_UNITS, PRIORITIES, TASK_KINDS, type IntervalUnit, type Priority, type TaskKind } from "../model/domain";
-import { KindTag, PriorityMark } from "../shared/bits";
+import { PriorityMark } from "../shared/bits";
 import { PlannerPage } from "../shared/Frame";
 import { fmt, usePT } from "../shared/text";
 import { usePeople, usePermissionsFor } from "../shared/usePlanner";
@@ -28,7 +28,7 @@ export function TemplatesPage() {
         </Button>
       }
     >
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-[var(--d-gap)]">
         <TaskTemplates />
         <PlanTemplates />
       </div>
@@ -47,7 +47,7 @@ function TaskTemplates() {
   const [using, setUsing] = useState<TaskTemplate | null>(null);
   const [deleting, setDeleting] = useState<TaskTemplate | null>(null);
   return (
-    <Container title={t("taskTemplatesTitle")} description={t("taskTemplatesHint")} flush>
+    <Container title={t("taskTemplatesTitle")} flush>
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (
@@ -55,32 +55,28 @@ function TaskTemplates() {
       ) : q.data.length === 0 ? (
         <EmptyState icon={LayoutTemplate} title={t("noTaskTemplatesTitle")} description={t("noTaskTemplatesBody")} />
       ) : (
-        <ul className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="divide-y divide-line">
           {q.data.map((x) => (
-            <li key={x.id} className="flex flex-col gap-2 rounded-lg bg-surface-2 p-4">
-              <div className="flex items-start gap-2">
-                <h3 className="min-w-0 flex-1 text-sm font-semibold text-fg">{x.title}</h3>
-                <PriorityMark priority={x.priority} />
+            <li key={x.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+              <div className="min-w-0 flex-1 basis-64">
+                <div className="flex items-center gap-2">
+                  <h3 className="min-w-0 text-sm font-medium text-fg">{x.title}</h3>
+                  <PriorityMark priority={x.priority} />
+                </div>
+                {x.description && <p className="line-clamp-2 text-sm text-fg-muted">{x.description}</p>}
+                <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted" title={t("templateBy", { who: people.nameOf(x.created_by), when: fmt.ago(x.created_at) })}>
+                  <span>{t(`kind_${x.kind}`)}</span>
+                  {x.checklist.length > 0 && <span>{t("checklistItems", { count: x.checklist.length })}</span>}
+                  {x.estimate_hours > 0 && <span>{t("hoursShort", { hours: fmt.hours(x.estimate_hours) })}</span>}
+                  {x.recurrence && <span>{t("repeatEvery", { count: x.recurrence.every, unit: t(`unit_${x.recurrence.unit}`, { count: x.recurrence.every }) })}</span>}
+                </p>
               </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
-                <KindTag kind={x.kind} />
-                {x.checklist.length > 0 && <span className="inline-flex items-center gap-1"><ListChecks aria-hidden className="size-3.5" />{t("checklistItems", { count: x.checklist.length })}</span>}
-                {x.estimate_hours > 0 && <span>{t("hoursShort", { hours: fmt.hours(x.estimate_hours) })}</span>}
-                {x.recurrence && <span className="inline-flex items-center gap-1"><Repeat aria-hidden className="size-3.5" />{t("repeatEvery", { count: x.recurrence.every, unit: t(`unit_${x.recurrence.unit}`, { count: x.recurrence.every }) })}</span>}
-              </div>
-              {x.description && <p className="line-clamp-2 text-sm text-fg-muted">{x.description}</p>}
-              <p className="text-xs text-fg-muted">{t("templateBy", { who: people.nameOf(x.created_by), when: fmt.ago(x.created_at) })}</p>
-              <div className="mt-auto flex gap-2 pt-1">
+              <div className="flex items-center gap-1">
                 <Button size="sm" onClick={() => setUsing(x)} disabled={!perms.can("planner.tasks.create")} disabledReason={perms.reason("planner.tasks.create")}>
                   <CalendarPlus aria-hidden className="size-4" />
                   {t("useTemplate")}
                 </Button>
-                {perms.can("planner.tasks.delete") && (
-                  <Button size="sm" variant="ghost" onClick={() => setDeleting(x)}>
-                    <Trash2 aria-hidden className="size-4" />
-                    {t("delete")}
-                  </Button>
-                )}
+                {perms.can("planner.tasks.delete") && <IconButton icon={Trash2} label={t("deleteTemplate", { title: x.title })} onClick={() => setDeleting(x)} />}
               </div>
             </li>
           ))}

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { formatDateTime } from "@openkaldera/app-sdk";
 import type { Ccf } from "../api/schemas";
 import { dayText, num, useFT, useWidth } from "../shared/frame";
 
@@ -20,8 +21,8 @@ export function CcfHeatmap({ data, height }: { data: Ccf; height: number }) {
   const t = useFT();
   const [ref, width] = useWidth<HTMLDivElement>(600);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const L = 44;
-  const W = Math.max(240, width - L);
+  const L = 48;
+  const W = Math.max(200, width - L);
   const rows = data.days.length;
   const rowH = Math.max(2, Math.min(24, (height - AXIS) / Math.max(rows, 1)));
   const H = Math.max(40, rows * rowH);
@@ -63,9 +64,9 @@ export function CcfHeatmap({ data, height }: { data: Ccf; height: number }) {
       <div className="flex">
         <svg width={L} height={H} aria-hidden className="shrink-0">
           {data.days.map((d, i) =>
-            i % Math.max(1, Math.ceil(16 / rowH)) === 0 ? (
-              <text key={d} x={L - 4} y={i * rowH + rowH / 2 + 4} fontSize={12} textAnchor="end" fill="var(--c-fg-subtle)">
-                {d.slice(5)}
+            i % Math.max(1, Math.ceil(28 / rowH)) === 0 ? (
+              <text key={d} x={L - 6} y={Math.max(10, i * rowH + rowH / 2 + 4)} fontSize={12} textAnchor="end" fill="var(--c-fg-subtle)">
+                {formatDateTime(`${d.slice(0, 10)}T00:00:00Z`, { month: "short", day: "numeric", timeZone: "UTC" })}
               </text>
             ) : null,
           )}

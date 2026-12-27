@@ -7,7 +7,7 @@ import { ShellContext, type ShellContextValue } from "@openkaldera/app-sdk";
 import { setLocale } from "@openkaldera/i18n";
 import { setToken } from "@openkaldera/sdk";
 import demo from "../../../src/test/fixtures/demo.json";
-import { thermalApi, THERMAL_SID } from "./test/fixtures";
+import { RECORDED_AT, thermalApi, THERMAL_SID } from "./test/fixtures";
 import { CameraPage } from "./camera/CameraPage";
 import { parsePoints, validate } from "./camera/RoiEditor";
 import { HotspotsPage } from "./hotspots/HotspotsPage";
@@ -65,6 +65,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("thermal pages", () => {
@@ -76,6 +77,7 @@ describe("thermal pages", () => {
   });
 
   it("leads with the alarms, the camera frame with its regions, and the hotspot map", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(RECORDED_AT) });
     stub(VIEWER);
     mount("/thermal", <OverviewPage />);
     expect(await screen.findByRole("img", { name: /thermal frame from crater rim thermal\. regions: lava dome 3\d\d °C/i }, { timeout: 8000 })).toBeTruthy();
@@ -83,7 +85,7 @@ describe("thermal pages", () => {
     expect(screen.getByText("Region over its threshold")).toBeTruthy();
     expect(await screen.findByRole("img", { name: /map around volcano 1: \d+ hotspots/i }, { timeout: 8000 })).toBeTruthy();
     expect(await screen.findByRole("img", { name: /radiative power over \d+ days/i })).toBeTruthy();
-    expect(screen.getAllByRole("img", { name: /lava dome over the last 24 hours/i }).length).toBe(1);
+    expect(screen.getByRole("img", { name: /region temperatures over the last 24 hours, latest: lava dome 3\d\d °C/i })).toBeTruthy();
   });
 
   it("charts every region against its baseline and opens a frame from the strip", async () => {

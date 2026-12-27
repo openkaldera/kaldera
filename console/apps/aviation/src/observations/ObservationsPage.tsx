@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useNotify } from "@openkaldera/app-sdk";
 import { useChosenVolcano, VolcanoMissing } from "@openkaldera/registry";
 import { Button, ConfirmDialog, Container, DataTable, ErrorState, IconButton, Loading, PageHeader, Select, useNow, type Column } from "@openkaldera/ui";
@@ -45,24 +45,56 @@ export function ObservationsPage() {
 
   const columns = useMemo<Column<Observation>[]>(
     () => [
-      { id: "time", header: t("colObserved"), sortValue: (o) => Date.parse(o.observed_at), cell: (o) => fmt.dateTime(o.observed_at) },
-      { id: "height", header: t("colHeight"), sortValue: (o) => o.height_m ?? -1, cell: (o) => (o.height_m !== null ? `${t("obsHeight", { m: fmt.num(o.height_m), ref: t(`ref_${o.height_ref}`) })}${o.top_obscured ? ` (${t("obscuredShort")})` : ""}` : t("obsNoHeight")) },
-      { id: "dir", header: t("colDirection"), cell: (o) => t(`dir_${o.direction}`) },
-      { id: "source", header: t("colSource"), sortValue: (o) => o.source, cell: (o) => t(`src_${o.source}`) },
-      { id: "colour", header: t("colColour"), cell: (o) => t(`colour_${o.colour}`) },
-      { id: "frames", header: t("colFrames"), cell: (o) => (o.frames.length ? <span className="flex gap-1">{o.frames.slice(0, 2).map((f) => <Thumb key={f.sha256} sid={f.sid} sha={f.sha256} label={t("frameAlt", { station: f.station || f.sid, time: fmt.dateTime(f.start) })} />)}</span> : <span className="text-fg-muted">—</span>) },
-      { id: "notes", header: t("colNotes"), cell: (o) => <span className="line-clamp-2 max-w-xs text-sm text-fg-muted">{o.notes}</span> },
       {
-        id: "actions",
-        header: <span className="sr-only">{t("colActions")}</span>,
+        id: "time",
+        header: t("colObserved"),
+        sortValue: (o) => Date.parse(o.observed_at),
         cell: (o) =>
-          canEdit && (
-            <span className="flex gap-1">
-              <IconButton label={t("editObservation")} icon={Pencil} onClick={() => setDialog({ editing: o })} />
-              <IconButton label={t("deleteObservation")} icon={Trash2} onClick={() => setDeleting(o)} />
+          canEdit ? (
+            <button type="button" title={t("editObservation")} onClick={() => setDialog({ editing: o })} className="whitespace-nowrap text-start font-medium text-link hover:underline">
+              {fmt.dateTime(o.observed_at)}
+            </button>
+          ) : (
+            <span className="whitespace-nowrap">{fmt.dateTime(o.observed_at)}</span>
+          ),
+      },
+      {
+        id: "height",
+        header: t("colHeightM"),
+        align: "right",
+        sortValue: (o) => o.height_m ?? -1,
+        cell: (o) =>
+          o.height_m === null ? (
+            <span className="text-fg-muted">{t("obsNoHeight")}</span>
+          ) : (
+            <span className="whitespace-nowrap">
+              {fmt.num(o.height_m)}
+              {(o.height_ref !== "amsl" || o.top_obscured) && <span className="block text-xs text-fg-muted">{[o.height_ref !== "amsl" && t(`ref_${o.height_ref}`), o.top_obscured && t("obscuredShort")].filter(Boolean).join(", ")}</span>}
             </span>
           ),
       },
+      { id: "dir", header: t("colDirection"), cell: (o) => t(`dir_${o.direction}`) },
+      { id: "colour", header: t("colColour"), cell: (o) => t(`colour_${o.colour}`) },
+      { id: "source", header: t("colSource"), sortValue: (o) => o.source, cell: (o) => t(`src_${o.source}`) },
+      {
+        id: "notes",
+        header: t("colNotes"),
+        cell: (o) => (
+          <span className="flex min-w-40 max-w-md flex-col gap-1 text-fg-muted">
+            {o.notes && <span className="line-clamp-2">{o.notes}</span>}
+            {o.frames.length > 0 && <span className="flex gap-1">{o.frames.slice(0, 2).map((f) => <Thumb key={f.sha256} sid={f.sid} sha={f.sha256} label={t("frameAlt", { station: f.station || f.sid, time: fmt.dateTime(f.start) })} />)}</span>}
+          </span>
+        ),
+      },
+      ...(canEdit
+        ? [
+            {
+              id: "actions",
+              header: <span className="sr-only">{t("colActions")}</span>,
+              cell: (o: Observation) => <IconButton label={`${t("deleteObservation")}, ${fmt.dateTime(o.observed_at)}`} icon={Trash2} onClick={() => setDeleting(o)} />,
+            },
+          ]
+        : []),
     ],
     [t, canEdit],
   );
@@ -75,25 +107,24 @@ export function ObservationsPage() {
     <>
       <PageHeader
         title={t("obsTitle")}
-        description={t("obsDescription")}
         actions={
-          canEdit && (
-            <Button variant="primary" onClick={() => setDialog({ editing: null })} disabled={!volcano}>
-              <Plus aria-hidden className="size-4" />
-              {t("recordObservation")}
-            </Button>
-          )
+          <>
+            <Select width="auto" aria-label={t("chartRange")} value={range.id} onChange={(e) => setParam("range", e.target.value)} options={RANGES.map((r) => ({ value: r.id, label: t(`range_${r.id}`) }))} />
+            {canEdit && (
+              <Button variant="primary" onClick={() => setDialog({ editing: null })} disabled={!volcano}>
+                <Plus aria-hidden className="size-4" />
+                {t("recordObservation")}
+              </Button>
+            )}
+          </>
         }
       />
-      <div className="mb-4 flex flex-wrap gap-3">
-        <Select width="auto" aria-label={t("chartRange")} value={range.id} onChange={(e) => setParam("range", e.target.value)} options={RANGES.map((r) => ({ value: r.id, label: t(`range_${r.id}`) }))} />
-      </div>
-      <Container title={t("chartTitle")} description={t("chartDescription")} className="mb-4">
+      <Container title={t("chartTitle")} className="mb-[var(--d-gap)]">
         {obs.isError ? (
           <ErrorState error={obs.error} onRetry={() => obs.refetch()} />
         ) : (
           <>
-            <ActivityChart from={start} to={end} observations={obs.data ?? []} rate={rate.data ?? []} rsam={rsam.series} notices={notices.data ?? []} summitM={v?.elevation_m ?? null} onPick={(o) => canEdit && setDialog({ editing: o })} />
+            <ActivityChart from={start} to={end} bin={range.bin} observations={obs.data ?? []} rate={rate.data} rsam={rsam.series} notices={notices.data ?? []} summitM={v?.elevation_m ?? null} onPick={canEdit ? (o) => setDialog({ editing: o }) : undefined} />
             {(rate.isError || rsam.error) && <p className="mt-2 text-xs text-fg-muted">{t("chartPartial")}</p>}
           </>
         )}

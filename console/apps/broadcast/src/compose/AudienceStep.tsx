@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { clsx } from "clsx";
 import { Search, Undo2, UserMinus, X } from "lucide-react";
-import { Container, ErrorState, IconButton, inputClass, Loading } from "@openkaldera/ui";
+import { Container, ErrorState, IconButton, inputClass, ListFilter, Loading, textMatches } from "@openkaldera/ui";
 import { useContacts, useGroups, useOrganisations } from "../api/hooks";
 import type { Audience, BroadcastInput } from "../api/schemas";
 import { resolveAudience } from "../model/audience";
@@ -13,6 +13,7 @@ export function AudienceStep({ draft, onChange }: { draft: BroadcastInput; onCha
   const groups = useGroups();
   const orgs = useOrganisations();
   const contacts = useContacts();
+  const [groupQ, setGroupQ] = useState("");
   const [orgQ, setOrgQ] = useState("");
   const [personQ, setPersonQ] = useState("");
   const [listQ, setListQ] = useState("");
@@ -27,21 +28,23 @@ export function AudienceStep({ draft, onChange }: { draft: BroadcastInput; onCha
   if (failed) return <ErrorState error={failed.error} onRetry={() => failed.refetch()} />;
   if (!groups.data || !orgs.data || !contacts.data) return <Loading />;
   const byId = new Map(contacts.data.map((c) => [c.id, c]));
-  const people = personQ.trim()
-    ? contacts.data.filter((c) => !a.contacts.includes(c.id) && `${c.display_name} ${c.organisation_name}`.toLowerCase().includes(personQ.trim().toLowerCase())).slice(0, 8)
+  const matches = personQ.trim()
+    ? contacts.data.filter((c) => !a.contacts.includes(c.id) && `${c.display_name} ${c.organisation_name}`.toLowerCase().includes(personQ.trim().toLowerCase()))
     : [];
+  const people = matches.slice(0, 8);
   const shown = resolved.filter((c) => !listQ.trim() || `${c.display_name} ${c.organisation_name}`.toLowerCase().includes(listQ.trim().toLowerCase()));
   const chip = (on: boolean) => clsx("flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm", on ? "bg-accent-soft font-medium text-accent" : "bg-surface-2 text-fg hover:bg-tonal-hover");
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <div className="flex min-w-0 flex-col gap-6">
-        <Container title={t("audGroups")} description={t("audGroupsHint")}>
+    <div className="grid gap-[var(--d-gap)] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="flex min-w-0 flex-col gap-[var(--d-gap)]">
+        <Container title={t("audGroups")}>
+          <ListFilter count={groups.data.length} value={groupQ} onChange={setGroupQ} label={t("searchGroups")} className="mb-3" />
           {(["static", "dynamic"] as const).map((kind) => (
             <div key={kind} className="mb-4 last:mb-0">
               <h3 className="mb-2 text-xs font-bold text-fg-muted">{t(kind === "static" ? "groupsStatic" : "groupsDynamic")}</h3>
               <ul className="grid gap-2 sm:grid-cols-2">
                 {groups.data
-                  .filter((g) => g.kind === kind)
+                  .filter((g) => g.kind === kind && (!groupQ.trim() || textMatches(groupQ.trim(), g.display_name)))
                   .map((g) => {
                     const on = a.groups.includes(g.id);
                     return (
@@ -58,7 +61,7 @@ export function AudienceStep({ draft, onChange }: { draft: BroadcastInput; onCha
             </div>
           ))}
         </Container>
-        <Container title={t("audOrgs")} description={t("audOrgsHint")}>
+        <Container title={t("audOrgs")}>
           <div className="relative mb-3">
             <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-fg-subtle" />
             <input type="search" aria-label={t("searchOrgs")} placeholder={t("searchOrgs")} value={orgQ} onChange={(e) => setOrgQ(e.target.value)} className={clsx(inputClass, "ps-9")} />
@@ -80,11 +83,12 @@ export function AudienceStep({ draft, onChange }: { draft: BroadcastInput; onCha
               })}
           </ul>
         </Container>
-        <Container title={t("audPeople")} description={t("audPeopleHint")}>
+        <Container title={t("audPeople")}>
           <div className="relative">
             <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-fg-subtle" />
             <input type="search" aria-label={t("audAddPerson")} placeholder={t("audAddPerson")} value={personQ} onChange={(e) => setPersonQ(e.target.value)} className={clsx(inputClass, "ps-9")} />
           </div>
+          {personQ.trim() && people.length === 0 && <p className="mt-2 text-sm text-fg-muted">{t("noMatchingContacts")}</p>}
           {people.length > 0 && (
             <ul className="mt-2 rounded-lg bg-surface-2">
               {people.map((c) => (
@@ -96,6 +100,7 @@ export function AudienceStep({ draft, onChange }: { draft: BroadcastInput; onCha
                   </button>
                 </li>
               ))}
+              {matches.length > people.length && <li className="px-3 py-2 text-xs text-fg-muted">{t("more", { count: matches.length - people.length })}</li>}
             </ul>
           )}
           {a.contacts.length > 0 && (
@@ -131,6 +136,7 @@ export function AudienceStep({ draft, onChange }: { draft: BroadcastInput; onCha
                 </li>
               );
             })}
+            {shown.length === 0 && <li className="px-4 py-6 text-center text-sm text-fg-muted">{t("noMatchingContacts")}</li>}
           </ul>
         )}
       </Container>

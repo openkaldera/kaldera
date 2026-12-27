@@ -28,7 +28,7 @@ export function StationMap({ doc, volcano, name, stations, wall }: { doc: Networ
           <FillHeight fallback={0} min={120}>
             {(height) => <GeoMap height={height || undefined} label={t("mapLabel", { name })} points={points} links={[]} underlay={underlay} hiddenCount={stations.length - (points.length - (summit && hasGeo(summit) ? 1 : 0))} onSelect={(id) => id !== volcano && navigate(`/network/sites/${encodeURIComponent(id)}`)} />}
           </FillHeight>
-          <StatusLegend label={t("mapTitle")} items={(["ok", "late", "stopped", "unknown"] as Freshness[]).map((s) => ({ status: s, text: freshnessLabel(s) }))} />
+          <StatusLegend label={t("mapTitle")} items={(["ok", "late", "stopped", "unknown"] as Freshness[]).filter((s) => points.some((p) => p.freshness === s)).map((s) => ({ status: s, text: freshnessLabel(s) }))} />
           {hazards.failed && <HazardFailed />}
           <HazardLegend maps={shown} compact />
         </div>

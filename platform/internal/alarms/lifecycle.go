@@ -250,7 +250,7 @@ func (s *Service) alarmRoutes(mux *http.ServeMux) {
 					}
 				}
 			}
-			v := newViews(t, c.Now)
+			var found []Alarm
 			for _, a := range list {
 				switch {
 				case state == "" || state == "active":
@@ -272,20 +272,22 @@ func (s *Service) alarmRoutes(mux *http.ServeMux) {
 				if mine && !concerns(&a, c.Actor) {
 					continue
 				}
-				out = append(out, v.alarm(a))
-				if len(out) >= limit {
-					break
+				found = append(found, a)
+			}
+			sort.SliceStable(found, func(i, j int) bool {
+				a, b := &found[i], &found[j]
+				if a.Open() != b.Open() {
+					return a.Open()
 				}
+				if r1, r2 := sevRank(a.Severity), sevRank(b.Severity); r1 != r2 && a.Open() {
+					return r1 > r2
+				}
+				return a.RaisedAt.After(b.RaisedAt)
+			})
+			v := newViews(t, c.Now)
+			for _, a := range found[:min(limit, len(found))] {
+				out = append(out, v.alarm(a))
 			}
-		})
-		sort.SliceStable(out, func(i, j int) bool {
-			if out[i].Open() != out[j].Open() {
-				return out[i].Open()
-			}
-			if r1, r2 := sevRank(out[i].Severity), sevRank(out[j].Severity); r1 != r2 && out[i].Open() {
-				return r1 > r2
-			}
-			return out[i].RaisedAt.After(out[j].RaisedAt)
 		})
 		c.Reply(200, map[string]any{"alarms": out})
 	})

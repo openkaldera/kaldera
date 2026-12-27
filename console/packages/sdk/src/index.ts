@@ -31,6 +31,7 @@ export * from "./activityAlerts";
 export * from "./settings";
 export * from "./settingsDocs";
 export { SettingsDraft, SettingsHistoryButton, SettingsSaveBar, SettingsTransfer, type SettingsNotice } from "./SettingsPanels";
+export { useSettingsScope } from "./settingsScope";
 export * from "./unsaved";
 export * from "./streams";
 export * from "./stationContext";

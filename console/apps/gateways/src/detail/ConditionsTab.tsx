@@ -8,8 +8,8 @@ export function ConditionsTab({ r, now }: { r: GatewayReport; now: number }) {
   const t = useT(gatewaysMessages);
   const from = Math.min(now - 15 * 60_000, ...r.status.conditions.map((c) => Date.parse(c.since)).filter(Number.isFinite));
   return (
-    <div className="flex flex-col gap-[var(--d-gap-l)]">
-      <Container title={t("conditionsTimeline")} description={t("conditionsTimelineHint")}>
+    <>
+      <Container title={t("conditionsTimeline")}>
         <Timeline
           label={t("conditionsTimeline")}
           from={from}
@@ -54,6 +54,6 @@ export function ConditionsTab({ r, now }: { r: GatewayReport; now: number }) {
           </tbody>
         </Table>
       </Container>
-    </div>
+    </>
   );
 }

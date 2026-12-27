@@ -88,6 +88,18 @@ describe("hazard zone settings", () => {
     expect(title().value).toBe("Theirs");
   });
 
+  it("asks before a map being edited brings back one removed meanwhile", async () => {
+    map = { version: 1, updated_by: "ana", doc: { title: "First", source: "Survey", issued: "2026-01-15", zones: [{ name: "III", meaning: "", color: "#ff0000", areas: [[ring(0.1)]] as HazardMap["zones"][number]["areas"] }] } };
+    await mount();
+    fireEvent.change(screen.getByLabelText("Map name"), { target: { value: "Mine" } });
+    map = null;
+    await act(() => client.refetchQueries());
+    expect((await screen.findByRole("alert")).textContent).toContain("removed while you were editing");
+    fireEvent.click(screen.getByRole("button", { name: "Keep my changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(puts).toMatchObject([{ version: 0, doc: { title: "Mine" } }]));
+  });
+
   it("is read-only without the permission", async () => {
     expect((await mount(false)).disabled).toBe(true);
   });

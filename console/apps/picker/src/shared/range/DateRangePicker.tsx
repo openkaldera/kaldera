@@ -46,7 +46,7 @@ export function DateRangePicker({
 
   return (
     <div className="relative">
-      {!bare && <span className="type-eyebrow mb-1 block">{t("range")}</span>}
+      {!bare && <span className="mb-[var(--d-label-gap)] block text-xs font-medium text-fg">{t("range")}</span>}
       <button
         ref={button}
         type="button"

@@ -7,14 +7,16 @@ import { Button, ChartStack, ConfirmDialog, EmptyState, ErrorState, Field, Input
 import { useCcf, useDvv, usePairs, useRecompute, useSeismicity, useTilt, useTiltStations } from "../api/client";
 import type { DvvSeries, Pair, Seismicity, TiltSeries, Volcano } from "../api/schemas";
 import { dayText, FcWorkspace, isoDay, NOISE, num, sec, seriesColor, useFcPermissions, useFT, useVolcano } from "../shared/frame";
-import { bandPath, fitLanes, linePath, TimeLanes, yScale, YTicks, type Lane } from "../visual/TimeLanes";
+import { coherenceLane } from "../visual/DvvSpark";
+import { bandPath, fitLanes, LaneLegend, linePath, TimeLanes, yScale, YTicks, type Lane } from "../visual/TimeLanes";
 import { CcfHeatmap, CcfKey } from "./CcfHeatmap";
 
 const DAY = 86_400_000;
 const SPANS = [30, 90, 180, 365] as const;
-const QUAKE_COLORS = ["var(--c-accent)", "var(--c-teal)", "var(--c-warn)", "var(--c-info)", "var(--c-fg-subtle)"];
+const QUAKE_COLORS = ["var(--c-accent)", "var(--c-teal)", "var(--c-warn)", "var(--c-info)"];
+const OTHER_COLOR = "var(--c-fg-subtle)";
 /** The lanes at their own heights with the time axis: what small screens get. */
-const STACK_HEIGHT = 440;
+const STACK_HEIGHT = 540;
 const link = "text-link hover:underline";
 
 /** The days shown, kept in the address. */
@@ -75,17 +77,16 @@ function Dvv({ volcano }: { volcano: Volcano }) {
       id: "stack",
       title: t("dvvStackTitle"),
       weight: 2,
-      minHeight: 300,
+      minHeight: 420,
       fallback: STACK_HEIGHT,
       actions: (
         <div className="flex flex-wrap items-center gap-2">
           <MultiSelect label={t("pairsShown")} fieldSize="xs" width="auto" options={allPairs.map((p, i) => ({ value: p, label: p, color: seriesColor(i + 1) }))} value={[...on]} onChange={(v) => setShown(new Set(v))} />
           {(tiltSt.data?.length ?? 0) > 1 && (
-            <Select aria-label={t("tiltStation")} width="auto" value={tiltStation ?? ""} onChange={(e) => setTiltPick(e.target.value)} options={(tiltSt.data ?? []).map((s) => ({ value: s, label: s }))} />
+            <Select aria-label={t("tiltStation")} fieldSize="xs" width="auto" value={tiltStation ?? ""} onChange={(e) => setTiltPick(e.target.value)} options={(tiltSt.data ?? []).map((s) => ({ value: s, label: t("tiltAt", { station: s }) }))} />
           )}
         </div>
       ),
-      footer: dvv.data && t("dvvKey", { stack: dvv.data.stack_days }),
       render: (h) =>
         dvv.error ? (
           <ErrorState error={dvv.error} onRetry={() => void dvv.refetch()} />
@@ -100,7 +101,7 @@ function Dvv({ volcano }: { volcano: Volcano }) {
       title: t("ccfTitle"),
       minHeight: 150,
       fallback: 320,
-      actions: allPairs.length > 1 ? <Select aria-label={t("pair")} width="auto" value={pair ?? ""} onChange={(e) => setCcfPair(e.target.value)} options={allPairs.map((p) => ({ value: p, label: p }))} /> : undefined,
+      actions: allPairs.length > 1 ? <Select aria-label={t("pair")} fieldSize="xs" width="auto" value={pair ?? ""} onChange={(e) => setCcfPair(e.target.value)} options={allPairs.map((p) => ({ value: p, label: p }))} /> : undefined,
       footer: ccf.data && ccf.data.days.length > 0 ? <CcfKey data={ccf.data} /> : undefined,
       render: (h) =>
         !pair ? (
@@ -126,13 +127,15 @@ function Dvv({ volcano }: { volcano: Volcano }) {
         children: (
           <div className="flex flex-col gap-[var(--d-gap-s)]">
             {pairs.error ? <ErrorState error={pairs.error} onRetry={() => void pairs.refetch()} /> : !pairs.data ? <Loading label={t("loading")} /> : <PairList pairs={pairs.data.pairs} lookback={volcano.noise.lookback_days} selected={pair} onSelect={setCcfPair} />}
-            <p className="text-xs text-fg-muted">
-              {t("noiseSummary", { channel: volcano.noise.channel, lo: num(volcano.noise.band_hz[0], 2), hi: num(volcano.noise.band_hz[1], 2), stack: volcano.noise.stack_days, ref: volcano.noise.reference_days || t("allDays") })}{" "}
-              {volcano.last_pass ? t("lastPass", { days: volcano.last_pass.days, empty: volcano.last_pass.empty, s: num(volcano.last_pass.seconds, 1) }) : ""}{" "}
-              <Link to="/settings/volcanoes?section=noise" className={link}>
-                {t("editNoise")}
-              </Link>
-            </p>
+            <div className="flex flex-col gap-1 text-xs text-fg-muted">
+              <p>{t("noiseSummary", { channel: volcano.noise.channel, lo: num(volcano.noise.band_hz[0], 2), hi: num(volcano.noise.band_hz[1], 2), stack: volcano.noise.stack_days, ref: volcano.noise.reference_days || t("allDays") })}</p>
+              {volcano.last_pass && <p>{t("lastPass", { days: volcano.last_pass.days, empty: volcano.last_pass.empty })}</p>}
+              <p>
+                <Link to="/settings/volcanoes?section=noise" className={link}>
+                  {t("editNoise")}
+                </Link>
+              </p>
+            </div>
             <div>
               <Recompute volcano={volcano} />
             </div>
@@ -173,13 +176,14 @@ function Stack({ height, s, on, allPairs, t0, t1, quakes, quakesError, tilt, til
   const lanes: Lane[] = [
     {
       id: "dvv",
-      label: (
-        <span className="flex flex-col gap-0.5">
-          <span className="font-medium text-fg">dv/v</span>
-          <span>%</span>
-        </span>
+      title: "dv/v (%)",
+      legend: ts.length > 0 && (
+        <>
+          <LaneLegend items={[{ label: t("combined"), color: "var(--c-accent)" }, ...(shownPairs.length <= 4 ? shownPairs.map((p) => ({ label: p.pair, color: seriesColor(allPairs.indexOf(p.pair) + 1) })) : [])]} />
+          <span>{t("dvvKey", { stack: s.stack_days })}</span>
+        </>
       ),
-      height: 170,
+      height: ts.length > 0 ? 200 : 28,
       aria: ts.length ? t("dvvAria", { n: ts.length, first: dayText(s.t[0]), last: dayText(s.t.at(-1)), v: num(s.dvv.at(-1), 3), pairs: shownPairs.length }) : t("dvvNoData"),
       draw: ts.length
         ? (x, w, h) => {
@@ -198,23 +202,7 @@ function Stack({ height, s, on, allPairs, t0, t1, quakes, quakesError, tilt, til
           }
         : missing(t("dvvNoData")),
     },
-    {
-      id: "cc",
-      label: <span className="font-medium text-fg">{t("coherence")}</span>,
-      height: 56,
-      aria: t("ccAria", { min: num(Math.min(...s.cc), 2), max: num(Math.max(...s.cc), 2) }),
-      draw: (x, w, h) => {
-        const y = (v: number) => 4 + (1 - v) * (h - 8);
-        return (
-          <g>
-            <YTicks ticks={[0, 1]} y={y} w={w} />
-            {ts.map((v, i) => (
-              <rect key={i} x={x(v) - dayW(x) / 2} y={y(Math.max(0, s.cc[i] ?? 0))} width={dayW(x)} height={Math.max(0, y(0) - y(Math.max(0, s.cc[i] ?? 0)))} fill="var(--c-teal)" opacity={0.6} />
-            ))}
-          </g>
-        );
-      },
-    },
+    ...(ts.length > 0 ? [coherenceLane(t, ts, s.cc)] : []),
     quakeLane(t, quakes, quakesError, dayW, missing, errText),
     tiltLane(t, tilt, tiltError, tiltStation, missing, errText),
   ];
@@ -226,43 +214,37 @@ function Stack({ height, s, on, allPairs, t0, t1, quakes, quakesError, tilt, til
 type Missing = (msg: string) => Lane["draw"];
 
 function quakeLane(t: ReturnType<typeof useFT>, q: Seismicity | undefined, error: unknown, dayW: (x: (v: number) => number) => number, missing: Missing, errText: (e: unknown) => string): Lane {
-  const label = (
-    <span className="flex flex-col gap-0.5">
-      <span className="font-medium text-fg">{t("seismicity")}</span>
-      <span>{t("perDay")}</span>
-    </span>
-  );
-  if (error || !q) return { id: "quakes", label, height: 44, aria: t("seismicity"), draw: missing(error ? t("sourceFailed", { error: errText(error) }) : t("loading")) };
+  const title = t("seismicity");
+  if (error || !q) return { id: "quakes", title, height: 28, aria: title, draw: missing(error ? t("sourceFailed", { error: errText(error) }) : t("loading")) };
   const bins = q.bins.map(sec);
-  const types = q.types.length ? q.types : Object.keys(q.counts);
-  const totals = bins.map((_, i) => types.reduce((a, ty) => a + (q.counts[ty]?.[i] ?? 0), 0));
+  const all = q.types.length ? q.types : Object.keys(q.counts);
+  const sum = (ty: string) => (q.counts[ty] ?? []).reduce((a, v) => a + v, 0);
+  const top = all.length <= QUAKE_COLORS.length ? all : [...all].sort((a, b) => sum(b) - sum(a)).slice(0, QUAKE_COLORS.length);
+  const rest = all.filter((ty) => !top.includes(ty));
+  const groups = [...top.map((ty, k) => ({ label: ty, types: [ty], color: QUAKE_COLORS[k]! })), ...(rest.length ? [{ label: t("otherTypes", { n: rest.length }), types: rest, color: OTHER_COLOR }] : [])];
+  const at = (tys: string[], i: number) => tys.reduce((a, ty) => a + (q.counts[ty]?.[i] ?? 0), 0);
+  const totals = bins.map((_, i) => at(all, i));
   const total = totals.reduce((a, b) => a + b, 0);
   return {
     id: "quakes",
-    label,
-    height: 96,
+    title,
+    legend: total > 0 && <LaneLegend items={groups} />,
+    height: total > 0 ? 100 : 28,
     aria: t("quakesAria", { n: total, days: bins.length, max: Math.max(0, ...totals) }),
-    draw: (x, w, h) => {
-      const { y, ticks } = yScale([...totals, 0], h, { pad: 8, zero: true });
+    draw: total === 0 ? missing(t("noQuakes")) : (x, w, h) => {
+      const { y, ticks } = yScale([...totals, 0], h, { zero: true });
       return (
         <g>
           <YTicks ticks={ticks} y={y} w={w} />
           {bins.map((b, i) => {
             let base = 0;
-            return types.map((ty, k) => {
-              const v = q.counts[ty]?.[i] ?? 0;
-              const r = v ? <rect key={`${i}-${ty}`} x={x(b) + 0.5} y={y(base + v)} width={dayW(x)} height={Math.max(0, y(base) - y(base + v))} fill={QUAKE_COLORS[k % QUAKE_COLORS.length]} /> : null;
+            return groups.map((g) => {
+              const v = at(g.types, i);
+              const r = v ? <rect key={`${i}-${g.label}`} x={x(b) + 0.5} y={y(base + v)} width={dayW(x)} height={Math.max(0, y(base) - y(base + v))} fill={g.color} /> : null;
               base += v;
               return r;
             });
           })}
-          <g>
-            {types.slice(0, 5).map((ty, k) => (
-              <text key={ty} x={w - 4 - (types.slice(0, 5).length - 1 - k) * 56} y={12} fontSize={12} textAnchor="end" fill={QUAKE_COLORS[k % QUAKE_COLORS.length]}>
-                {ty}
-              </text>
-            ))}
-          </g>
         </g>
       );
     },
@@ -270,27 +252,22 @@ function quakeLane(t: ReturnType<typeof useFT>, q: Seismicity | undefined, error
 }
 
 function tiltLane(t: ReturnType<typeof useFT>, s: TiltSeries | undefined, error: unknown, station: string | null, missing: Missing, errText: (e: unknown) => string): Lane {
-  const label = (
-    <span className="flex flex-col gap-0.5">
-      <span className="font-medium text-fg">{t("tiltRadial")}</span>
-      <span>{station ? `${station} · µrad` : "µrad"}</span>
-    </span>
-  );
-  if (error) return { id: "tilt", label, height: 44, aria: t("tiltRadial"), draw: missing(t("sourceFailed", { error: errText(error) })) };
-  if (!station) return { id: "tilt", label, height: 44, aria: t("tiltRadial"), draw: missing(t("noTilt")) };
-  if (!s) return { id: "tilt", label, height: 44, aria: t("tiltRadial"), draw: missing(t("loading")) };
+  const title = station ? t("tiltRadialAt", { station }) : t("tiltRadial");
+  if (error) return { id: "tilt", title, height: 28, aria: t("tiltRadial"), draw: missing(t("sourceFailed", { error: errText(error) })) };
+  if (!station) return { id: "tilt", title, height: 28, aria: t("tiltRadial"), draw: missing(t("noTilt")) };
+  if (!s) return { id: "tilt", title, height: 28, aria: t("tiltRadial"), draw: missing(t("loading")) };
   const ts = s.t.map(sec);
   return {
     id: "tilt",
-    label,
-    height: 96,
+    title,
+    height: 100,
     aria: t("tiltAria", { station, rate: num(s.radial_rate, 2) }),
     draw: (x, w, h) => {
-      const { y, ticks } = yScale(s.radial, h, { pad: 8 });
+      const { y, ticks } = yScale(s.radial, h);
       return (
         <g>
           <YTicks ticks={ticks} y={y} w={w} />
-          <path d={linePath(ts, s.radial, x, y)} fill="none" stroke="var(--c-warn)" strokeWidth={1.75} />
+          <path d={linePath(ts, s.radial, x, y)} fill="none" stroke="var(--c-fg-muted)" strokeWidth={1.75} />
         </g>
       );
     },
@@ -304,28 +281,21 @@ function PairList({ pairs, lookback, selected, onSelect }: { pairs: Pair[]; look
   return (
     <>
     <ListFilter count={pairs.length} value={query} onChange={setQuery} className="w-full" />
-    <ul className="flex max-h-[28rem] flex-col gap-1.5 overflow-y-auto" aria-label={t("pairsLabel", { n: pairs.length })}>
-      {pairs.filter((p) => textMatches(query, p.pair)).map((p) => {
-        const cov = Math.max(0, Math.min(1, p.days / Math.max(lookback, 1)));
-        return (
-          <li key={p.pair} className={clsx("rounded-md px-2 py-1.5", selected === p.pair ? "bg-accent-soft" : "bg-surface-2")}>
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <button type="button" aria-pressed={selected === p.pair} onClick={() => onSelect(p.pair)} className="font-mono text-sm text-fg hover:underline">
+    <ul className="flex max-h-[28rem] flex-col gap-0.5 overflow-y-auto" aria-label={t("pairsLabel", { n: pairs.length })}>
+      {pairs.filter((p) => textMatches(query, p.pair)).map((p) => (
+          <li key={p.pair} className={clsx("relative rounded-md px-2 py-1.5 has-[button:focus-visible]:outline-2 has-[button:focus-visible]:outline-accent", selected === p.pair ? "bg-accent-soft" : "hover:bg-surface-2")}>
+            <div className="flex items-baseline justify-between gap-2">
+              <button type="button" aria-pressed={selected === p.pair} onClick={() => onSelect(p.pair)} className="min-w-0 truncate font-mono text-sm text-fg after:absolute after:inset-0 focus-visible:outline-none">
                 {p.pair}
               </button>
-              <span className="text-fg-muted">{t(p.kind === "auto" ? "pairAuto" : "pairCross")}</span>
-              <span className="ms-auto tabular-nums text-fg">{p.latest ? `${num(p.latest.dvv, 3)} % · cc ${num(p.latest.cc, 2)}` : "—"}</span>
+              <span className="shrink-0 text-sm tabular-nums text-fg">{p.latest ? `${num(p.latest.dvv, 3)} %` : "—"}</span>
             </div>
-            <div className="mt-1 flex items-center gap-2 text-xs text-fg-muted">
-              <svg width={80} height={8} role="img" aria-label={t("coverageAria", { days: p.days, lookback })} className="shrink-0">
-                <rect width={80} height={8} rx={2} fill="var(--c-surface)" />
-                <rect width={Math.max(1, cov * 80)} height={8} rx={2} fill="var(--c-teal)" />
-              </svg>
-              <span>{t("pairDays", { n: p.days, last: dayText(p.last_day) })}</span>
+            <div className="flex items-baseline justify-between gap-2 text-xs text-fg-muted">
+              <span>{p.kind === "auto" ? `${t("pairAuto")} · ` : ""}{t("pairDays", { n: p.days, lookback, last: dayText(p.last_day) })}</span>
+              {p.latest && <span className="shrink-0 tabular-nums">{t("ccShort", { cc: num(p.latest.cc, 2) })}</span>}
             </div>
           </li>
-        );
-      })}
+      ))}
     </ul>
     </>
   );

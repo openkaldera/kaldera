@@ -1,13 +1,13 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ChevronLeft, ChevronRight, MonitorPlay } from "lucide-react";
 import { useDisplayZone } from "@openkaldera/app-sdk";
 import { useMediaStreams, type MediaStream } from "@openkaldera/sdk";
-import { ageText, buttonClass, Container, EmptyState, ErrorState, IconButton, inputClass, Loading, PageHeader, StatTile, StatusBadge, useNow } from "@openkaldera/ui";
+import { ageText, buttonClass, Container, EmptyState, ErrorState, IconButton, inputClass, Loading, PageHeader, StatusBadge, useNow } from "@openkaldera/ui";
 import { addDays, ageOf, cameraName, cameraState, dayWindow, firstHour, isStill, localDay } from "../model";
 import { liveHref } from "../links";
 import { FrameGrid } from "../shared/FrameGrid";
-import { useAppPath } from "../shared/ViewSwitch";
+import { useAppPath } from "../shared/path";
 import { MediaImage, MediaVideo } from "../shared/MediaImage";
 import { fmt, useCamerasT } from "../text";
 import { DayStrip } from "./DayStrip";
@@ -54,14 +54,13 @@ function Camera({ s }: { s: MediaStream }) {
   const status = cameraState(s, now);
   const name = cameraName(s);
   const still = isStill(s);
-  const perDay = s.bytes_24h;
   const path = useAppPath();
 
   return (
     <>
       <PageHeader
         title={name}
-        description={`${s.station} · ${s.sid} · ${still ? t("stillEvery", { every: fmt.every(s.segment_seconds) }) : t("clipEvery", { every: fmt.every(s.segment_seconds) })}`}
+        description={s.station}
         actions={
           <Link to={path(liveHref(s.sid))} className={buttonClass("secondary")}>
             <MonitorPlay aria-hidden className="size-4" />
@@ -69,52 +68,69 @@ function Camera({ s }: { s: MediaStream }) {
           </Link>
         }
       />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <Container
-          title={still ? t("latestFrame") : t("latestClip")}
-          description={s.latest ? fmt.dateTime(s.latest.start) : t("nothingYet")}
-          actions={
-            <StatusBadge status={status}>
-              {t(`state_${status}`)}
-              {s.latest && ` · ${ageText(ageOf(s, now), status === "unknown" ? "ok" : status)}`}
-            </StatusBadge>
-          }
-          flush
-        >
-          {s.latest ? (
-            still ? (
-              <MediaImage sid={s.sid} sha256={s.latest.sha256} alt={t("latestFrameOf", { camera: name })} className="aspect-video w-full rounded-b-xl" />
+      <div className="flex flex-col gap-[var(--d-gap)]">
+        <div className="grid gap-[var(--d-gap)] lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <Container
+            title={still ? t("latestFrame") : t("latestClip")}
+            description={s.latest ? fmt.dateTime(s.latest.start) : undefined}
+            actions={
+              <StatusBadge status={status}>
+                {t(`state_${status}`)}
+                {s.latest && ` · ${ageText(ageOf(s, now), status === "unknown" ? "ok" : status)}`}
+              </StatusBadge>
+            }
+            flush
+          >
+            {s.latest ? (
+              still ? (
+                <MediaImage sid={s.sid} sha256={s.latest.sha256} alt={t("latestFrameOf", { camera: name })} className="aspect-video w-full rounded-b-xl" />
+              ) : (
+                <MediaVideo sid={s.sid} sha256={s.latest.sha256} label={t("latestClipOf", { camera: name })} className="aspect-video w-full rounded-b-xl" />
+              )
             ) : (
-              <MediaVideo sid={s.sid} sha256={s.latest.sha256} label={t("latestClipOf", { camera: name })} className="aspect-video w-full rounded-b-xl" />
-            )
-          ) : (
-            <p className="p-5 text-sm text-fg-muted">{t("nothingYetHint")}</p>
-          )}
-        </Container>
-        <div className="grid content-start gap-4 sm:grid-cols-2 lg:grid-cols-1">
-          <StatTile label={t("statLast24h")} value={t("frameCount", { count: s.files_24h })} hint={fmt.bytes(s.bytes_24h)} />
-          <StatTile label={t("statStored")} value={fmt.bytes(s.bytes)} hint={t("statStoredHint", { count: s.files })} />
-          <StatTile label={t("statPerYear")} value={fmt.bytes(perDay * 365)} hint={t("statPerYearHint")} />
-        </div>
-      </div>
-
-      <Container
-        className="mt-6"
-        title={t("dayTitle")}
-        description={hour === null ? t("dayDescription") : t("hourDescription", { from: fmt.hour(Date.parse(window.from)), to: fmt.hour(Date.parse(window.to)) })}
-        actions={
-          <div className="flex items-center gap-1">
-            <IconButton variant="ghost" icon={ChevronLeft} label={t("previousDay")} onClick={() => shift(-1)} />
-            <input type="date" className={`${inputClass} w-auto`} value={day} max={today} aria-label={t("day")} onChange={(e) => e.target.value && set({ day: e.target.value })} />
-            <IconButton variant="ghost" icon={ChevronRight} label={t("nextDay")} disabled={day >= today} onClick={() => shift(1)} />
+              <p className="px-[var(--d-pad)] pb-5 text-sm text-fg-muted">{t("nothingYetHint")}</p>
+            )}
+          </Container>
+          <div className="flex min-w-0 flex-col gap-[var(--d-gap)]">
+            <Container
+              title={t("dayTitle")}
+              actions={
+                <div className="flex items-center gap-1">
+                  <IconButton variant="ghost" icon={ChevronLeft} label={t("previousDay")} onClick={() => shift(-1)} />
+                  <input type="date" className={`${inputClass} h-8 w-auto py-0`} value={day} max={today} aria-label={t("day")} onChange={(e) => e.target.value && set({ day: e.target.value })} />
+                  <IconButton variant="ghost" icon={ChevronRight} label={t("nextDay")} disabled={day >= today} onClick={() => shift(1)} />
+                </div>
+              }
+            >
+              <DayStrip sid={s.sid} day={day} intervalS={s.segment_seconds} since={s.first} hour={hour} onHour={(h) => set({ hour: h })} now={now} />
+            </Container>
+            <Container title={t("factsTitle")}>
+              <dl className="flex flex-col gap-3 text-sm">
+                <Fact label={t("statLast24h")} value={fmt.bytes(s.bytes_24h)} hint={t("frameCount", { count: s.files_24h })} />
+                <Fact label={t("statStored")} value={fmt.bytes(s.bytes)} hint={t("frameCount", { count: s.files })} />
+                <Fact label={t("statPerYear")} value={fmt.bytes(s.bytes_24h * 365)} hint={t("statPerYearHint")} />
+                <Fact label={t("interval")} value={fmt.every(s.segment_seconds)} />
+                <Fact label={t("streamId")} value={<span className="break-all font-mono text-xs">{s.sid}</span>} />
+              </dl>
+            </Container>
           </div>
-        }
-      >
-        <DayStrip sid={s.sid} day={day} intervalS={s.segment_seconds} since={s.first} hour={hour} onHour={(h) => set({ hour: h })} now={now} />
-        <div className="mt-6">
-          <FrameGrid cameras={[s]} from={window.from} to={window.to} />
         </div>
-      </Container>
+        <Container title={t("framesOf", { day: fmt.day(dayWindow(day).from) })} description={hour === null ? undefined : t("hourDescription", { from: fmt.hour(Date.parse(window.from)), to: fmt.hour(Date.parse(window.to)) })}>
+          <FrameGrid cameras={[s]} from={window.from} to={window.to} />
+        </Container>
+      </div>
     </>
+  );
+}
+
+function Fact({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4">
+      <dt className="shrink-0 text-fg-muted">{label}</dt>
+      <dd className="min-w-0 text-end tabular-nums text-fg">
+        {value}
+        {hint && <span className="block text-xs text-fg-muted">{hint}</span>}
+      </dd>
+    </div>
   );
 }

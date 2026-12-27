@@ -60,11 +60,11 @@ afterEach(() => {
 });
 
 describe("deformation pages", () => {
-  it("answers the overview question first, with the numbers and the velocities", async () => {
+  it("answers the overview question first, with the other instruments and the velocities", async () => {
     stub(VIEWER);
     mount("/deformation", <OverviewPage />);
     expect(await screen.findByText("Inflating", {}, { timeout: 5000 })).toBeTruthy();
-    expect(screen.getByText("Fastest uplift")).toBeTruthy();
+    expect(screen.getByText("Radial tilt rate")).toBeTruthy();
     const table = await screen.findByRole("table", { name: "Station velocities" });
     expect(within(table).getByText("ST01")).toBeTruthy();
     expect(screen.getByText(/ST06 is late/)).toBeTruthy();
@@ -73,10 +73,10 @@ describe("deformation pages", () => {
   it("compares stations on the GNSS page and keeps the choice in the address", async () => {
     stub(VIEWER);
     mount("/deformation/gnss?stations=ST01", <GnssPage />);
-    expect(await screen.findByText("ST01 velocity", {}, { timeout: 5000 })).toBeTruthy();
+    expect(await screen.findByText("ST01 details", {}, { timeout: 5000 })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^Stations: ST01/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: "ST03" }));
-    expect(await screen.findByText("ST03 velocity")).toBeTruthy();
+    expect(await screen.findByText("ST03 details")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Mark event" })).toBeNull();
     expect(screen.getAllByText(/PRIDE PPP-AR/).length).toBeGreaterThan(0);
   });

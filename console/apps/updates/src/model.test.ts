@@ -217,10 +217,11 @@ describe("programs", () => {
   it("sums up programs: distinct stations, failing first", () => {
     const stations = [withProgram("ST01", ps({ run: "backoff" })), withProgram("ST02", ps()), withProgram("ST03", ps({ name: "tilt", update: "trial" }))];
     const v = programsVerdict([program({ stations: ["ST01", "ST02"] }), program({ id: "tilt", stations: ["ST02", "ST03"] })], stations);
-    expect(v).toEqual({ programs: 2, stations: 3, failing: 1, updating: 1 });
+    expect(v).toEqual({ programs: 2, stations: 3, failing: 1, updating: 1, waiting: 0 });
     expect(programsStatus(v)).toBe("stopped");
-    expect(programsStatus({ programs: 0, failing: 0 })).toBe("unknown");
-    expect(programsStatus({ programs: 2, failing: 0 })).toBe("ok");
+    expect(programsStatus({ stations: 0, failing: 0, waiting: 0 })).toBe("unknown");
+    expect(programsStatus({ stations: 2, failing: 0, waiting: 1 })).toBe("unknown");
+    expect(programsStatus({ stations: 2, failing: 0, waiting: 0 })).toBe("ok");
   });
   it("protects a release a station is given or an unfinished rollout uses", () => {
     const p = program({ releases: [prel("1.0.0", "any"), prel("1.0.0", "linux-arm64"), prel("0.9.0", "linux-arm64")], stations: ["ST01"] });

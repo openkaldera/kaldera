@@ -4,9 +4,9 @@ import { Link } from "react-router";
 import { RefreshCw } from "lucide-react";
 import { useT } from "@openkaldera/app-sdk";
 import { usePlatformPermissions, useServiceHealth } from "@openkaldera/sdk";
-import { Button, Container, PageHeader, Pipeline, Sparkline, StatusBadge, StatusGlyph, Table, Td, Th, Verdict, TROUBLE_GROUND } from "@openkaldera/ui";
+import { Button, Container, PageHeader, Pipeline, Sparkline, StatusBadge, Table, Td, Th, Verdict, type Freshness } from "@openkaldera/ui";
 import { servicesMessages } from "./messages";
-import { appendLatency, DATA_PATH, downstream, GROUPS, linkState, probeState, type GroupKey, type LatencySample } from "./model";
+import { appendLatency, DATA_PATH, downstream, groupOf, linkState, probeState, type GroupKey, type LatencySample } from "./model";
 
 type Health = ReturnType<typeof useServiceHealth>[number];
 const GROUP_KEY: Record<GroupKey, "groupAcquisition" | "groupStreams" | "groupData" | "groupPlatform"> = {
@@ -15,6 +15,7 @@ const GROUP_KEY: Record<GroupKey, "groupAcquisition" | "groupStreams" | "groupDa
   data: "groupData",
   platform: "groupPlatform",
 };
+const TROUBLE_FIRST: Freshness[] = ["stopped", "late", "unknown", "ok"];
 const COLUMN_KEY = { receive: "columnReceive", process: "columnProcess", serve: "columnServe" } as const;
 
 // Latency per service while the page is open: this browser's probes, every 10 seconds.
@@ -49,7 +50,7 @@ function useLatencyHistory(health: Health[]): Map<string, LatencySample[]> {
   return history;
 }
 
-/** Service health: verdict → service tiles by layer with latency trends → data path → list. */
+/** Service health: the verdict, every service with trouble first, and the data path between them. */
 export function Services() {
   const t = useT(servicesMessages);
   const health = useServiceHealth();
@@ -68,16 +69,19 @@ export function Services() {
       : status === "late"
         ? t("verdictRestarting", { count: restarting.length, names: restarting.map((h) => h.service.name()).join(", ") })
         : status === "unknown" ? t("verdictChecking") : t("verdictOk", { total: health.length });
-  const detail =
-    status === "stopped" && affected.length > 0
-      ? t("verdictAffected", { names: affected.map((id) => byId.get(id)?.service.name() ?? id).join(", ") })
-      : t("latencyIsMeasuredFrom");
+  const detail = [
+    affected.length > 0 && t("verdictAffected", { names: affected.map((id) => byId.get(id)?.service.name() ?? id).join(", ") }),
+    failing.length > 0 && restarting.length > 0 && `${t("verdictRestarting", { count: restarting.length, names: restarting.map((h) => h.service.name()).join(", ") })}.`,
+    checking && status !== "unknown" && t("verdictStillChecking"),
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const rows = [...health].sort((a, b) => TROUBLE_FIRST.indexOf(probeState(a)) - TROUBLE_FIRST.indexOf(probeState(b)));
 
   return (
     <>
       <PageHeader
         title={t("services")}
-        description={t("healthOfEveryPlatform")}
         actions={
           <Button onClick={() => qc.invalidateQueries({ queryKey: ["health"] })}>
             <RefreshCw aria-hidden className="size-4" />
@@ -85,42 +89,42 @@ export function Services() {
           </Button>
         }
       />
-      <Verdict status={status} detail={detail}>
+      <Verdict status={status} detail={detail || undefined}>
         {headline}
       </Verdict>
 
-      <div className="gap-[var(--d-gap-l)] xl:columns-2 [&>*:not(:last-child)]:mb-[var(--d-gap-l)] [&>*]:break-inside-avoid">
-        {GROUPS.map((g) => (
-          <Container key={g.key} title={t(GROUP_KEY[g.key])}>
-            <ul className="grid gap-[var(--d-gap-s)] sm:grid-cols-2">
-              {g.services.map((id) => {
-                const h = byId.get(id);
-                return h ? (
-                  <li key={id}>
-                    <ServiceTile h={h} samples={latency.get(id) ?? []} />
-                  </li>
-                ) : null;
-              })}
-            </ul>
-          </Container>
-        ))}
-      </div>
+      <div className="flex flex-col gap-[var(--d-gap-l)]">
+        <Container title={t("platformServices")} description={t("latencyIsMeasuredFrom")} flush>
+          <Table label={t("platformServices")}>
+            <thead>
+              <tr>
+                <Th>{t("service")}</Th>
+                <Th>{t("status")}</Th>
+                <Th>{t("layer")}</Th>
+                <Th align="right">{t("latency")}</Th>
+                {canReadLogs && <Th align="right">{t("logs")}</Th>}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((h) => (
+                <ServiceRow key={h.service.id} h={h} samples={latency.get(h.service.id) ?? []} logs={canReadLogs} />
+              ))}
+            </tbody>
+          </Table>
+        </Container>
 
-      <div className="mt-[var(--d-gap-l)]">
-        <Container title={t("pathTitle")} description={t("pathDescription")}>
+        <Container title={t("pathTitle")}>
           <Pipeline
             label={t("pathTitle")}
             columns={DATA_PATH.columns.map((c) => t(COLUMN_KEY[c]))}
             nodes={DATA_PATH.nodes.map((n) => {
               const h = byId.get(n.id);
-              const st = h ? probeState(h) : "unknown";
               return {
                 id: n.id,
                 column: n.column,
                 label: h?.service.name() ?? n.id,
-                // Short enough for a node: the full wording is in the tiles and the list.
                 sublabel: h ? stateWord(t, h) : "",
-                status: st,
+                status: h ? probeState(h) : "unknown",
               };
             })}
             links={DATA_PATH.links.map((l) => {
@@ -129,49 +133,6 @@ export function Services() {
               return { from: l.from, to: l.to, status: linkState(a ? probeState(a) : "unknown", b ? probeState(b) : "unknown") };
             })}
           />
-        </Container>
-      </div>
-
-      <div className="mt-[var(--d-gap-l)]">
-        <Container title={t("platformServices")} flush>
-          <Table label={t("platformServices")}>
-            <thead>
-              <tr>
-                <Th>{t("service")}</Th>
-                <Th>{t("role")}</Th>
-                <Th>{t("endpoint")}</Th>
-                <Th>{t("status")}</Th>
-                <Th align="right">{t("latency")}</Th>
-                {canReadLogs && <Th align="right">{t("logs")}</Th>}
-              </tr>
-            </thead>
-            <tbody>
-              {health.map((h) => (
-                <tr key={h.service.id}>
-                  <Td className="font-medium">{h.service.name()}</Td>
-                  <Td className="text-fg-muted">{h.service.role()}</Td>
-                  <Td mono className="text-fg-muted">
-                    {h.service.prefix}
-                  </Td>
-                  <Td>
-                    <span title={stateDetail(h)}>
-                      <StatusBadge status={probeState(h)}>{stateWord(t, h)}</StatusBadge>
-                    </span>
-                  </Td>
-                  <Td align="right" className="tabular-nums text-fg-muted">
-                    {h.latencyMs === null ? "—" : t("ms", { latencyMs: h.latencyMs })}
-                  </Td>
-                  {canReadLogs && (
-                    <Td align="right">
-                      <Link to={`/logs?service=${encodeURIComponent(h.service.id)}`} aria-label={t("logsOf", { service: h.service.name() })} className="text-link hover:underline">
-                        {t("logs")}
-                      </Link>
-                    </Td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </Table>
         </Container>
       </div>
     </>
@@ -194,48 +155,45 @@ function stateWord(t: T, h: Health): string {
   }
 }
 
-/** The technical detail behind a state, for the tooltip: each failing check's error text. */
-function stateDetail(h: Health): string | undefined {
-  return h.checks.length > 0 ? h.checks.map((c) => (c.error ? `${c.name}: ${c.error}` : c.name)).join("\n") : undefined;
-}
-
-function ServiceTile({ h, samples }: { h: Health; samples: LatencySample[] }) {
+function ServiceRow({ h, samples, logs }: { h: Health; samples: LatencySample[]; logs: boolean }) {
   const t = useT(servicesMessages);
   const st = probeState(h);
   const values = samples.map((s) => s.ms);
+  const errors = h.loading ? [] : h.checks.filter((c) => c.error);
   return (
-    <article
-      aria-labelledby={`svc-${h.service.id}`}
-      className={`flex h-full flex-col gap-1.5 rounded-lg p-[min(0.75rem,var(--d-pad))] ${TROUBLE_GROUND[st] ?? "bg-surface-2"}`}
-    >
-      <header className="flex items-center gap-2">
-        <StatusGlyph status={st} />
-        <h3 id={`svc-${h.service.id}`} className="font-semibold text-fg">
-          {h.service.name()}
-        </h3>
-      </header>
-      <p className={`text-xs ${st === "stopped" ? "font-medium text-bad" : st === "late" ? "text-warn" : "text-fg-muted"}`} title={stateDetail(h)}>
-        {stateWord(t, h)}
-      </p>
-      {stateDetail(h) && (
-        <details className="text-xs text-fg-muted">
-          <summary className="cursor-pointer text-link focus-visible:outline-2 focus-visible:outline-accent">{t("checkDetail")}</summary>
-          <ul className="mt-1 break-words font-mono">
-            {h.checks.map((c) => (
-              <li key={c.name}>{c.error ? `${c.name}: ${c.error}` : c.name}</li>
+    <tr>
+      <Td>
+        <span className="block min-w-44 font-medium">{h.service.name()}</span>
+        <span className="block text-xs text-fg-muted" title={h.service.prefix}>{h.service.role()}</span>
+      </Td>
+      <Td>
+        <StatusBadge status={st}>{stateWord(t, h)}</StatusBadge>
+        {errors.length > 0 && (
+          <ul className="mt-1 max-w-md px-2 text-xs text-fg-muted">
+            {errors.map((c) => (
+              <li key={c.name} className="break-words">{`${c.name}: ${c.error}`}</li>
             ))}
           </ul>
-        </details>
-      )}
-      <p className="text-xs text-fg-muted">{h.service.role()}</p>
-      <div className="mt-auto flex items-end justify-between gap-[var(--d-gap-s)] pt-1">
-        {values.filter((v) => v !== null).length > 1 ? (
-          <Sparkline values={values} label={t("latencyTrend", { service: h.service.name() })} width={140} height={28} tone={st === "stopped" ? "bad" : "accent"} formatValue={(v) => t("ms", { latencyMs: Math.round(v) })} />
-        ) : (
-          <span className="text-xs text-fg-subtle">{t("collecting")}</span>
         )}
-        <span className="text-sm font-semibold tabular-nums text-fg">{h.latencyMs === null || h.readiness === "not_answering" ? "—" : t("ms", { latencyMs: h.latencyMs })}</span>
-      </div>
-    </article>
+      </Td>
+      <Td className="text-fg-muted">{t(GROUP_KEY[groupOf(h.service.id)])}</Td>
+      <Td align="right">
+        <span className="flex items-center justify-end gap-3">
+          {values.filter((v) => v !== null).length > 1 && (
+            <span className="w-24 shrink-0 max-md:hidden">
+              <Sparkline values={values} label={t("latencyTrend", { service: h.service.name() })} width={96} height={20} tone={st === "stopped" ? "bad" : "muted"} formatValue={(v) => t("ms", { latencyMs: Math.round(v) })} />
+            </span>
+          )}
+          <span className="min-w-16 whitespace-nowrap">{h.latencyMs === null || h.readiness === "not_answering" ? "—" : t("ms", { latencyMs: h.latencyMs })}</span>
+        </span>
+      </Td>
+      {logs && (
+        <Td align="right">
+          <Link to={`/logs?service=${encodeURIComponent(h.service.id)}`} aria-label={t("logsOf", { service: h.service.name() })} className="text-link hover:underline">
+            {t("logs")}
+          </Link>
+        </Td>
+      )}
+    </tr>
   );
 }

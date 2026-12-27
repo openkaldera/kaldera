@@ -98,31 +98,37 @@ export function PmccPlot({
 }
 
 /** What the colours and marks mean, for under the plot. */
-export function CorrLegend() {
+export function CorrLegend({ tolerance, kinds }: { tolerance: number | null; kinds: Set<Detection["kind"]> }) {
   const t = useT(infrasoundMessages);
   const grad = `linear-gradient(to right, ${CORR_STOPS.map(([v, c]) => `${c} ${v * 100}%`).join(", ")})`;
   return (
-    <div className="flex flex-wrap items-center gap-x-[var(--d-gap)] gap-y-1">
+    <div className="flex flex-wrap items-center gap-x-[var(--d-gap-l)] gap-y-1">
       <span className="flex items-center gap-2">
         {t("legendCorrelation")}
         <span>0</span>
         <span aria-hidden className="inline-block h-2.5 w-28 rounded-sm" style={{ background: grad }} />
         <span>1</span>
       </span>
-      <span className="flex items-center gap-1.5">
-        <span aria-hidden className="inline-block h-0 w-5 border-t-2 border-dashed border-bad" />
-        {t("legendVent")}
-      </span>
-      <span className="flex items-center gap-1.5">
-        <svg aria-hidden width={10} height={10}>
-          <path d="M0 0 L10 0 L5 10 Z" className="fill-bad" />
-        </svg>
-        {t("kind_explosion")}
-      </span>
-      <span className="flex items-center gap-1.5">
-        <span aria-hidden className="inline-block h-1.5 w-5 bg-warn" />
-        {t("kind_degassing")}
-      </span>
+      {tolerance !== null && (
+        <span className="flex items-center gap-1.5">
+          <span aria-hidden className="inline-block h-0 w-5 border-t-2 border-dashed border-bad" />
+          {t("legendVent", { tol: formatNumber(tolerance) })}
+        </span>
+      )}
+      {kinds.has("explosion") && (
+        <span className="flex items-center gap-1.5">
+          <svg aria-hidden width={10} height={10}>
+            <path d="M0 0 L10 0 L5 10 Z" className="fill-bad" />
+          </svg>
+          {t("kind_explosion")}
+        </span>
+      )}
+      {kinds.has("degassing") && (
+        <span className="flex items-center gap-1.5">
+          <span aria-hidden className="inline-block h-1.5 w-5 bg-warn" />
+          {t("kind_degassing")}
+        </span>
+      )}
     </div>
   );
 }

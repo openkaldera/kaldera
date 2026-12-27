@@ -101,7 +101,7 @@ export function HazardCard({ volcano, name, summit, can, reason, draft, onDraft 
     );
 
   // While this tab's own save is under way, the newer version is its own.
-  const newer = entry && draft && from !== version && !save.isPending
+  const newer = draft && from !== version && !save.isPending
     ? { entry, take: () => { onDraft(undefined); setMoved(0); }, keep: () => onDraft({ doc: d, from: version }) }
     : null;
 

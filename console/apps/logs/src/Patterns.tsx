@@ -16,13 +16,13 @@ export function Patterns({ lines, onSearch, onOpen }: { lines: LogLine[]; onSear
     <div className="min-h-0 flex-1 overflow-auto">
       <table className="w-full border-collapse text-xs">
         <caption className="sr-only">{t("patternsCaption", { count: lines.length })}</caption>
-        <thead className="sticky top-0 z-10 bg-surface-2 text-xs uppercase tracking-wide text-fg-muted">
+        <thead className="sticky top-0 z-10 bg-surface-2 text-xs text-fg-muted">
           <tr>
-            <th scope="col" className="w-28 px-[min(0.75rem,var(--d-pad))] py-1.5 text-end font-semibold">{t("colCount")}</th>
-            <th scope="col" className="w-28 px-2 py-1.5 text-start font-semibold">{t("colLevel")}</th>
+            <th scope="col" className="w-28 max-sm:w-16 px-[min(0.75rem,var(--d-pad))] py-1.5 text-end font-semibold">{t("colCount")}</th>
+            <th scope="col" className="w-28 px-2 py-1.5 text-start font-semibold max-sm:w-8"><span className="max-sm:sr-only">{t("colLevel")}</span></th>
             <th scope="col" className="px-2 py-1.5 text-start font-semibold">{t("colPattern")}</th>
-            <th scope="col" className="w-48 px-2 py-1.5 text-start font-semibold">{t("services")}</th>
-            <th scope="col" className="w-40 px-2 py-1.5 text-end font-semibold"><span className="sr-only">{t("actions")}</span></th>
+            <th scope="col" className="w-48 px-2 py-1.5 text-start font-semibold max-sm:hidden">{t("services")}</th>
+            <th scope="col" className="w-40 px-2 py-1.5 text-end max-sm:w-24 font-semibold"><span className="sr-only">{t("actions")}</span></th>
           </tr>
         </thead>
         <tbody>
@@ -37,15 +37,15 @@ export function Patterns({ lines, onSearch, onOpen }: { lines: LogLine[]; onSear
                 <td className="px-2 py-1">
                   <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
                     <SeriesGlyph by="level" k={g.worst} size={10} />
-                    {levelLabel(t, g.worst)}
+                    <span className="max-sm:sr-only">{levelLabel(t, g.worst)}</span>
                   </span>
                 </td>
                 <td className="max-w-0 px-2 py-1 font-mono text-fg">
-                  <button type="button" onClick={() => onOpen(g.example)} className="block w-full truncate text-start hover:underline" title={g.example.message || g.example.raw}>
+                  <button type="button" onClick={() => onOpen(g.example)} className="block w-full truncate text-start hover:underline max-sm:line-clamp-3 max-sm:whitespace-normal max-sm:break-words" title={g.example.message || g.example.raw}>
                     {g.pattern.split("<*>").flatMap((part, i) => (i === 0 ? [part] : [<span key={i} className="rounded bg-surface-2 px-0.5 text-fg-subtle">*</span>, part]))}
                   </button>
                 </td>
-                <td className="max-w-0 truncate px-2 py-1 font-mono text-fg-muted">{g.services.join(", ")}</td>
+                <td className="max-w-0 truncate px-2 py-1 font-mono text-fg-muted max-sm:hidden">{g.services.join(", ")}</td>
                 <td className="px-2 py-1 text-end">
                   {q && (
                     <Button variant="link" onClick={() => onSearch(q)} aria-label={t("patternShow", { text: q })}>

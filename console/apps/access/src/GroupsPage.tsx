@@ -1,10 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { CalendarClock, Plus, Trash2, Users } from "lucide-react";
+import { CalendarClock, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { dayEnd, formatDateTime, formatNumber, inputZone, useDisplayZone, useT } from "@openkaldera/app-sdk";
 import {
   ApiError,
-  Avatar,
   useCreateGroup,
   useDeleteGroup,
   useIamGroup,
@@ -30,13 +29,17 @@ import {
   Field,
   IconButton,
   Input,
+  ListFilter,
   Loading,
   PageHeader,
+  Pager,
   shortDuration,
   Table,
   Td,
   Textarea,
+  textMatches,
   Th,
+  usePaged,
 } from "@openkaldera/ui";
 import { WhoHasAccess } from "@openkaldera/registry";
 import { PrincipalBindings } from "./bindings";
@@ -52,7 +55,6 @@ export function GroupsPage() {
     <>
       <PageHeader
         title={t("groupsTitle")}
-        description={t("groupsDescription")}
         actions={
           <Button variant="primary" onClick={() => setCreating(true)} disabledReason={perms.reason("iam.groups.create")}>
             <Plus aria-hidden className="size-4" />
@@ -61,16 +63,20 @@ export function GroupsPage() {
         }
       />
       <Requires permission="iam.groups.list">
-        <GroupCards onCreate={() => setCreating(true)} />
+        <GroupsList onCreate={() => setCreating(true)} />
         <CreateGroupDialog open={creating} onClose={() => setCreating(false)} />
       </Requires>
     </>
   );
 }
 
-function GroupCards({ onCreate }: { onCreate: () => void }) {
+function GroupsList({ onCreate }: { onCreate: () => void }) {
   const t = useT(accessMessages);
   const groups = useIamGroups();
+  const [query, setQuery] = useState("");
+  const sorted = [...(groups.data ?? [])].sort((a, b) => (a.display_name || a.id).localeCompare(b.display_name || b.id));
+  const rows = query.trim() ? sorted.filter((g) => textMatches(query.trim(), `${g.display_name} ${g.id} ${g.description}`)) : sorted;
+  const paged = usePaged(rows, query);
   if (groups.isPending) return <Loading label={t("loadingGroups")} />;
   if (groups.isError) return <ErrorState error={groups.error} onRetry={() => groups.refetch()} />;
   if (groups.data.length === 0)
@@ -81,46 +87,49 @@ function GroupCards({ onCreate }: { onCreate: () => void }) {
     );
   const now = Date.now();
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {[...groups.data]
-        .sort((a, b) => (a.display_name || a.id).localeCompare(b.display_name || b.id))
-        .map((g) => {
-          const soon = expiringMembers(g, now);
-          return (
-            <li key={g.id}>
-              <Link to={`/access/groups/${encodeURIComponent(g.id)}`} className="block h-full rounded-xl [&:hover>section]:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent">
-                <Card className="flex h-full flex-col gap-3 p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <h2 className="type-subheading truncate text-fg">{g.display_name || g.id}</h2>
-                      {g.description && <p className="mt-0.5 line-clamp-2 text-xs text-fg-muted">{g.description}</p>}
-                    </div>
-                    <div className="text-end">
-                      <div className="type-figure text-2xl leading-7 text-fg">{formatNumber(g.members.length)}</div>
-                      <div className="text-xs text-fg-muted">{t("groupMembers", { count: g.members.length })}</div>
-                    </div>
-                  </div>
-                  <div aria-hidden className="flex -space-x-1.5">
-                    {g.members.slice(0, 8).map((m) => (
-                      <span key={m.user} className="rounded-full ring-2 ring-surface">
-                        <Avatar email={m.user} size={22} />
-                      </span>
-                    ))}
-                  </div>
-                  {soon > 0 && (
-                    <div className="mt-auto">
-                      <Badge tone="warn">
-                        <CalendarClock aria-hidden className="size-3.5" />
-                        {t("expiringMarker", { count: soon })}
-                      </Badge>
-                    </div>
+    <Container flush>
+      {(sorted.length > 12 || query) && (
+        <div className="p-4">
+          <ListFilter count={sorted.length} value={query} onChange={setQuery} />
+        </div>
+      )}
+      <Table label={t("groupsTitle")}>
+        <thead>
+          <tr>
+            <Th>{t("groupDetails")}</Th>
+            <Th align="right">{t("membersTitle")}</Th>
+            <Th>{t("colMembershipsEnding")}</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {paged.rows.map((g) => {
+            const soon = expiringMembers(g, now);
+            return (
+              <tr key={g.id}>
+                <Td>
+                  <Link to={`/access/groups/${encodeURIComponent(g.id)}`} className="font-medium text-link hover:underline">
+                    {g.display_name || g.id}
+                  </Link>
+                  {g.description && <span className="line-clamp-2 max-w-2xl text-xs text-fg-muted">{g.description}</span>}
+                </Td>
+                <Td align="right">{formatNumber(g.members.length)}</Td>
+                <Td>
+                  {soon > 0 ? (
+                    <Badge tone="warn">
+                      <CalendarClock aria-hidden className="size-3.5" />
+                      {t("expiringMarker", { count: soon })}
+                    </Badge>
+                  ) : (
+                    <span className="text-fg-muted">—</span>
                   )}
-                </Card>
-              </Link>
-            </li>
-          );
-        })}
-    </ul>
+                </Td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </Table>
+      {sorted.length > 25 && <Pager {...paged.pager} noun={t("groupsNoun")} />}
+    </Container>
   );
 }
 
@@ -186,6 +195,7 @@ function GroupDetail({ id }: { id: string }) {
   const remove = useDeleteGroup();
   const navigate = useNavigate();
   const [confirm, setConfirm] = useState(false);
+  const [editing, setEditing] = useState(false);
   if (perms.pending) return <Loading label={t("checkingPermission")} />;
   if (!perms.can("iam.groups.get")) return <EmptyState headingLevel={1} title={t("notPermitted")} description={perms.reason("iam.groups.get") ?? ""} />;
   if (group.isPending) return <Loading label={t("loadingGroups")} />;
@@ -211,23 +221,26 @@ function GroupDetail({ id }: { id: string }) {
       <PageHeader
         title={g.display_name || g.id}
         description={g.description || undefined}
+        meta={<code className="font-mono text-xs">{`group:${g.id}`}</code>}
         actions={
-          <Button variant="danger" onClick={() => setConfirm(true)} disabledReason={perms.reason("iam.groups.delete")}>
-            <Trash2 aria-hidden className="size-4" />
-            {t("deleteGroup")}
-          </Button>
+          <>
+            <Button onClick={() => setEditing(true)} disabledReason={perms.reason("iam.groups.update")}>
+              <Pencil aria-hidden className="size-4" />
+              {t("editGroup")}
+            </Button>
+            <Button variant="danger" onClick={() => setConfirm(true)} disabledReason={perms.reason("iam.groups.delete")}>
+              <Trash2 aria-hidden className="size-4" />
+              {t("deleteGroup")}
+            </Button>
+          </>
         }
       />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Members key={`m-${g.id}`} group={g} canEdit={perms.can("iam.groups.update")} reason={perms.reason("iam.groups.update")} />
-        <Details key={`d-${g.id}`} group={g} reason={perms.reason("iam.groups.update")} />
-      </div>
-      <div className="mt-6">
+      <div className="flex flex-col gap-[var(--d-gap-l)]">
+        <Members key={g.id} group={g} canEdit={perms.can("iam.groups.update")} reason={perms.reason("iam.groups.update")} />
         <PrincipalBindings principal={`group:${g.id}`} title={t("groupBindingsTitle")} description={t("groupBindingsDescription")} />
-      </div>
-      <div className="mt-6">
         <WhoHasAccess resource={name} label={g.display_name || g.id} />
       </div>
+      {editing && <EditGroupDialog group={g} reason={perms.reason("iam.groups.update")} onClose={() => setEditing(false)} />}
       <ConfirmDialog
         open={confirm}
         title={t("deleteGroupTitle", { name: g.display_name || g.id })}
@@ -242,17 +255,17 @@ function GroupDetail({ id }: { id: string }) {
   );
 }
 
-function Details({ group, reason }: { group: Group; reason: string | undefined }) {
+function EditGroupDialog({ group, reason, onClose }: { group: Group; reason: string | undefined; onClose: () => void }) {
   const t = useT(accessMessages);
   const update = useUpdateGroup(group.id);
   const [name, setName] = useState(group.display_name);
   const [description, setDescription] = useState(group.description);
   const save = (e: FormEvent) => {
     e.preventDefault();
-    update.mutate({ display_name: name.trim(), description: description.trim() });
+    update.mutate({ display_name: name.trim(), description: description.trim() }, { onSuccess: onClose });
   };
   return (
-    <Container title={t("groupDetails")} description={t("groupDetailsDescription", { id: group.id })}>
+    <Dialog open onClose={onClose} title={t("editGroup")}>
       <form onSubmit={save} className="flex flex-col gap-4">
         <Field label={t("groupName")}>
           <Input value={name} onChange={(e) => setName(e.target.value)} required />
@@ -260,22 +273,21 @@ function Details({ group, reason }: { group: Group; reason: string | undefined }
         <Field label={t("groupDescription")}>
           <Textarea value={description} onChange={(e) => setDescription(e.target.value)} />
         </Field>
-        <SaveRow t={t} pending={update.isPending} done={update.isSuccess} error={update.error} label={t("saveGroup")} reason={reason} />
+        {update.error && (
+          <p role="alert" className="text-sm text-bad">
+            {t("saveFailed", { reason: update.error.message })}
+          </p>
+        )}
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={onClose}>
+            {t("cancel")}
+          </Button>
+          <Button type="submit" variant="primary" loading={update.isPending} disabledReason={reason}>
+            {t("saveGroup")}
+          </Button>
+        </div>
       </form>
-    </Container>
-  );
-}
-
-function SaveRow({ t, pending, done, error, label, reason }: { t: T; pending: boolean; done: boolean; error: unknown; label: string; reason?: string }) {
-  return (
-    <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-4">
-      <span role="status" className={`text-sm ${error ? "text-bad" : "text-fg-muted"}`}>
-        {error ? t("saveFailed", { reason: error instanceof Error ? error.message : "" }) : done ? t("saved") : ""}
-      </span>
-      <Button type="submit" loading={pending} disabledReason={reason}>
-        {label}
-      </Button>
-    </div>
+    </Dialog>
   );
 }
 
@@ -290,12 +302,20 @@ function Members({ group, canEdit, reason }: { group: Group; canEdit: boolean; r
   const platform = usePlatformPermissions(["iam.users.list"]);
   const users = useIamUsers(canEdit && platform.can("iam.users.list"));
   const setMembers = useSetGroupMembers(group.id);
-  const [members, setList] = useState<GroupMember[]>(group.members);
+  const [members, setMembersList] = useState<GroupMember[]>(group.members);
+  const [dirty, setDirty] = useState(false);
+  const [query, setQuery] = useState("");
   const [who, setWho] = useState("");
   const zone = inputZone(useDisplayZone());
   const [until, setUntil] = useState("");
   const now = Date.now();
   const candidates = (users.data ?? []).filter((u) => !members.some((m) => m.user === u.email));
+  const setList = (list: GroupMember[]) => {
+    setMembersList(list);
+    setDirty(true);
+    if (setMembers.isSuccess) setMembers.reset();
+  };
+  const shown = query.trim() ? members.filter((m) => textMatches(query.trim(), m.user)) : members;
   const add = () => {
     const user = who.trim();
     if (!user || members.some((m) => m.user === user)) return;
@@ -305,13 +325,13 @@ function Members({ group, canEdit, reason }: { group: Group; canEdit: boolean; r
   };
   const save = (e: FormEvent) => {
     e.preventDefault();
-    setMembers.mutate(members);
+    setMembers.mutate(members, { onSuccess: () => setDirty(false) });
   };
   return (
-    <Container title={t("membersTitle")} description={t("membersDescription")} flush>
+    <Container title={t("membersTitle")} description={t("membersDescription")} actions={<ListFilter count={members.length} value={query} onChange={setQuery} />} flush>
       <form onSubmit={save}>
         {members.length === 0 ? (
-          <p className="p-5 text-sm text-fg-muted">{t("noMembers")}</p>
+          <p className="px-[var(--d-pad)] pb-[var(--d-pad)] text-sm text-fg-muted">{t("noMembers")}</p>
         ) : (
           <Table label={t("membersTitle")}>
             <thead>
@@ -324,7 +344,7 @@ function Members({ group, canEdit, reason }: { group: Group; canEdit: boolean; r
               </tr>
             </thead>
             <tbody>
-              {members.map((m) => {
+              {shown.map((m) => {
                 const e = ends(t, m.expires_at, now);
                 return (
                   <tr key={m.user}>
@@ -356,9 +376,9 @@ function Members({ group, canEdit, reason }: { group: Group; canEdit: boolean; r
             </tbody>
           </Table>
         )}
-        <div className="flex flex-wrap items-end gap-3 border-t border-line p-4">
+        <div className="flex flex-wrap items-end gap-3 p-4">
           <h3 className="sr-only">{t("addMember")}</h3>
-          <div className="min-w-56 flex-1">
+          <div className="min-w-56 max-w-md flex-1">
             <Field label={t("memberEmail")}>
               <Input type="email" list="group-member-candidates" value={who} onChange={(e) => setWho(e.target.value)} />
             </Field>
@@ -378,8 +398,13 @@ function Members({ group, canEdit, reason }: { group: Group; canEdit: boolean; r
             {t("addMemberButton")}
           </Button>
         </div>
-        <div className="px-4 pb-4">
-          <SaveRow t={t} pending={setMembers.isPending} done={setMembers.isSuccess} error={setMembers.error} label={t("saveMembers")} reason={reason} />
+        <div className="flex flex-wrap items-center gap-3 px-4 pb-4">
+          <Button type="submit" variant="primary" loading={setMembers.isPending} disabledReason={reason}>
+            {t("saveMembers")}
+          </Button>
+          <span role="status" className={`text-sm ${setMembers.error ? "text-bad" : dirty ? "text-warn" : "text-fg-muted"}`}>
+            {setMembers.error ? t("saveFailed", { reason: setMembers.error.message }) : dirty ? t("membersUnsaved") : setMembers.isSuccess ? t("saved") : ""}
+          </span>
         </div>
       </form>
     </Container>

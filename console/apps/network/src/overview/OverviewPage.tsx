@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
-import { ArrowRight, EyeOff, Plus, Radio, Tent, Waypoints } from "lucide-react";
+import { ArrowRight, Plus, X } from "lucide-react";
 import { format, useT } from "@openkaldera/app-sdk";
 import { formatNumber, usePlatformPermissions } from "@openkaldera/sdk";
-import { Button, buttonClass, Container, Donut, GeoMap, PageHeader, StatTile, type MapLink, type MapPoint, type Tone } from "@openkaldera/ui";
+import { Button, buttonClass, Container, FigureStrip, GeoMap, IconButton, PageHeader, type MapLink, type MapPoint } from "@openkaldera/ui";
 import { dependents, hasGeo, hazardUnderlay, HazardFailed, HazardLegend, HazardToggle, useHazardMaps, zoneCorners, SiteDialog, siteLabel, type LinkFlowState, type NetworkDocument } from "@openkaldera/registry";
 import { networkMessages } from "../messages";
 import { probeText } from "../probeText";
@@ -17,7 +17,7 @@ import { zoneOfSite } from "./hazards";
 import { describe, selectionFor, type Selection } from "./describe";
 import { Legend } from "./Legend";
 
-/** The network at a glance: how many stations report, the map with link states, and the selected place. */
+/** The network at a glance: the map with link states leads; beside it the selected place and the links to check. */
 export function OverviewPage() {
   return <WithNetwork>{(d) => <Overview {...d} />}</WithNetwork>;
 }
@@ -69,7 +69,7 @@ function Overview(data: NetworkData) {
     <>
       <PageHeader
         title={t("title")}
-        description={t("description", { networks: doc.networks.map((n) => `${n.code} · ${n.display_name}`).join(", ") || t("noNetworks") })}
+        description={doc.networks.map((n) => `${n.code} · ${n.display_name}`).join(", ") || t("noNetworks")}
         actions={
           <Button variant="primary" onClick={() => setRegistering(true)} disabled={!!create.reason("registry.sites.create")} disabledReason={create.reason("registry.sites.create")}>
             <Plus aria-hidden className="size-4" />
@@ -79,24 +79,20 @@ function Overview(data: NetworkData) {
       />
       {registering && <SiteDialog open onClose={() => setRegistering(false)} doc={doc} />}
 
-      <div className="grid grid-cols-2 gap-[var(--d-gap)] xl:grid-cols-4">
-        <Link to="stations" className="rounded-xl focus-visible:outline-2 focus-visible:outline-accent">
-          <StatTile label={t("stations")} value={formatNumber(stations.length)} hint={t("stationsHint", { installed: installed.length, planned })} icon={Radio} />
-        </Link>
-        <Link to="stations?status=offline" className="rounded-xl focus-visible:outline-2 focus-visible:outline-accent">
-          <StatTile label={t("reportingNow")} value={`${formatNumber(online)} / ${formatNumber(installed.length)}`} hint={t("reportingHint", { offline, never: neverSeen })} tone={offline > 0 ? "bad" : undefined} icon={Waypoints} />
-        </Link>
-        <Link to="places?kind=post" className="rounded-xl focus-visible:outline-2 focus-visible:outline-accent">
-          <StatTile label={t("posts")} value={formatNumber(posts.length)} hint={t("postsHint", { relayed })} icon={Tent} />
-        </Link>
-        <StatTile label={t("hiddenByAccess")} value={formatNumber(hidden)} hint={t("hiddenHint")} icon={EyeOff} />
-      </div>
+      <div className="flex flex-col gap-[var(--d-gap-l)]">
+        <FigureStrip
+          label={t("title")}
+          items={[
+            { label: t("reportingNow"), value: `${formatNumber(online)} / ${formatNumber(installed.length)}`, hint: planned ? t("stationsHint", { planned }) : undefined, tone: offline > 0 ? "warn" : undefined, href: "/network/stations" },
+            { label: t("offline"), value: formatNumber(offline), hint: neverSeen ? t("reportingHint", { never: neverSeen }) : undefined, tone: offline > 0 ? "bad" : undefined, href: "/network/stations?status=offline" },
+            { label: t("posts"), value: formatNumber(posts.length), hint: t("postsHint", { relayed }), href: "/network/places?kind=post" },
+            ...(hidden > 0 ? [{ label: t("hiddenByAccess"), value: formatNumber(hidden), hint: t("hiddenHint") }] : []),
+          ]}
+        />
 
-      <div className="mt-[var(--d-gap-l)] grid gap-[var(--d-gap-l)] xl:grid-cols-3">
-        <div className="xl:col-span-2">
+        <div className="grid items-start gap-[var(--d-gap-l)] xl:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]">
           <Container
             title={t("geography")}
-            description={t("geographyDescription")}
             actions={
               <>
                 {hazards.maps.length > 0 && <HazardToggle on={zones} onChange={setZones} />}
@@ -105,30 +101,29 @@ function Overview(data: NetworkData) {
             }
             flush
           >
-            <div className="p-[min(1rem,var(--d-pad))]">
+            <div className="px-[min(1rem,var(--d-pad))]">
               <GeoMap label={t("mapLabel")} points={points} links={links} hiddenCount={hidden} selectedId={selection?.id ?? null} onSelect={(id) => setSelection(selectionFor(doc, id))} still={still} underlay={underlay} extent={extent} />
             </div>
-            <Legend />
-            {(hazards.failed || (zones && hazards.maps.length > 0)) && (
-              <div className="flex flex-col gap-2 border-t border-line px-[var(--d-pad)] py-3">
-                {hazards.failed && <HazardFailed />}
-                {zones && <HazardLegend maps={hazards.maps} />}
-              </div>
-            )}
+            <div className="flex flex-col gap-2 px-[var(--d-pad)] py-3">
+              <Legend points={points} links={links} />
+              {hazards.failed && <HazardFailed />}
+              {zones && hazards.maps.length > 0 && <HazardLegend maps={hazards.maps} />}
+            </div>
           </Container>
-        </div>
 
-        <div className="flex flex-col gap-[var(--d-gap-l)]">
-          <FlowPanel {...data} />
-          {hazards.maps.length > 0 && <HazardPanel doc={doc} maps={hazards.maps} />}
-          <Container
-            title={selected ? selected.rows[0]?.[1] ?? t("selectedObject") : t("selectedObject")}
-            description={selected ? selected.kind : t("nothingSelected")}
-            actions={selectedSite ? <PlaceActions doc={doc} site={selectedSite} /> : undefined}
-          >
-            <div aria-live="polite">
-              {selected ? (
-                <>
+          <div className="flex flex-col gap-[var(--d-gap-l)]">
+            <div aria-live="polite" className="empty:hidden">
+              {selected && selection && (
+                <Container
+                  title={selected.rows[0]?.[1] ?? selected.kind}
+                  description={selected.kind}
+                  actions={
+                    <>
+                      {selectedSite && <PlaceActions doc={doc} site={selectedSite} />}
+                      <IconButton variant="ghost" icon={X} label={t("clearSelection")} onClick={() => setSelection(null)} />
+                    </>
+                  }
+                >
                   <dl className="grid grid-cols-[7rem_1fr] gap-y-[var(--d-gap-s)] text-sm">
                     {selected.rows.slice(1).map(([k, v]) => (
                       <div key={k} className="contents">
@@ -137,34 +132,19 @@ function Overview(data: NetworkData) {
                       </div>
                     ))}
                   </dl>
-                  {selection && (
-                    <Link
-                      to={selection.kind === "site" ? `sites/${encodeURIComponent(selection.id)}` : `volcanoes/${encodeURIComponent(selection.id)}`}
-                      className={`${buttonClass("secondary", "sm")} mt-[var(--d-gap)] w-full justify-center`}
-                    >
-                      {t("openDetails")}
-                      <ArrowRight aria-hidden className="size-4" />
-                    </Link>
-                  )}
-                </>
-              ) : (
-                <p className="text-sm text-fg-muted">{t("selectHint")}</p>
+                  <Link
+                    to={selection.kind === "site" ? `sites/${encodeURIComponent(selection.id)}` : `volcanoes/${encodeURIComponent(selection.id)}`}
+                    className={`${buttonClass("secondary", "sm")} mt-[var(--d-gap)]`}
+                  >
+                    {t("openDetails")}
+                    <ArrowRight aria-hidden className="size-4" />
+                  </Link>
+                </Container>
               )}
             </div>
-          </Container>
-
-          <Container title={t("stationStatus")} description={t("stationStatusDescription")}>
-            <Donut
-              label={t("stationStatusLabel")}
-              centre={`${online}/${installed.length}`}
-              centreLabel={t("reporting")}
-              segments={[
-                { label: t("online"), value: online, tone: "ok" as Tone },
-                { label: t("offline"), value: offline, tone: "bad" as Tone },
-                { label: t("neverConnected"), value: neverSeen, tone: "neutral" as Tone },
-              ]}
-            />
-          </Container>
+            <FlowPanel {...data} />
+            {hazards.maps.length > 0 && <HazardPanel doc={doc} maps={hazards.maps} />}
+          </div>
         </div>
       </div>
     </>

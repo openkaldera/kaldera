@@ -124,7 +124,7 @@ export function DataTable<T>({
     <section className="min-w-0 rounded-xl bg-surface">
       {(title || actions) && (
         <header className="flex flex-wrap items-start justify-between gap-[var(--d-gap-s)] px-[var(--d-pad)] pb-[min(0.5rem,var(--d-gap-s))] pt-[min(1rem,var(--d-pad))]">
-          <div className="min-w-0">
+          <div className="min-w-0 flex-[1_1_12rem]">
             {title && (
               <h2 className="type-heading text-fg">
                 {title}

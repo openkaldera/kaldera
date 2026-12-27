@@ -4,7 +4,7 @@
  */
 import { useRef, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
-import { ArrowLeft, MoreHorizontal, Printer, Trash2 } from "lucide-react";
+import { ArrowLeft, Printer } from "lucide-react";
 import { useNotify, useShell } from "@openkaldera/app-sdk";
 import { useRecordVolcano } from "@openkaldera/registry";
 import { AssistantDraftNotice, useAssistantDraft } from "@openkaldera/sdk";
@@ -12,12 +12,12 @@ import { Alert, Badge, Button, buttonClass, Card, CardHeader, ErrorState, errorS
 import { useReport, useUpdateReport } from "../api/hooks";
 import type { Report } from "../api/schemas";
 import { todos } from "../document/fill";
-import { Menu } from "@openkaldera/ui";
+import { MoreMenu } from "../shared/MoreMenu";
 import { op } from "../shared/paths";
 import { usePerms } from "../shared/perms";
 import { fmt, useOT } from "../text";
 import { textFromDraft } from "./assistantDraft";
-import { HistoryCard, PeriodData, PublicationCard, Standing, useReportFlow, useWorkflow, Workflow } from "./flow";
+import { HistoryCard, PeriodGlance, PeriodSections, PublicationCard, Standing, useReportFlow, useWorkflow, Workflow } from "./flow";
 import { needsData, ReportDesk } from "./ReportDesk";
 import { periodText, statusTone } from "./ReportsPage";
 import { useAutosave } from "./useAutosave";
@@ -94,6 +94,7 @@ function TemplatedReport({ r, prefill, notice, onReload }: ViewProps & { onReloa
   };
   const flow = useReportFlow(r, {
     dirty: x.dirty || noteDirty,
+    atRisk: x.state === "failed" || x.state === "conflict" || (x.state === "saved" && x.dirty),
     saving: x.state === "saving" || update.isPending,
     saveError: x.error ?? update.error,
     save: flush,
@@ -106,8 +107,8 @@ function TemplatedReport({ r, prefill, notice, onReload }: ViewProps & { onReloa
   });
   flowRef.current = flow;
   const todo = todos(x.blocks, doc.values);
-  const { buttons } = useWorkflow({
-    r, perms, canWrite, ownWork, ended, templated: true, dirty: x.dirty, busy: flow.busy,
+  const { buttons, menu } = useWorkflow({
+    r, perms, canWrite, ownWork, ended, templated: true, dirty: x.dirty, busy: flow.busy, refreshing: flow.refreshing,
     textMissing: todo.length ? t("todoCount", { count: todo.length }) : undefined,
     noteEmpty: !!r.corrects && !note.trim(),
     onSave: () => void flush(),
@@ -135,6 +136,7 @@ function TemplatedReport({ r, prefill, notice, onReload }: ViewProps & { onReloa
             <Badge tone={statusTone(r)}>{t(`rstatus_${r.status}`)}</Badge>
             {r.version > 1 && <Badge tone="warn">{t("versionN", { n: r.version })}</Badge>}
             <span>{r.volcano_name || r.volcano}</span>
+            {flow.refreshing && <span role="status">{t("refreshing")}</span>}
           </>
         }
         actions={
@@ -144,11 +146,7 @@ function TemplatedReport({ r, prefill, notice, onReload }: ViewProps & { onReloa
               {t("openPdf")}
             </Button>
             {buttons}
-            {editing && (
-              <Menu label={t("moreActions")} className="flex size-8 items-center justify-center rounded-control text-fg-muted hover:bg-surface-2 hover:text-fg" items={[{ key: "del", icon: Trash2, label: t("deleteReport"), danger: true, onSelect: () => flow.open({ step: "delete" }) }]}>
-                <MoreHorizontal aria-hidden className="size-4" />
-              </Menu>
-            )}
+            <MoreMenu items={menu} />
           </>
         }
         notice={notices && (
@@ -167,7 +165,7 @@ function TemplatedReport({ r, prefill, notice, onReload }: ViewProps & { onReloa
             <Textarea rows={2} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} onBlur={() => noteDirty && void flush()} />
           </FormField>
         )}
-        data={<PeriodData r={r} />}
+        data={<><PeriodGlance r={r} /><PeriodSections r={r} /></>}
         history={<>{r.publication && <PublicationCard r={r} />}<HistoryCard r={r} /></>}
         onChange={x.change}
         onSave={() => void flush()}
@@ -189,7 +187,7 @@ function ReportView({ r, prefill, notice }: ViewProps) {
   const tz = r.timezone;
   const dirty = narrative !== r.narrative || recs !== r.recommendations || note !== r.correction_note;
   const save = () => update.mutateAsync({ id: r.id, input: { narrative, recommendations: recs, ...(r.corrects ? { correction_note: note } : {}) } }).then(() => true, () => false);
-  const flow = useReportFlow(r, { dirty, saving: update.isPending, saveError: update.error, save });
+  const flow = useReportFlow(r, { dirty, atRisk: dirty, saving: update.isPending, saveError: update.error, save });
   return (
     <div className="p-4 lg:p-6">
       <PageHeader
@@ -207,16 +205,16 @@ function ReportView({ r, prefill, notice }: ViewProps) {
             {t("printView")}
           </Link>
         }
+        meta={
+          <>
+            <Badge tone={statusTone(r)}>{t(`rstatus_${r.status}`)}</Badge>
+            {r.version > 1 && <Badge tone="warn">{t("versionN", { n: r.version })}</Badge>}
+            <span>{r.signed_by ? t("signedBy", { who: r.signed_by, time: fmt.dateTime(r.signed_at ?? r.created_at, tz) }) : t("draftedBy", { who: r.created_by, time: fmt.dateTime(r.created_at, tz) })}</span>
+          </>
+        }
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Badge tone={statusTone(r)}>{t(`rstatus_${r.status}`)}</Badge>
-        {r.version > 1 && <Badge tone="warn">{t("versionN", { n: r.version })}</Badge>}
-        <span className="text-sm text-fg-muted">{t("draftedBy", { who: r.created_by, time: fmt.dateTime(r.created_at, tz) })}</span>
-        {r.signed_by && <span className="text-sm text-fg-muted">{t("signedBy", { who: r.signed_by, time: fmt.dateTime(r.signed_at ?? r.created_at, tz) })}</span>}
-      </div>
-
-      <div className="mb-4 flex flex-col gap-2">
+      <div className="mb-4 flex flex-col gap-2 empty:hidden">
         {notice}
         <Standing r={r} />
       </div>
@@ -229,6 +227,7 @@ function ReportView({ r, prefill, notice }: ViewProps) {
         ended={ended}
         dirty={dirty}
         busy={flow.busy}
+        refreshing={flow.refreshing}
         textMissing={narrative.trim() ? undefined : t("needNarrative")}
         templated={false}
         noteEmpty={!!r.corrects && !note.trim()}
@@ -239,40 +238,46 @@ function ReportView({ r, prefill, notice }: ViewProps) {
       />
 
       <div className="mt-4 flex flex-col gap-4">
-        <PeriodData r={r} />
-
-        <Card>
-          <CardHeader title={t("narrativeTitle")} description={editing ? t("narrativeHint") : undefined} />
-          <div className="flex flex-col gap-3 p-4">
-            {editing ? (
-              <>
-                {r.corrects && (
-    <FormField label={t("fCorrectionNote")} description={t("correctionNoteHint")}>
-                    <Textarea rows={2} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
-                  </FormField>
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className="flex min-w-0 flex-col gap-4">
+            <Card>
+              <CardHeader title={t("narrativeTitle")} description={editing ? t("narrativeHint") : undefined} />
+              <div className="flex flex-col gap-4 px-4 pb-4">
+                {editing ? (
+                  <>
+                    {r.corrects && (
+                      <FormField stretch label={t("fCorrectionNote")} description={t("correctionNoteHint")}>
+                        <Textarea rows={2} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
+                      </FormField>
+                    )}
+                    <FormField stretch label={t("fNarrative")}>
+                      <Textarea rows={12} maxLength={20000} value={narrative} onChange={(e) => setNarrative(e.target.value)} />
+                    </FormField>
+                    <FormField stretch label={t("fRecommendations")}>
+                      <Textarea rows={5} maxLength={10000} value={recs} onChange={(e) => setRecs(e.target.value)} />
+                    </FormField>
+                    {update.isError && <ErrorState error={update.error} />}
+                  </>
+                ) : (
+                  <>
+                    <div>
+                      <h3 className="mb-1 text-sm font-semibold text-fg">{t("fNarrative")}</h3>
+                      <p className="type-measure whitespace-pre-wrap text-sm text-fg">{r.narrative || t("noNarrative")}</p>
+                    </div>
+                    <div>
+                      <h3 className="mb-1 text-sm font-semibold text-fg">{t("fRecommendations")}</h3>
+                      <p className="type-measure whitespace-pre-wrap text-sm text-fg">{r.recommendations || t("noRecommendations")}</p>
+                    </div>
+                  </>
                 )}
-                <FormField label={t("fNarrative")}>
-                  <Textarea rows={8} maxLength={20000} value={narrative} onChange={(e) => setNarrative(e.target.value)} />
-                </FormField>
-                <FormField label={t("fRecommendations")}>
-                  <Textarea rows={4} maxLength={10000} value={recs} onChange={(e) => setRecs(e.target.value)} />
-                </FormField>
-                {update.isError && <ErrorState error={update.error} />}
-              </>
-            ) : (
-              <>
-                <h3 className="text-sm font-semibold text-fg">{t("fNarrative")}</h3>
-                <p className="whitespace-pre-wrap text-sm text-fg">{r.narrative || t("noNarrative")}</p>
-                <h3 className="text-sm font-semibold text-fg">{t("fRecommendations")}</h3>
-                <p className="whitespace-pre-wrap text-sm text-fg">{r.recommendations || t("noRecommendations")}</p>
-              </>
-            )}
+              </div>
+            </Card>
+            {r.publication && <PublicationCard r={r} />}
+            <HistoryCard r={r} />
           </div>
-        </Card>
-
-        {r.publication && <PublicationCard r={r} />}
-
-        <HistoryCard r={r} />
+          <PeriodGlance r={r} />
+        </div>
+        <PeriodSections r={r} />
       </div>
 
       {flow.dialog}

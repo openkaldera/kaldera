@@ -98,7 +98,7 @@ export function SourceForm({ value, onChange, error, preferred, onPreferred }: {
   const t = useTT();
   const fields = value.kind === "mogi" ? MOGI : OKADA;
   return (
-    <Card className="min-w-0 self-start">
+    <Card>
       <CardHeader title={t("fSourceTitle")} description={value.kind === "mogi" ? t("fMogiHint") : t("fOkadaHint")} />
       <div className="flex flex-col gap-4 px-4 pb-4">
         <SegmentedControl label={t("fKind")} value={value.kind} onChange={(kind) => onChange({ ...value, kind })} options={[{ value: "mogi", label: t("fKindMogi") }, { value: "okada", label: t("fKindOkada") }]} />

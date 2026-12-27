@@ -4,7 +4,7 @@ import { Link, useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useRecordVolcano } from "@openkaldera/registry";
 import { fetchSeries, toColumns } from "@openkaldera/sdk";
-import { Badge, Button, Checkbox, ConfirmDialog, ErrorState, Loading, Select } from "@openkaldera/ui";
+import { Button, Checkbox, ConfirmDialog, ErrorState, FigureStrip, Loading, Pager, Select, usePaged } from "@openkaldera/ui";
 import { useRetractRun, useRun, useTemplates, useTrace } from "../api/client";
 import { retractionOf, type Detection, type RunDetail, type Template } from "../api/schemas";
 import { num, Panel, RETRACT, short, SimPage, useSimPermissions, useST, useVolcano, when } from "../shared/frame";
@@ -18,7 +18,6 @@ const OUTCOME_COLOR: Record<Detection["outcome"], string> = {
   failed: "var(--c-bad)",
   retracted: "var(--c-warn)",
 };
-const OUTCOME_TONE = { created: "ok", merged: "info", matched: "info", recorded: "neutral", failed: "bad", retracted: "warn" } as const;
 
 export function RunPage() {
   const t = useST();
@@ -34,12 +33,7 @@ export function RunPage() {
     return <RunBody r={r} templates={tpls.data} />;
   })();
   return (
-    <SimPage title={r ? (r.mode === "continuous" ? t("continuousRun") : t("runTitle", { start: short(r.start), end: short(r.end) })) : t("runTitleShort")} description={t("runDescription")}>
-      <p className="-mt-2 mb-[var(--d-gap-s)] text-sm">
-        <Link to={`/similarity/matching?volcano=${encodeURIComponent(volcano?.id ?? "")}`} className="text-link hover:underline">
-          {t("backToMatching")}
-        </Link>
-      </p>
+    <SimPage title={r ? (r.mode === "continuous" ? t("continuousRun") : t("runTitle", { start: short(r.start), end: short(r.end) })) : t("runTitleShort")}>
       {body}
     </SimPage>
   );
@@ -53,34 +47,26 @@ function RunBody({ r, templates }: { r: RunDetail; templates: Template[] }) {
   const [view, setView] = useState(full);
   const dets = r.detections.filter((d) => d.template === tplId);
   const stats = r.stats as Record<string, number | undefined>;
-  const facts: [string, string][] = [
-    [t("factStatus"), t(`status_${r.status}`)],
-    [t("factScanned"), t("hoursValue", { h: num((stats.seconds_scanned ?? 0) / 3600, 1) })],
-    [t("factFound"), String(r.detections.length)],
-    [t("factElapsed"), stats.elapsed_s !== undefined ? `${num(stats.elapsed_s, 1)} s` : "—"],
-    [t("factPosted"), r.post ? t("postedCounts", { c: stats.created ?? 0, m: stats.merged ?? 0, a: stats.matched ?? 0 }) : t("notPosted")],
-    [t("factBy"), r.created_by],
-  ];
   const rt = retractionOf(r);
-  if (rt) {
-    facts.push([
-      t("factRetraction"),
-      rt.status === "running"
-        ? t("retractionRunning", { done: rt.removed + rt.gone + rt.reviewed + rt.failed, n: rt.candidates - rt.shared })
-        : t("retractionDone", { removed: rt.removed, kept: rt.reviewed + rt.shared, failed: rt.failed, by: rt.by }),
-    ]);
-  }
+  const took = stats.elapsed_s !== undefined ? t("tookBy", { s: num(stats.elapsed_s, 1), by: r.created_by }) : t("startedBy", { by: r.created_by });
   return (
     <div className="flex flex-col gap-[var(--d-gap)]">
-      <dl className="grid grid-cols-2 gap-x-[var(--d-gap-l)] gap-y-2 rounded-xl bg-surface p-[min(0.75rem,var(--d-pad))] sm:grid-cols-3 xl:grid-cols-6">
-        {facts.map(([k, v]) => (
-          <div key={k} className="min-w-0">
-            <dt className="text-xs text-fg-muted">{k}</dt>
-            <dd className="truncate text-sm text-fg">{v}</dd>
-          </div>
-        ))}
-        {r.error && <div className="col-span-full text-sm text-bad">{r.error}</div>}
-      </dl>
+      <FigureStrip
+        items={[
+          { label: t("factFound"), value: String(r.detections.length), hint: r.post ? t("postedCounts", { c: stats.created ?? 0, m: stats.merged ?? 0, a: stats.matched ?? 0 }) : t("notPosted"), lead: true },
+          { label: t("factScanned"), value: num((stats.seconds_scanned ?? 0) / 3600, 1), unit: "h", hint: took },
+          { label: t("factStatus"), value: t(`status_${r.status}`), tone: r.status === "failed" ? "bad" : "neutral" },
+        ]}
+      />
+      {rt && (
+        <p className="text-sm text-fg-muted">
+          {t("factRetraction")}:{" "}
+          {rt.status === "running"
+            ? t("retractionRunning", { done: rt.removed + rt.gone + rt.reviewed + rt.failed, n: rt.candidates - rt.shared })
+            : t("retractionDone", { removed: rt.removed, kept: rt.reviewed + rt.shared, failed: rt.failed, by: rt.by })}
+        </p>
+      )}
+      {r.error && <p className="text-sm text-bad">{r.error}</p>}
       <Panel
         id="sm-trace"
         title={t("traceTitle")}
@@ -224,6 +210,7 @@ function Trace({ run, tpl, view, dets }: { run: RunDetail; tpl: Template | null;
     lanes.push({
       id: "cc",
       label: t("ccLane"),
+      range: ["0", "1"],
       height: 90,
       aria: t("ccLaneAria", { thr: num(tr.threshold.find((v) => v !== null) ?? null, 2), n: inView.length }),
       draw: (x, _w, h) => {
@@ -258,7 +245,7 @@ function Trace({ run, tpl, view, dets }: { run: RunDetail; tpl: Template | null;
     <>
       <TimePanels t0={t0} t1={t1} lanes={lanes} marks={inView.map((d) => ({ t: Date.parse(d.time) / 1000, color: OUTCOME_COLOR[d.outcome] }))} />
       <div className="mt-2 flex flex-wrap gap-x-[var(--d-gap)] gap-y-1 text-xs text-fg-muted">
-        {(Object.keys(OUTCOME_COLOR) as Detection["outcome"][]).map((o) => (
+        {(Object.keys(OUTCOME_COLOR) as Detection["outcome"][]).filter((o) => inView.some((d) => d.outcome === o)).map((o) => (
           <span key={o} className="inline-flex items-center gap-1">
             <span aria-hidden className="inline-block h-3 w-0.5" style={{ background: OUTCOME_COLOR[o] }} />
             {t(`outcome_${o}`)}
@@ -273,50 +260,57 @@ function Trace({ run, tpl, view, dets }: { run: RunDetail; tpl: Template | null;
 
 function DetectionTable({ dets, onFocus }: { dets: Detection[]; onFocus: (d: Detection) => void }) {
   const t = useST();
+  const { rows, pager } = usePaged(dets, dets[0]?.template ?? "", 25);
   if (dets.length === 0) return <p className="text-sm text-fg-muted">{t("noDetections")}</p>;
   return (
-    <div className="max-h-96 overflow-auto">
-      <table className="w-full text-sm">
-        <caption className="sr-only">{t("detectionsTitle", { n: dets.length })}</caption>
-        <thead className="sticky top-0 bg-surface text-xs text-fg-muted">
-          <tr>
-            <th className="px-2 py-1 text-start font-normal">{t("colTime", { zone: zoneName(displayZone()) })}</th>
-            <th className="px-2 py-1 text-end font-normal">{t("colCc")}</th>
-            <th className="px-2 py-1 text-end font-normal">{t("colThreshold")}</th>
-            <th className="px-2 py-1 text-end font-normal">{t("colStationsN")}</th>
-            <th className="px-2 py-1 text-end font-normal">{t("colDm")}</th>
-            <th className="px-2 py-1 text-start font-normal">{t("colOutcome")}</th>
-            <th className="px-2 py-1 text-start font-normal">{t("colEvent")}</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line/60">
-          {dets.map((d) => (
-            <tr key={d.id}>
-              <td className="px-2 py-0.5 whitespace-nowrap">
-                <button type="button" className="text-link hover:underline" onClick={() => onFocus(d)} aria-label={t("showDetection", { when: when(d.time) })}>
-                  {when(d.time)}
-                </button>
-              </td>
-              <td className="px-2 py-0.5 text-end tabular-nums">{num(d.cc, 3)}</td>
-              <td className="px-2 py-0.5 text-end tabular-nums">{num(d.threshold, 3)}</td>
-              <td className="px-2 py-0.5 text-end tabular-nums">{d.stations}</td>
-              <td className="px-2 py-0.5 text-end tabular-nums">{d.magnitude_offset === null ? "—" : `${d.magnitude_offset >= 0 ? "+" : ""}${num(d.magnitude_offset, 2)}`}</td>
-              <td className="px-2 py-0.5">
-                <Badge tone={OUTCOME_TONE[d.outcome]}>{t(`outcome_${d.outcome}`)}</Badge>
-              </td>
-              <td className="px-2 py-0.5">
-                {d.event_id ? (
-                  <Link to={`/seismic/picker?event=${encodeURIComponent(d.event_id)}`} className="font-mono text-xs text-link hover:underline">
-                    {d.event_id}
-                  </Link>
-                ) : (
-                  "—"
-                )}
-              </td>
+    <>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <caption className="sr-only">{t("detectionsTitle", { n: dets.length })}</caption>
+          <thead className="border-b border-line text-xs text-fg-muted">
+            <tr>
+              <th className="px-2 py-1 text-start font-normal">{t("colTime", { zone: zoneName(displayZone()) })}</th>
+              <th className="px-2 py-1 text-end font-normal">{t("colCc")}</th>
+              <th className="px-2 py-1 text-end font-normal">{t("colThreshold")}</th>
+              <th className="px-2 py-1 text-end font-normal">{t("colStationsN")}</th>
+              <th className="px-2 py-1 text-end font-normal">{t("colDm")}</th>
+              <th className="px-2 py-1 text-start font-normal">{t("colOutcome")}</th>
+              <th className="px-2 py-1 text-start font-normal">{t("colEvent")}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody className="divide-y divide-line/60">
+            {rows.map((d) => (
+              <tr key={d.id}>
+                <td className="px-2 py-1 whitespace-nowrap">
+                  <button type="button" className="text-link hover:underline" onClick={() => onFocus(d)} aria-label={t("showDetection", { when: when(d.time) })}>
+                    {when(d.time)}
+                  </button>
+                </td>
+                <td className="px-2 py-1 text-end tabular-nums">{num(d.cc, 3)}</td>
+                <td className="px-2 py-1 text-end tabular-nums">{num(d.threshold, 3)}</td>
+                <td className="px-2 py-1 text-end tabular-nums">{d.stations}</td>
+                <td className="px-2 py-1 text-end tabular-nums">{d.magnitude_offset === null ? "—" : `${d.magnitude_offset >= 0 ? "+" : ""}${num(d.magnitude_offset, 2)}`}</td>
+                <td className="px-2 py-1">
+                  <span className={`inline-flex items-center gap-1.5 ${d.outcome === "failed" ? "text-bad" : ""}`}>
+                    <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: OUTCOME_COLOR[d.outcome] }} />
+                    {t(`outcome_${d.outcome}`)}
+                  </span>
+                </td>
+                <td className="px-2 py-1">
+                  {d.event_id ? (
+                    <Link to={`/seismic/picker?event=${encodeURIComponent(d.event_id)}`} className="font-mono text-xs text-link hover:underline">
+                      {d.event_id}
+                    </Link>
+                  ) : (
+                    "—"
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {dets.length > 25 && <Pager {...pager} noun={t("detectionsNoun")} />}
+    </>
   );
 }

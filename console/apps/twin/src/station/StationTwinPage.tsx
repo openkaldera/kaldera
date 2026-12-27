@@ -6,7 +6,7 @@ import { useMemo } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ExternalLink } from "lucide-react";
 import { useNetwork } from "@openkaldera/registry";
-import { buttonClass, EmptyState, ErrorState, Loading, Tabs, tabId, Verdict } from "@openkaldera/ui";
+import { buttonClass, Card, EmptyState, ErrorState, Loading, Tabs, tabId, Verdict } from "@openkaldera/ui";
 import { useGraph, useSnapshot, useTimeline } from "../api/client";
 import type { NodeState } from "../api/schemas";
 import { TimeSlider, useAsOf } from "../shared/AsOf";
@@ -15,7 +15,7 @@ import { TwinPage } from "../shared/TwinPage";
 import { ConditionTab } from "./Condition";
 import { HistoryTab } from "./History";
 import { MaintenanceTab } from "./Maintenance";
-import { DesiredReported, PathStrip, Structure } from "./Overview";
+import { DataPath, DesiredReported, Structure } from "./Overview";
 
 const TABS = ["overview", "condition", "maintenance", "history"] as const;
 type Tab = (typeof TABS)[number];
@@ -50,28 +50,19 @@ export function StationTwinPage() {
   return (
     <TwinPage
       title={`${node.label} · ${node.sub}`}
-     
-      actions={
-        <>
-          <Link to={`/stations/${encodeURIComponent(id)}`} className={buttonClass("secondary", "sm")}><ExternalLink aria-hidden className="size-4" />{t("openStations")}</Link>
-          <Link to={`/network/sites/${encodeURIComponent(node.site_id)}`} className={buttonClass("ghost", "sm")}>{t("openNetwork")}</Link>
-          <Link to="/planner/maintenance" className={buttonClass("ghost", "sm")}>{t("openPlanner")}</Link>
-        </>
-      }
+      actions={<Link to={`/stations/${encodeURIComponent(id)}`} className={buttonClass("secondary", "sm")}><ExternalLink aria-hidden className="size-4" />{t("openStations")}</Link>}
       toolbar={<TimeSlider timeline={tl.data} ids={[id]} at={at} onAt={setAt} days={days} onDays={setDays} compact />}
     >
-      <div className="mb-4">
+      <Card className="mb-[var(--d-gap)] flex flex-col overflow-hidden">
         <Verdict status={FRESH[c]} detail={(state?.reasons ?? []).map((r) => reasonText(t, r, nameOf)).join(" · ") || undefined}>
           {t("stationVerdict", { station: node.label, condition: conditionText(t, c) })}
         </Verdict>
-      </div>
-      <div className="mb-4 min-w-0 overflow-x-auto">
-        <PathStrip graph={g} id={id} states={states} />
-      </div>
+        <DataPath graph={g} id={id} states={states} />
+      </Card>
       <Tabs label={t("stationTabs")} panelId={panelId} value={tab} onChange={(v) => setParams((p) => { const n = new URLSearchParams(p); if (v === "overview") n.delete("tab"); else n.set("tab", v); return n; }, { replace: true })} tabs={TABS.map((x) => ({ id: x, label: t(TAB_KEY[x]) }))} />
-      <div role="tabpanel" id={panelId} aria-labelledby={tabId(panelId, tab)} className="pt-4">
+      <div role="tabpanel" id={panelId} aria-labelledby={tabId(panelId, tab)} className="pt-[var(--d-gap)]">
         {tab === "overview" && (
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid gap-[var(--d-gap)] xl:grid-cols-2">
             <DesiredReported id={id} state={state} asOf={!!at} />
             <Structure doc={net.data} siteId={node.site_id} states={states} graph={g} />
           </div>

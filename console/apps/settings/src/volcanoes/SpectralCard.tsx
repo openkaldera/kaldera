@@ -45,7 +45,7 @@ export function Spectral({ d, set, disabled }: Edit) {
         <section className="flex flex-col gap-3">
           <AppHead title={t("appRsam")} on={!!rs?.enabled} onChange={(v) => setRs({ enabled: v })} disabled={disabled} hint={t("onStations", { n })} />
           {rs?.enabled && (
-            <div className="grid grid-cols-2 items-start gap-3 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-3 min-[112.5rem]:grid-cols-5">
+            <div className="grid grid-cols-2 items-start gap-3 sm:grid-cols-3">
               <Field label={t("inputChannel")} hint={t("channelListHint")}>
                 <Input
                   value={rs.input_channel ?? ""}
@@ -64,7 +64,7 @@ export function Spectral({ d, set, disabled }: Edit) {
           {sp?.enabled && (
             <>
               {rows.length > 0 ? <BandAxis rows={rows} label={t("bandsAxis")} /> : <p className="text-sm text-fg-muted">{t("bandsAfterSave")}</p>}
-              <div className="grid grid-cols-2 items-start gap-3 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-3 min-[112.5rem]:grid-cols-5">
+              <div className="grid grid-cols-2 items-start gap-3 sm:grid-cols-3">
                 <Field label={t("inputChannel")} hint={t("channelListHint")}>
                   <Input
                     value={sp.input_channel ?? ""}

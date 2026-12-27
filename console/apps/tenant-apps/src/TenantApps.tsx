@@ -1,9 +1,9 @@
-import { AppWindow, ArrowRight, RefreshCw } from "lucide-react";
+import { ArrowRight, RefreshCw } from "lucide-react";
 import { useRich, useT } from "@openkaldera/app-sdk";
 import { tenantAppsMessages } from "./messages";
 import { specText } from "./ports";
 import { useCatalog } from "@openkaldera/sdk";
-import { Badge, Button, Card, EmptyState, ErrorState, Loading, PageHeader } from "@openkaldera/ui";
+import { Button, Card, EmptyState, ErrorState, Loading, PageHeader } from "@openkaldera/ui";
 import type { TenantApp } from "@openkaldera/sdk";
 
 export function Apps() {
@@ -27,32 +27,26 @@ export function Apps() {
       {catalog.isError && <ErrorState error={catalog.error} onRetry={() => catalog.refetch()} />}
       {catalog.data && catalog.data.length === 0 && (
         <EmptyState
+          headingLevel={2}
           title={t("noAppsRegistered")}
           description={t("addAFolderWith")}
         />
       )}
 
       {catalog.data && catalog.data.length > 0 && (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-[var(--d-gap-l)] lg:grid-cols-[repeat(auto-fit,minmax(26rem,1fr))]">
           {catalog.data.map((app) => (
             <AppCard key={app.name} app={app} />
           ))}
         </div>
       )}
 
-      <Card className="mt-8 p-5">
-        <div className="flex items-start gap-4">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-surface-2 text-fg-muted">
-            <AppWindow aria-hidden className="size-4" />
-          </span>
-          <div className="text-sm">
-            <h2 className="font-semibold text-fg">{t("buildAnAppOn")}</h2>
-            <p className="mt-1 text-fg-muted">
-              {rich("buildHowTo", { code: (c) => <code className="font-mono text-xs">{c}</code> })}
-            </p>
-          </div>
-        </div>
-      </Card>
+      <details className="mt-[var(--d-gap-l)] rounded-xl bg-surface">
+        <summary className="cursor-pointer rounded-xl px-[var(--d-pad)] py-3 text-sm font-medium text-fg hover:bg-surface-2">{t("buildAnAppOn")}</summary>
+        <p className="max-w-prose px-[var(--d-pad)] pb-[var(--d-pad)] pt-2 text-sm text-fg-muted">
+          {rich("buildHowTo", { code: (c) => <code className="font-mono text-xs">{c}</code> })}
+        </p>
+      </details>
     </>
   );
 }
@@ -61,18 +55,10 @@ function AppCard({ app }: { app: TenantApp }) {
   const t = useT(tenantAppsMessages);
   return (
     <Card className="flex flex-col p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="truncate text-sm font-semibold text-fg">{app.name}</h2>
-          <p className="mt-0.5 text-xs text-fg-muted">{app.owner ? t("owner", { owner: app.owner }) : t("unassigned")}</p>
-        </div>
-        <div className="flex shrink-0 gap-1.5">
-          {app.language && <Badge tone="neutral">{app.language}</Badge>}
-          <Badge tone="info">{app.layer || t("tenantApp")}</Badge>
-        </div>
-      </div>
+      <h2 className="type-heading break-words text-fg">{app.name}</h2>
+      <p className="mt-0.5 text-xs text-fg-muted">{[app.owner ? t("owner", { owner: app.owner }) : t("unassigned"), app.layer || t("tenantApp"), app.language].filter(Boolean).join(" · ")}</p>
 
-      <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2" aria-label={t("dataFlow", { name: app.name })} role="group">
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2" aria-label={t("dataFlow", { name: app.name })} role="group">
         <PortList title={t("inputs")} ports={app.inputs} />
         <ArrowRight aria-hidden className="size-4 text-fg-subtle" />
         <PortList title={t("outputs")} ports={app.outputs} />
@@ -81,12 +67,12 @@ function AppCard({ app }: { app: TenantApp }) {
       <dl className="mt-4 flex flex-col gap-3 text-sm">
         {app.freshness && (
           <div className="flex items-center gap-2">
-            <dt className="text-xs font-medium uppercase tracking-wide text-fg-muted">{t("freshness")}</dt>
+            <dt className="text-xs font-medium text-fg-muted">{t("freshness")}</dt>
             <dd className="text-xs text-fg">{t("freshWithin", { freshness: app.freshness })}</dd>
           </div>
         )}
         <div>
-          <dt className="text-xs font-medium uppercase tracking-wide text-fg-muted">{t("permissions", { count: app.permissions.length })}</dt>
+          <dt className="text-xs font-medium text-fg-muted">{t("permissions", { count: app.permissions.length })}</dt>
           <dd className="mt-1 flex flex-wrap gap-1.5">
             {app.permissions.length === 0 ? (
               <span className="text-fg-subtle">{t("nothing")}</span>
@@ -109,7 +95,7 @@ function PortList({ title, ports }: { title: string; ports: TenantApp["inputs"] 
   const kinds = Object.entries(ports);
   return (
     <div className="min-w-0 rounded-md bg-surface-2 p-2">
-      <h3 className="text-xs font-medium uppercase tracking-wide text-fg-muted">{title}</h3>
+      <h3 className="text-xs font-medium text-fg-muted">{title}</h3>
       {kinds.length === 0 ? (
         <p className="mt-1 text-xs text-fg-subtle">{t("nothing")}</p>
       ) : (

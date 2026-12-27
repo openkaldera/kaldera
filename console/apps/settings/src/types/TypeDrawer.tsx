@@ -11,7 +11,7 @@ import { ColorField, SUGGESTED } from "./ColorField";
 
 const EMPTY: EventType = { code: "", name_en: "", name_id: "", color: SUGGESTED[3]!, observation: "", sort: 0, active: true };
 
-export function TypeDrawer({ open, type, usage, onClose }: { open: boolean; type: EventType | null; usage: number; onClose: () => void }) {
+export function TypeDrawer({ open, type, usage, onClose }: { open: boolean; type: EventType | null; usage: number | undefined; onClose: () => void }) {
   const t = useT(settingsMessages);
   const isNew = !type;
   const [form, setForm] = useState<EventType>(type ?? EMPTY);
@@ -84,7 +84,7 @@ export function TypeDrawer({ open, type, usage, onClose }: { open: boolean; type
             {t("cancel")}
           </Button>
           {!isNew && !reserved && (
-            <Button type="button" variant="danger" className="ms-auto" onClick={() => setConfirmDelete(true)}>
+            <Button type="button" variant="danger" className="ms-auto" disabled={usage === undefined} disabledReason={usage === undefined ? t("usageUnknown") : undefined} onClick={() => setConfirmDelete(true)}>
               <Trash2 aria-hidden className="size-4" />
               {t("delete")}
             </Button>
@@ -92,7 +92,7 @@ export function TypeDrawer({ open, type, usage, onClose }: { open: boolean; type
         </div>
       </form>
 
-      {usage > 0 ? (
+      {usage ? (
         <Dialog
           open={confirmDelete}
           size="sm"

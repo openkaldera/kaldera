@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useNotify } from "@openkaldera/app-sdk";
-import { Button, ErrorState, Field, Input, Loading, Select, Toggle } from "@openkaldera/ui";
+import { Button, ErrorState, Field, Input, ListFilter, Loading, Pager, Select, textMatches, Toggle, usePaged } from "@openkaldera/ui";
 import { useCameras, useCameraSettings, useSaveCamera, useSaveVolcano, useVolcanoes, useVolcanoHistory, useVolcanoSettings } from "../api/client";
 import { CONFIDENCES, type Camera, type Tuning } from "../api/schemas";
 import { ThermalPage, useThermalPermissions, useTT, useVolcano } from "../shared/frame";
@@ -12,7 +12,7 @@ export function SettingsPage() {
   return (
     <ThermalPage title={t("settingsTitle")} description={t("settingsDescription")}>
       {volcano && (
-        <div className="grid items-start gap-5 xl:grid-cols-2">
+        <div className="flex flex-col gap-[var(--d-gap-l)]">
           <VolcanoForm key={volcano.id} volcano={volcano.id} name={volcano.name} />
           <CameraList volcano={volcano.id} />
         </div>
@@ -56,21 +56,23 @@ function VolcanoForm({ volcano, name }: { volcano: string; name: string }) {
     <Panel id="th-volcano" title={t("volcanoSettings", { volcano: name })}>
       <div className="flex flex-col gap-4">
         {!can && <p className="text-sm text-fg-muted">{t("settingsReadOnly")}</p>}
-        <Group title={t("groupHotspots")}>
-          {numField(t("radiusKm"), t("radiusKmHint"), f.radius_km, (x) => set({ radius_km: x }), 0.5, 100, 0.5)}
-          <Field label={t("minConfidence")} hint={t("minConfidenceHint")}>
-            <Select value={f.min_confidence} disabled={!can} onChange={(e) => set({ min_confidence: e.target.value as Tuning["min_confidence"] })} options={CONFIDENCES.map((c) => ({ value: c, label: t(`conf_${c}`) }))} />
-          </Field>
-          <div className="sm:col-span-2"><Toggle checked={f.alarm.enabled} disabled={!can} onChange={(v) => setAlarm({ enabled: v })}>{t("hotspotAlarm")}</Toggle></div>
-          {numField(t("newWithinH"), t("newWithinHHint"), f.alarm.new_within_h, (x) => setAlarm({ new_within_h: x }), 1, 720)}
-          {numField(t("warningVrp"), t("warningVrpHint"), f.alarm.warning_vrp_mw, (x) => setAlarm({ warning_vrp_mw: x }), 0, 100000)}
-        </Group>
-        <Group title={t("groupCameras")}>
-          {numField(t("baselineH"), t("baselineHHint"), f.baseline_h, (x) => set({ baseline_h: x }), 1, 2160)}
-          {numField(t("anomalyZ"), t("anomalyZHint"), f.anomaly_z, (x) => set({ anomaly_z: x }), 1, 20, 0.5)}
-          {numField(t("minBaseline"), t("minBaselineHint"), f.min_baseline, (x) => set({ min_baseline: x }), 3, 10000)}
-          {numField(t("staleAfter"), t("staleAfterHint"), f.stale_after_min, (x) => set({ stale_after_min: x }), 1, 1440)}
-        </Group>
+        <div className="grid gap-[var(--d-gap)] xl:grid-cols-2">
+          <Group title={t("groupHotspots")}>
+            {numField(t("radiusKm"), t("radiusKmHint"), f.radius_km, (x) => set({ radius_km: x }), 0.5, 100, 0.5)}
+            <Field label={t("minConfidence")} hint={t("minConfidenceHint")}>
+              <Select value={f.min_confidence} disabled={!can} onChange={(e) => set({ min_confidence: e.target.value as Tuning["min_confidence"] })} options={CONFIDENCES.map((c) => ({ value: c, label: t(`conf_${c}`) }))} />
+            </Field>
+            <div className="sm:col-span-2"><Toggle checked={f.alarm.enabled} disabled={!can} onChange={(v) => setAlarm({ enabled: v })}>{t("hotspotAlarm")}</Toggle></div>
+            {numField(t("newWithinH"), t("newWithinHHint"), f.alarm.new_within_h, (x) => setAlarm({ new_within_h: x }), 1, 720)}
+            {numField(t("warningVrp"), t("warningVrpHint"), f.alarm.warning_vrp_mw, (x) => setAlarm({ warning_vrp_mw: x }), 0, 100000)}
+          </Group>
+          <Group title={t("groupCameras")}>
+            {numField(t("baselineH"), t("baselineHHint"), f.baseline_h, (x) => set({ baseline_h: x }), 1, 2160)}
+            {numField(t("anomalyZ"), t("anomalyZHint"), f.anomaly_z, (x) => set({ anomaly_z: x }), 1, 20, 0.5)}
+            {numField(t("minBaseline"), t("minBaselineHint"), f.min_baseline, (x) => set({ min_baseline: x }), 3, 10000)}
+            {numField(t("staleAfter"), t("staleAfterHint"), f.stale_after_min, (x) => set({ stale_after_min: x }), 1, 1440)}
+          </Group>
+        </div>
         {can && (
           <>
             <Field label={t("changeNote")} hint={t("changeNoteHint")}><Input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} /></Field>
@@ -117,13 +119,16 @@ function CameraList({ volcano }: { volcano: string }) {
   const t = useTT();
   const cams = useCameras(volcano);
   const [open, setOpen] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const found = (cams.data ?? []).filter((c) => textMatches(query, `${c.label} ${c.sid}`));
+  const paged = usePaged(found, query);
   if (cams.error) return <ErrorState error={cams.error} onRetry={() => void cams.refetch()} />;
   if (!cams.data) return <Loading label={t("loading")} />;
   return (
-    <Panel id="th-cams" title={t("camerasTitle")}>
+    <Panel id="th-cams" title={t("camerasTitle")} actions={<ListFilter count={cams.data.length} value={query} onChange={setQuery} />}>
       {cams.data.length === 0 ? <p className="text-sm text-fg-muted">{t("noCamerasBody")}</p> : (
         <ul className="flex flex-col divide-y divide-line">
-          {cams.data.map((c) => (
+          {paged.rows.map((c) => (
             <li key={c.sid} className="py-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="type-subheading text-fg">{c.label}</span>
@@ -136,6 +141,7 @@ function CameraList({ volcano }: { volcano: string }) {
           ))}
         </ul>
       )}
+      {found.length > 25 && <Pager {...paged.pager} noun={t("camerasNoun")} />}
     </Panel>
   );
 }

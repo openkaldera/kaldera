@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { clsx } from "clsx";
 import { CheckCircle2, GitMerge } from "lucide-react";
 import { useNotify } from "@openkaldera/app-sdk";
-import { Badge, Button, EmptyState, ErrorState, errorSummary, Flashbar, Loading, PageHeader } from "@openkaldera/ui";
+import { Badge, Button, EmptyState, ErrorState, errorSummary, Loading, PageHeader, Pager, usePaged } from "@openkaldera/ui";
 import { useContacts, useDismissDuplicate, useDuplicates, useMerge } from "../api/hooks";
 import type { Contact, Duplicate } from "../api/schemas";
 import { displayAddress } from "../model/address";
@@ -16,6 +16,7 @@ export function DuplicatesPage() {
   const t = useBT();
   const dups = useDuplicates();
   const contacts = useContacts();
+  const { rows, pager } = usePaged(dups.data ?? [], "", 25);
   const failed = [dups, contacts].find((q) => q.isError);
   const byId = new Map((contacts.data ?? []).map((c) => [c.id, c]));
   return (
@@ -32,14 +33,13 @@ export function DuplicatesPage() {
         <EmptyState icon={CheckCircle2} tone="ok" title={t("noDuplicates")} description={t("noDuplicatesBody")} headingLevel={2} />
       ) : (
         <div className="flex flex-col gap-4">
-          <Flashbar tone="info" title={t("mergeRuleTitle")}>
-            {t("mergeRuleBody")}
-          </Flashbar>
+          <p className="type-measure text-sm text-fg-muted">{t("mergeRuleBody")}</p>
           <ul className="flex flex-col gap-4">
-            {dups.data.map((d) => (
+            {rows.map((d) => (
               <Suggestion key={d.contacts.join()} d={d} contacts={d.contacts.map((id) => byId.get(id)).filter((c): c is Contact => !!c)} />
             ))}
           </ul>
+          {dups.data.length > 25 && <Pager {...pager} noun={t("duplicatesNoun")} />}
         </div>
       )}
     </>

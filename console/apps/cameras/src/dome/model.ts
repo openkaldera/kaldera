@@ -125,3 +125,11 @@ export function ticks(lo: number, hi: number, n = 4): number[] {
   for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-6; v += step) out.push(Math.round(v * 1e6) / 1e6);
   return out;
 }
+
+/** The power of ten a set of volumes is read in, so that an axis carries small numbers and its title the unit. */
+export function volumeScale(values: number[]): { by: number; unit: string } {
+  const max = Math.max(0, ...values.map(Math.abs));
+  if (max >= 1e6) return { by: 1e6, unit: "10⁶ m³" };
+  if (max >= 1e4) return { by: 1e3, unit: "10³ m³" };
+  return { by: 1, unit: "m³" };
+}

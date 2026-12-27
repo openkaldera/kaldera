@@ -30,7 +30,7 @@ export function metricItems(t: TT, s: NodeState | undefined): { label: string; v
 }
 
 /** The selected node: its condition and why, its numbers, what it needs and what needs it. */
-export function NodePanel({ graph, id, state, states, timeline, onSelect, onClose, query }: { graph: TwinGraph; id: string; state: NodeState | undefined; states: Map<string, NodeState>; timeline: Timeline | undefined; onSelect: (id: string) => void; onClose: () => void; query: string }) {
+export function NodePanel({ graph, id, state, states, timeline, onSelect, onClose, query, wide }: { graph: TwinGraph; id: string; state: NodeState | undefined; states: Map<string, NodeState>; timeline: Timeline | undefined; onSelect: (id: string) => void; onClose: () => void; query: string; /** Under a drawing, across the page. */ wide?: boolean }) {
   const t = useTT();
   const base = useBase();
   const node = graph.nodes.find((n) => n.id === id);
@@ -49,9 +49,9 @@ export function NodePanel({ graph, id, state, states, timeline, onSelect, onClos
   const metrics = metricItems(t, state);
 
   return (
-    <aside aria-label={t("panelTitle", { name: nameOf(id) })} className="flex min-w-0 flex-col gap-4 rounded-xl bg-surface p-4">
+    <aside aria-label={t("panelTitle", { name: nameOf(id) })} className="flex min-w-0 flex-col gap-4 p-4">
       <div className="flex items-start gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface-2"><Icon aria-hidden className="size-4.5 text-fg-muted" /></span>
+        <Icon aria-hidden className="mt-1 size-4.5 shrink-0 text-fg-muted" />
         <div className="min-w-0 flex-1">
           <h2 className="type-heading break-words text-fg">{nameOf(id)}</h2>
           <p className="text-xs text-fg-muted">{[kindText(t, node.kind), node.kind === "station" ? node.sub : ""].filter(Boolean).join(" · ")}</p>
@@ -64,64 +64,66 @@ export function NodePanel({ graph, id, state, states, timeline, onSelect, onClos
           <span key={r} className="rounded-md bg-surface-2 px-2 py-0.5 text-xs text-fg">{reasonText(t, r, nameOf)}</span>
         ))}
       </div>
-      {metrics.length > 0 && (
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
-          {metrics.map((m) => (
-            <div key={m.label} className="min-w-0">
-              <dt className="text-xs text-fg-muted">{m.label}</dt>
-              <dd className="text-sm font-semibold tabular-nums text-fg">{m.value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      {timeline && (
-        <ProportionBar
-          label={t("panelAvailability")}
-          items={[
-            { key: "ok", label: t("hoursIn", { condition: conditionText(t, "ok") }), count: hours(avail.ok), tone: "ok" },
-            { key: "degraded", label: t("hoursIn", { condition: conditionText(t, "degraded") }), count: hours(avail.degraded), tone: "warn" },
-            { key: "down", label: t("hoursIn", { condition: conditionText(t, "down") }), count: hours(avail.down), tone: "bad" },
-          ]}
-        />
-      )}
-      {needs.length > 0 && (
-        <section>
-          <h3 className="type-eyebrow mb-1.5">{t("panelNeeds")}</h3>
-          <ul className="flex flex-col gap-1">
-            {needs.map(([group, ids]) => (
-              <li key={group} className="flex flex-wrap items-center gap-1.5 text-sm">
-                <span className="w-24 shrink-0 text-xs text-fg-muted">{t(ROLE_KEY[graph.edges.find((e) => e.from === id && e.group === group)?.role ?? "relay"])}{ids.length > 1 ? ` ${t("panelAnyOf")}` : ""}</span>
-                {ids.map((d) => (
-                  <button key={d} type="button" onClick={() => onSelect(d)} className="inline-flex items-center gap-1.5 rounded-md bg-tonal px-1.5 py-0.5 text-xs hover:bg-tonal-hover focus-visible:outline-2 focus-visible:outline-accent">
-                    <ConditionDot condition={states.get(d)?.condition ?? "unknown"} />
-                    {nameOf(d)}
-                  </button>
-                ))}
-              </li>
+      <div className={wide ? "grid items-start gap-x-10 gap-y-4 lg:grid-cols-3" : "flex flex-col gap-4"}>
+        {metrics.length > 0 && (
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
+            {metrics.map((m) => (
+              <div key={m.label} className="min-w-0">
+                <dt className="text-xs text-fg-muted">{m.label}</dt>
+                <dd className="text-sm font-semibold tabular-nums text-fg">{m.value}</dd>
+              </div>
             ))}
-          </ul>
-        </section>
-      )}
-      {node.kind !== "station" && (
-        <section>
-          <h3 className="type-eyebrow mb-1.5">{t("panelNeededBy", { count: neededBy.length })}</h3>
-          {neededBy.length === 0 ? (
-            <p className="text-xs text-fg-muted">{t("panelNeededByNone")}</p>
-          ) : (
-            <ul className="flex flex-wrap gap-1.5">
-              {neededBy.map((s) => (
-                <li key={s.id}>
-                  <button type="button" onClick={() => onSelect(s.id)} className="inline-flex items-center gap-1.5 rounded-md bg-tonal px-1.5 py-0.5 text-xs hover:bg-tonal-hover focus-visible:outline-2 focus-visible:outline-accent">
-                    <ConditionDot condition={states.get(s.id)?.condition ?? "unknown"} />
-                    {s.label}
-                  </button>
+          </dl>
+        )}
+        {timeline && /[^o]/.test(row) && (
+          <ProportionBar
+            label={t("panelAvailability")}
+            items={[
+              { key: "ok", label: t("hoursIn", { condition: conditionText(t, "ok") }), count: hours(avail.ok), tone: "ok" },
+              { key: "degraded", label: t("hoursIn", { condition: conditionText(t, "degraded") }), count: hours(avail.degraded), tone: "warn" },
+              { key: "down", label: t("hoursIn", { condition: conditionText(t, "down") }), count: hours(avail.down), tone: "bad" },
+            ]}
+          />
+        )}
+        {needs.length > 0 && (
+          <section>
+            <h3 className="type-eyebrow mb-1.5">{t("panelNeeds")}</h3>
+            <ul className="flex flex-col gap-1">
+              {needs.map(([group, ids]) => (
+                <li key={group} className="flex flex-wrap items-center gap-1.5 text-sm">
+                  <span className="w-24 shrink-0 text-xs text-fg-muted">{t(ROLE_KEY[graph.edges.find((e) => e.from === id && e.group === group)?.role ?? "relay"])}{ids.length > 1 ? ` ${t("panelAnyOf")}` : ""}</span>
+                  {ids.map((d) => (
+                    <button key={d} type="button" onClick={() => onSelect(d)} className="inline-flex items-center gap-1.5 rounded-md bg-tonal px-1.5 py-0.5 text-xs hover:bg-tonal-hover focus-visible:outline-2 focus-visible:outline-accent">
+                      <ConditionDot condition={states.get(d)?.condition ?? "unknown"} />
+                      {nameOf(d)}
+                    </button>
+                  ))}
                 </li>
               ))}
             </ul>
-          )}
-        </section>
-      )}
-      <div className="flex flex-wrap gap-2 border-t border-line pt-3">
+          </section>
+        )}
+        {node.kind !== "station" && (
+          <section>
+            <h3 className="type-eyebrow mb-1.5">{t("panelNeededBy", { count: neededBy.length })}</h3>
+            {neededBy.length === 0 ? (
+              <p className="text-xs text-fg-muted">{t("panelNeededByNone")}</p>
+            ) : (
+              <ul className="flex flex-wrap gap-1.5">
+                {neededBy.map((s) => (
+                  <li key={s.id}>
+                    <button type="button" onClick={() => onSelect(s.id)} className="inline-flex items-center gap-1.5 rounded-md bg-tonal px-1.5 py-0.5 text-xs hover:bg-tonal-hover focus-visible:outline-2 focus-visible:outline-accent">
+                      <ConditionDot condition={states.get(s.id)?.condition ?? "unknown"} />
+                      {s.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-2">
         {node.kind === "station" && (
           <Link to={`${base}/stations/${encodeURIComponent(node.id)}${query}`} className={buttonClass("primary", "sm")}>
             <Layers aria-hidden className="size-4" />

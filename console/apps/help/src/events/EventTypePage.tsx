@@ -2,10 +2,9 @@
 import { Link, useParams } from "react-router";
 import { ArrowLeft, ArrowRight, Eye, Info, Spline, TrendingUp } from "lucide-react";
 import { useLocale, useT } from "@openkaldera/app-sdk";
-import { Card, EmptyState, PageHeader } from "@openkaldera/ui";
+import { Card, EmptyState, ErrorState, Loading, PageHeader } from "@openkaldera/ui";
 import { pick } from "../content/types";
 import { helpMessages } from "../messages";
-import { BackLink } from "../shared/BackLink";
 import { BandBar, Schematic } from "./Schematic";
 import { useCatalogTypes } from "./useCatalogTypes";
 
@@ -13,9 +12,11 @@ export function EventTypePage() {
   const t = useT(helpMessages);
   const locale = useLocale();
   const { code = "" } = useParams();
-  const { types } = useCatalogTypes();
+  const { types, live } = useCatalogTypes();
   const i = types.findIndex((x) => x.code === code);
   const type = types[i];
+  if (!type && live.isPending) return <Loading label={t("loading")} />;
+  if (!type && live.isError) return <ErrorState error={live.error} onRetry={() => live.refetch()} />;
   if (!type) return <EmptyState headingLevel={1} title={code} description={t("notFound")} />;
   const ref = type.ref;
   const prev = types[i - 1];
@@ -29,12 +30,11 @@ export function EventTypePage() {
       ] as const)
     : [];
   return (
-    <>
-      <BackLink to=".." label={t("eventsTitle")} />
+    <div className="max-w-4xl">
       <PageHeader title={`${type.code} · ${type.name}`} description={ref?.aka ? ref.aka : undefined} />
       {ref ? (
         <>
-          <Card className="mb-4 p-4">
+          <Card className="mb-[var(--d-gap)] p-4">
             <Schematic code={type.code} sig={ref.signature} color={type.color} height={120} />
             <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-center">
               <BandBar band={ref.signature.band} color={type.color} />
@@ -43,18 +43,19 @@ export function EventTypePage() {
                 <span>{t("durationAbout", { seconds: ref.signature.seconds })}</span>
               </p>
             </div>
+            <p className="mt-2 text-xs text-fg-muted">{t("eventsLead")}</p>
           </Card>
-          <div className="grid gap-3 lg:grid-cols-2">
+          <Card className="flex flex-col gap-5 p-5">
             {sections.map(([Icon, title, text]) => (
-              <Card key={title} className="p-4">
+              <section key={title}>
                 <h2 className="mb-1.5 flex items-center gap-2 text-sm font-semibold text-fg">
                   <Icon aria-hidden className="size-4" style={{ color: type.color }} />
                   {title}
                 </h2>
-                <p className="text-sm leading-relaxed text-fg">{pick(text, locale)}</p>
-              </Card>
+                <p className="max-w-[72ch] text-sm leading-relaxed text-fg">{pick(text, locale)}</p>
+              </section>
             ))}
-          </div>
+          </Card>
         </>
       ) : (
         <p className="text-sm text-fg-muted">{t("eventsUnknown")}</p>
@@ -73,6 +74,6 @@ export function EventTypePage() {
           </Link>
         )}
       </nav>
-    </>
+    </div>
   );
 }

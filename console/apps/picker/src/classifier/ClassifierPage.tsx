@@ -1,11 +1,12 @@
 /** How the classifier's suggestions compare with analysts' final types: the confusion matrix first, then the details. */
+import clsx from "clsx";
 import { useMemo } from "react";
 import { Link } from "react-router";
 import { formatNumber, useDisplayZone, useLocale, useT } from "@openkaldera/app-sdk";
 import { useChosenVolcano, VolcanoMissing } from "@openkaldera/registry";
-import { Card, CardHeader, EmptyState, ErrorState, Loading, PageHeader, StatTile, Table, Td, Th } from "@openkaldera/ui";
+import { Card, CardHeader, EmptyState, ErrorState, FigureStrip, Loading, PageHeader, Pager, Table, Td, Th, usePaged } from "@openkaldera/ui";
 import { zoneLabel } from "@openkaldera/wavecharts";
-import { typeInfo, useAllEvents, useEventTypes, useVolcanoes, type EventType } from "../api";
+import { typeInfo, useAllEvents, useEventTypes, useVolcanoes, type CatalogEvent, type EventType } from "../api";
 import { TypePill } from "../events/pills";
 import { CatalogueSwitcher } from "../catalogues/CatalogueSwitcher";
 import { volcanoesOf } from "../catalogues/current";
@@ -25,7 +26,9 @@ const PRESETS: Preset[] = [
   { id: "365d", days: 365, label: "range365d" },
 ];
 const MAX_DAYS = 3660;
-const DISAGREEMENTS_SHOWN = 200;
+const PAGE = 10;
+/** Past this many columns the matrix needs the whole width. */
+const WIDE_MATRIX = 9;
 
 export function ClassifierPage() {
   const t = useT(pickerMessages);
@@ -49,10 +52,16 @@ export function ClassifierPage() {
 
   return (
     <>
-      <PageHeader title={t("classifierTitle")} description={t("classifierDescription", { volcano: volcano.display_name })} actions={<CatalogueSwitcher current={current} />} />
-      <div className="mb-4 flex flex-wrap items-end gap-3">
-        <DateRangePicker range={range} presets={PRESETS} maxDays={MAX_DAYS} tz={tz} onPreset={setPreset} onCustom={setCustom} />
-      </div>
+      <PageHeader
+        title={t("classifierTitle")}
+        description={t("classifierDescription")}
+        actions={
+          <>
+            <CatalogueSwitcher current={current} />
+            <DateRangePicker bare range={range} presets={PRESETS} maxDays={MAX_DAYS} tz={tz} onPreset={setPreset} onCustom={setCustom} />
+          </>
+        }
+      />
 
       {q.isError ? (
         <ErrorState error={q.error} onRetry={() => q.refetch()} />
@@ -61,80 +70,74 @@ export function ClassifierPage() {
       ) : a.n === 0 ? (
         <Card><EmptyState headingLevel={2} title={t("classifierEmpty")} description={t("classifierEmptyBody")} /></Card>
       ) : (
-        <>
-          {q.data!.truncated && <p role="status" className="mb-3 rounded-lg bg-warn-soft px-3 py-2 text-xs text-warn">{t("classifierTruncated", { n: formatNumber(q.data!.events.length) })}</p>}
-          <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="flex flex-col gap-[var(--d-gap)]">
+          {q.data!.truncated && <p role="status" className="rounded-lg bg-warn-soft px-3 py-2 text-xs text-warn">{t("classifierTruncated", { n: formatNumber(q.data!.events.length) })}</p>}
+          <FigureStrip
+            items={[
+              { label: t("overallAgreement"), value: a.overall == null ? "–" : percent(a.overall), hint: t("agreementOf", { agree: formatNumber(a.agree), n: formatNumber(a.n) }), lead: true },
+              { label: t("reviewedWithSuggestion"), value: formatNumber(a.n), hint: t("ofReviewed", { n: formatNumber(q.data!.events.length) }) },
+            ]}
+          />
+          <div className={clsx("grid items-start gap-[var(--d-gap)]", a.cols.length < WIDE_MATRIX && "xl:grid-cols-2")}>
             <Card>
               <CardHeader title={t("matrixTitle")} description={t("matrixDescription")} />
-              <div className="overflow-x-auto p-4">
+              <div className="overflow-x-auto px-[min(1rem,var(--d-pad))] pb-[min(1rem,var(--d-pad))]">
                 <Matrix a={a} types={types.data} locale={locale} />
               </div>
             </Card>
-            <div className="flex flex-col gap-4">
-              <div className="grid grid-cols-2 gap-3">
-                <StatTile label={t("overallAgreement")} value={a.overall == null ? "–" : percent(a.overall)} hint={t("agreementOf", { agree: formatNumber(a.agree), n: formatNumber(a.n) })} />
-                <StatTile label={t("reviewedEvents")} value={formatNumber(q.data!.events.length)} hint={`${formatNumber(a.n)} ${t("withSuggestion")}`} />
-              </div>
-              <Card>
-                <CardHeader title={t("perTypeTitle")} />
-                <ul className="flex flex-col gap-2 p-4">
-                  {a.perType.map((p) => {
-                    const info = typeInfo(types.data, p.type, locale);
-                    return (
-                      <li key={p.type} className="grid grid-cols-[4.5rem_minmax(0,1fr)_3rem] items-center gap-2 text-xs" aria-label={t("perTypeBar", { type: p.type, pct: percent(p.share), n: p.n })}>
-                        <span className="truncate font-semibold text-fg" title={info.name}>{p.type}</span>
-                        <span aria-hidden className="h-2.5 rounded-sm bg-surface-2">
-                          <span className="block h-full rounded-sm" style={{ width: `${Math.max(1, p.share * 100)}%`, backgroundColor: info.color }} />
-                        </span>
-                        <span className="text-end tabular-nums text-fg-muted">{percent(p.share)}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </Card>
-            </div>
+            <Card>
+              <CardHeader title={t("disagreementsTitle")} description={a.disagreements.length ? t("disagreementsCount", { count: formatNumber(a.disagreements.length) }) : undefined} />
+              {a.disagreements.length === 0 ? (
+                <p className="px-[min(1rem,var(--d-pad))] pb-[min(1rem,var(--d-pad))] text-sm text-fg-muted">{t("disagreementsEmpty")}</p>
+              ) : (
+                <Disagreements events={a.disagreements} types={types.data} locale={locale} tz={tz} resetKey={`${volcano.id} ${catalogue} ${range.start} ${range.end}`} />
+              )}
+            </Card>
           </div>
-
-          <Card className="mt-4">
-            <CardHeader title={t("disagreementsTitle")} description={a.disagreements.length ? t("disagreementsCount", { count: formatNumber(a.disagreements.length) }) : undefined} />
-            {a.disagreements.length === 0 ? (
-              <EmptyState title={t("disagreementsEmpty")} description="" />
-            ) : (
-              <div className="overflow-x-auto [&_td]:whitespace-nowrap">
-                <Table label={t("disagreementsTitle")}>
-                  <thead>
-                    <tr>
-                      <Th>{t("colTime", { zone: zoneLabel(tz) })}</Th>
-                      <Th>{t("colFinal")}</Th>
-                      <Th>{t("colSuggestion")}</Th>
-                      <Th align="right">{t("colConfidence")}</Th>
-                      <Th>{t("colSuggestedBy")}</Th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {a.disagreements.slice(0, DISAGREEMENTS_SHOWN).map((e) => {
-                      const fin = typeInfo(types.data, e.type, locale);
-                      const sug = typeInfo(types.data, e.classification!.suggested_type, locale);
-                      const time = localTime(e.time, tz);
-                      return (
-                        <tr key={e.id}>
-                          <Td>
-                            <Link to={`../events/${e.id}`} relative="path" aria-label={t("openEvent", { type: e.type, time })} className="font-mono text-xs tabular-nums text-link hover:underline">{time}</Link>
-                          </Td>
-                          <Td><TypePill code={e.type} color={fin.color} title={fin.name} /></Td>
-                          <Td><TypePill code={e.classification!.suggested_type} color={sug.color} title={sug.name} /></Td>
-                          <Td align="right"><span className="tabular-nums">{percent(e.classification!.confidence)}</span></Td>
-                          <Td><span className="text-xs text-fg-muted">{e.classification!.method === "model" ? `${t("suggestionByModel")} ${e.classification!.model}`.trim() : t("suggestionByRules")}</span></Td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </Table>
-              </div>
-            )}
-          </Card>
-        </>
+        </div>
       )}
+    </>
+  );
+}
+
+function Disagreements({ events, types, locale, tz, resetKey }: { events: CatalogEvent[]; types: EventType[] | undefined; locale: string; tz: string; resetKey: string }) {
+  const t = useT(pickerMessages);
+  const { rows, pager } = usePaged(events, resetKey, PAGE);
+  return (
+    <>
+      <div className="overflow-x-auto [&_td]:whitespace-nowrap">
+        <Table label={t("disagreementsTitle")}>
+          <thead>
+            <tr>
+              <Th>{t("colTime", { zone: zoneLabel(tz) })}</Th>
+              <Th>{t("colFinal")}</Th>
+              <Th>{t("colSuggestion")}</Th>
+              <Th align="right">{t("colConfidence")}</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((e) => {
+              const fin = typeInfo(types, e.type, locale);
+              const sug = typeInfo(types, e.classification!.suggested_type, locale);
+              const time = localTime(e.time, tz);
+              return (
+                <tr key={e.id}>
+                  <Td>
+                    <Link to={`../events/${e.id}`} relative="path" aria-label={t("openEvent", { type: e.type, time })} className="font-mono text-xs tabular-nums text-link hover:underline">{time}</Link>
+                  </Td>
+                  <Td><TypePill code={e.type} color={fin.color} title={fin.name} /></Td>
+                  <Td><TypePill code={e.classification!.suggested_type} color={sug.color} title={sug.name} /></Td>
+                  <Td align="right">
+                    {percent(e.classification!.confidence)}
+                    <span className="block text-xs text-fg-muted">{e.classification!.method === "model" ? `${t("suggestionByModel")} ${e.classification!.model}`.trim() : t("suggestionByRules")}</span>
+                  </Td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </Table>
+      </div>
+      {events.length > PAGE && <Pager {...pager} onPageSize={undefined} noun={t("disagreementsNoun")} />}
     </>
   );
 }
@@ -149,6 +152,7 @@ function Matrix({ a, types, locale }: { a: Agreement; types: EventType[] | undef
       types={types}
       locale={locale}
       label={t("matrixLabel", { n: a.n })}
+      agreement={{ title: t("perTypeTitle"), rows: a.perType.map((p) => ({ share: percent(p.share), label: t("perTypeBar", { type: p.type, pct: percent(p.share), n: p.n }) })) }}
       corner={`${t("finalType")} ↓ / ${t("suggestedType")} →`}
       cellTitle={(r, c, count, pct) => t("matrixCell", { final: r, suggested: c, count, pct })}
     />

@@ -24,8 +24,8 @@ export function Risks({ plan, canEdit }: { plan: Plan; canEdit: boolean }) {
   const save = (risks: Risk[], done: () => void) => patch.mutate({ id: plan.id, patch: { risks } }, { onSuccess: done });
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[22rem_minmax(0,1fr)]">
-      <Container title={t("riskMatrix")} description={t("riskMatrixHint")}>
+    <div className="grid items-start gap-[var(--d-gap)] lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <Container title={t("riskMatrix")} className="lg:order-last">
         <table className="w-full table-fixed border-separate border-spacing-1 text-xs">
           <caption className="sr-only">{t("riskMatrixCaption", { count: open.length })}</caption>
           <thead>
@@ -74,7 +74,7 @@ export function Risks({ plan, canEdit }: { plan: Plan; canEdit: boolean }) {
             {sorted.map((r) => {
               const level = riskLevel(riskScore(r));
               return (
-                <li key={r.id} className={clsx("flex gap-3 px-5 py-3", r.status === "closed" && "opacity-60")}>
+                <li key={r.id} className={clsx("flex gap-4 px-4 py-3", r.status === "closed" && "opacity-60")}>
                   <span className="flex w-14 shrink-0 flex-col items-center gap-1">
                     <span className="type-figure text-lg text-fg">{riskScore(r)}</span>
                     <Badge tone={LEVEL_TONE[level]}>{t(`riskLevel_${level}`)}</Badge>

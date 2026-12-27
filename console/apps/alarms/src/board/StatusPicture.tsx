@@ -1,14 +1,13 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo } from "react";
 import { Link, useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { clsx } from "clsx";
 import { apiFetch } from "@openkaldera/sdk";
 import { hasGeo, useNetwork, type NetworkDocument } from "@openkaldera/registry";
 import { GeoMap, type Freshness, type MapKind, type MapOverlay, type MapPoint } from "@openkaldera/ui";
-import type { Alarm, Severity } from "../api/schemas";
-import { useAlarmPermissions, useAT, type AT } from "../shared/frame";
-import { kindLabel, SEV, SeverityBadge, sevRank } from "../shared/ui";
+import { SEVERITIES, type Alarm, type Severity } from "../api/schemas";
+import { useAlarmPermissions, useAT } from "../shared/frame";
+import { SEV, sevRank } from "../shared/ui";
 
 const riverSchema = z.object({ id: z.string(), display_name: z.string(), volcano_id: z.string(), channel: z.array(z.tuple([z.number(), z.number()])) });
 type River = z.infer<typeof riverSchema>;
@@ -46,10 +45,10 @@ const LAYERS: { key: "layerIntake" | "layerData" | "layerServices" | "layerApps"
 ];
 
 /**
- * Where the alarms are: stations, posts and volcanoes on the network map with river channels drawn under them, the
- * platform as a chain of layers, and rivers in a column. Every placed alarm keeps its name and priority in text.
+ * Where the alarms are: stations, volcanoes and the places with an alarm on the network map, river channels under them,
+ * and the platform layer by layer. The list beside it names every alarm.
  */
-export function StatusPicture({ alarms, aside }: { alarms: Alarm[]; aside?: ReactNode }) {
+export function StatusPicture({ alarms }: { alarms: Alarm[] }) {
   const t = useAT();
   const perms = useAlarmPermissions();
   const net = useNetwork();
@@ -81,14 +80,17 @@ export function StatusPicture({ alarms, aside }: { alarms: Alarm[]; aside?: Reac
       if (!kind || !hasGeo(s.placement) || s.retired_at) continue;
       const list = byPoint.get(s.id) ?? [];
       const w = worst(list);
+      if (!w && kind !== "station") continue;
+      const code = s.kind === "station" ? s.code : "";
       out.push({
         id: s.id,
-        name: s.kind === "station" && s.code ? `${s.display_name} · ${s.code}` : s.display_name,
+        name: code || s.display_name,
         kind,
         status: "facility",
         freshness: w ? FRESH[w.severity] : undefined,
         faint: !w,
-        detail: w ? [`${t(SEV[w.severity].key)} · ${w.title}`, list.length > 1 ? t("moreAlarms", { n: list.length - 1 }) : ""].filter(Boolean).join(" · ") : undefined,
+        ringed: !!w,
+        detail: [code && s.display_name, w && `${t(SEV[w.severity].key)} · ${w.title}`, list.length > 1 && t("moreAlarms", { n: list.length - 1 })].filter(Boolean).join(" · ") || undefined,
         lon: s.placement.lon,
         lat: s.placement.lat,
       });
@@ -138,142 +140,80 @@ export function StatusPicture({ alarms, aside }: { alarms: Alarm[]; aside?: Reac
   );
 
   const unplaced = active.filter((a) => (PLACED.has(a.subject.kind) && a.subject.kind !== "river" ? !doc || !pointFor(doc, a) : false));
-  const riverAlarms = active.filter((a) => a.subject.kind === "river");
+  const drawn = new Set([...[...byPoint.values()].map(worst), ...(rivers.data ?? []).map(riverAlarm)].flatMap((w) => (w ? [w.severity] : [])));
 
   return (
-    <section aria-labelledby="al-picture" className="grid min-w-0 items-start gap-[var(--d-gap)] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <div className="flex min-w-0 flex-col gap-[var(--d-gap)]">
-        <div className="min-w-0 rounded-xl bg-surface p-[min(1rem,var(--d-pad))]">
-          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="al-picture" className="type-heading text-fg">{t("pictureTitle")}</h2>
-            <MapKey />
-          </div>
-          {points.length > 0 ? (
-            <GeoMap
-              label={t("mapLabel", { n: [...byPoint.values()].reduce((s, l) => s + l.length, 0) })}
-              points={points}
-              links={[]}
-              hiddenCount={0}
-              underlay={channels}
-              overlay={halos}
-              onSelect={(id) => {
-                const w = worst(byPoint.get(id) ?? []);
-                if (w) navigate(`/alarms/a/${encodeURIComponent(w.id)}`);
-              }}
-            />
-          ) : (
-            <p className="py-8 text-center text-sm text-fg-muted">{net.isPending ? t("loading") : t("mapEmpty")}</p>
-          )}
-          {unplaced.length > 0 && <p className="mt-2 text-xs text-fg-muted">{t("unplaced", { n: unplaced.length })}</p>}
-        </div>
-        <RiverColumn rivers={rivers.data ?? []} alarms={riverAlarms} />
-      </div>
-      <div className="flex min-w-0 flex-col gap-[var(--d-gap)]">
-        <PlatformChain alarms={active} />
-        {aside}
-      </div>
+    <section aria-labelledby="al-picture" className="min-w-0 rounded-xl bg-surface p-[var(--d-pad)]">
+      <h2 id="al-picture" className="type-heading mb-2 text-fg">{t("pictureTitle")}</h2>
+      {points.length > 0 ? (
+        <GeoMap
+          label={t("mapLabel", { n: [...byPoint.values()].reduce((s, l) => s + l.length, 0) })}
+          points={points}
+          links={[]}
+          hiddenCount={0}
+          height={260}
+          underlay={channels}
+          overlay={halos}
+          onSelect={(id) => {
+            const w = worst(byPoint.get(id) ?? []);
+            if (w) navigate(`/alarms/a/${encodeURIComponent(w.id)}`);
+          }}
+        />
+      ) : (
+        <p className="py-4 text-sm text-fg-muted">{net.isPending ? t("loading") : t("mapEmpty")}</p>
+      )}
+      {drawn.size > 0 && (
+        <ul aria-label={t("mapKey")} className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
+          {SEVERITIES.filter((k) => drawn.has(k)).map((k) => (
+            <li key={k} className="inline-flex items-center gap-1">
+              <svg aria-hidden viewBox="0 0 16 16" className="size-4">
+                <circle cx="8" cy="8" r="6" fill="none" stroke={SEV[k].stroke} strokeWidth="2.5" />
+              </svg>
+              {SEV[k].short} {t(SEV[k].key)}
+            </li>
+          ))}
+        </ul>
+      )}
+      {unplaced.length > 0 && <p className="mt-2 text-xs text-fg-muted">{t("unplaced", { n: unplaced.length })}</p>}
+      <PlatformLayers alarms={active} />
     </section>
   );
 }
 
-function MapKey() {
+const NAMED = 3;
+
+/** The platform from intake to the apps, one line per layer with the alarms on its parts. */
+function PlatformLayers({ alarms }: { alarms: Alarm[] }) {
   const t = useAT();
   return (
-    <ul aria-label={t("mapKey")} className="flex flex-wrap items-center gap-x-[var(--d-gap-s)] gap-y-1 text-xs text-fg-muted">
-      {(["critical", "high", "medium", "low"] as const).map((s) => (
-        <li key={s} className="inline-flex items-center gap-1">
-          <svg aria-hidden viewBox="0 0 16 16" className="size-4">
-            <circle cx="8" cy="8" r="6" fill="none" stroke={SEV[s].stroke} strokeWidth="2.5" />
-          </svg>
-          {SEV[s].short} {t(SEV[s].key)}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function chipFor(t: AT, a: Alarm) {
-  return (
-    <li key={a.id}>
-      <Link
-        to={`/alarms/a/${encodeURIComponent(a.id)}`}
-        className="flex min-w-0 items-center gap-1.5 rounded-md bg-surface px-2 py-1 text-xs hover:bg-surface-2"
-      >
-        <span className={clsx("font-semibold", SEV[a.severity].text)}>{SEV[a.severity].short}</span>
-        <span className="min-w-0 truncate text-fg">{a.subject.label || a.subject.id || a.title}</span>
-        <span className="sr-only">{`${t(SEV[a.severity].key)}: ${a.title}`}</span>
-      </Link>
-    </li>
-  );
-}
-
-/** The platform as stages from intake to the apps, each with the alarms on its parts; a stage with none shows a tick. */
-function PlatformChain({ alarms }: { alarms: Alarm[] }) {
-  const t = useAT();
-  return (
-    <div className="rounded-xl bg-surface p-[min(1rem,var(--d-pad))]">
-      <h2 className="type-heading mb-[var(--d-gap-s)] text-fg">{t("platformTitle")}</h2>
-      <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {LAYERS.map((l, i) => {
+    <>
+      <h3 className="type-subheading mt-4 text-fg">{t("platformTitle")}</h3>
+      <ol className="mt-1 divide-y divide-line">
+        {LAYERS.map((l) => {
           const here = alarms.filter((a) => l.kinds.includes(a.subject.kind)).sort((a, b) => sevRank(b.severity) - sevRank(a.severity));
-          const w = worst(here);
           return (
-            <li key={l.key} className={`relative flex min-w-0 flex-col gap-2 rounded-lg p-2 ${w ? SEV[w.severity].soft : "bg-surface-2"}`}>
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-xs font-semibold text-fg">{t(l.key)}</span>
-                {i < LAYERS.length - 1 && <span aria-hidden className="absolute -right-2 top-3 z-10 hidden text-fg-subtle sm:block">›</span>}
-              </div>
+            <li key={l.key} className="grid grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-3 py-1.5 text-sm">
+              <span className="text-fg-muted">{t(l.key)}</span>
               {here.length === 0 ? (
-                <span className="text-xs text-ok">{t("layerClear")}</span>
+                <span className="text-ok">{t("layerClear")}</span>
               ) : (
-                <ul className="flex flex-col gap-1" aria-label={t(l.key)}>
-                  {here.slice(0, 4).map((a) => chipFor(t, a))}
-                  {here.length > 4 && <li className="text-xs text-fg-muted">{t("moreAlarms", { n: here.length - 4 })}</li>}
+                <ul aria-label={t(l.key)} className="flex min-w-0 flex-wrap gap-x-3 gap-y-1">
+                  {here.slice(0, NAMED).map((a) => (
+                    <li key={a.id} className="min-w-0">
+                      <Link to={`/alarms/a/${encodeURIComponent(a.id)}`} className="flex min-w-0 items-baseline gap-1.5 hover:underline">
+                        <span className={`font-semibold ${SEV[a.severity].text}`}>{SEV[a.severity].short}</span>
+                        <span className="min-w-0 truncate text-fg">{a.subject.label || a.subject.id || a.title}</span>
+                        <span className="sr-only">{`${t(SEV[a.severity].key)}: ${a.title}`}</span>
+                      </Link>
+                    </li>
+                  ))}
+                  {here.length > NAMED && <li className="text-fg-muted">{t("moreAlarms", { n: here.length - NAMED })}</li>}
                 </ul>
               )}
-              <span className="text-xs text-fg-muted">{l.kinds.map((k) => kindLabel(t, k)).join(", ")}</span>
             </li>
           );
         })}
       </ol>
-    </div>
-  );
-}
-
-/** Rivers as little channels, coloured by the lahar alarm on them; rivers without an alarm are listed calm. */
-function RiverColumn({ rivers, alarms }: { rivers: River[]; alarms: Alarm[] }) {
-  const t = useAT();
-  const ids = new Set([...rivers.map((r) => r.id), ...alarms.map((a) => a.subject.id)]);
-  if (ids.size === 0) return null;
-  const rows = [...ids]
-    .map((id) => ({ id, name: rivers.find((r) => r.id === id)?.display_name ?? id, alarm: worst(alarms.filter((a) => a.subject.id === id)) }))
-    .sort((a, b) => (b.alarm ? sevRank(b.alarm.severity) : 0) - (a.alarm ? sevRank(a.alarm.severity) : 0) || a.name.localeCompare(b.name));
-  return (
-    <div className="rounded-xl bg-surface p-[min(1rem,var(--d-pad))]">
-      <h2 className="type-heading mb-[var(--d-gap-s)] text-fg">{t("riversTitle")}</h2>
-      <ul className="grid gap-2 sm:grid-cols-2">
-        {rows.map((r) => {
-          const stroke = r.alarm ? SEV[r.alarm.severity].stroke : "var(--c-info)";
-          const body = (
-            <>
-              <svg aria-hidden viewBox="0 0 60 16" className="h-4 w-12 shrink-0">
-                <path d="M1 8 C 10 1, 20 15, 30 8 S 50 1, 59 8" fill="none" stroke={stroke} strokeWidth={r.alarm ? 3 : 2} strokeOpacity={r.alarm ? 1 : 0.4} strokeLinecap="round" />
-              </svg>
-              <span className="min-w-0 flex-1 truncate text-sm text-fg">{r.name}</span>
-              {r.alarm ? <SeverityBadge severity={r.alarm.severity} compact /> : <span className="text-xs text-fg-muted">{t("calm")}</span>}
-            </>
-          );
-          return (
-            <li key={r.id}>
-              {r.alarm ? (
-                <Link to={`/alarms/a/${encodeURIComponent(r.alarm.id)}`} className="flex items-center gap-2 rounded-md px-1 py-1 hover:bg-surface-2">{body}</Link>
-              ) : (
-                <div className="flex items-center gap-2 px-1 py-1">{body}</div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+    </>
   );
 }

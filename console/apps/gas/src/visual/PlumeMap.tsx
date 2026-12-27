@@ -1,9 +1,10 @@
 import { useId } from "react";
 import type { Instrument, InstrumentState, Overview } from "../api/schemas";
 import { useGT } from "../shared/frame";
-import { bearingText, INSTRUMENT_STATE_COLOR, num, td, useWidth } from "../shared/ui";
+import { bearingText, INSTRUMENT_STATE_COLOR, num, useWidth } from "../shared/ui";
 
 const RINGS = [0.5, 2, 5, 10];
+const STATES: InstrumentState["state"][] = ["offline", "stale", "ok", "field", "night", "inactive"];
 
 export function bearingKm(lon0: number, lat0: number, lon: number, lat: number) {
   const x = (lon - lon0) * 111.32 * Math.cos((lat0 * Math.PI) / 180);
@@ -18,7 +19,8 @@ export function inPlume(deg: number, plumeDeg: number, half = 14) {
 
 /**
  * The plume seen from above: drifting from the crater toward its direction, its strength the flux, with the scanning
- * DOAS instruments (their scan plane across it) and the MultiGAS stations placed where they stand.
+ * DOAS instruments (their scan plane across it) and the MultiGAS stations placed where they stand. A name is left out
+ * where it would cover another; the pointer still shows it.
  */
 export function PlumeMap({ volcano, instruments, overview, selected }: {
   volcano: { name: string; lon: number; lat: number };
@@ -63,7 +65,8 @@ export function PlumeMap({ volcano, instruments, overview, selected }: {
   const edge = level ? (level === "warning" ? "var(--c-bad)" : "var(--c-warn)") : "var(--gs-plume-edge)";
   const points = placed.map((p) => place(p.deg, p.km, maxKm));
   type Box = { x0: number; y0: number; x1: number; y1: number };
-  const taken: Box[] = [{ x0: CX - 40, y0: C - 28, x1: CX + 40, y1: C + 10 }, ...points.map((p) => ({ x0: p.x - 9, y0: p.y - 9, x1: p.x + 9, y1: p.y + 9 }))];
+  const nameW = volcano.name.length * 3.6;
+  const taken: Box[] = [{ x0: CX - nameW, y0: C - 28, x1: CX + nameW, y1: C - 10 }, { x0: CX - 14, y0: C - 10, x1: CX + 14, y1: C + 10 }, ...points.map((p) => ({ x0: p.x - 9, y0: p.y - 9, x1: p.x + 9, y1: p.y + 9 }))];
   const clash = (b: Box) => (b.x0 < 0 || b.x1 > W || b.y0 < 0 || b.y1 > D ? 1e6 : 0)
     + taken.reduce((s, o) => s + Math.max(0, Math.min(b.x1, o.x1) - Math.max(b.x0, o.x0)) * Math.max(0, Math.min(b.y1, o.y1) - Math.max(b.y0, o.y0)), 0);
   const sides = placed.map(({ i }, k) => {
@@ -82,14 +85,7 @@ export function PlumeMap({ volcano, instruments, overview, selected }: {
     return side;
   });
   return (
-    <div ref={ref} className="flex flex-col gap-2">
-      {plume && (
-        <p className="flex flex-wrap items-baseline gap-x-[var(--d-gap-s)] gap-y-1 rounded-md bg-surface-2 px-[min(0.75rem,var(--d-pad))] py-2 text-sm text-fg-muted">
-          <span className="type-figure text-lg font-semibold text-fg">{td(plume.flux_t_d)}</span>
-          <span>{t("plumeToward", { dir: bearingText(plume.direction_deg), speed: num(plume.speed_ms, 1) })}</span>
-          <span>{t("plumeHeightAt", { m: num(plume.height_m) })}</span>
-        </p>
-      )}
+    <div ref={ref} className="min-w-0">
     <svg viewBox={`0 0 ${W} ${D}`} width={W} height={D} role="img" aria-label={label} className="block max-w-full">
       <defs>
         <radialGradient id={`${gid}-p`} cx={CX} cy={C} r={R} gradientUnits="userSpaceOnUse">
@@ -163,21 +159,23 @@ export function PlumeMap({ volcano, instruments, overview, selected }: {
   );
 }
 
-export function PlumeLegend() {
+/** The shapes and states on the map, only those drawn. */
+export function PlumeLegend({ instruments, overview }: { instruments: Instrument[]; overview: Overview }) {
   const t = useGT();
-  const item = (shape: React.ReactNode, text: string) => (
-    <li className="flex items-center gap-1.5">
-      <svg width={16} height={16} viewBox="-8 -8 16 16" aria-hidden>{shape}</svg>
+  const kinds = new Set(instruments.map((i) => i.kind));
+  const states = new Set(instruments.map((i) => overview.instruments.find((s) => s.instrument_id === i.id)?.state ?? "offline"));
+  const item = (key: string, shape: React.ReactNode, text: string) => (
+    <li key={key} className="flex items-center gap-1.5">
+      <svg width={12} height={12} viewBox="-8 -8 16 16" aria-hidden>{shape}</svg>
       {text}
     </li>
   );
   return (
-    <ul className="flex flex-wrap gap-x-[var(--d-gap)] gap-y-1 text-xs text-fg-muted">
-      {item(<path d="M0,-6 L6,5 L-6,5 Z" fill="var(--c-fg-muted)" />, t("legendDoas"))}
-      {item(<circle r={5} fill="var(--c-fg-muted)" />, t("legendMultigas"))}
-      {item(<rect x={-6} y={-4} width={12} height={8} rx={2} fill="var(--c-fg-muted)" />, t("legendMobile"))}
-      {item(<path d="M-7,6 L0,-6 L7,6 Z" fill="var(--gs-plume)" stroke="var(--gs-plume-edge)" />, t("legendPlume"))}
-      {(["ok", "stale", "offline", "night"] as InstrumentState["state"][]).map((s) => (
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted">
+      {kinds.has("scanning_doas") && item("doas", <path d="M0,-6 L6,5 L-6,5 Z" fill="var(--c-fg-muted)" />, t("kind_scanning_doas"))}
+      {kinds.has("multigas") && item("multigas", <circle r={5} fill="var(--c-fg-muted)" />, t("kind_multigas"))}
+      {kinds.has("mobile_doas") && item("mobile", <rect x={-6} y={-4} width={12} height={8} rx={2} fill="var(--c-fg-muted)" />, t("kind_mobile_doas"))}
+      {STATES.filter((s) => states.has(s)).map((s) => (
         <li key={s} className="flex items-center gap-1.5"><span aria-hidden className="size-2.5 rounded-full" style={{ background: INSTRUMENT_STATE_COLOR[s] }} />{t(`is_${s}`)}</li>
       ))}
     </ul>

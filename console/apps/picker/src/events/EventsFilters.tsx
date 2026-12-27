@@ -1,10 +1,9 @@
-/** The catalogue's filters: the date range, status, evaluation mode and types (toggled as coloured pills). */
-import clsx from "clsx";
+/** The catalogue's filters: the range and the types in the bar, the rare ones in a menu, and a chip for each that is on. */
+import { ListFilter, X } from "lucide-react";
 import { useT } from "@openkaldera/app-sdk";
-import { Checkbox, Select } from "@openkaldera/ui";
+import { buttonClass, Menu, MultiSelect, type MenuItem } from "@openkaldera/ui";
 import { STATUSES, type EventType } from "../api";
 import { pickerMessages } from "../messages";
-import { labelColor } from "../shared/labelColor";
 import { DateRangePicker } from "../shared/range/DateRangePicker";
 import type { DateRange, Preset } from "../shared/range/range";
 
@@ -20,59 +19,44 @@ export function EventsFilters(p: {
   types: EventType[];
   typeFilter: string[];
   set: (k: string, v: string) => void;
-  toggleType: (code: string) => void;
   differs: boolean;
 }) {
   const t = useT(pickerMessages);
+  const statusName = (s: string) => t(`status.${s}` as "status.final");
+  const modeName = (m: string) => t(m === "automatic" ? "automatic" : "manual");
+  const items: MenuItem[] = [
+    { key: "status", label: t("allStatuses"), checked: !p.status, onSelect: () => p.set("status", "") },
+    ...STATUSES.map((s) => ({ key: `status-${s}`, label: statusName(s), checked: p.status === s, onSelect: () => p.set("status", s) })),
+    { key: "mode", label: t("anyMode"), checked: !p.mode, rule: true, onSelect: () => p.set("mode", "") },
+    ...["manual", "automatic"].map((m) => ({ key: `mode-${m}`, label: modeName(m), checked: p.mode === m, onSelect: () => p.set("mode", m) })),
+    { key: "differs", label: t("suggestionFilter"), checked: p.differs, toggle: true, rule: true, onSelect: () => p.set("suggestion", p.differs ? "" : "differs") },
+  ];
+  const on = [
+    p.status && { key: "status", label: statusName(p.status) },
+    p.mode && { key: "mode", label: modeName(p.mode) },
+    p.differs && { key: "suggestion", label: t("suggestionFilter") },
+  ].filter((x) => !!x);
   return (
-    <div className="mb-4 flex flex-wrap items-end gap-3">
-      <DateRangePicker range={p.range} presets={p.presets} maxDays={p.maxDays} tz={p.tz} onPreset={p.onPreset} onCustom={p.onCustom} />
-      <label className="text-sm">
-        <span className="type-eyebrow mb-1 block">{t("statusFilter")}</span>
-        <Select
-          width="auto"
-          value={p.status}
-          onChange={(e) => p.set("status", e.target.value)}
-          options={[{ value: "", label: t("allStatuses") }, ...STATUSES.map((s) => ({ value: s, label: t(`status.${s}` as "status.final") }))]}
-        />
-      </label>
-      <label className="text-sm">
-        <span className="type-eyebrow mb-1 block">{t("modeFilter")}</span>
-        <Select
-          width="auto"
-          value={p.mode}
-          onChange={(e) => p.set("mode", e.target.value)}
-          options={[
-            { value: "", label: t("anyMode") },
-            { value: "manual", label: t("manual") },
-            { value: "automatic", label: t("automatic") },
-          ]}
-        />
-      </label>
-      <div className="flex h-9 items-center">
-        <Checkbox checked={p.differs} onChange={(v) => p.set("suggestion", v ? "differs" : "")}>{t("suggestionFilter")}</Checkbox>
-      </div>
-      <fieldset className="min-w-0">
-        <legend className="type-eyebrow mb-1">{t("types")}</legend>
-        <div className="flex flex-wrap gap-1.5">
-          {p.types.filter((x) => x.active).map((x) => {
-            const on = p.typeFilter.includes(x.code);
-            return (
-              <button
-                key={x.code}
-                type="button"
-                aria-pressed={on}
-                onClick={() => p.toggleType(x.code)}
-                className={clsx("inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold", !on && "bg-tonal text-fg hover:bg-tonal-hover")}
-                style={on ? { backgroundColor: x.color, color: labelColor(x.color) } : undefined}
-              >
-                {!on && <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: x.color }} />}
-                {x.code}
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
+    <div className="mb-[var(--d-gap)] flex flex-wrap items-center gap-2">
+      <DateRangePicker bare range={p.range} presets={p.presets} maxDays={p.maxDays} tz={p.tz} onPreset={p.onPreset} onCustom={p.onCustom} />
+      <MultiSelect
+        label={t("types")}
+        width="auto"
+        empty={t("allTypes")}
+        options={p.types.filter((x) => x.active || p.typeFilter.includes(x.code)).map((x) => ({ value: x.code, label: x.code, color: x.color }))}
+        value={p.typeFilter}
+        onChange={(v) => p.set("type", v.join(","))}
+      />
+      <Menu label={t("moreFilters")} items={items} className={buttonClass("ghost")}>
+        <ListFilter aria-hidden className="size-4" />
+        {t("moreFilters")}
+      </Menu>
+      {on.map((x) => (
+        <button key={x.key} type="button" onClick={() => p.set(x.key, "")} aria-label={t("removeFilter", { name: x.label })} className="inline-flex h-7 items-center gap-1.5 rounded-full bg-accent-soft px-2.5 text-xs font-medium text-accent hover:bg-accent-soft-2">
+          {x.label}
+          <X aria-hidden className="size-3.5" />
+        </button>
+      ))}
     </div>
   );
 }

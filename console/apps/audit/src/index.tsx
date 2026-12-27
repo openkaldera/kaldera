@@ -20,6 +20,12 @@ export const app = defineApp({
   ],
   icon: History,
   keywords: ["change log", "history", "audit trail"],
+  help: {
+    topics: [
+      { title: "allActivityTitle", body: "allActivityHint" },
+      { title: "changeLog", body: "everyCreateUpdateTransition" },
+    ],
+  },
   density: "compact",
   routes: [{ path: "", element: <AuditPage /> }],
 });

@@ -1,93 +1,103 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { LineChart, MoreVertical, Pencil, Plus, Trash2 } from "lucide-react";
-import { useNotify } from "@openkaldera/app-sdk";
+import { formatDateTime, formatRelative, useNotify } from "@openkaldera/app-sdk";
 import { useChosenVolcano, useVolcanoList, VOLCANO_PARAM, VolcanoMissing } from "@openkaldera/registry";
-import { Badge, buttonClass, ConfirmDialog, EmptyState, ErrorState, Loading, Menu, PageHeader, When, type MenuItem } from "@openkaldera/ui";
+import { buttonClass, Card, CardHeader, ConfirmDialog, EmptyState, ErrorState, ListFilter, Loading, Menu, PageHeader, Pager, shortList, Table, Td, textMatches, Th, usePaged, type MenuItem } from "@openkaldera/ui";
 import { useBoards, useDeleteBoard, type Board } from "../api/boards";
 import { useZone } from "../api/data";
 import { sourceOf } from "../api/sources";
-import { SeriesKey } from "../board/Lane";
 import { allSeries, type Spec } from "../model/spec";
 import { BUILT_IN } from "../model/templates";
 import { dayText, useCT } from "../text";
 
-const SHOWN = 5;
+const PAGE = 25;
+const PAD = "px-[min(1rem,var(--d-pad))]";
 
 export function BoardsPage() {
   const t = useCT();
   const { volcanoes, pending } = useVolcanoList();
   const { volcano, missing } = useChosenVolcano(volcanoes);
   const q = useBoards(volcano?.id ?? "");
+  const [query, setQuery] = useState("");
   const [gone, setGone] = useState<Board | null>(null);
   const templates = q.data?.filter((b) => b.kind === "template") ?? [];
   const boards = q.data?.filter((b) => b.kind === "board") ?? [];
+  const found = boards.filter((b) => !query.trim() || textMatches(query, `${b.title} ${b.description} ${b.updated_by}`));
+  const { rows, pager } = usePaged(found, `${volcano?.id ?? ""} ${query}`, PAGE);
   const at = (path: string, more: Record<string, string> = {}) => `/correlate/${path}?${new URLSearchParams({ ...(volcano ? { [VOLCANO_PARAM]: volcano.id } : {}), ...more })}`;
   const body = () => {
     if (pending) return <Loading label={t("loading")} />;
     if (missing) return <VolcanoMissing volcano={missing} app={t("appName")} />;
     if (!volcano) return <EmptyState title={t("noVolcanoTitle")} description={t("noVolcanoBody")} headingLevel={2} />;
     return (
-      <>
-        <section aria-labelledby="correlate-boards" className="flex flex-col gap-3">
-          <Heading id="correlate-boards" title={t("boards")} body={t("boardsBody")} />
+      <div className="grid items-start gap-[var(--d-gap-l)] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Card>
+          <CardHeader title={t("boards")} actions={<ListFilter count={boards.length} value={query} onChange={setQuery} label={t("findBoard")} />} />
           {q.isPending && <Loading label={t("loading")} />}
           {q.isError && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
           {q.data && !boards.length && <EmptyState icon={LineChart} title={t("noBoards")} description={t("noBoardsBody")} />}
-          {boards.length > 0 && (
-            <ul className="divide-y divide-line rounded-xl bg-surface">
-              {boards.map((b) => (
-                <li key={b.id} className="flex items-center gap-3 px-4 py-2.5">
-                  <div className="min-w-0 flex-1">
-                    <Link to={at(`boards/${b.id}`)} className="font-medium text-link hover:underline">{b.title}</Link>
-                    {b.description && <p className="truncate text-sm text-fg-muted">{b.description}</p>}
-                    <p className="text-xs text-fg-muted"><Size spec={b.spec} /></p>
-                  </div>
-                  <div className="hidden text-end text-xs text-fg-muted sm:block">
-                    <div>{b.updated_by}</div>
-                    <When at={b.updated_at} />
-                  </div>
-                  <span className="flex w-20 shrink-0 justify-end"><Badge>{t(b.shared ? "shared" : "private")}</Badge></span>
-                  <span className="flex w-8 shrink-0 justify-end"><BoardMenu board={b} open={at(`boards/${b.id}`)} onDelete={() => setGone(b)} /></span>
-                </li>
-              ))}
-            </ul>
+          {boards.length > 0 && !found.length && <p className={`${PAD} pb-4 text-sm text-fg-muted`}>{t("noBoardFound")}</p>}
+          {found.length > 0 && (
+            <div className="overflow-x-auto">
+              <Table label={t("boards")}>
+                <thead>
+                  <tr>
+                    <Th>{t("colBoard")}</Th>
+                    <Th>{t("colContents")}</Th>
+                    <Th>{t("colVisible")}</Th>
+                    <Th>{t("colUpdated")}</Th>
+                    <Th><span className="sr-only">{t("more")}</span></Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((b) => (
+                    <tr key={b.id}>
+                      <Td className="min-w-52">
+                        <Link to={at(`boards/${b.id}`)} className="font-medium text-link hover:underline">{b.title}</Link>
+                        {b.description && <p className="line-clamp-1 text-xs text-fg-muted" title={b.description}>{b.description}</p>}
+                      </Td>
+                      <Td><span className="whitespace-nowrap"><Size spec={b.spec} /></span></Td>
+                      <Td><span className="whitespace-nowrap">{t(b.shared ? "shared" : "private")}</span></Td>
+                      <Td>
+                        <time dateTime={b.updated_at} title={formatDateTime(b.updated_at)} className="block whitespace-nowrap">{formatRelative(b.updated_at)}</time>
+                        <span className="block text-xs text-fg-muted">{b.updated_by}</span>
+                      </Td>
+                      <Td align="right"><BoardMenu board={b} open={at(`boards/${b.id}`)} onDelete={() => setGone(b)} /></Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            </div>
           )}
-        </section>
-        <section aria-labelledby="correlate-templates" className="flex flex-col gap-3">
-          <Heading id="correlate-templates" title={t("templates")} body={t("templatesBody")} />
-          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-            <li className="relative flex min-h-40 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-control p-4 text-center hover:bg-surface">
-              <Plus aria-hidden className="size-5 text-fg-muted" />
-              <Link to={at("new")} className="font-medium text-link after:absolute after:inset-0">{t("emptyBoard")}</Link>
-              <p className="text-sm text-fg-muted">{t("emptyBoardBody")}</p>
-            </li>
+          {found.length > PAGE && <Pager {...pager} noun={t("boardsNoun")} />}
+        </Card>
+        <Card>
+          <CardHeader title={t("templates")} description={t("templatesBody")} />
+          <ul className={`flex flex-col divide-y divide-line ${PAD} pb-2`}>
             {templates.map((b) => (
-              <TemplateCard key={b.id} title={b.title} body={b.description} spec={b.spec} to={at("new", { template: b.id })} badge={t(b.shared ? "shared" : "private")} menu={<BoardMenu board={b} open={at(`boards/${b.id}`)} onDelete={() => setGone(b)} />} />
+              <TemplateRow key={b.id} title={b.title} body={b.description} spec={b.spec} to={at("new", { template: b.id })} note={b.shared ? undefined : t("private")} menu={<BoardMenu board={b} open={at(`boards/${b.id}`)} onDelete={() => setGone(b)} />} />
             ))}
             {BUILT_IN.map((b) => (
-              <TemplateCard key={b.id} title={t(b.title)} body={t(b.body)} spec={b.spec} to={at("new", { template: b.id })} badge={t("builtIn")} />
+              <TemplateRow key={b.id} title={t(b.title)} body={t(b.body)} spec={b.spec} to={at("new", { template: b.id })} />
             ))}
           </ul>
-        </section>
-      </>
+        </Card>
+      </div>
     );
   };
   return (
     <div className="flex flex-col gap-[var(--d-gap-l)]">
-      <PageHeader title={t("appName")} description={t("appDescription")} />
+      <PageHeader
+        title={t("appName")}
+        description={t("boardsPageDescription")}
+        actions={volcano && <Link to={at("new")} className={buttonClass("primary")}><Plus aria-hidden className="size-4" />{t("newBoard")}</Link>}
+      />
       {body()}
       {gone && <Delete board={gone} onClose={() => setGone(null)} />}
     </div>
   );
 }
-
-const Heading = ({ id, title, body }: { id: string; title: string; body: string }) => (
-  <div>
-    <h2 id={id} className="font-semibold text-fg">{title}</h2>
-    <p className="text-sm text-fg-muted">{body}</p>
-  </div>
-);
 
 function Size({ spec }: { spec: Spec }) {
   const t = useCT();
@@ -99,25 +109,21 @@ function Size({ spec }: { spec: Spec }) {
   return t("boardFixed", { n, from: dayText(Date.parse(from!) / 1000, zone), to: dayText(Date.parse(to!) / 1000 - 1, zone) });
 }
 
-/** A template by what its lanes hold, not by curves that would look like data. */
-function TemplateCard({ title, body, spec, to, badge, menu }: { title: string; body: string; spec: Spec; to: string; badge: string; menu?: React.ReactNode }) {
+/** A template by its description, or what its lanes hold. */
+function TemplateRow({ title, body, spec, to, note, menu }: { title: string; body: string; spec: Spec; to: string; note?: string; menu?: ReactNode }) {
   const t = useCT();
-  const series = allSeries(spec);
+  const holds = shortList([...new Set(allSeries(spec).map((s) => t(sourceOf(s.source)?.label ?? "unknownSource")))], 5);
   return (
-    <li className="relative flex min-h-40 flex-col gap-2 rounded-xl bg-surface p-4 hover:bg-surface-2">
-      <div className="flex items-start gap-2">
-        <Link to={to} aria-label={t("useTemplate", { title })} className="min-w-0 flex-1 break-words font-medium text-link after:absolute after:inset-0">{title}</Link>
-        <Badge>{badge}</Badge>
-        {menu && <span className="relative z-1">{menu}</span>}
+    <li className="flex items-start gap-2 py-2.5">
+      <div className="min-w-0 flex-1">
+        <Link to={to} aria-label={t("useTemplate", { title })} className="break-words text-sm font-medium text-link hover:underline">{title}</Link>
+        <p className="text-xs text-fg-muted">{body || holds}</p>
       </div>
-      {body && <p className="text-sm text-fg-muted">{body}</p>}
-      <ul className="mt-auto flex flex-wrap gap-x-3 gap-y-1 text-xs text-fg">
-        {series.slice(0, SHOWN).map((s) => (
-          <li key={s.id} className="flex items-center gap-1.5"><SeriesKey series={s} />{t(sourceOf(s.source)?.label ?? "unknownSource")}</li>
-        ))}
-        {series.length > SHOWN && <li className="text-fg-muted">{t("moreTargets", { n: series.length - SHOWN })}</li>}
-      </ul>
-      <p className="text-xs text-fg-muted"><Size spec={spec} /></p>
+      <span className="shrink-0 pt-0.5 text-end text-xs text-fg-muted">
+        <Size spec={spec} />
+        {note && <span className="block">{note}</span>}
+      </span>
+      {menu}
     </li>
   );
 }

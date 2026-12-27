@@ -41,7 +41,7 @@ export type StorageVerdict =
 
 /**
  * The headline: stores filling up first (worst first), then stores that failed to measure. Stores that are not
- * measured at all are listed on their tiles, not in the headline: that is how a deployment was configured.
+ * measured at all are shown on their rows, not in the headline: that is how a deployment was configured.
  */
 export function verdict(v: Storage): StorageVerdict {
   if (!v.at) return { kind: "measuring" };

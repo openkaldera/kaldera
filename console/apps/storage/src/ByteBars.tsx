@@ -5,7 +5,7 @@ type Day = { day: string; bytes: number };
 
 const dayLabel = (day: string) => formatDateTime(`${day}T00:00:00Z`, { day: "numeric", month: "short", timeZone: "UTC" });
 
-/** Bytes added per day as bars; each bar has its own tooltip. `compact` drops the axis labels for a tile. */
+/** Bytes added per day as bars; each bar has its own tooltip. `compact` drops the axis labels for a table row. */
 export function ByteBars({ label, days, height = 96, compact = false, tone = "accent" }: { label: string; days: Day[]; height?: number; compact?: boolean; tone?: "accent" | "warn" | "bad" }) {
   const x = useStorageText();
   const W = 600;

@@ -1,4 +1,4 @@
-/** A few assessments as compact linked rows: period, kind, status, the proposed level, the author. */
+/** A few assessments as compact linked rows: period, kind, the proposed level, the author. */
 import { Link } from "react-router";
 import { useLocale, useT } from "@openkaldera/app-sdk";
 import type { Assessment } from "../api/schemas";
@@ -6,7 +6,7 @@ import { LevelBadge } from "../levels/LevelBadge";
 import { assessmentMessages } from "../messages";
 import { useAppPath } from "./context";
 import { periodText } from "./format";
-import { KindLabel, StatusPill } from "./pills";
+import { KindLabel } from "./pills";
 
 export function MiniList({ items, empty }: { items: Assessment[]; empty: string }) {
   const t = useT(assessmentMessages);
@@ -26,7 +26,6 @@ export function MiniList({ items, empty }: { items: Assessment[]; empty: string 
               </span>
             </span>
             {a.level && <LevelBadge level={a.level} size="sm" />}
-            <StatusPill status={a.status} />
           </Link>
         </li>
       ))}

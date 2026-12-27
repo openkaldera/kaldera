@@ -3,8 +3,8 @@ import clsx from "clsx";
 import { Braces } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useNotify, useT } from "@openkaldera/app-sdk";
-import { apiFetch, formatDateTime, SettingsDraft, SettingsHistoryButton, SettingsSaveBar, SettingsTransfer, usePlatformPermissions, useAskToLeave, useSaveSettingsDoc, useSettingsDocs, type SettingsEntry } from "@openkaldera/sdk";
-import { Button, Container, Dialog, EmptyState, ErrorState, Field, GeoMap, Input, ListFilter, Loading, PageHeader, Textarea, textMatches, type MapPoint } from "@openkaldera/ui";
+import { apiFetch, formatDateTime, SettingsDraft, SettingsHistoryButton, SettingsSaveBar, SettingsTransfer, usePlatformPermissions, useAskToLeave, useSaveSettingsDoc, useSettingsDocs, useSettingsScope, type SettingsEntry } from "@openkaldera/sdk";
+import { Button, Container, Dialog, EmptyState, ErrorState, Field, GeoMap, Input, ListFilter, Loading, PageHeader, Select, Table, Td, Textarea, Th, textMatches, type MapPoint } from "@openkaldera/ui";
 import { DEFORMATION_API } from "../api/client";
 import { stationsResponse } from "../api/schemas";
 import { deformationMessages } from "../messages";
@@ -58,6 +58,7 @@ export function NetworkSettingsPage() {
   const can = perms.can(UPDATE);
   const reason = perms.reason(UPDATE);
   const [picked, setPicked] = useState<string | null>(null);
+  const { scope, entry, scopes } = useSettingsScope(docs.data, picked);
   const leave = useAskToLeave();
   const header = (
     <PageHeader title={t("netTitle")} description={t("netDescription")} actions={<SettingsTransfer base={BASE} filename="deformation-networks.json" canImport={can} importReason={reason} onNotice={notify} />} />
@@ -70,34 +71,16 @@ export function NetworkSettingsPage() {
         <ErrorState error={docs.error} onRetry={() => docs.refetch()} />
       </>
     );
-  const scopes = [...docs.data.keys()].sort();
-  const scope = picked && scopes.includes(picked) ? picked : (scopes[0] ?? null);
-  const entry = scope ? docs.data.get(scope) : undefined;
   return (
     <>
       {header}
       {leave.dialog}
-      {scopes.length > 1 && (
-        <nav aria-label={t("netVolcanoes")} className="mb-4 flex flex-wrap gap-2">
-          {scopes.map((s) => (
-            <button
-              key={s}
-              type="button"
-              aria-current={s === scope ? "page" : undefined}
-              onClick={() => s !== scope && leave.ask(() => setPicked(s))}
-              className={clsx("rounded-full px-3 py-1 text-sm", s === scope ? "bg-accent-soft text-fg" : "bg-surface text-fg-muted hover:bg-tonal-hover hover:text-fg")}
-            >
-              {s}
-            </button>
-          ))}
-        </nav>
-      )}
-      {entry ? <SettingsDraft base={BASE} entry={entry}>{(e) => <Editor entry={e} can={can} reason={reason} />}</SettingsDraft> : <EmptyState title={t("netEmpty")} description={t("netEmptyHint")} />}
+      {scope ? <SettingsDraft base={BASE} entry={entry}>{(e) => e && <Editor entry={e} can={can} reason={reason} scopes={scopes} onScope={(x) => leave.ask(() => setPicked(x))} />}</SettingsDraft> : <EmptyState title={t("netEmpty")} description={t("netEmptyHint")} />}
     </>
   );
 }
 
-function Editor({ entry, can, reason }: { entry: SettingsEntry; can: boolean; reason?: string }) {
+function Editor({ entry, can, reason, scopes, onScope }: { entry: SettingsEntry; can: boolean; reason?: string; scopes: string[]; onScope: (scope: string) => void }) {
   const t = useT(deformationMessages);
   const notify = useNotify();
   const saved = useMemo(() => structuredClone(entry.doc) as NetworkDoc, [entry]);
@@ -168,22 +151,19 @@ function Editor({ entry, can, reason }: { entry: SettingsEntry; can: boolean; re
     );
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-fg-muted">
-        <span>
-          {t("netVersionLine", {
-            version: entry.version,
-            who: entry.updated_by,
-            when: formatDateTime(entry.updated_at),
-          })}
-        </span>
-        <SettingsHistoryButton base={BASE} scope={entry.scope} label={entry.scope} current={entry.version} canRollback={can} onNotice={notify} />
-        <Button size="sm" onClick={() => setJson(true)}>
-          <Braces aria-hidden className="size-4" />
-          {t("netEditJson")}
-        </Button>
+      <div className="mb-[var(--d-gap)] flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-fg-muted">
+        {scopes.length > 1 && <Select width="auto" aria-label={t("netVolcanoes")} value={entry.scope} options={scopes.map((s) => ({ value: s, label: s }))} onChange={(e) => e.target.value !== entry.scope && onScope(e.target.value)} />}
+        <span>{t("netVersionLine", { version: entry.version, who: entry.updated_by, when: formatDateTime(entry.updated_at) })}</span>
+        <div className="ms-auto flex flex-wrap items-center gap-2">
+          <SettingsHistoryButton base={BASE} scope={entry.scope} label={entry.scope} current={entry.version} canRollback={can} onNotice={notify} />
+          <Button size="sm" variant="ghost" onClick={() => setJson(true)}>
+            <Braces aria-hidden className="size-4" />
+            {t("netEditJson")}
+          </Button>
+        </div>
       </div>
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <Container title={t("netMapTitle")} description={t("netMapHint")} flush>
+      <div className="grid grid-cols-1 items-start gap-[var(--d-gap-l)] xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <Container title={t("netMapTitle")} flush>
           {placed.isError ? (
             <div className="p-5">
               <ErrorState error={placed.error} onRetry={() => placed.refetch()} />
@@ -195,7 +175,7 @@ function Editor({ entry, can, reason }: { entry: SettingsEntry; can: boolean; re
           )}
         </Container>
         <div className="min-w-0">
-          <Container title={t("netStationsTitle")} description={t("netStationsHint", { n: d.stations.length })} actions={<ListFilter count={d.stations.length} value={query} onChange={setQuery} />} flush>
+          <Container title={t("netStationsTitle")} description={t("netStationsHint")} actions={<ListFilter count={d.stations.length} value={query} onChange={setQuery} />} flush>
             <div className="max-h-[70dvh] overflow-auto">
               <table className="w-full text-sm max-sm:block">
                 <caption className="sr-only">{t("netStationsTitle")}</caption>
@@ -204,8 +184,7 @@ function Editor({ entry, can, reason }: { entry: SettingsEntry; can: boolean; re
                     <th className="px-4 py-2 text-start font-normal">{t("netStation")}</th>
                     <th className="px-2 py-2 text-start font-normal">{t("netReference")}</th>
                     <th className="px-2 py-2 text-start font-normal">{t("netReceiver")}</th>
-                    <th className="px-2 py-2 text-start font-normal">{t("netAntenna")}</th>
-                    <th className="px-4 py-2 text-start font-normal">{t("netPosition")}</th>
+                    <th className="py-2 ps-2 pe-4 text-start font-normal">{t("netAntenna")}</th>
                   </tr>
                 </thead>
                 <tbody className="max-sm:block">
@@ -213,7 +192,12 @@ function Editor({ entry, can, reason }: { entry: SettingsEntry; can: boolean; re
                     const p = pos.get(s.code);
                     return (
                       <tr key={s.code} className={clsx("border-b border-line last:border-0 max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-3 max-sm:gap-y-2 max-sm:px-4 max-sm:py-3", sel === s.code && "bg-accent-soft")} onClick={() => setSel(s.code)}>
-                        <td className="px-4 py-1.5 font-mono max-sm:p-0 max-sm:font-semibold">{s.code}</td>
+                        <td className="px-4 py-1.5 max-sm:p-0">
+                          <span className="block font-mono max-sm:font-semibold">{s.code}</span>
+                          <span className={clsx("block text-xs", s.site_id && placed.data && !p ? "text-warn" : "text-fg-muted")}>
+                            {s.site_id ? (p || !placed.data ? s.site_id : t("netNotPlaced", { site: s.site_id })) : t("netOwnPosition")}
+                          </span>
+                        </td>
                         <td className="px-2 py-1.5 max-sm:flex max-sm:items-center max-sm:justify-end max-sm:gap-2 max-sm:p-0">
                           <span aria-hidden className="text-xs text-fg-muted sm:hidden">{t("netReference")}</span>
                           <input
@@ -230,12 +214,9 @@ function Editor({ entry, can, reason }: { entry: SettingsEntry; can: boolean; re
                           <span aria-hidden className="mb-1 block text-xs text-fg-muted sm:hidden">{t("netReceiver")}</span>
                           <Input aria-label={t("netReceiverOf", { code: s.code })} className="sm:min-w-40" value={s.receiver ?? ""} disabled={!can} onChange={(e) => setStation(s.code, { receiver: e.target.value })} />
                         </td>
-                        <td className="px-2 py-1.5 max-sm:col-span-2 max-sm:p-0">
+                        <td className="py-1.5 ps-2 pe-4 max-sm:col-span-2 max-sm:p-0">
                           <span aria-hidden className="mb-1 block text-xs text-fg-muted sm:hidden">{t("netAntenna")}</span>
                           <Input aria-label={t("netAntennaOf", { code: s.code })} className="sm:min-w-40" value={s.antenna ?? ""} disabled={!can} onChange={(e) => setStation(s.code, { antenna: e.target.value })} />
-                        </td>
-                        <td className="px-4 py-1.5 text-xs whitespace-nowrap text-fg-muted max-sm:col-span-2 max-sm:whitespace-normal max-sm:p-0">
-                          {s.site_id ? (p ? t("netFromRegistry", { site: s.site_id }) : t("netNotPlaced", { site: s.site_id })) : t("netOwnPosition")}
                         </td>
                       </tr>
                     );
@@ -246,46 +227,43 @@ function Editor({ entry, can, reason }: { entry: SettingsEntry; can: boolean; re
           </Container>
         </div>
         <div className="min-w-0 xl:col-span-2">
-          <Container title={t("netEdmTitle")} description={t("netEdmHint")} actions={<ListFilter count={d.edm?.length ?? 0} value={lineQuery} onChange={setLineQuery} />}>
+          <Container title={t("netEdmTitle")} description={t("netEdmHint")} actions={<ListFilter count={d.edm?.length ?? 0} value={lineQuery} onChange={setLineQuery} />} flush>
             {(d.edm ?? []).length === 0 ? (
-              <p className="text-sm text-fg-muted">{t("netNoEdm")}</p>
+              <p className="px-[var(--d-pad)] pb-[var(--d-pad)] text-sm text-fg-muted">{t("netNoEdm")}</p>
             ) : (
-              <ul className="grid max-h-[60dvh] gap-2 overflow-y-auto sm:grid-cols-2 xl:grid-cols-4">
-                {(d.edm ?? []).filter((l) => textMatches(lineQuery, `${l.title} ${l.benchmark.name} ${l.reflector.name}`)).map((l) => (
-                  <li key={l.id} className="flex items-end justify-between gap-3 rounded-lg bg-surface-2 px-3 py-2">
-                    <div className="min-w-0 text-sm">
-                      <div className="truncate font-medium">{l.title}</div>
-                      <div className="truncate text-xs text-fg-muted">
-                        {l.benchmark.name} → {l.reflector.name}
-                      </div>
-                    </div>
-                    <div className="w-24 shrink-0">
-                      <Field label={t("netInterval")}>
-                        <Input
-                          type="number"
-                          min={1}
-                          step="1"
-                          value={l.interval_days ?? ""}
-                          disabled={!can}
-                          onChange={(e) =>
-                            setD((x) => ({
-                              ...x,
-                              edm: (x.edm ?? []).map((y) =>
-                                y.id === l.id
-                                  ? {
-                                      ...y,
-                                      interval_days: e.target.value === "" ? undefined : Number(e.target.value),
-                                    }
-                                  : y,
-                              ),
-                            }))
-                          }
-                        />
-                      </Field>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <div className="max-h-[60dvh] overflow-y-auto">
+                <Table label={t("netEdmTitle")}>
+                  <thead>
+                    <tr>
+                      <Th>{t("netLine")}</Th>
+                      <Th>{t("netEnds")}</Th>
+                      <Th align="right">{t("netInterval")}</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(d.edm ?? []).filter((l) => textMatches(lineQuery, `${l.title} ${l.benchmark.name} ${l.reflector.name}`)).map((l) => (
+                      <tr key={l.id}>
+                        <Td><span className="font-medium">{l.title}</span></Td>
+                        <Td><span className="text-fg-muted">{`${l.benchmark.name} → ${l.reflector.name}`}</span></Td>
+                        <Td align="right">
+                          <span className="inline-block w-20">
+                            <Input
+                              type="number"
+                              min={1}
+                              step="1"
+                              aria-label={t("netIntervalOf", { line: l.title })}
+                              className="text-end"
+                              value={l.interval_days ?? ""}
+                              disabled={!can}
+                              onChange={(e) => setD((x) => ({ ...x, edm: (x.edm ?? []).map((y) => (y.id === l.id ? { ...y, interval_days: e.target.value === "" ? undefined : Number(e.target.value) } : y)) }))}
+                            />
+                          </span>
+                        </Td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              </div>
             )}
           </Container>
         </div>

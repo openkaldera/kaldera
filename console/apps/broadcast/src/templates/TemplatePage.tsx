@@ -1,15 +1,15 @@
 import { clsx } from "clsx";
 import { useEffect, useId, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import { CheckCircle2, Copy, History, Megaphone, Plus, Send, Trash2, XCircle } from "lucide-react";
+import { CheckCircle2, Copy, History, Megaphone, MoreHorizontal, Plus, Send, Trash2, XCircle } from "lucide-react";
 import { useNotify } from "@openkaldera/app-sdk";
-import { Button, buttonClass, ConfirmDialog, Container, Dialog, EmptyState, ErrorState, errorSummary, Field, Flashbar, Input, Loading, PageHeader, Select, tabId, Tabs, Textarea } from "@openkaldera/ui";
+import { Button, buttonClass, ConfirmDialog, Container, Dialog, EmptyState, ErrorState, errorSummary, Field, Flashbar, Input, Loading, Menu, PageHeader, Select, tabId, Tabs, Textarea } from "@openkaldera/ui";
 import { useDeleteTemplate, useSaveTemplate, useTemplateAction, useTemplates } from "../api/hooks";
 import { CHANNEL_KINDS, LANGUAGES, PRIORITIES, PURPOSES, type Language, type Purpose, type Priority, type Template, type VariantInput } from "../api/schemas";
 import { broadcastVariables, emptyVariant, SAMPLE_VALUES } from "../model/template";
 import { PreviewPanel } from "../previews/PreviewPanel";
 import { usePerms } from "../shared/perms";
-import { fmt, useBT } from "../text";
+import { fmt, useBT, type BT } from "../text";
 import { TemplateStatusBadge } from "./parts";
 import { VariantEditor } from "./VariantEditor";
 
@@ -40,7 +40,6 @@ export function TemplatePage() {
     );
   return <Editor key={tpl?.id ?? `new-${params.get("copy") ?? ""}`} tpl={tpl} />;
 }
-
 
 function Editor({ tpl }: { tpl: Template | undefined }) {
   const t = useBT();
@@ -112,10 +111,17 @@ function Editor({ tpl }: { tpl: Template | undefined }) {
       <PageHeader
         title={tpl ? tpl.display_name : t("newTemplate")}
         description={tpl ? t("templateMeta", { version: tpl.version, when: fmt.dateTime(tpl.updated_at), who: tpl.updated_by || t("unknownPerson") }) : t("newTemplateDescription")}
-        actions={
+        meta={
           tpl && (
             <>
               <TemplateStatusBadge status={tpl.status} />
+              {tpl.status === "approved" && <span>{reviewText(t, tpl)}</span>}
+            </>
+          )
+        }
+        actions={
+          tpl && (
+            <>
               {perms.can("broadcast.messages.create") && (
                 <Link to={`/broadcast/compose?template=${tpl.id}`} className={buttonClass("secondary")}>
                   <Megaphone aria-hidden className="size-4" />
@@ -123,22 +129,22 @@ function Editor({ tpl }: { tpl: Template | undefined }) {
                 </Link>
               )}
               {perms.can("broadcast.templates.update") && (
-                <>
-                  <Link to={`/broadcast/templates/new?copy=${tpl.id}`} className={buttonClass("ghost")}>
-                    <Copy aria-hidden className="size-4" />
-                    {t("duplicate")}
-                  </Link>
-                  <Button variant="danger" onClick={() => setDeleting(true)}>
-                    <Trash2 aria-hidden className="size-4" />
-                    {t("delete")}
-                  </Button>
-                </>
+                <Menu
+                  label={t("moreActions")}
+                  className={buttonClass("ghost", "md", true)}
+                  items={[
+                    { key: "copy", label: t("duplicate"), icon: Copy, onSelect: () => navigate(`/broadcast/templates/new?copy=${tpl.id}`) },
+                    { key: "delete", label: t("delete"), icon: Trash2, danger: true, onSelect: () => setDeleting(true) },
+                  ]}
+                >
+                  <MoreHorizontal aria-hidden className="size-4" />
+                </Menu>
               )}
             </>
           )
         }
       />
-      {tpl && <ReviewBanner tpl={tpl} dirty={dirty} onSubmit={() => act("submit", {}, t("sentForReview"))} onDecide={setDeciding} busy={action.isPending} />}
+      {tpl && tpl.status !== "approved" && <ReviewBanner tpl={tpl} dirty={dirty} onSubmit={() => act("submit", {}, t("sentForReview"))} onDecide={setDeciding} busy={action.isPending} />}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_24rem] 2xl:grid-cols-[minmax(0,1fr)_28rem]">
         <div className="flex min-w-0 flex-col gap-5">
           <Container title={t("templateAbout")}>
@@ -278,19 +284,20 @@ function Editor({ tpl }: { tpl: Template | undefined }) {
   );
 }
 
+const reviewText = (t: BT, tpl: Template) =>
+  tpl.review && tpl.status !== "draft"
+    ? t(tpl.review.decision === "approved" ? "reviewApprovedBy" : "reviewRejectedBy", { who: tpl.review.by, when: fmt.dateTime(tpl.review.at), comment: tpl.review.comment })
+    : t(`tsBody_${tpl.status}`);
+
 function ReviewBanner({ tpl, dirty, onSubmit, onDecide, busy }: { tpl: Template; dirty: boolean; onSubmit: () => void; onDecide: (m: "approve" | "reject") => void; busy: boolean }) {
   const t = useBT();
   const perms = usePerms();
-  const tone = tpl.status === "approved" ? "ok" : tpl.status === "rejected" ? "bad" : tpl.status === "in_review" ? "warn" : "info";
+  const tone = tpl.status === "rejected" ? "bad" : tpl.status === "in_review" ? "warn" : "info";
   const title = t(`tsBanner_${tpl.status}`);
-  const body =
-    tpl.review && tpl.status !== "draft"
-      ? t(tpl.review.decision === "approved" ? "reviewApprovedBy" : "reviewRejectedBy", { who: tpl.review.by, when: fmt.dateTime(tpl.review.at), comment: tpl.review.comment })
-      : t(`tsBody_${tpl.status}`);
   return (
     <div className="mb-5 flex flex-col gap-2">
       <Flashbar tone={tone} title={title}>
-        <span className="block">{body}</span>
+        <span className="block">{reviewText(t, tpl)}</span>
         <span className="mt-2 flex flex-wrap gap-2">
           {(tpl.status === "draft" || tpl.status === "rejected") && perms.can("broadcast.templates.update") && (
             <Button size="sm" variant="primary" disabled={dirty} disabledReason={dirty ? t("saveFirst") : undefined} loading={busy} onClick={onSubmit}>

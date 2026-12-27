@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { hasGeo, useNetwork } from "@openkaldera/registry";
 import { useDetectors, useFlowEvents, useGauges, useOverview, usePoints, useRivers } from "../api/client";
-import type { Detector, Gauge } from "../api/schemas";
+import { SEVERITY, type Detector, type Gauge } from "../api/schemas";
 import { useVolcano } from "./frame";
 
 /**
@@ -51,6 +51,15 @@ export function useLaharData() {
 }
 
 export type LaharData = NonNullable<ReturnType<typeof useLaharData>["data"]>;
+
+export const alarmOf = (d: LaharData, river: string) => d.overview.alarms.find((a) => a.river_id === river);
+
+/** Rivers in the order they need attention: worst state first, then the one waiting longest. */
+export const riversBySeverity = (d: LaharData) =>
+  [...d.rivers].sort((x, y) => {
+    const [a, b] = [alarmOf(d, x.id), alarmOf(d, y.id)];
+    return SEVERITY[b?.state ?? "normal"] - SEVERITY[a?.state ?? "normal"] || (a?.since ?? "").localeCompare(b?.since ?? "") || x.display_name.localeCompare(y.display_name);
+  });
 
 /** The gauges serving a river, with their current state, for the river drawings. */
 export const riverGauges = (d: LaharData, river: string) =>

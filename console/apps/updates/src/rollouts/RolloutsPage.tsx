@@ -2,12 +2,11 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { Pause, Play, Plus, Square } from "lucide-react";
 import { resourceName, usePermissions, usePlatformPermissions, isActiveRollout, useRollout, useRolloutAction, useRollouts, type Rollout } from "@openkaldera/sdk";
-import { Badge, Button, ConfirmDialog, Container, ErrorState, Flashbar, Loading, PageHeader, Verdict, type Tone } from "@openkaldera/ui";
+import { Badge, Button, ConfirmDialog, Container, ErrorState, Flashbar, Loading, PageHeader, Pager, usePaged, Verdict, type Tone } from "@openkaldera/ui";
 import { progressOf, rolloutKey, rolloutSubject, rolloutStatus, rolloutVerdict, verdictKey } from "../model";
 import { fmt, useUpdatesT } from "../text";
 import { RingBoard } from "./RingBoard";
 import { StartRolloutDialog } from "./StartRolloutDialog";
-
 
 export function RolloutsPage() {
   const t = useUpdatesT();
@@ -97,7 +96,17 @@ function ActiveRollout({ rollout: r }: { rollout: Rollout }) {
     ) : undefined;
   return (
     <div className="flex flex-col gap-4">
-      <Verdict status={rolloutStatus(r.state)} detail={t("verdictRings", { ringsPassed: p.ringsPassed, rings: p.rings })} actions={controls}>
+      <Verdict
+        status={rolloutStatus(r.state)}
+        detail={
+          <>
+            {r.state === "halted" && <span className="block break-words text-fg">{t("haltedReason", { reason: r.halt_reason || t("haltedNoReason") })}</span>}
+            {r.state === "paused" && <span className="block text-fg">{t("pausedNote")}</span>}
+            <span className="block">{t("verdictRings", { ringsPassed: p.ringsPassed, rings: p.rings })}</span>
+          </>
+        }
+        actions={controls}
+      >
         {t(rolloutKey(r), { version: rolloutSubject(r), passed: p.passed, total: p.total })}
       </Verdict>
       {action.isError && !aborting && (
@@ -105,12 +114,6 @@ function ActiveRollout({ rollout: r }: { rollout: Rollout }) {
           {action.error.message}
         </Flashbar>
       )}
-      {r.state === "halted" && (
-        <Flashbar tone="bad" title={t("haltedTitle")}>
-          {r.halt_reason || t("haltedNoReason")}
-        </Flashbar>
-      )}
-      {r.state === "paused" && <Flashbar tone="warn" title={t("pausedNote")} />}
       <RingBoard rollout={r} />
       <p className="type-caption text-fg-muted">
         {t("rolloutSettings", { soak: r.soak_minutes, timeout: r.timeout_minutes, when: r.created_at ? fmt.dateTime(r.created_at) : "—", who: r.created_by || "—" })}
@@ -135,11 +138,12 @@ const STATE_TONE: Record<Rollout["state"], Tone> = { running: "info", paused: "w
 
 function History({ rollouts }: { rollouts: Rollout[] }) {
   const t = useUpdatesT();
+  const { rows, pager } = usePaged(rollouts, "");
   if (rollouts.length === 0) return null;
   return (
     <Container title={t("historyTitle")} flush>
       <ul aria-label={t("historyLabel")} className="divide-y divide-line">
-        {rollouts.map((r) => {
+        {rows.map((r) => {
           const p = progressOf(r);
           return (
             <li key={r.id}>
@@ -160,6 +164,7 @@ function History({ rollouts }: { rollouts: Rollout[] }) {
           );
         })}
       </ul>
+      {rollouts.length > 25 && <Pager {...pager} noun={t("rolloutsNoun")} />}
     </Container>
   );
 }

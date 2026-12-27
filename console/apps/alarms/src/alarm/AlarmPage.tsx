@@ -116,13 +116,13 @@ function Detail({ alarm: a }: { alarm: Alarm }) {
         )}
         <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 pl-2 text-sm md:grid-cols-4">
           <Fact label={t("factSource")}>{sourceLabel(t, a.source)}</Fact>
-          <Fact label={t("factSubject")}>{a.subject.id ? `${kindLabel(t, a.subject.kind)} · ${a.subject.label || a.subject.id}` : "—"}</Fact>
+          {a.subject.id && <Fact label={t("factSubject")}>{`${kindLabel(t, a.subject.kind)} · ${a.subject.label || a.subject.id}`}</Fact>}
           <Fact label={t("factRaised")}>{formatDateTime(a.raised_at, dayHhmm)} ({formatRelative(a.raised_at, now)})</Fact>
           <Fact label={t("factLastSeen")}>{formatRelative(a.last_seen, now)}</Fact>
           <Fact label={t("factTeam")}>{a.team_name || t("unrouted")}</Fact>
           <Fact label={t("factAssignee")}>{a.assignee ? name(a.assignee) : "—"}</Fact>
           <Fact label={t("factCount")}>{t("seenTimes", { n: a.count })}{a.flaps > 0 && ` · ${t("flapsShort", { n: a.flaps })}`}</Fact>
-          <Fact label={t("factAcknowledged")}>{a.acknowledged_at ? `${who(a.acknowledged_by)} · ${formatRelative(a.acknowledged_at, now)}` : "—"}</Fact>
+          {a.acknowledged_at && <Fact label={t("factAcknowledged")}>{`${who(a.acknowledged_by)} · ${formatRelative(a.acknowledged_at, now)}`}</Fact>}
         </dl>
         <p className="mt-3 break-all pl-2 font-mono text-xs text-fg-muted">{a.name}</p>
       </section>

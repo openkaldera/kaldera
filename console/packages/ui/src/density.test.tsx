@@ -30,11 +30,11 @@ describe("compact density", () => {
   it("keeps controls, icon buttons, panel headers and rows at least 24 px", () => {
     for (const v of ["--d-control", "--d-button", "--d-icon", "--d-header"]) expect(px(compact, v)).toBeGreaterThanOrEqual(24);
     expect(px(compact, "--d-control")).toBe(28);
-    expect(px(compact, "--d-header")).toBe(28);
+    expect(px(compact, "--d-header")).toBe(36);
     expect(px(compact, "--d-icon")).toBe(24);
-    expect(px(compact, "--d-leading") + 2 * px(compact, "--d-cell-y")).toBe(24);
-    expect(px(compact, "--d-pad")).toBe(8);
-    expect(px(compact, "--d-gap-s")).toBe(4);
+    expect(px(compact, "--d-leading") + 2 * px(compact, "--d-cell-y")).toBe(28);
+    expect(px(compact, "--d-pad")).toBe(14);
+    expect(px(compact, "--d-gap")).toBe(12);
   });
 
   it("changes no text size, colour or focus ring", () => {

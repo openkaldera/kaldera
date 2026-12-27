@@ -40,9 +40,9 @@ export function EventCameras({ event, timeZone, title }: { event: CatalogEvent; 
 
   const shown = all ? cams : cams.slice(0, FIRST_CAMERAS);
   return (
-    <Card className="mb-4">
+    <Card>
       <CardHeader title={t("evcTitle")} description={t("evcBody", { zone: zoneLabel(timeZone) })} />
-      <div className="flex flex-col gap-4 p-4">
+      <div className="flex flex-col gap-4 px-[min(1rem,var(--d-pad))] pb-4 pt-1">
         <Pictures event={event} cams={shown} start={start} chosen={chosen} choose={setChosen} timeZone={timeZone} />
         {!all && cams.length > shown.length && (
           <Button variant="ghost" size="sm" onClick={() => setAll(true)}>
@@ -55,7 +55,7 @@ export function EventCameras({ event, timeZone, title }: { event: CatalogEvent; 
   );
 }
 
-/** Each camera's picture nearest the start of the event; the chosen camera's pictures under them. */
+/** The cameras, each with its picture nearest the start of the event, beside the chosen one's pictures. */
 function Pictures(p: { event: CatalogEvent; cams: MediaStream[]; start: number; chosen: string | null; choose: (sid: string) => void; timeZone: string }) {
   const t = useT(pickerMessages);
   const spans = new Map(p.cams.map((c) => [c.sid, pictureSpan(p.start, p.event.duration_s, c)]));
@@ -73,33 +73,33 @@ function Pictures(p: { event: CatalogEvent; cams: MediaStream[]; start: number; 
   if (!cam) return null;
   const span = spans.get(cam.sid)!;
   return (
-    <>
-      <div role="group" aria-label={t("evcCameras")} className="flex gap-2 overflow-x-auto p-0.5 sm:grid sm:grid-cols-3 lg:grid-cols-6">
-        {tiles.map((c) => {
-          const f = nearest(c.sid);
-          return (
-            <button
-              key={c.sid}
-              type="button"
-              aria-pressed={c === cam}
-              onClick={() => p.choose(c.sid)}
-              className="w-40 shrink-0 overflow-hidden rounded-md bg-surface-2 text-start sm:w-auto hover:bg-tonal-hover aria-pressed:bg-accent-soft aria-pressed:ring-2 aria-pressed:ring-accent"
-            >
-              <span className="flex aspect-video items-center justify-center bg-tonal text-xs text-fg-muted">
-                {!f ? t("evcNothing") : c.kind === "image" ? <MediaImg thumb sid={f.sid} sha256={f.sha256} alt="" className="size-full" /> : <Film aria-hidden className="size-6" />}
-              </span>
-              <span className="block px-2 py-1.5">
-                <span className="block truncate text-xs font-medium text-fg" title={stillName(c)}>
-                  {stillName(c)}
+    <div className={clsx("grid min-w-0 gap-3", tiles.length > 1 && "lg:grid-cols-[15rem_minmax(0,1fr)]")}>
+      {tiles.length > 1 && (
+        <div role="group" aria-label={t("evcCameras")} className="flex min-w-0 gap-1.5 overflow-x-auto p-0.5 lg:max-h-[30rem] lg:flex-col lg:overflow-y-auto">
+          {tiles.map((c) => {
+            const f = nearest(c.sid);
+            return (
+              <button
+                key={c.sid}
+                type="button"
+                aria-pressed={c === cam}
+                onClick={() => p.choose(c.sid)}
+                className="flex w-56 shrink-0 items-center gap-2.5 rounded-lg bg-surface-2 p-1.5 text-start hover:bg-tonal-hover aria-pressed:bg-accent-soft lg:w-auto"
+              >
+                <span className="flex aspect-video w-20 shrink-0 items-center justify-center overflow-hidden rounded bg-tonal text-center text-xs text-fg-muted">
+                  {!f ? t("evcNothing") : c.kind === "image" ? <MediaImg thumb sid={f.sid} sha256={f.sha256} alt="" className="size-full" /> : <Film aria-hidden className="size-5" />}
                 </span>
-                <span className="block text-xs tabular-nums text-fg-muted">{f ? `${c.station} · ${offsetText(Date.parse(f.start) - p.start)}` : c.station}</span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
+                <span className="min-w-0">
+                  <span className="line-clamp-2 text-xs font-medium text-fg" title={stillName(c)}>{stillName(c)}</span>
+                  <span className="block text-xs tabular-nums text-fg-muted">{f ? `${c.station} · ${offsetText(Date.parse(f.start) - p.start)}` : c.station}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
       <Frames key={cam.sid} event={p.event} cam={cam} start={p.start} from={iso(span.from)} to={iso(span.to)} timeZone={p.timeZone} />
-    </>
+    </div>
   );
 }
 
@@ -126,7 +126,7 @@ function Frames({ event, cam, start, from, to, timeZone }: { event: CatalogEvent
   const step = (d: number) => setChosen(frames[at + d]?.sha256 ?? null);
   const label = t("dockStillOf", { name: nameOf(cam), time: localTime(f.start, timeZone) });
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-2">
       <figure
         className="overflow-hidden rounded-lg bg-black"
         onKeyDown={(e) => {
@@ -137,7 +137,7 @@ function Frames({ event, cam, start, from, to, timeZone }: { event: CatalogEvent
           step(d);
         }}
       >
-        <div className="h-[min(60vh,32rem)] max-sm:h-auto max-sm:aspect-video">
+        <div className="h-[min(50vh,24rem)] max-sm:h-auto max-sm:aspect-video">
           {still ? <MediaImg sid={f.sid} sha256={f.sha256} alt={label} className="size-full !object-contain" /> : <MediaClip sid={f.sid} sha256={f.sha256} label={label} className="size-full" />}
         </div>
         <figcaption className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-surface-2 px-3 py-2">
@@ -241,7 +241,7 @@ function Clips({ event, cams, start, title, timeZone, watch }: { event: CatalogE
   const label = (sid: string) => nameOf(byId.get(sid)!);
   const setKeep = (c: Clip) => keep.mutate({ id: c.id, keep: !c.keep }, { onError: (e) => notify({ type: "error", header: t("evcKeepFailed"), content: e.message }) });
   return (
-    <section aria-label={t("evcClips")} className="border-t border-line pt-3">
+    <section aria-label={t("evcClips")} >
       <h3 className="text-sm font-semibold text-fg">{t("evcClips")}</h3>
       <p className="text-xs text-fg-muted">{mine.length ? t("evcKeepHint") : t("evcClipsNone")}</p>
       {mine.length > 0 && (

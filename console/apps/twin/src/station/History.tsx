@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
-import { Card, CardHeader, Loading, SegmentedControl, Timeline as Lanes } from "@openkaldera/ui";
+import { Card, CardHeader, Loading, Pager, SegmentedControl, usePaged } from "@openkaldera/ui";
 import { useChanges, useTimeline } from "../api/client";
 import type { ChangeSource, TwinGraph } from "../api/schemas";
 import { ChangeList, sourceText } from "../changes/ChangeList";
+import { groupChanges } from "../model/changes";
 import { useTT } from "../shared/condition";
-import { lanesFor } from "../shared/lanes";
+import { ConditionLanes } from "../shared/ConditionLanes";
 import { dataPath } from "./Overview";
 
 /** Every change to the station from every source, and its path's condition, over the replay window. */
@@ -18,20 +19,22 @@ export function HistoryTab({ graph, id, days, at }: { graph: TwinGraph; id: stri
   const list = changes.data ?? [];
   const sources = [...new Set(list.map((c) => c.source))];
   const shown = source === "all" ? list : list.filter((c) => c.source === source);
+  const paged = usePaged(groupChanges(shown), `${days} ${at} ${source}`);
   const path = dataPath(graph, id).filter((x) => x !== "platform");
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-[var(--d-gap)]">
       <Card className="min-w-0">
-        <CardHeader title={t("histPathTitle")} description={t("histPathDescription", { days })} />
-        <div className="p-4">{tl.data ? <Lanes label={t("histPathTitle")} lanes={lanesFor(t, graph, tl.data, path)} from={Date.parse(tl.data.from)} to={Date.parse(tl.data.to) + tl.data.step_s * 1000} /> : <Loading label={t("loading")} />}</div>
+        <CardHeader title={t("histPathTitle")} />
+        <div className="px-4 pb-4">{tl.data ? <ConditionLanes ordered label={t("histPathTitle")} graph={graph} timeline={tl.data} ids={path} at={at} /> : <Loading label={t("loading")} />}</div>
       </Card>
       <Card className="min-w-0">
         <CardHeader
           title={t("histChangesTitle")}
-          description={at ? t("histChangesAsOf") : t("histChangesDescription", { days })}
-          actions={<SegmentedControl label={t("histSource")} value={source} onChange={setSource} options={[{ value: "all" as const, label: t("filterAll"), count: list.length }, ...sources.map((s) => ({ value: s, label: sourceText(t, s), count: list.filter((c) => c.source === s).length }))]} />}
+          description={at ? t("histChangesAsOf") : undefined}
+          actions={sources.length < 2 ? undefined : <SegmentedControl label={t("histSource")} value={source} onChange={setSource} options={[{ value: "all" as const, label: t("filterAll"), count: list.length }, ...sources.map((s) => ({ value: s, label: sourceText(t, s), count: list.filter((c) => c.source === s).length }))]} />}
         />
-        <ChangeList graph={graph} changes={shown} loading={changes.isPending} />
+        <ChangeList graph={graph} groups={paged.rows} loading={changes.isPending} />
+        {paged.pager.total > paged.pager.pageSize && <Pager {...paged.pager} noun={t("changesNoun")} />}
       </Card>
     </div>
   );

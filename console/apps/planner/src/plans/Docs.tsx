@@ -3,12 +3,13 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { FilePlus2, FileText, History as HistoryIcon, Pencil, Pin, PinOff, Trash2 } from "lucide-react";
 import { useNotify } from "@openkaldera/app-sdk";
-import { ApiError } from "@openkaldera/sdk";
+import { ApiError, useAskToLeave, useUnsaved } from "@openkaldera/sdk";
 import { Markdown } from "@openkaldera/shell";
 import { Button, ConfirmDialog, EmptyState, ErrorState, errorSummary, Flashbar, FormField, Input, Loading, Tabs, Textarea } from "@openkaldera/ui";
 import { useCreateDoc, useDeleteDoc, useDoc, useDocs, usePatchDoc } from "../api/client";
 import type { Plan, PlanDoc } from "../api/schemas";
 import { Avatar } from "../shared/bits";
+import { MoreMenu } from "../shared/menus";
 import { fmt, usePT } from "../shared/text";
 import { usePeople, usePermissionsFor } from "../shared/usePlanner";
 
@@ -31,15 +32,16 @@ export function Docs({ plan }: { plan: Plan }) {
     setParams(p, { replace: true });
   };
   const canWrite = perms.can("planner.docs.update");
+  const { ask, dialog } = useAskToLeave();
   if (list.isPending) return <Loading />;
   if (list.isError) return <ErrorState error={list.error} onRetry={() => list.refetch()} />;
   const docs = list.data;
   const current = open || docs[0]?.id || "";
   return (
-    <div className="grid gap-5 lg:grid-cols-[16rem_minmax(0,1fr)]">
+    <div className="grid items-start gap-[var(--d-gap)] lg:grid-cols-[15rem_minmax(0,1fr)]">
       <nav aria-label={t("docsNav")} className="flex flex-col gap-2">
         {canWrite && (
-          <Button variant="primary" onClick={() => setCreating(true)} className="justify-center">
+          <Button size="sm" variant="ghost" onClick={() => ask(() => setCreating(true))} className="self-start">
             <FilePlus2 aria-hidden className="size-4" />
             {t("newDoc")}
           </Button>
@@ -51,7 +53,7 @@ export function Docs({ plan }: { plan: Plan }) {
                 <button
                   type="button"
                   aria-current={d.id === current ? "page" : undefined}
-                  onClick={() => select(d.id)}
+                  onClick={() => ask(() => (setCreating(false), select(d.id)))}
                   className={clsx("flex w-full items-start gap-2 rounded-lg px-2.5 py-2 text-start text-sm", d.id === current ? "bg-accent-soft font-medium text-fg" : "text-fg-muted hover:bg-surface-2 hover:text-fg")}
                 >
                   {d.pinned ? <Pin aria-hidden className="mt-0.5 size-3.5 shrink-0 text-accent" /> : <FileText aria-hidden className="mt-0.5 size-3.5 shrink-0" />}
@@ -65,6 +67,7 @@ export function Docs({ plan }: { plan: Plan }) {
           </ul>
         )}
       </nav>
+      {dialog}
       <div className="min-w-0">
         {creating ? (
           <Editor plan={plan} onDone={(id) => (setCreating(false), id && select(id))} />
@@ -95,7 +98,7 @@ function Page({ plan, id, canWrite, onDeleted }: { plan: Plan; id: string; canWr
   if (editing) return <Editor plan={plan} doc={d} onDone={() => setEditing(false)} />;
   return (
     <article aria-labelledby={`doc-${d.id}`} className="rounded-xl bg-surface">
-      <header className="flex flex-wrap items-start gap-3 border-b border-line px-5 py-4">
+      <header className="flex flex-wrap items-start gap-3 px-5 pt-4">
         <div className="min-w-0 flex-1">
           <h2 id={`doc-${d.id}`} className="text-lg font-semibold text-fg">{d.title}</h2>
           <p className="mt-0.5 text-xs text-fg-muted">
@@ -104,16 +107,10 @@ function Page({ plan, id, canWrite, onDeleted }: { plan: Plan; id: string; canWr
         </div>
         <div className="flex flex-wrap gap-2">
           {canWrite && (
-            <>
-              <Button size="sm" onClick={() => setEditing(true)}>
-                <Pencil aria-hidden className="size-4" />
-                {t("edit")}
-              </Button>
-              <Button size="sm" variant="ghost" aria-pressed={d.pinned} loading={patch.isPending} onClick={() => patch.mutate({ plan: plan.id, id: d.id, pinned: !d.pinned })}>
-                {d.pinned ? <PinOff aria-hidden className="size-4" /> : <Pin aria-hidden className="size-4" />}
-                {d.pinned ? t("docUnpin") : t("docPin")}
-              </Button>
-            </>
+            <Button size="sm" onClick={() => setEditing(true)}>
+              <Pencil aria-hidden className="size-4" />
+              {t("edit")}
+            </Button>
           )}
           {d.revisions.length > 0 && (
             <Button size="sm" variant="ghost" aria-expanded={history} onClick={() => setHistory((h) => !h)}>
@@ -121,12 +118,12 @@ function Page({ plan, id, canWrite, onDeleted }: { plan: Plan; id: string; canWr
               {t("docHistory", { count: d.revisions.length })}
             </Button>
           )}
-          {perms.can("planner.plans.update") && (
-            <Button size="sm" variant="danger" onClick={() => setDeleting(true)}>
-              <Trash2 aria-hidden className="size-4" />
-              {t("delete")}
-            </Button>
-          )}
+          <MoreMenu
+            items={[
+              ...(canWrite ? [{ key: "pin", label: d.pinned ? t("docUnpin") : t("docPin"), icon: d.pinned ? PinOff : Pin, disabled: patch.isPending, onSelect: () => patch.mutate({ plan: plan.id, id: d.id, pinned: !d.pinned }) }] : []),
+              ...(perms.can("planner.plans.update") ? [{ key: "delete", label: t("delete"), icon: Trash2, danger: true, onSelect: () => setDeleting(true) }] : []),
+            ]}
+          />
         </div>
       </header>
       <div className="max-w-3xl px-5 py-4">{d.body.trim() ? <Markdown source={d.body} base={3} /> : <p className="text-sm text-fg-subtle">{t("docEmpty")}</p>}</div>
@@ -223,6 +220,7 @@ function Editor({ plan, doc, onDone }: { plan: Plan; doc?: PlanDoc; onDone: (id?
   const [conflict, setConflict] = useState(false);
   const [tried, setTried] = useState(false);
   const m = doc ? patch : create;
+  useUnsaved(!m.isSuccess && (title !== (doc?.title ?? "") || body !== (doc?.body ?? "")));
   useEffect(() => {
     if (!doc) return;
     const onKey = (e: KeyboardEvent) => {

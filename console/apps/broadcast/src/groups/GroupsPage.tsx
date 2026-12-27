@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { clsx } from "clsx";
 import { Filter, ListPlus, Users } from "lucide-react";
-import { Button, Container, EmptyState, ErrorState, Loading, PageHeader } from "@openkaldera/ui";
+import { Button, Container, EmptyState, ErrorState, ListFilter, Loading, PageHeader, textMatches } from "@openkaldera/ui";
 import { useGroups, useOrganisations } from "../api/hooks";
 import type { Group, Organisation } from "../api/schemas";
 import { CELL, HEAD } from "../shared/list";
@@ -17,6 +17,7 @@ export function GroupsPage() {
   const perms = usePerms();
   const groups = useGroups();
   const orgs = useOrganisations();
+  const [q, setQ] = useState("");
   const [creating, setCreating] = useState<null | "static" | "dynamic">(null);
   const failed = [groups, orgs].find((x) => x.isError);
   const max = Math.max(1, ...(groups.data ?? []).map((g) => g.member_count));
@@ -24,7 +25,6 @@ export function GroupsPage() {
     <>
       <PageHeader
         title={t("groupsTitle")}
-        description={t("groupsDescription")}
         actions={
           perms.can("broadcast.contacts.update") && (
             <>
@@ -47,31 +47,35 @@ export function GroupsPage() {
       ) : groups.data.length === 0 ? (
         <EmptyState icon={Users} title={t("noGroups")} description={t("noGroupsBody")} headingLevel={2} />
       ) : (
-        <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
-          {(["static", "dynamic"] as const).map((kind) => {
-            const list = groups.data.filter((g) => g.kind === kind).sort((a, b) => b.member_count - a.member_count);
-            const title = t(kind === "static" ? "groupsStatic" : "groupsDynamic");
-            return (
-              list.length > 0 && (
-                <Container key={kind} title={title} description={t(kind === "static" ? "groupExplain" : "segmentExplain")} flush>
-                  <table aria-label={title} className="w-full border-collapse text-sm">
-                    <thead>
-                      <tr>
-                        <th scope="col" className={HEAD}>{t("fGroupName")}</th>
-                        <th scope="col" className={clsx(HEAD, "w-44")}>{t("colMembers")}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {list.map((g) => (
-                        <GroupRow key={g.id} g={g} max={max} orgs={orgs.data} />
-                      ))}
-                    </tbody>
-                  </table>
-                </Container>
-              )
-            );
-          })}
-        </div>
+        <>
+          <ListFilter count={groups.data.length} value={q} onChange={setQ} label={t("searchGroups")} className="mb-3" />
+          {q.trim() && !groups.data.some((g) => textMatches(q.trim(), g.display_name)) && <p className="text-sm text-fg-muted">{t("noMatchingGroups")}</p>}
+          <div className="grid grid-cols-1 items-start gap-[var(--d-gap)] xl:grid-cols-2">
+            {(["static", "dynamic"] as const).map((kind) => {
+              const list = groups.data.filter((g) => g.kind === kind && (!q.trim() || textMatches(q.trim(), g.display_name))).sort((a, b) => b.member_count - a.member_count);
+              const title = t(kind === "static" ? "groupsStatic" : "groupsDynamic");
+              return (
+                list.length > 0 && (
+                  <Container key={kind} title={title} description={t(kind === "static" ? "groupExplain" : "segmentExplain")} flush>
+                    <table aria-label={title} className="w-full border-collapse text-sm">
+                      <thead>
+                        <tr>
+                          <th scope="col" className={HEAD}>{t("fGroupName")}</th>
+                          <th scope="col" className={clsx(HEAD, "w-44")}>{t("colMembers")}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {list.map((g) => (
+                          <GroupRow key={g.id} g={g} max={max} orgs={orgs.data} />
+                        ))}
+                      </tbody>
+                    </table>
+                  </Container>
+                )
+              );
+            })}
+          </div>
+        </>
       )}
       <GroupForm open={creating !== null} group={null} kind={creating ?? "static"} onClose={() => setCreating(null)} />
     </>

@@ -26,12 +26,30 @@ export function AlarmBadge({ state, size = "md" }: { state: AlarmState; size?: "
   );
 }
 
-/** Where a value sits against its two thresholds: a small bar with the watch and warning marks. */
+export type Marks = { watch: number; warning: number };
+
+export const levelOf = (value: number, marks: Marks | null): AlarmState => (!marks ? "normal" : value >= marks.warning ? "warning" : value >= marks.watch ? "watch" : "normal");
+
+const scaleTop = (value: number, marks: Marks | null) => Math.max((marks?.warning ?? 0) * 1.25, value * 1.05, 1);
+
+/** The bar alone, with ticks at the watch and warning marks; what it says must also stand beside it in words. */
+export function ThresholdTrack({ value, marks, max = scaleTop(value, marks) }: { value: number; marks: Marks | null; max?: number }) {
+  const pct = (v: number) => `${Math.min(100, (v / max) * 100)}%`;
+  const state = levelOf(value, marks);
+  return (
+    <div aria-hidden className="relative h-1.5 rounded-full bg-tonal">
+      <div className="absolute inset-y-0 start-0 rounded-full" style={{ width: pct(value), background: state === "normal" ? "var(--lh-rain-3)" : ALARM[state].fill }} />
+      {marks && <div className="absolute -inset-y-0.5 w-0.5 bg-warn" style={{ insetInlineStart: pct(marks.watch) }} />}
+      {marks && <div className="absolute -inset-y-0.5 w-0.5 bg-bad" style={{ insetInlineStart: pct(marks.warning) }} />}
+    </div>
+  );
+}
+
+/** Where a value sits against its two thresholds. */
 export function ThresholdBar({ label, value, watch, warning, unit = "mm" }: { label: string; value: number; watch: number; warning: number; unit?: string }) {
   const t = useLT();
-  const max = Math.max(warning * 1.25, value * 1.05, 1);
-  const pct = (v: number) => `${Math.min(100, (v / max) * 100)}%`;
-  const state: AlarmState = value >= warning ? "warning" : value >= watch ? "watch" : "normal";
+  const marks = { watch, warning };
+  const state = levelOf(value, marks);
   return (
     <div className="min-w-0">
       <div className="flex items-baseline justify-between gap-2 text-xs">
@@ -44,14 +62,12 @@ export function ThresholdBar({ label, value, watch, warning, unit = "mm" }: { la
         role="meter"
         aria-label={label}
         aria-valuemin={0}
-        aria-valuemax={Math.round(max)}
+        aria-valuemax={Math.round(scaleTop(value, marks))}
         aria-valuenow={value}
         aria-valuetext={t("thresholdValueText", { value: formatNumber(value, { maximumFractionDigits: 1 }), watch, warning, unit })}
-        className="relative mt-1 h-2 rounded-full bg-tonal"
+        className="mt-1"
       >
-        <div className="absolute inset-y-0 start-0 rounded-full" style={{ width: pct(value), background: state === "normal" ? "var(--lh-rain-3)" : ALARM[state].fill }} />
-        <div className="absolute -inset-y-0.5 w-0.5 bg-warn" style={{ insetInlineStart: pct(watch) }} />
-        <div className="absolute -inset-y-0.5 w-0.5 bg-bad" style={{ insetInlineStart: pct(warning) }} />
+        <ThresholdTrack value={value} marks={marks} />
       </div>
     </div>
   );
@@ -96,5 +112,16 @@ export function useMinutesText() {
     if (m < 60) return t("minutes", { n: m });
     const h = Math.floor(m / 60);
     return t("hoursMinutes", { h, m: m % 60 });
+  };
+}
+
+/** When a front reaches a place: passed, still to come, or past its estimated time without a report that it passed. */
+export function useEtaText() {
+  const t = useLT();
+  const minutes = useMinutesText();
+  return (a: { eta: string; passed: boolean }, now: number) => {
+    if (a.passed) return t("etaPassed");
+    const ms = Date.parse(a.eta) - now;
+    return t(ms >= 0 ? "etaIn" : "etaDue", { time: minutes(ms) });
   };
 }

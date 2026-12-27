@@ -1,53 +1,40 @@
-/** The open incidents gathered by cause, expanded on demand, narrowed to a layer from the ladder. */
+/** What is broken: the open incidents gathered by cause, lowest layer first, and the layers with none in one line. */
 import { useMemo, useState } from "react";
-import { X } from "lucide-react";
 import { useT } from "@openkaldera/app-sdk";
 import type { HealthReport } from "@openkaldera/sdk";
-import { Button, Container, StatusGlyph } from "@openkaldera/ui";
+import { Container, StatusGlyph } from "@openkaldera/ui";
 import { streamHealthMessages } from "../messages";
+import { ladder } from "../model";
 import { layerName } from "../shared/labels";
 import { groupIncidents } from "./group";
 import { IncidentGroupRow } from "./IncidentGroupRow";
 
-export function OpenIncidents({ report, layer, onLayer, now, onInspect }: { report: HealthReport; layer: string | null; onLayer: (l: string | null) => void; now: number; onInspect: (sid: string) => void }) {
+export function OpenIncidents({ report, now, onInspect }: { report: HealthReport; now: number; onInspect: (sid: string) => void }) {
   const t = useT(streamHealthMessages);
-  const groups = useMemo(() => groupIncidents(report.open, layer), [report.open, layer]);
+  const groups = useMemo(() => groupIncidents(report.open), [report.open]);
   const streamIds = useMemo(() => new Set(report.streams.map((s) => s.sid)), [report.streams]);
-  const [open, setOpen] = useState<Set<string>>(() => new Set());
-  const shown = groups.reduce((n, g) => n + g.incidents.length, 0);
-  const toggle = (key: string) =>
-    setOpen((s) => {
-      const next = new Set(s);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-
+  const [open, setOpen] = useState<string[]>([]);
+  const quiet = ladder(report).filter((r) => r.incidents.length === 0).map((r) => layerName(r.layer));
   return (
-    <Container
-      flush
-      title={t("openTitle", { count: shown })}
-      description={report.open.length ? t("openDescription", { causes: groups.length }) : undefined}
-      actions={
-        layer && (
-          <Button size="sm" variant="secondary" onClick={() => onLayer(null)}>
-            {t("filteredTo", { layer: layerName(layer) })}
-            <X aria-hidden className="size-3.5" />
-          </Button>
-        )
-      }
-    >
-      {report.open.length === 0 ? (
-        <p className="flex items-center gap-2 px-[var(--d-pad)] py-[min(1rem,var(--d-pad))] text-sm text-fg-muted">
-          <StatusGlyph status="ok" />
-          {t("noOpen")}
+    <Container flush title={t("openTitle", { count: report.open.length })}>
+      <ul>
+        {groups.map((g) => (
+          <IncidentGroupRow
+            key={g.key}
+            group={g}
+            now={now}
+            open={open.includes(g.key)}
+            onToggle={() => setOpen((o) => (o.includes(g.key) ? o.filter((k) => k !== g.key) : [...o, g.key]))}
+            streamIds={streamIds}
+            onInspect={onInspect}
+          />
+        ))}
+      </ul>
+      {quiet.length > 0 && (
+        <p className="flex items-baseline gap-2 border-t border-line px-[var(--d-pad)] py-2.5 text-xs text-fg-muted">
+          <StatusGlyph status="ok" size={10} />
+          <span>{t("quietLayers", { layers: quiet.join(", ") })}</span>
         </p>
-      ) : (
-        <ul>
-          {groups.map((g) => (
-            <IncidentGroupRow key={g.key} group={g} now={now} open={open.has(g.key)} onToggle={() => toggle(g.key)} streamIds={streamIds} onInspect={onInspect} />
-          ))}
-        </ul>
       )}
     </Container>
   );

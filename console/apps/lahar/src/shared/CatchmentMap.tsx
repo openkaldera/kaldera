@@ -10,6 +10,7 @@ import { useLT, type Volcano } from "./frame";
 import { alarmLabel, alarmStyle, mm, pointKindLabel, rainFill } from "./ui";
 
 const W = 960;
+const FRONT_MS = 3 * 3_600_000;
 
 export type MapData = {
   volcano: Volcano;
@@ -108,7 +109,7 @@ export function CatchmentMap({ data, hazards, selected, onSelect, now }: { data:
   })();
 
   const fronts = data.events
-    .filter((e) => e.status !== "rejected" && now - Date.parse(e.detected_at) < 3 * 3_600_000)
+    .filter((e) => e.status !== "rejected" && now - Date.parse(e.detected_at) < FRONT_MS)
     .flatMap((e) => {
       const r = data.rivers.find((x) => x.id === e.river_id);
       if (!r) return [];
@@ -247,41 +248,55 @@ export function CatchmentMap({ data, hazards, selected, onSelect, now }: { data:
   );
 }
 
-/** The map's key, in HTML below it. */
-export function MapLegend() {
+/** The map's key, in HTML below it: only the marks the map holds. */
+export function MapLegend({ data, now }: { data: MapData; now: number }) {
   const t = useLT();
+  const group = "inline-flex flex-wrap items-center gap-x-2.5 gap-y-1";
+  const item = "inline-flex items-center gap-1 whitespace-nowrap";
+  const states = new Set(data.detectorStatus.map((s) => s.state));
+  const front = data.events.some((e) => e.status !== "rejected" && now - Date.parse(e.detected_at) < FRONT_MS);
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-fg-muted" aria-label={t("legend")} role="group">
-      <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1">
-        <span className="font-medium text-fg">{t("legendRain")}</span>
-        {([1, 2, 3, 4, 5] as const).map((c) => (
-          <span key={c} className="inline-flex items-center gap-1 whitespace-nowrap">
-            <svg className="shrink-0" width="12" height="12" aria-hidden><circle cx="6" cy="6" r="5" fill={rainFill(c)} stroke="var(--c-fg)" strokeWidth="1" /></svg>
-            {t(`rainClass${c}`)}
-          </span>
-        ))}
-      </span>
-      <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1">
-        <span className="font-medium text-fg">{t("legendDetector")}</span>
-        {(["quiet", "elevated", "flow", "offline"] as const).map((s) => (
-          <span key={s} className="inline-flex items-center gap-1 whitespace-nowrap">
-            <svg className="shrink-0" width="12" height="12" aria-hidden><path d="M6,1L11,10L1,10Z" fill={DET_FILL[s]} stroke="var(--c-fg-muted)" strokeWidth="1" strokeDasharray={s === "offline" ? "2 1.5" : undefined} /></svg>
-            {t(`detector_${s}`)}
-          </span>
-        ))}
-      </span>
-      <span className="inline-flex items-center gap-1 whitespace-nowrap">
-        <svg className="shrink-0" width="12" height="12" aria-hidden><rect x="1" y="1" width="10" height="10" rx="2" fill="var(--c-fg-muted)" /></svg>
-        {t("point_village")}
-      </span>
-      <span className="inline-flex items-center gap-1 whitespace-nowrap">
-        <svg className="shrink-0" width="12" height="12" aria-hidden><path d="M6,1L11,6L6,11L1,6Z" fill="var(--c-surface)" stroke="var(--c-fg-muted)" strokeWidth="1.5" /></svg>
-        {t("legendCrossing")}
-      </span>
-      <span className="inline-flex items-center gap-1 whitespace-nowrap">
-        <svg className="shrink-0" width="18" height="12" aria-hidden><path d="M1,6L17,6" stroke="var(--c-bad)" strokeWidth="4" strokeLinecap="round" /></svg>
-        {t("legendFront")}
-      </span>
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-fg-muted" aria-label={t("legend")} role="group">
+      {data.gauges.length > 0 && (
+        <span className={group}>
+          <span className="font-medium text-fg">{t("legendRain")}</span>
+          {([1, 2, 3, 4, 5] as const).map((c) => (
+            <span key={c} className={item}>
+              <svg className="shrink-0" width="12" height="12" aria-hidden><circle cx="6" cy="6" r="5" fill={rainFill(c)} stroke="var(--c-fg)" strokeWidth="1" /></svg>
+              {t(`rainClass${c}`)}
+            </span>
+          ))}
+        </span>
+      )}
+      {states.size > 0 && (
+        <span className={group}>
+          <span className="font-medium text-fg">{t("legendDetector")}</span>
+          {(["quiet", "elevated", "flow", "offline"] as const).filter((s) => states.has(s)).map((s) => (
+            <span key={s} className={item}>
+              <svg className="shrink-0" width="12" height="12" aria-hidden><path d="M6,1L11,10L1,10Z" fill={DET_FILL[s]} stroke="var(--c-fg-muted)" strokeWidth="1" strokeDasharray={s === "offline" ? "2 1.5" : undefined} /></svg>
+              {t(`detector_${s}`)}
+            </span>
+          ))}
+        </span>
+      )}
+      {data.points.some((p) => p.kind === "village") && (
+        <span className={item}>
+          <svg className="shrink-0" width="12" height="12" aria-hidden><rect x="1" y="1" width="10" height="10" rx="2" fill="var(--c-fg-muted)" /></svg>
+          {t("point_village")}
+        </span>
+      )}
+      {data.points.some((p) => p.kind !== "village") && (
+        <span className={item}>
+          <svg className="shrink-0" width="12" height="12" aria-hidden><path d="M6,1L11,6L6,11L1,6Z" fill="var(--c-surface)" stroke="var(--c-fg-muted)" strokeWidth="1.5" /></svg>
+          {t("legendCrossing")}
+        </span>
+      )}
+      {front && (
+        <span className={item}>
+          <svg className="shrink-0" width="18" height="12" aria-hidden><path d="M1,6L17,6" stroke="var(--c-bad)" strokeWidth="4" strokeLinecap="round" /></svg>
+          {t("legendFront")}
+        </span>
+      )}
     </div>
   );
 }

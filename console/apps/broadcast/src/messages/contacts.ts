@@ -2,7 +2,6 @@
 export const contactsMessages = {
   en: {
     contactsTitle: "Contacts",
-    contactsDescription: "People the observatory warns and informs, with the channels they can be reached on and the consent they gave.",
     contactsNoun: "contacts",
     newContact: "New contact",
     editContact: "Edit contact",
@@ -201,7 +200,6 @@ export const contactsMessages = {
     duplicatesDescription: "Records that share a phone number or an email address, or have nearly the same name in the same organisation.",
     noDuplicates: "No duplicates found",
     noDuplicatesBody: "Every contact has its own numbers and addresses.",
-    mergeRuleTitle: "How merging works",
     mergeRuleBody: "The record you keep takes every phone number, email address and group of the others. On each channel the most recent consent decision wins, so an opt-out is never lost. The other records are deleted.",
     dupTitle: "{name}: {count} records",
     dupReason_same_email: "Same email",
@@ -217,7 +215,6 @@ export const contactsMessages = {
     merged: "Merged into {name}",
 
     orgsTitle: "Organisations",
-    orgsDescription: "Agencies, villages, schools and newsrooms the contacts belong to.",
     colOptedIn: "Opted in, by channel",
     orgsNoun: "organisations",
     anyOrgType: "Any type",
@@ -245,7 +242,6 @@ export const contactsMessages = {
     fWebsite: "Website",
 
     groupsTitle: "Groups and segments",
-    groupsDescription: "Audiences for broadcasts: groups you fill by hand, and segments that follow rules.",
     groupExplain: "Lists of contacts you choose one by one.",
     segmentExplain: "Contacts that match rules (region, kind of organisation, language, channel), kept up to date on their own.",
     newGroup: "New group",
@@ -295,10 +291,13 @@ export const contactsMessages = {
     ruleTextChannel: "Reachable on {values}",
     orJoin: " or ",
     andJoin: " and ",
+    searchGroups: "Search groups and segments",
+    noMatchingGroups: "No groups or segments match",
+    noOrgDetails: "No phone, email, website or notes recorded.",
+    duplicatesNoun: "possible duplicates",
   },
   id: {
     contactsTitle: "Kontak",
-    contactsDescription: "Orang yang diperingatkan dan diberi informasi oleh observatorium, beserta kanal untuk menjangkau mereka dan persetujuan yang mereka berikan.",
     contactsNoun: "kontak",
     newContact: "Kontak baru",
     editContact: "Ubah kontak",
@@ -497,7 +496,6 @@ export const contactsMessages = {
     duplicatesDescription: "Catatan yang memakai nomor telepon atau alamat email yang sama, atau bernama hampir sama di organisasi yang sama.",
     noDuplicates: "Tidak ada duplikat",
     noDuplicatesBody: "Setiap kontak punya nomor dan alamatnya sendiri.",
-    mergeRuleTitle: "Cara penggabungan",
     mergeRuleBody: "Catatan yang dipertahankan mengambil semua nomor telepon, alamat email, dan grup dari catatan lain. Di setiap kanal keputusan persetujuan terbaru yang berlaku, sehingga penolakan tidak pernah hilang. Catatan lainnya dihapus.",
     dupTitle: "{name}: {count} catatan",
     dupReason_same_email: "Email sama",
@@ -513,7 +511,6 @@ export const contactsMessages = {
     merged: "Digabung ke {name}",
 
     orgsTitle: "Organisasi",
-    orgsDescription: "Instansi, desa, sekolah, dan redaksi tempat para kontak bernaung.",
     colOptedIn: "Bersedia, per kanal",
     orgsNoun: "organisasi",
     anyOrgType: "Semua jenis",
@@ -541,7 +538,6 @@ export const contactsMessages = {
     fWebsite: "Situs web",
 
     groupsTitle: "Grup dan segmen",
-    groupsDescription: "Audiens siaran: grup yang Anda isi sendiri, dan segmen yang mengikuti aturan.",
     groupExplain: "Daftar kontak yang Anda pilih satu per satu.",
     segmentExplain: "Kontak yang cocok dengan aturan (wilayah, jenis organisasi, bahasa, kanal), diperbarui dengan sendirinya.",
     newGroup: "Grup baru",
@@ -591,5 +587,9 @@ export const contactsMessages = {
     ruleTextChannel: "Terjangkau di {values}",
     orJoin: " atau ",
     andJoin: " dan ",
+    searchGroups: "Cari grup dan segmen",
+    noMatchingGroups: "Tidak ada grup atau segmen yang cocok",
+    noOrgDetails: "Belum ada telepon, email, situs web, atau catatan.",
+    duplicatesNoun: "kemungkinan duplikat",
   },
 };

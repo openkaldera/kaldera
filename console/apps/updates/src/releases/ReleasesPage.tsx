@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { Package, Trash2 } from "lucide-react";
+import { ChevronDown, Package, Trash2 } from "lucide-react";
 import { STANDARD_FLAVOR, resourceName, usePermissions, useDeleteRelease, useFleetStations, useReleases, useRollouts, type FleetStation, type Release } from "@openkaldera/sdk";
-import { Badge, ConfirmDialog, Container, CopyButton, EmptyState, ErrorState, IconButton, Flashbar, ListFilter, Loading, PageHeader, Pager, ProportionBar, textMatches, usePaged, type SummaryTone } from "@openkaldera/ui";
+import { Badge, ConfirmDialog, Container, CopyButton, EmptyState, ErrorState, IconButton, ListFilter, Loading, PageHeader, Pager, ProportionBar, Table, Td, textMatches, Th, usePaged, type SummaryTone } from "@openkaldera/ui";
 import { agentLabel, groupReleases, shortHash, versionInUse, type VersionGroup } from "../model";
 import { fmt, useUpdatesT } from "../text";
+import { UploadNote } from "../UploadNote";
 
 export function ReleasesPage() {
   const t = useUpdatesT();
@@ -18,11 +19,6 @@ export function ReleasesPage() {
   return (
     <>
       <PageHeader title={t("releasesTitle")} description={t("releasesDescription")} />
-      <div className="mb-6">
-        <Flashbar tone="info" title={t("uploadTitle")}>
-          {t("uploadBody")}
-        </Flashbar>
-      </div>
       {releases.isPending || stations.isPending || rollouts.isPending ? (
         <Loading />
       ) : failed ? (
@@ -30,6 +26,7 @@ export function ReleasesPage() {
       ) : (
         <Versions releases={releases.data ?? []} stations={stations.data ?? []} inUse={(g) => versionInUse(g.version, rollouts.data ?? [], "", g.flavor)} onRemove={setRemoving} />
       )}
+      {releases.data && releases.data.length > 0 && <UploadNote title={t("uploadTitle")} body={t("uploadBody")} />}
       {removing && (
         <ConfirmDialog
           open
@@ -60,16 +57,36 @@ function Versions({ releases, stations, inUse, onRemove }: { releases: Release[]
           <ProportionBar
             label={t("fleetByVersion")}
             items={[
-              ...versions.map((g, i) => ({ key: g.key, label: g.key, count: g.stations.length, tone: tone(g, i) })),
+              ...versions.map((g, i) => ({ key: g.key, label: g.key, count: g.stations.length, tone: tone(g, i) })).filter((x) => x.count > 0),
               ...(other.length ? [{ key: "__other", label: t("otherVersions"), count: other.length, tone: "warn" as const }] : []),
             ]}
           />
         </Container>
       )}
-      {shown.map((g) => (
-        <VersionCard key={g.key} group={g} newest={newest(g, versions.indexOf(g))} inUse={inUse(g)} onRemove={onRemove} />
-      ))}
-      {versions.length > 10 && <Pager page={pager.page} pageSize={pager.pageSize} total={pager.total} onPage={pager.onPage} noun={t("versionsNoun")} />}
+      {versions.length > 0 && (
+        <Container flush className="overflow-hidden">
+          <Table label={t("releasesTitle")}>
+            <thead>
+              <tr>
+                <Th>{t("fieldVersion")}</Th>
+                <Th>{t("stationPlatform")}</Th>
+                <Th align="right">{t("buildSize")}</Th>
+                <Th>{t("sha256")}</Th>
+                <Th>{t("colUploaded")}</Th>
+                <Th>
+                  <span className="sr-only">{t("colActions")}</span>
+                </Th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((g) => (
+                <VersionRows key={g.key} group={g} newest={newest(g, versions.indexOf(g))} inUse={inUse(g)} onRemove={onRemove} />
+              ))}
+            </tbody>
+          </Table>
+          {versions.length > 10 && <Pager page={pager.page} pageSize={pager.pageSize} total={pager.total} onPage={pager.onPage} noun={t("versionsNoun")} />}
+        </Container>
+      )}
       {other.length > 0 && (
         <Container title={t("otherVersions")} description={t("otherVersionsHint")}>
           <StationChips stations={other} label={t("otherVersions")} withVersion />
@@ -79,56 +96,72 @@ function Versions({ releases, stations, inUse, onRemove }: { releases: Release[]
   );
 }
 
-function VersionCard({ group: g, newest, inUse, onRemove }: { group: VersionGroup; newest: boolean; inUse: boolean; onRemove: (r: Release) => void }) {
+function VersionRows({ group: g, newest, inUse, onRemove }: { group: VersionGroup; newest: boolean; inUse: boolean; onRemove: (r: Release) => void }) {
   const t = useUpdatesT();
+  const [open, setOpen] = useState(false);
   const buildName = (b: Release) => b.name || resourceName("agent_release", b.flavor, b.version, b.platform);
   const perms = usePermissions(g.builds.map(buildName), ["fleet.releases.delete"]);
   return (
-    <Container
-      title={
-        <span className="flex flex-wrap items-center gap-2">
-          <span className="font-mono">{g.version}</span>
-          {g.flavor !== STANDARD_FLAVOR && <Badge tone="info">{t("flavorBadge", { flavor: g.flavor })}</Badge>}
-          {newest && <Badge tone="ok">{t("newest")}</Badge>}
-          {inUse && <Badge tone="info">{t("inRollout")}</Badge>}
-        </span>
-      }
-      description={[t("versionStations", { count: g.stations.length }), g.uploadedAt ? t("versionUploaded", { when: fmt.dateTime(g.uploadedAt) }) : ""].filter(Boolean).join(" · ")}
-    >
-      <div className="flex flex-col gap-5">
-        <ul aria-label={t("buildsLabel", { version: g.key })} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {g.builds.map((b) => (
-            <li key={b.platform} className="flex flex-col gap-2 rounded-lg bg-surface-2 p-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-sm font-medium text-fg">{b.platform}</span>
-                <span className="type-caption tabular-nums text-fg-muted">{fmt.bytes(b.size)}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="type-caption text-fg-muted">{t("sha256")}</span>
-                <code className="truncate font-mono text-xs text-fg" title={b.sha256}>
-                  {shortHash(b.sha256)}
-                </code>
-                <CopyButton text={b.sha256} label={t("copySha", { version: agentLabel(b.flavor, b.version), platform: b.platform })} />
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="type-caption text-fg-muted">{t("buildUploaded", { when: b.uploaded_at ? fmt.ago(b.uploaded_at) : "—", who: b.uploaded_by || "—" })}</span>
-                {perms.can("fleet.releases.delete", buildName(b) ?? "") && (
-                  <IconButton
-                    variant="ghost"
-                    icon={Trash2}
-                    label={t("deleteBuild", { version: agentLabel(b.flavor, b.version), platform: b.platform })}
-                    disabled={inUse}
-                    disabledReason={t("deleteInUse")}
-                    onClick={() => onRemove(b)}
-                  />
+    <>
+      {g.builds.map((b, i) => (
+        <tr key={b.platform}>
+          <Td>
+            {i > 0 ? (
+              <span className="sr-only">{g.key}</span>
+            ) : (
+              <>
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono font-semibold">{g.version}</span>
+                  {g.flavor !== STANDARD_FLAVOR && <Badge>{t("flavorBadge", { flavor: g.flavor })}</Badge>}
+                  {newest && <Badge tone="ok">{t("newest")}</Badge>}
+                  {inUse && <Badge tone="info">{t("inRollout")}</Badge>}
+                </span>
+                {g.stations.length > 0 ? (
+                  <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="mt-0.5 inline-flex min-h-6 items-center gap-1 rounded-sm text-xs text-link hover:underline">
+                    {t("versionStations", { count: g.stations.length })}
+                    <ChevronDown aria-hidden className={`size-3.5 ${open ? "rotate-180" : ""}`} />
+                  </button>
+                ) : (
+                  <span className="mt-0.5 block text-xs text-fg-muted">{t("versionStations", { count: 0 })}</span>
                 )}
-              </div>
-            </li>
-          ))}
-        </ul>
-        {g.stations.length > 0 && <StationChips stations={g.stations} label={t("stationsOnVersion", { version: g.key })} />}
-      </div>
-    </Container>
+              </>
+            )}
+          </Td>
+          <Td mono>{b.platform}</Td>
+          <Td align="right" className="whitespace-nowrap">{fmt.bytes(b.size)}</Td>
+          <Td>
+            <span className="flex items-center gap-2">
+              <code className="font-mono text-xs" title={b.sha256}>
+                {shortHash(b.sha256)}
+              </code>
+              <CopyButton variant="ghost" text={b.sha256} label={t("copySha", { version: agentLabel(b.flavor, b.version), platform: b.platform })} />
+            </span>
+          </Td>
+          <Td className="text-fg-muted">
+            <span title={b.uploaded_at ? fmt.dateTime(b.uploaded_at) : undefined}>{t("buildUploaded", { when: b.uploaded_at ? fmt.ago(b.uploaded_at) : "—", who: b.uploaded_by || "—" })}</span>
+          </Td>
+          <Td align="right">
+            {perms.can("fleet.releases.delete", buildName(b) ?? "") && (
+              <IconButton
+                variant="ghost"
+                icon={Trash2}
+                label={t("deleteBuild", { version: agentLabel(b.flavor, b.version), platform: b.platform })}
+                disabled={inUse}
+                disabledReason={t("deleteInUse")}
+                onClick={() => onRemove(b)}
+              />
+            )}
+          </Td>
+        </tr>
+      ))}
+      {open && (
+        <tr>
+          <Td colSpan={6}>
+            <StationChips stations={g.stations} label={t("stationsOnVersion", { version: g.key })} />
+          </Td>
+        </tr>
+      )}
+    </>
   );
 }
 
@@ -141,7 +174,6 @@ function StationChips({ stations, label, withVersion }: { stations: FleetStation
       <ul aria-label={label} className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
         {stations
           .filter((s) => textMatches(query, `${s.station_id} ${s.platform} ${s.agent_version}`))
-          .sort((a, b) => a.station_id.localeCompare(b.station_id))
           .sort((a, b) => a.station_id.localeCompare(b.station_id))
           .map((s) => (
             <li key={s.station_id}>

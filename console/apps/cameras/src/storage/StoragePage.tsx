@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { HardDrive } from "lucide-react";
 import { formatDateTime } from "@openkaldera/i18n";
 import { useMediaStreams, useMediaUsage, useStorage, type MediaStream, type MediaUsage } from "@openkaldera/sdk";
-import { Container, EmptyState, ErrorState, Loading, PageHeader, StatTile, buttonClass } from "@openkaldera/ui";
+import { Card, CardHeader, EmptyState, ErrorState, FigureStrip, Loading, PageHeader, Pager, Table, Td, Th, buttonClass, usePaged } from "@openkaldera/ui";
 import { bytesPerDay, cameraName, isStill, storageSummary } from "../model";
 import { fmt, useCamerasT } from "../text";
 import { cameraPath } from "../links";
@@ -23,7 +23,6 @@ export function StoragePage() {
     <>
       <PageHeader
         title={t("storageTitle")}
-        description={t("storageDescription")}
         actions={
           <Link to="/storage" className={buttonClass("secondary")}>
             <HardDrive aria-hidden className="size-4" />
@@ -48,6 +47,7 @@ function Body({ list }: { list: MediaStream[] }) {
   const t = useCamerasT();
   const rt = useRecT();
   const s = storageSummary(list);
+  const { rows, pager } = usePaged(s.rows, "");
   const stores = useStorage();
   const platformBytes = (stores.data?.stores ?? []).filter((x) => x.configured).reduce((n, x) => n + x.bytes, 0);
   const win = useMemo(() => {
@@ -61,59 +61,64 @@ function Body({ list }: { list: MediaStream[] }) {
     86_400,
   );
   return (
-    <>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        <StatTile label={t("statStored")} value={fmt.bytes(s.bytes)} hint={t("statStoredHint", { count: s.files })} />
-        <StatTile label={t("statLast24h")} value={fmt.bytes(s.day)} hint={t("statCameras", { count: list.length })} />
-        <StatTile label={t("statPerYear")} value={fmt.bytes(s.perYear)} hint={t("statPerYearHint")} />
-        <StatTile label={t("statAverage")} value={s.files ? fmt.bytes(s.bytes / s.files) : "–"} hint={t("statAverageHint")} />
-        <StatTile label={rt("statCameraShare")} value={platformBytes ? fmt.pct(s.bytes / platformBytes) : "–"} hint={platformBytes ? rt("statCameraShareHint", { total: fmt.bytes(platformBytes) }) : undefined} />
+    <div className="flex flex-col gap-[var(--d-gap)]">
+      <FigureStrip
+        label={t("storageTitle")}
+        items={[
+          { label: t("statStored"), lead: true, value: fmt.bytes(s.bytes), hint: t("statStoredHint", { count: s.files }) },
+          { label: t("statLast24h"), value: fmt.bytes(s.day), hint: t("statCameras", { count: list.length }) },
+          { label: t("statPerYear"), value: fmt.bytes(s.perYear), hint: t("statPerYearHint") },
+          { label: rt("statCameraShare"), value: platformBytes ? fmt.pct(s.bytes / platformBytes) : "–", hint: platformBytes ? rt("statCameraShareHint", { total: fmt.bytes(platformBytes) }) : undefined },
+        ]}
+      />
+      <div className={usage.data ? "grid gap-[var(--d-gap)] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]" : "grid"}>
+        {usage.data && <Projection list={list} usage={usage.data} store={stores.data?.stores.find((x) => x.id === "segments")} />}
+        <Card>
+          <CardHeader title={t("addedTitle", { days: DAYS })} />
+          <div className="px-4 pb-4">
+            {usage.isPending ? <Loading /> : usage.isError ? <ErrorState error={usage.error} onRetry={() => usage.refetch()} /> : <DayBytes height={180} days={bytesPerDay(usage.data.streams, win.from, win.to)} />}
+          </div>
+        </Card>
       </div>
-
-      <Container className="mt-6" title={t("addedTitle", { days: DAYS })} description={t("addedDescription")}>
-        {usage.isPending ? <Loading /> : usage.isError ? <ErrorState error={usage.error} onRetry={() => usage.refetch()} /> : <DayBytes days={bytesPerDay(usage.data.streams, win.from, win.to)} />}
-      </Container>
-
-      {usage.data && <Projection list={list} usage={usage.data} store={stores.data?.stores.find((x) => x.id === "segments")} />}
-
-      <Container className="mt-6" title={t("perCameraTitle")} description={t("perCameraDescription")} flush>
-        <table className="w-full text-sm">
-          <thead className="text-start text-xs text-fg-muted">
-            <tr className="border-b border-line">
-              <th scope="col" className="px-5 py-2 text-start font-medium">{t("colCamera")}</th>
-              <th scope="col" className="px-3 py-2 text-start font-medium">{t("colShare")}</th>
-              <th scope="col" className="px-3 py-2 text-end font-medium">{t("colStored")}</th>
-              <th scope="col" className="px-3 py-2 text-end font-medium">{t("colLast24h")}</th>
-              <th scope="col" className="px-5 py-2 text-end font-medium">{t("colPerYear")}</th>
+      <Card>
+        <CardHeader title={t("perCameraTitle")} description={t("storageNote")} />
+        <Table label={t("perCameraTitle")}>
+          <thead>
+            <tr>
+              <Th>{t("colCamera")}</Th>
+              <Th width="28%">{t("colShare")}</Th>
+              <Th align="right">{t("colStored")}</Th>
+              <Th align="right">{t("colLast24h")}</Th>
+              <Th align="right">{t("colPerYear")}</Th>
             </tr>
           </thead>
           <tbody>
-            {s.rows.map(({ stream: c, share, perYear }) => (
-              <tr key={c.sid} className="border-b border-line last:border-0">
-                <td className="px-5 py-2.5">
+            {rows.map(({ stream: c, share, perYear }) => (
+              <tr key={c.sid}>
+                <Td>
                   <Link to={`../${cameraPath(c.sid)}`} relative="path" className="font-medium text-fg hover:underline">
                     {cameraName(c)}
                   </Link>
-                  <p className="text-xs text-fg-muted">
+                  <span className="block text-xs text-fg-muted">
                     {c.station} · {isStill(c) ? t("kindStills") : t("kindClips")} · {t("frameCount", { count: c.files })}
-                  </p>
-                </td>
-                <td className="w-1/4 px-3 py-2.5">
-                  <div className="flex items-center gap-2">
-                    <span aria-hidden className="h-2 rounded-sm bg-accent/80" style={{ width: `${share * 100}%`, minWidth: 2 }} />
-                    <span className="tabular-nums text-fg-muted">{fmt.pct(share)}</span>
-                  </div>
-                </td>
-                <td className="px-3 py-2.5 text-end tabular-nums">{fmt.bytes(c.bytes)}</td>
-                <td className="px-3 py-2.5 text-end tabular-nums">{fmt.bytes(c.bytes_24h)}</td>
-                <td className="px-5 py-2.5 text-end tabular-nums">{fmt.bytes(perYear)}</td>
+                  </span>
+                </Td>
+                <Td>
+                  <span className="grid grid-cols-[minmax(3rem,1fr)_3rem] items-center gap-2">
+                    <span aria-hidden className="h-2 rounded-sm bg-surface-2"><span className="block h-2 rounded-sm bg-accent/80" style={{ width: `${share * 100}%`, minWidth: 2 }} /></span>
+                    <span className="text-end tabular-nums text-fg-muted">{fmt.pct(share)}</span>
+                  </span>
+                </Td>
+                <Td align="right"><span className="tabular-nums">{fmt.bytes(c.bytes)}</span></Td>
+                <Td align="right"><span className="tabular-nums">{fmt.bytes(c.bytes_24h)}</span></Td>
+                <Td align="right"><span className="tabular-nums">{fmt.bytes(perYear)}</span></Td>
               </tr>
             ))}
           </tbody>
-        </table>
-      </Container>
-      <p className="mt-3 text-xs text-fg-muted">{t("storageNote")}</p>
-    </>
+        </Table>
+        {s.rows.length > 25 && <Pager {...pager} noun={t("camerasNoun")} />}
+      </Card>
+    </div>
   );
 }
 
@@ -138,15 +143,18 @@ function Projection({ list, usage, store }: { list: MediaStream[]; usage: MediaU
     const otherPerDay = Math.max(0, (store?.growth_per_day ?? cameraPerDay) - cameraPerDay);
     return { capacity, ...projectStorage({ now, capacity, used, otherPerDay, flows, deleteDelayDays: r?.defaults.delete_delay_days ?? 0, years: YEARS }) };
   }, [list, usage, store, r, now]);
-  if (retention.isPending) return null;
+  if (retention.isPending) return <Card><Loading /></Card>;
   const verdict = p.capacity <= 0 ? t("projNoCapacity") : p.full ? t("projAlready") : p.fullAt !== null ? t("projFull", { date: formatDateTime(p.fullAt, { dateStyle: "medium" }) }) : t("projNotFull", { years: YEARS });
   return (
-    <Container className="mt-6" title={t("projTitle")} description={t("projHint")}>
-      <p className={`mb-2 text-sm font-medium ${p.fullAt !== null ? "text-bad" : "text-fg"}`}>{verdict}</p>
-      <ProjectionChart p={p} capacity={p.capacity} verdict={verdict} />
-      <p className="mt-2 text-xs text-fg-muted">
-        {!r ? t("projNoRetention") : p.cameraPlateau === null ? t("projGrows") : t("projPlateau", { bytes: fmt.bytes(p.cameraPlateau) })}
-      </p>
-    </Container>
+    <Card>
+      <CardHeader title={t("projTitle")} description={t("projHint")} />
+      <div className="px-4 pb-4">
+        <p className={`mb-3 text-lg font-semibold ${p.fullAt !== null ? "text-bad" : "text-fg"}`}>{verdict}</p>
+        <ProjectionChart p={p} capacity={p.capacity} verdict={verdict} height={180} />
+        <p className="mt-2 text-xs text-fg-muted">
+          {!r ? t("projNoRetention") : p.cameraPlateau === null ? t("projGrows") : t("projPlateau", { bytes: fmt.bytes(p.cameraPlateau) })}
+        </p>
+      </div>
+    </Card>
   );
 }

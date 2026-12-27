@@ -1,44 +1,52 @@
-import { useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useId, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { Table2, LineChart } from "lucide-react";
 import { formatDateTime } from "@openkaldera/app-sdk";
 import { Button } from "@openkaldera/ui";
 import { useGT } from "../shared/frame";
-import { niceTicks, num, useWidth } from "../shared/ui";
+import { niceTicks, num, spread, useWidth } from "../shared/ui";
 
 type V = (number | null)[];
-export type StackPanel =
-  | { id: string; label: string; unit: string; kind: "bars"; values: V; err?: V; dots?: V; color: string; thresholds?: { value: number; label: string; tone: "warn" | "bad" }[]; digits?: number }
-  | { id: string; label: string; unit: string; kind: "line"; values: V; lo?: V; hi?: V; color: string; digits?: number }
-  | { id: string; label: string; unit: string; kind: "stack"; series: { label: string; color: string; values: V }[]; digits?: number }
-  | { id: string; label: string; unit: string; kind: "missing"; reason: string };
-export type StackMarker = { day: number; label: string; color: string };
+type Threshold = { value: number; label: string; tone: "warn" | "bad" };
+export type StackPanel = { id: string; label: string; unit: string; digits?: number; /** Height in pixels, or its share of the stack's height. */ size?: number } & (
+  | { kind: "bars"; values: V; err?: V; dots?: V; color: string; thresholds?: Threshold[] }
+  | { kind: "line"; values: V; lo?: V; hi?: V; color: string }
+  | { kind: "stack"; series: { label: string; color: string; values: V }[] }
+);
+export type StackMarker = { day: number; kind: string; label: string; color: string };
 
 const PAD_L = 56;
-const PAD_R = 12;
+const TOP = 24;
+const BOTTOM = 6;
+const AXIS = 22;
+const FOOT = 44;
+const EMPTY = 44;
 
-function valuesOf(p: StackPanel): number[] {
-  switch (p.kind) {
-    case "bars":
-      return [...p.values.map((v, i) => (v ?? 0) + (p.err?.[i] ?? 0)), ...(p.dots ?? []).map((v) => v ?? 0), ...(p.thresholds ?? []).map((t) => t.value)];
-    case "line":
-      return [...p.values, ...(p.hi ?? [])].map((v) => v ?? 0);
-    default:
-      return [0];
-  }
+const some = (v?: V): v is V => !!v?.some((x) => x !== null && x !== undefined);
+const numbers = (...vs: (V | undefined)[]) => vs.flatMap((v) => (v ?? []).filter((x): x is number => x !== null && x !== undefined));
+
+function numbersOf(p: StackPanel): number[] {
+  if (p.kind === "bars") return numbers(p.values.map((v, i) => (v === null ? null : v + (p.err?.[i] ?? 0))), p.dots);
+  if (p.kind === "line") return numbers(p.values, p.lo, p.hi);
+  const n = Math.max(0, ...p.series.map((s) => s.values.length));
+  return Array.from({ length: n }, (_, i) => p.series.reduce((a, s) => a + (s.values[i] ?? 0), 0));
 }
 
 /**
- * Daily series on one time axis, one panel per measure, with event markers drawn across every panel and a
- * crosshair (pointer or arrow keys) that reads every panel's value on a day. A table view lists the same values. With `height` the panels share that many pixels; without it each has its own.
+ * Daily series on one time axis, one panel per measure, with events drawn across every panel and a crosshair (pointer
+ * or arrow keys) that reads every panel's value on a day. A table view lists the same values. With `height` the panels
+ * share that many pixels; without it each has its own.
  */
 export function TimeStack({ days, panels, markers = [], label, height }: { days: string[]; panels: StackPanel[]; markers?: StackMarker[]; label: string; height?: number }) {
   const t = useGT();
+  const hint = useId();
   const [ref, w] = useWidth<HTMLDivElement>();
   const [at, setAt] = useState<number | null>(null);
   const [table, setTable] = useState(false);
   const W = Math.max(300, w || 640);
   const n = days.length;
-  const colW = (W - PAD_L - PAD_R) / Math.max(1, n);
+  const names = panels.flatMap((p) => (p.kind === "bars" ? (p.thresholds ?? []) : [])).flatMap((x) => [`${x.label} ↑`, num(x.value)]);
+  const padR = names.length ? 12 + Math.max(...names.map((s) => s.length)) * 6.8 : 12;
+  const colW = (W - PAD_L - padR) / Math.max(1, n);
   const x = (i: number) => PAD_L + (i + 0.5) * colW;
   const pick = (e: PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -53,159 +61,188 @@ export function TimeStack({ days, panels, markers = [], label, height }: { days:
   };
   const dayText = (d: string) => formatDateTime(`${d}T00:00:00Z`, { day: "numeric", month: "short", timeZone: "UTC" });
   const read = (p: StackPanel, i: number): string => {
-    const d = p.kind === "missing" ? 0 : (p.digits ?? 0);
-    switch (p.kind) {
-      case "bars": {
-        const v = p.values[i];
-        return v === null || v === undefined ? "—" : `${num(v, d)}${p.err?.[i] ? ` ± ${num(p.err[i]!, d)}` : ""} ${p.unit}`;
-      }
-      case "line": {
-        const v = p.values[i];
-        return v === null || v === undefined ? "—" : `${num(v, d)} ${p.unit}`;
-      }
-      case "stack":
-        return p.series.map((s) => `${s.label} ${num(s.values[i] ?? 0, d)}`).join(" · ");
-      default:
-        return "—";
-    }
+    const d = p.digits ?? 0;
+    if (p.kind === "stack") return p.series.map((s) => `${s.label} ${num(s.values[i] ?? 0, d)}`).join(" · ");
+    const v = p.values[i];
+    if (v === null || v === undefined) return "—";
+    const e = p.kind === "bars" ? p.err?.[i] : null;
+    return `${num(v, d)}${e ? ` ± ${num(e, d)}` : ""}`;
   };
-  const names = [...new Map(markers.map((m) => [m.label, m])).values()].slice(0, 8);
-  const heights = shareHeight(panels, height === undefined ? undefined : height - TOOLBAR - (names.length ? KEY_LINE : 0));
+  const eventsOn = (i: number) => markers.filter((m) => m.day === i).map((m) => `${m.kind}: ${m.label}`).join(" · ");
+  const heights = shareHeight(panels, height === undefined ? undefined : height - AXIS - FOOT);
+  const step = Math.max(1, Math.ceil(n / Math.max(2, Math.floor((W - PAD_L - padR) / 90))));
+  const drawn = panels.some((p) => numbersOf(p).length > 0);
+  const events = at === null ? "" : eventsOn(at);
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p data-figure-skip className="text-xs text-fg-muted">{at !== null && days[at] ? t("readingOn", { day: dayText(days[at]) }) : t("stackHint")}</p>
-        <Button size="sm" variant="ghost" onClick={() => setTable(!table)}>
-          {table ? <LineChart aria-hidden className="size-4" /> : <Table2 aria-hidden className="size-4" />}
-          {table ? t("showChart") : t("showTable")}
-        </Button>
-      </div>
+    <div ref={ref} className="flex min-w-0 flex-col gap-2">
       {table ? (
-        <div className="max-h-[32rem] overflow-auto rounded-md">
+        <div style={{ maxHeight: height === undefined ? 512 : height - FOOT }} className="overflow-auto rounded-md">
           <table className="w-full text-sm">
             <caption className="sr-only">{label}</caption>
             <thead className="sticky top-0 bg-surface-2 text-xs text-fg-muted">
               <tr>
                 <th scope="col" className="px-2 py-1 text-start">{t("day")}</th>
-                {panels.map((p) => <th key={p.id} scope="col" className="px-2 py-1 text-end">{p.label}</th>)}
+                {panels.map((p) => <th key={p.id} scope="col" className="px-2 py-1 text-end">{titleOf(p)}</th>)}
+                {markers.length > 0 && <th scope="col" className="px-2 py-1 text-start">{t("events")}</th>}
               </tr>
             </thead>
             <tbody>
               {days.map((d, i) => (
                 <tr key={d} className="border-t border-line">
-                  <th scope="row" className="px-2 py-1 text-start font-normal">{dayText(d)}</th>
-                  {panels.map((p) => <td key={p.id} className="px-2 py-1 text-end tabular-nums">{read(p, i)}</td>)}
+                  <th scope="row" className="whitespace-nowrap px-2 py-1 text-start font-normal">{dayText(d)}</th>
+                  {panels.map((p) => <td key={p.id} className="whitespace-nowrap px-2 py-1 text-end tabular-nums">{read(p, i)}</td>)}
+                  {markers.length > 0 && <td className="px-2 py-1 text-start text-fg-muted">{eventsOn(i)}</td>}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       ) : (
-        <div ref={ref} role="group" aria-label={label} tabIndex={0} onKeyDown={keys} onPointerMove={pick} onPointerLeave={() => setAt(null)}
+        <div role="group" aria-label={label} aria-describedby={hint} tabIndex={0} onKeyDown={keys} onPointerMove={pick} onPointerLeave={() => setAt(null)}
           className="flex flex-col rounded-md focus-visible:outline-2 focus-visible:outline-accent">
           {panels.map((p, pi) => (
-            <PanelRow key={p.id} p={p} H={heights[pi]!} W={W} n={n} x={x} colW={colW} at={at} markers={markers} last={pi === panels.length - 1} days={days} dayText={dayText} readout={at !== null ? read(p, at) : null} />
+            <PanelRow key={p.id} p={p} H={heights[pi]!} W={W} padR={padR} n={n} x={x} colW={colW} at={at} markers={markers} empty={t("partNoData")} readout={at !== null ? read(p, at) : null} />
           ))}
-          {names.length > 0 && (
-            <ul className="mt-2 flex flex-wrap gap-x-[var(--d-gap)] gap-y-1 ps-14 text-xs text-fg-muted">
-              {names.map((m) => (
-                <li key={m.label} className="flex items-center gap-1.5"><span aria-hidden className="h-3 w-0.5" style={{ background: m.color }} />{m.label}</li>
-              ))}
-            </ul>
+          {drawn && (
+            <svg aria-hidden viewBox={`0 0 ${W} ${AXIS}`} className="block w-full">
+              {days.map((d, i) => (i % step === 0 && (at === null || Math.abs(x(i) - x(at)) > 48) ? (
+                <text key={d} x={x(i)} y={15} fontSize={12} textAnchor="middle" fill="var(--c-fg-subtle)">{dayText(d)}</text>
+              ) : null))}
+              {at !== null && days[at] && <text x={x(at)} y={15} fontSize={12} fontWeight={600} textAnchor="middle" fill="var(--c-fg)">{dayText(days[at])}</text>}
+            </svg>
           )}
+          <p id={hint} className="sr-only">{t("stackHint")}</p>
+          <p className="sr-only" aria-live="polite">{at !== null && days[at] ? `${t("readingOn", { day: dayText(days[at]) })}. ${panels.map((p) => `${titleOf(p)}: ${read(p, at)}`).join(". ")}. ${events}` : ""}</p>
+        </div>
+      )}
+      {drawn && (
+        <div className="flex min-h-7 flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          {events && !table ? <p aria-hidden className="text-xs text-fg">{events}</p> : table ? <span /> : <Key panels={panels} markers={markers} />}
+          <Button size="xs" variant="ghost" onClick={() => setTable(!table)}>
+            {table ? <LineChart aria-hidden className="size-4" /> : <Table2 aria-hidden className="size-4" />}
+            {table ? t("showChart") : t("showTable")}
+          </Button>
         </div>
       )}
     </div>
   );
 }
 
-/** The hint and table button over the panels, and the line of marker names under them. */
-const TOOLBAR = 40;
-const KEY_LINE = 28;
-const ownHeight = (p: StackPanel) => (p.kind === "missing" ? 44 : p.kind === "bars" ? 130 : 100);
+const titleOf = (p: StackPanel) => (p.unit ? `${p.label} (${p.unit})` : p.label);
 
-/** Each panel's height: a missing one keeps its one line of text, the others share the rest in proportion. */
-function shareHeight(panels: StackPanel[], height?: number): number[] {
-  if (height === undefined) return panels.map(ownHeight);
-  const fixed = panels.filter((p) => p.kind === "missing").length * 44;
-  const own = panels.reduce((a, p) => a + ownHeight(p), 0) - fixed;
-  const k = own > 0 ? (height - fixed) / own : 1;
-  return panels.map((p) => (p.kind === "missing" ? 44 : Math.max(64, Math.floor(ownHeight(p) * k))));
+/** What the marks mean, only those drawn. */
+function Key({ panels, markers }: { panels: StackPanel[]; markers: StackMarker[] }) {
+  const t = useGT();
+  const items: { id: string; mark: ReactNode; text: string }[] = [];
+  const block = (color: string, opacity = 1) => <rect x={1} y={3} width={10} height={10} rx={2} fill={color} opacity={opacity} />;
+  const bars = panels.find((p) => p.kind === "bars" && some(p.err));
+  if (bars?.kind === "bars") items.push({ id: "bars", mark: block(bars.color, 0.85), text: t("keyDaily") });
+  if (panels.some((p) => p.kind === "bars" && some(p.dots))) items.push({ id: "dots", mark: <circle cx={6} cy={8} r={3.5} fill="var(--c-surface)" stroke="var(--c-fg)" strokeWidth={1.5} />, text: t("keyTraverse") });
+  if (panels.some((p) => p.kind === "line" && some(p.hi))) items.push({ id: "range", mark: block("var(--c-fg-subtle)", 0.35), text: t("keyRange") });
+  for (const p of panels) if (p.kind === "stack") for (const s of p.series) items.push({ id: `${p.id}-${s.label}`, mark: block(s.color), text: s.label });
+  for (const m of new Map(markers.map((x) => [`${x.kind}-${x.color}`, x])).values()) items.push({ id: `m-${m.kind}-${m.color}`, mark: <line x1={6} x2={6} y1={1} y2={15} stroke={m.color} strokeWidth={2} strokeDasharray="3 2" />, text: m.kind });
+  return (
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted">
+      {items.map((x) => (
+        <li key={x.id} className="flex items-center gap-1.5"><svg aria-hidden width={12} height={16}>{x.mark}</svg>{x.text}</li>
+      ))}
+    </ul>
+  );
 }
 
-function PanelRow({ p, H, W, n, x, colW, at, markers, last, days, dayText, readout }: {
-  p: StackPanel; H: number; W: number; n: number; x: (i: number) => number; colW: number; at: number | null; markers: StackMarker[]; last: boolean; days: string[]; dayText: (d: string) => string; readout: string | null;
+const ownHeight = (p: StackPanel) => (numbersOf(p).length === 0 ? EMPTY : (p.size ?? (p.kind === "bars" ? 130 : 110)));
+
+/** Each panel's height: an empty one keeps its one line of text, the others share the rest in proportion. */
+function shareHeight(panels: StackPanel[], height?: number): number[] {
+  const own = panels.map(ownHeight);
+  if (height === undefined) return own;
+  const fixed = panels.filter((p) => numbersOf(p).length === 0).length * EMPTY;
+  const rest = own.reduce((a, h) => a + h, 0) - fixed;
+  const k = rest > 0 ? (height - fixed) / rest : 1;
+  return panels.map((p, i) => (numbersOf(p).length === 0 ? EMPTY : Math.max(84, Math.floor(own[i]! * k))));
+}
+
+function PanelRow({ p, H, W, padR, n, x, colW, at, markers, empty, readout }: {
+  p: StackPanel; H: number; W: number; padR: number; n: number; x: (i: number) => number; colW: number; at: number | null; markers: StackMarker[]; empty: string; readout: string | null;
 }) {
-  const top = 18;
-  const bottom = last ? 24 : 6;
-  const vals = p.kind === "stack" ? p.series[0] ? p.series[0].values.map((_, i) => p.series.reduce((s, x) => s + (x.values[i] ?? 0), 0)) : [0] : valuesOf(p);
-  const lo = p.kind === "line" ? Math.min(...[...p.values, ...(p.lo ?? [])].filter((v): v is number => v !== null)) : 0;
-  const hiRaw = Math.max(...vals.filter((v) => Number.isFinite(v)), 0);
-  const lo0 = p.kind === "line" && Number.isFinite(lo) ? lo : 0;
-  const hi0 = hiRaw > lo0 ? hiRaw : lo0 + 1;
-  const ticks = [3, 2, 1].map((k) => niceTicks(lo0, hi0, k)).find((ts) => ts.length <= (H < 90 ? 3 : 4)) ?? niceTicks(lo0, hi0, 1);
+  const seen = numbersOf(p);
+  const title = <text x={PAD_L} y={12} fontSize={12} fontWeight={600} fill="var(--c-fg)">{titleOf(p)}</text>;
+  if (seen.length === 0)
+    return (
+      <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" role="img" aria-label={`${titleOf(p)}: ${empty}`}>
+        {title}
+        <text x={PAD_L} y={30} fontSize={12} fill="var(--c-fg-muted)">{empty}</text>
+      </svg>
+    );
+  const max = Math.max(...seen);
+  const all = p.kind === "bars" ? (p.thresholds ?? []) : [];
+  const lowest = Math.min(...all.map((x) => x.value));
+  // A threshold far above the data would flatten it: past twice the largest value it is named at the top edge instead.
+  const inside = (v: number) => v === lowest || v <= max * 2;
+  const lo0 = p.kind === "line" ? Math.min(...seen) : 0;
+  const top0 = Math.max(max, ...all.filter((x) => inside(x.value)).map((x) => x.value));
+  const hi0 = top0 > lo0 ? top0 : lo0 + 1;
+  const ticks = [4, 3, 2, 1].map((k) => niceTicks(lo0, hi0, k)).find((ts) => ts.length <= (H < 110 ? 3 : H < 200 ? 4 : 6)) ?? niceTicks(lo0, hi0, 1);
   const y0 = ticks[0] ?? 0;
   const y1 = ticks[ticks.length - 1] ?? 1;
-  const y = (v: number) => top + (1 - (v - y0) / (y1 - y0 || 1)) * (H - top - bottom);
+  const y = (v: number) => TOP + (1 - (v - y0) / (y1 - y0 || 1)) * (H - TOP - BOTTOM);
   const bw = Math.max(1.5, colW * 0.7);
+  const digits = digitsFor(ticks);
+  const labels = spread(all.map((x) => (inside(x.value) ? y(x.value) : TOP - 10)), 28, H - BOTTOM - 14);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" role="img" aria-label={`${p.label}${readout ? `: ${readout}` : ""}`}>
-      <text x={PAD_L} y={12} fontSize={12} fontWeight={600} fill="var(--c-fg)">{p.unit ? `${p.label} (${p.unit})` : p.label}</text>
-      {readout && <text x={W - PAD_R} y={12} fontSize={12} textAnchor="end" fill="var(--c-fg)">{readout}</text>}
-      {p.kind === "missing" ? (
-        <text x={PAD_L} y={34} fontSize={12} fill="var(--c-fg-muted)">{p.reason}</text>
-      ) : (
-        <>
-          {ticks.map((v) => (
-            <g key={v}>
-              <line x1={PAD_L} x2={W - PAD_R} y1={y(v)} y2={y(v)} stroke="var(--c-line)" />
-              <text x={PAD_L - 6} y={y(v) + 4} fontSize={12} textAnchor="end" fill="var(--c-fg-subtle)">{num(v, digitsFor(ticks))}</text>
-            </g>
+    <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" role="img" aria-label={`${titleOf(p)}${readout ? `: ${readout}` : ""}`}>
+      {title}
+      {readout && <text x={W - padR} y={12} fontSize={12} fontWeight={600} textAnchor="end" fill="var(--c-fg)">{readout}</text>}
+      {ticks.map((v) => (
+        <g key={v}>
+          <line x1={PAD_L} x2={W - padR} y1={y(v)} y2={y(v)} stroke="var(--c-line)" />
+          <text x={PAD_L - 8} y={y(v) + 4} fontSize={12} textAnchor="end" fill="var(--c-fg-subtle)">{num(v, digits)}</text>
+        </g>
+      ))}
+      {markers.map((m, i) => (
+        <line key={i} x1={x(m.day)} x2={x(m.day)} y1={TOP} y2={H - BOTTOM} stroke={m.color} strokeWidth={1} strokeDasharray="4 3"><title>{`${m.kind}: ${m.label}`}</title></line>
+      ))}
+      {all.map((th, i) => {
+        const color = th.tone === "bad" ? "var(--c-bad)" : "var(--c-warn)";
+        const on = inside(th.value);
+        return (
+          <g key={th.label}>
+            {on && <line x1={PAD_L} x2={W - padR} y1={y(th.value)} y2={y(th.value)} stroke={color} />}
+            <text x={W - padR + 6} y={labels[i]! + 4} fontSize={12} fill={color}>{on ? th.label : `${th.label} ↑`}</text>
+            <text x={W - padR + 6} y={labels[i]! + 17} fontSize={12} fill="var(--c-fg-muted)">{num(th.value)}</text>
+          </g>
+        );
+      })}
+      {p.kind === "bars" && (
+        <g>
+          {p.values.map((v, i) => v === null ? null : (
+            <rect key={i} x={x(i) - bw / 2} y={y(v)} width={bw} height={Math.max(0, y(y0) - y(v))} fill={p.color} opacity={0.85} rx={1} />
           ))}
-          {markers.map((m, i) => (
-            <line key={i} x1={x(m.day)} x2={x(m.day)} y1={top - 2} y2={H - bottom} stroke={m.color} strokeWidth={1.5} strokeDasharray="4 2" />
-          ))}
-          {p.kind === "bars" && (
-            <g>
-              {p.values.map((v, i) => v === null ? null : (
-                <rect key={i} x={x(i) - bw / 2} y={y(v)} width={bw} height={Math.max(0, y(y0) - y(v))} fill={p.color} opacity={0.85} rx={1} />
-              ))}
-              {p.err?.map((e, i) => { const v = p.values[i]; return e && v !== null && v !== undefined ? <line key={i} x1={x(i)} x2={x(i)} y1={y(v + e)} y2={y(Math.max(y0, v - e))} stroke="var(--c-fg)" strokeWidth={1} /> : null; })}
-              {p.dots?.map((d, i) => d === null ? null : <circle key={i} cx={x(i)} cy={y(d)} r={3.5} fill="var(--c-surface)" stroke="var(--c-fg)" strokeWidth={1.5} />)}
-              {p.thresholds?.map((th) => (
-                <g key={th.label}>
-                  <line x1={PAD_L} x2={W - PAD_R} y1={y(th.value)} y2={y(th.value)} stroke={th.tone === "bad" ? "var(--c-bad)" : "var(--c-warn)"} strokeDasharray="6 3" strokeWidth={1.5} />
-                  <text x={PAD_L + 4} y={y(th.value) < top + 14 ? y(th.value) + 13 : y(th.value) - 3} fontSize={12} fill={th.tone === "bad" ? "var(--c-bad)" : "var(--c-warn)"}>{th.label}</text>
-                </g>
-              ))}
-            </g>
-          )}
-          {p.kind === "line" && (
-            <g>
-              {p.lo && p.hi && <path d={band(p.lo, p.hi, x, y)} fill={p.color} opacity={0.15} />}
-              <path d={path(p.values, x, y)} fill="none" stroke={p.color} strokeWidth={2} />
-              {p.values.map((v, i) => v === null ? null : <circle key={i} cx={x(i)} cy={y(v)} r={2} fill={p.color} />)}
-            </g>
-          )}
-          {p.kind === "stack" && (
-            <g>
-              {Array.from({ length: n }, (_, i) => {
-                let base = 0;
-                return p.series.map((s) => {
-                  const v = s.values[i] ?? 0;
-                  const r = <rect key={`${s.label}-${i}`} x={x(i) - bw / 2} y={y(base + v)} width={bw} height={Math.max(0, y(base) - y(base + v))} fill={s.color} />;
-                  base += v;
-                  return r;
-                });
-              })}
-            </g>
-          )}
-          {at !== null && <line x1={x(at)} x2={x(at)} y1={top - 2} y2={H - bottom} stroke="var(--c-fg)" strokeWidth={1} />}
-          {last && days.map((d, i) => (i % Math.max(1, Math.ceil(n / Math.max(2, Math.floor(W / 90)))) === 0 ? (
-            <text key={d} x={x(i)} y={H - 6} fontSize={12} textAnchor="middle" fill="var(--c-fg-subtle)">{dayText(d)}</text>
-          ) : null))}
-        </>
+          {p.err?.map((e, i) => { const v = p.values[i]; return e && v !== null && v !== undefined ? <line key={i} x1={x(i)} x2={x(i)} y1={y(v + e)} y2={y(Math.max(y0, v - e))} stroke="var(--c-fg)" strokeWidth={1} /> : null; })}
+          {p.dots?.map((d, i) => d === null ? null : <circle key={i} cx={x(i)} cy={y(d)} r={3.5} fill="var(--c-surface)" stroke="var(--c-fg)" strokeWidth={1.5} />)}
+        </g>
       )}
+      {p.kind === "line" && (
+        <g>
+          {p.lo && p.hi && <path d={band(p.lo, p.hi, x, y)} fill={p.color} opacity={0.15} />}
+          <path d={path(p.values, x, y)} fill="none" stroke={p.color} strokeWidth={2} />
+          {p.values.map((v, i) => v === null ? null : <circle key={i} cx={x(i)} cy={y(v)} r={2} fill={p.color} />)}
+        </g>
+      )}
+      {p.kind === "stack" && (
+        <g>
+          {Array.from({ length: n }, (_, i) => {
+            let base = 0;
+            return p.series.map((s) => {
+              const v = s.values[i] ?? 0;
+              const r = <rect key={`${s.label}-${i}`} x={x(i) - bw / 2} y={y(base + v)} width={bw} height={Math.max(0, y(base) - y(base + v))} fill={s.color} />;
+              base += v;
+              return r;
+            });
+          })}
+        </g>
+      )}
+      {at !== null && <line x1={x(at)} x2={x(at)} y1={TOP} y2={H - BOTTOM} stroke="var(--c-fg)" strokeWidth={1} />}
     </svg>
   );
 }
@@ -224,10 +261,17 @@ function path(v: V, x: (i: number) => number, y: (v: number) => number) {
   return d;
 }
 
+/** The day's range, broken where a day has none. */
 function band(lo: V, hi: V, x: (i: number) => number, y: (v: number) => number) {
-  const idx = lo.map((v, i) => (v !== null && hi[i] !== null ? i : -1)).filter((i) => i >= 0);
-  if (idx.length < 2) return "";
-  return `M${idx.map((i) => `${x(i)},${y(hi[i]!)}`).join(" L")} L${[...idx].reverse().map((i) => `${x(i)},${y(lo[i]!)}`).join(" L")} Z`;
+  const runs: number[][] = [];
+  let run: number[] = [];
+  lo.forEach((v, i) => {
+    if (v !== null && hi[i] !== null && hi[i] !== undefined) {
+      if (run.length === 0) runs.push(run);
+      run.push(i);
+    } else run = [];
+  });
+  return runs.filter((r) => r.length > 1).map((r) => `M${r.map((i) => `${x(i)},${y(hi[i]!)}`).join(" L")} L${[...r].reverse().map((i) => `${x(i)},${y(lo[i]!)}`).join(" L")} Z`).join(" ");
 }
 
 function digitsFor(ticks: number[]) {

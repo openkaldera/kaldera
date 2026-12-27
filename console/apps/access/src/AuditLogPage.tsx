@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useT } from "@openkaldera/app-sdk";
 import { auditActionOptions, auditName, useAuditPage } from "@openkaldera/sdk";
-import { Container, EmptyState, ErrorState, inputClass, Loading, PageHeader, Pager, Select } from "@openkaldera/ui";
+import { Container, EmptyState, ErrorState, Loading, PageHeader, Pager, Select } from "@openkaldera/ui";
 import { accessMessages } from "./messages";
 import { AuditTable } from "./AuditTable";
 import { Requires } from "./shared";
@@ -17,7 +17,7 @@ export function AuditLogPage() {
   const t = useT(accessMessages);
   return (
     <>
-      <PageHeader title={t("auditLog")} description={t("auditDescription")} />
+      <PageHeader title={t("auditLog")} />
       <Requires permission="iam.audit.read">
         <AuditLog />
       </Requires>
@@ -49,25 +49,16 @@ function AuditLog() {
   const { events, total, actors, actions } = audit.data;
   return (
     <Container flush>
-      <div className="flex flex-wrap items-end gap-4 p-4">
-        <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium text-fg">{t("filterActor")}</span>
-          <Select value={actor} onChange={(e) => filter(() => setActor(e.target.value))} options={[{ value: "", label: t("anyActor") }, ...actors.map((a) => ({ value: a, label: auditName(a) }))]} />
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium text-fg">{t("filterAction")}</span>
-          <Select value={action} onChange={(e) => filter(() => setAction(e.target.value))} options={auditActionOptions(actions, t("anyAction"))} />
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium text-fg">{t("filterWhen")}</span>
-          <select className={inputClass} value={when === null ? "" : String(when)} onChange={(e) => filter(() => setWhen(e.target.value === "" ? null : Number(e.target.value)))}>
-            {WHEN.map((w) => (
-              <option key={w.key} value={w.hours === null ? "" : String(w.hours)}>
-                {t(w.key)}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div className="flex flex-wrap items-center gap-3 p-4">
+        <Select width="auto" aria-label={t("filterActor")} value={actor} onChange={(e) => filter(() => setActor(e.target.value))} options={[{ value: "", label: t("anyActor") }, ...actors.map((a) => ({ value: a, label: auditName(a) }))]} />
+        <Select width="auto" aria-label={t("filterAction")} value={action} onChange={(e) => filter(() => setAction(e.target.value))} options={auditActionOptions(actions, t("anyAction"))} />
+        <Select
+          width="auto"
+          aria-label={t("filterWhen")}
+          value={when === null ? "" : String(when)}
+          onChange={(e) => filter(() => setWhen(e.target.value === "" ? null : Number(e.target.value)))}
+          options={WHEN.map((w) => ({ value: w.hours === null ? "" : String(w.hours), label: t(w.key) }))}
+        />
       </div>
       {total === 0 ? (
         <EmptyState headingLevel={2} title={t("noEventsMatch")} description={t("noEventsMatchBody")} />

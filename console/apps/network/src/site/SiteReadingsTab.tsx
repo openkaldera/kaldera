@@ -20,7 +20,7 @@ export function SiteReadingsTab({ doc, siteId, recordReason }: { doc: NetworkDoc
       title={t("readingsTitle")}
       description={t("readingsDescription")}
       actions={
-        <Button variant="primary" onClick={() => setReading(true)} disabled={!!recordReason} disabledReason={recordReason}>
+        <Button onClick={() => setReading(true)} disabled={!!recordReason} disabledReason={recordReason}>
             <Plus aria-hidden className="size-4" />
           {t("recordReading")}
         </Button>

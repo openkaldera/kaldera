@@ -12,15 +12,12 @@ export function SiteCameras({ feeds, canManage }: { feeds: LiveFeed[]; canManage
   const state = useLiveStateText();
   return (
     <>
-      <div className="mb-[var(--d-gap)] flex items-center justify-between gap-[var(--d-gap-s)]">
-        <p className="text-sm text-fg-muted">{t("camerasIntro")}</p>
-        {canManage && (
-          <Link to="/cameras/live" className={buttonClass("secondary", "sm")}>
-            <Settings aria-hidden className="size-4" />
-            {t("camerasManage")}
-          </Link>
-        )}
-      </div>
+      {canManage && (
+        <Link to="/cameras/live" className={`${buttonClass("secondary", "sm")} self-end`}>
+          <Settings aria-hidden className="size-4" />
+          {t("camerasManage")}
+        </Link>
+      )}
       <ul className="grid gap-[var(--d-gap)] md:grid-cols-2">
         {feeds.map((f) => (
           <li key={f.id} className="overflow-hidden rounded-xl bg-surface">

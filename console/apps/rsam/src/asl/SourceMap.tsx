@@ -1,15 +1,16 @@
 /**
  * The volcano map: the source track coloured by time and sized by amplitude, each window's uncertainty ellipse, the
- * search grid, the ASL stations, the lahar rivers' channels and the observation posts.
+ * search grid, the ASL stations, the lahar rivers' channels and the observation posts near the grid.
  */
 import { displayZone, zoneName } from "@openkaldera/app-sdk";
-import { GeoMap, type MapPoint } from "@openkaldera/ui";
+import { GeoMap, useSmallScreen, type MapPoint } from "@openkaldera/ui";
 import type { Grid, Location, Post, River } from "./api";
 import { lineSwatch, Legend, rampSwatch } from "./charts";
 import { useAT } from "./messages";
-import { offset, radius, sequential } from "./model";
+import { local, offset, radius, sequential } from "./model";
 
 const ELLIPSES = 40;
+const HEIGHT = 500;
 
 export function SourceMap({
   grid,
@@ -33,13 +34,19 @@ export function SourceMap({
   fmtTime: (sec: number) => string;
 }) {
   const t = useAT();
+  const small = useSmallScreen();
   const summit = grid.summit;
   const hw = grid.half_width_m;
   const corners = [offset(summit, -hw, -hw), offset(summit, hw, hw)];
+  // The view fits its points: a post far outside the grid would shrink the track to a corner of the map.
+  const near = (p: Post) => {
+    const d = local(summit, p);
+    return Math.max(Math.abs(d.e), Math.abs(d.n)) <= 1.25 * hw;
+  };
   const points: MapPoint[] = [
     { id: "summit", name: t("summit"), kind: "volcano", status: "facility", lat: summit.lat, lon: summit.lon },
     ...grid.stations.map((s): MapPoint => ({ id: `st:${s.code}`, name: s.code, kind: "station", status: "online", lat: s.lat, lon: s.lon, detail: t("siteFactorDetail", { factor: s.site_factor.toFixed(2) }) })),
-    ...posts.filter((p) => p.active).map((p): MapPoint => ({ id: `post:${p.id}`, name: p.display_name, kind: "post", status: "facility", lat: p.lat, lon: p.lon })),
+    ...posts.filter((p) => p.active && near(p)).map((p): MapPoint => ({ id: `post:${p.id}`, name: p.display_name, kind: "post", status: "facility", lat: p.lat, lon: p.lon })),
   ];
   const span = Math.max(1, end - start);
   const tone = (l: Location) => sequential((Date.parse(l.time) / 1000 - start) / span);
@@ -53,6 +60,8 @@ export function SourceMap({
         points={points}
         links={[]}
         hiddenCount={0}
+        extent={corners}
+        height={small ? undefined : HEIGHT}
         underlay={({ project, unit }) => {
           const o = project(summit);
           const e1 = project(offset(summit, 1000, 0));
@@ -105,27 +114,31 @@ export function SourceMap({
           );
         }}
       />
-      <div className="mt-2">
+      <div className="mt-[var(--d-gap-s)]">
         <Legend
           items={[
-            { label: t("legendTime", { zone: zoneName(displayZone()) }), swatch: rampSwatch(fmtTime(start), fmtTime(end)) },
-            {
-              label: t("legendSize", { lo: a0 ? a0.lo.toFixed(1) : "—", hi: a0 ? a0.hi.toFixed(1) : "—" }),
-              swatch: (
-                <svg aria-hidden width={30} height={14}>
-                  <circle cx={5} cy={7} r={3} fill="var(--c-fg-muted)" />
-                  <circle cx={20} cy={7} r={7} fill="var(--c-fg-muted)" />
-                </svg>
-              ),
-            },
-            {
-              label: t("legendEllipse"),
-              swatch: (
-                <svg aria-hidden width={20} height={12}>
-                  <ellipse cx={10} cy={6} rx={8} ry={4} fill="var(--c-fg)" fillOpacity={0.1} stroke="var(--c-fg)" />
-                </svg>
-              ),
-            },
+            ...(locations.length
+              ? [
+                  { label: zoneName(displayZone()), swatch: rampSwatch(fmtTime(start), fmtTime(end)) },
+                  {
+                    label: t("legendSize", { lo: a0 ? a0.lo.toFixed(1) : "—", hi: a0 ? a0.hi.toFixed(1) : "—" }),
+                    swatch: (
+                      <svg aria-hidden width={30} height={14}>
+                        <circle cx={5} cy={7} r={3} fill="var(--c-fg-muted)" />
+                        <circle cx={20} cy={7} r={7} fill="var(--c-fg-muted)" />
+                      </svg>
+                    ),
+                  },
+                  {
+                    label: t("legendEllipse"),
+                    swatch: (
+                      <svg aria-hidden width={20} height={12}>
+                        <ellipse cx={10} cy={6} rx={8} ry={4} fill="var(--c-fg)" fillOpacity={0.1} stroke="var(--c-fg)" />
+                      </svg>
+                    ),
+                  },
+                ]
+              : []),
             { label: t("legendGrid"), swatch: lineSwatch("var(--c-fg-muted)", 1, "4 3") },
             ...(rivers.length ? [{ label: t("legendRiver"), swatch: lineSwatch("var(--c-info)", 2) }] : []),
           ]}

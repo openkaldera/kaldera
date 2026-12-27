@@ -10,6 +10,7 @@ export function SamplesTable({ rows }: { rows: Observation[] }) {
   const t = useT(dataMessages);
   const [page, setPage] = useState(1);
   const p = pageOf(rows, page);
+  const unit = rows[0]?.unit ?? "";
   return (
     <>
       <p className="pb-2 text-xs text-fg-muted">{t("rowsHint")}</p>
@@ -18,8 +19,7 @@ export function SamplesTable({ rows }: { rows: Observation[] }) {
           <tr>
             <Th>{t("time")}</Th>
             <Th align="right">{t("sequence")}</Th>
-            <Th align="right">{t("value")}</Th>
-            <Th>{t("unit")}</Th>
+            <Th align="right">{unit ? t("valueUnit", { unit }) : t("value")}</Th>
           </tr>
         </thead>
         <tbody>
@@ -30,7 +30,6 @@ export function SamplesTable({ rows }: { rows: Observation[] }) {
                 {formatNumber(o.seq)}
               </Td>
               <Td align="right">{o.value}</Td>
-              <Td className="text-fg-muted">{o.unit}</Td>
             </tr>
           ))}
         </tbody>

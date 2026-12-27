@@ -1,8 +1,8 @@
 import type { Result } from "../api/schemas";
-import { num, sec, short, useFT } from "../shared/frame";
-import { linePath, TimeLanes, yScale, YTicks, type Lane } from "../visual/TimeLanes";
+import { sec, short, useFT } from "../shared/frame";
+import { lanesFrame, linePath, TimeLanes, yScale, YTicks, type Lane } from "../visual/TimeLanes";
+import { METHOD_COLOR } from "../visual/WindowBars";
 
-export const METHOD_COLOR: Record<string, string> = { linear: "var(--c-accent)", mle: "var(--c-teal)" };
 const color = (m: string) => METHOD_COLOR[m] ?? "var(--c-info)";
 
 /** The time axis a result needs: its bins, and the forecast windows and observed failure after them (at most three
@@ -18,17 +18,15 @@ export function resultExtent(r: Result): [number, number, number] {
   return [t0, t1 + (t1 - t0) * 0.04, dataEnd];
 }
 
-export const MIN_INVERSE = 160;
+export const MIN_INVERSE = 240;
 const HIND_ROW = 6;
 /** Room for a label after its line; with less, it goes before the line. */
 const LABEL_W = 150;
-/** The time axis and up to two lines of legend. */
-const AROUND = 64;
 
 /** The plot's whole height when the inverse rate itself gets `inverse` pixels. */
 export function plotHeight(r: Result, inverse: number): number {
   const n = Object.keys(r.fits).reduce((s, m) => s + (r.skill[m]?.hindcasts?.length ?? 0), 0);
-  return inverse + (n ? n * HIND_ROW + 10 : 0) + AROUND;
+  return inverse + (n ? n * HIND_ROW + 10 : 0) + lanesFrame(n ? 2 : 1);
 }
 
 /** The inverse rate as points, each method's fitted curve to its failure time, the forecast windows (open-ended to
@@ -51,16 +49,12 @@ export function InversePlot({ r, height }: { r: Result; height: number }) {
   const lanes: Lane[] = [
     {
       id: "inverse",
-      label: (
-        <span className="flex flex-col gap-0.5">
-          <span className="font-medium text-fg">{t("inverseRate")}</span>
-          <span>{unitInv}</span>
-        </span>
-      ),
+      title: t("inverseRateUnit", { unit: unitInv }),
+      legend: <span>{t("invLegend")}</span>,
       height: Math.max(MIN_INVERSE, height - plotHeight(r, 0)),
       aria: invAria,
       draw: (x, w, h) => {
-        const { y, ticks } = yScale([...inv, ...curveVals, 0], h, { pad: 12, zero: true });
+        const { y, ticks } = yScale([...inv, ...curveVals, 0], h, { pad: 10, zero: true });
         const yb = y(0);
         return (
           <g>
@@ -69,7 +63,7 @@ export function InversePlot({ r, height }: { r: Result; height: number }) {
             {okFits.map((f) => {
               const lo = f.lo ? x(sec(f.lo)) : x(sec(f.tf!));
               const hi = f.hi ? x(sec(f.hi)) : w;
-              return <rect key={`w-${f.method}`} x={lo} y={0} width={Math.max(2, hi - lo)} height={h} fill={color(f.method)} opacity={0.13} />;
+              return <rect key={`w-${f.method}`} x={lo} y={0} width={Math.max(2, hi - lo)} height={h} fill={color(f.method)} opacity={0.12} />;
             })}
             <line x1={x(dataEnd)} x2={x(dataEnd)} y1={0} y2={h} stroke="var(--c-fg-subtle)" strokeDasharray="2 3" />
             <text x={x(dataEnd) - 3} y={12} fontSize={12} textAnchor="end" fill="var(--c-fg-muted)">
@@ -99,7 +93,7 @@ export function InversePlot({ r, height }: { r: Result; height: number }) {
             {r.observed_tf && (
               <g>
                 <line x1={x(sec(r.observed_tf))} x2={x(sec(r.observed_tf))} y1={0} y2={h} stroke="var(--c-bad)" strokeWidth={2} />
-                <text x={x(sec(r.observed_tf)) + (x(sec(r.observed_tf)) > w - LABEL_W ? -4 : 4)} y={h - 8} textAnchor={x(sec(r.observed_tf)) > w - LABEL_W ? "end" : "start"} fontSize={12} fill="var(--c-bad)">
+                <text x={x(sec(r.observed_tf)) + (x(sec(r.observed_tf)) > w - LABEL_W ? -4 : 4)} y={h - 14} textAnchor={x(sec(r.observed_tf)) > w - LABEL_W ? "end" : "start"} fontSize={12} fill="var(--c-bad)">
                   {t("observedMark")}
                 </text>
               </g>
@@ -114,12 +108,8 @@ export function InversePlot({ r, height }: { r: Result; height: number }) {
     const row = HIND_ROW;
     lanes.push({
       id: "hindcasts",
-      label: (
-        <span className="flex flex-col gap-0.5">
-          <span className="font-medium text-fg">{t("hindcasts")}</span>
-          <span>{t("hindcastsHint")}</span>
-        </span>
-      ),
+      title: t("hindcasts"),
+      legend: <span>{t("hindcastsHint")}</span>,
       height: hind.length * row + 10,
       aria: t("hindAria", { n: hind.length }),
       draw: (x, w) => (
@@ -146,22 +136,5 @@ export function InversePlot({ r, height }: { r: Result; height: number }) {
       ),
     });
   }
-  return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <TimeLanes t0={t0} t1={t1} lanes={lanes} />
-      <ul className="flex flex-wrap gap-x-[var(--d-gap)] gap-y-1 text-xs text-fg-muted" aria-label={t("legend")}>
-        <li className="flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full bg-fg" />{t("lgInverse")}</li>
-        {methods.map((m) => (
-          <li key={m} className="flex items-center gap-1.5">
-            <span aria-hidden className="h-0.5 w-4" style={{ background: color(m) }} />
-            {t(m === "mle" ? "method_mle" : "method_linear")}
-            {r.fits[m]?.ok ? ` · ${t("lgWindow")}` : ""}
-          </li>
-        ))}
-        {r.observed_tf && <li className="flex items-center gap-1.5"><span aria-hidden className="h-3 w-0.5 bg-bad" />{t("observedMark")} {short(r.observed_tf)}</li>}
-        <li className="flex items-center gap-1.5"><span aria-hidden className="h-3 w-4 bg-accent/10" />{t("lgFitWindow")}</li>
-        {r.unit && <li>{t("rateUnitNote", { unit: r.counts ? t("eventsPerHour") : r.unit, n: num(inv.filter((v) => v !== null).length) })}</li>}
-      </ul>
-    </div>
-  );
+  return <TimeLanes t0={t0} t1={t1} lanes={lanes} />;
 }

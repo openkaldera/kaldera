@@ -95,6 +95,8 @@ describe("broadcast lists", () => {
 
   it("name what waits on the operator and link to it", async () => {
     mount("/broadcast", <HomePage />);
-    expect((await screen.findByRole("link", { name: "1 broadcast awaits approval" })).getAttribute("href")).toBe("/broadcast/broadcasts?status=pending_approval");
+    const link = await screen.findByRole("link", { name: "Awaiting approval" });
+    expect(link.getAttribute("href")).toBe("/broadcast/broadcasts?status=pending_approval");
+    expect(link.closest("dt")!.nextElementSibling!.textContent).toBe("1");
   });
 });

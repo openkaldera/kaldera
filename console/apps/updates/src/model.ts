@@ -275,24 +275,26 @@ export function countProgramMarks(rows: Pick<ProgramStation, "mark">[]): Record<
   return out;
 }
 
-export type ProgramsVerdict = { programs: number; stations: number; failing: number; updating: number };
+export type ProgramsVerdict = { programs: number; stations: number; failing: number; updating: number; waiting: number };
 
-/** Programs, the distinct stations they run on, and how many programs have a failing or updating station. */
+/** Programs, the distinct stations they run on, and how many programs have a failing station, else an updating one, else one that is offline or not running yet. */
 export function programsVerdict(programs: Program[], stations: FleetStation[]): ProgramsVerdict {
   const ids = new Set(programs.flatMap((p) => p.stations));
   let failing = 0;
   let updating = 0;
+  let waiting = 0;
   for (const p of programs) {
     const c = countProgramMarks(programStations(p, stations));
     if (c.failing > 0) failing++;
     else if (c.updating > 0) updating++;
+    else if (c.offline + c.absent > 0) waiting++;
   }
-  return { programs: programs.length, stations: ids.size, failing, updating };
+  return { programs: programs.length, stations: ids.size, failing, updating, waiting };
 }
 
-export function programsStatus(v: Pick<ProgramsVerdict, "programs" | "failing">): Freshness {
-  if (v.programs === 0) return "unknown";
-  return v.failing > 0 ? "stopped" : "ok";
+export function programsStatus(v: Pick<ProgramsVerdict, "stations" | "failing" | "waiting">): Freshness {
+  if (v.failing > 0) return "stopped";
+  return v.stations === 0 || v.waiting > 0 ? "unknown" : "ok";
 }
 
 /** A release cannot be deleted while a station is given it or an unfinished rollout uses its version. */

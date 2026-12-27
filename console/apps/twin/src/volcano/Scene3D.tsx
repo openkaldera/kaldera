@@ -74,6 +74,7 @@ export function Scene3D({ scene, layers, azimuth, tilt, onRotate }: { scene: Sce
   const azr = (azimuth * Math.PI) / 180;
   const corner = { e: -R * Math.cos(azr) - R * 0.0, n: R * Math.sin(azr) };
   const depthTicks = ticks(bottom, top, 6);
+  const summit = p({ e: 0, n: 0, z: ground.height(0, 0) });
 
   // Cropped to the block whatever way it is turned, so the drawing fills the width and does not jump while turning.
   const highest = Math.max(top, ground.height(0, 0));
@@ -187,11 +188,9 @@ export function Scene3D({ scene, layers, azimuth, tilt, onRotate }: { scene: Sce
       {(() => {
         const z = ground.height(0, 0);
         const ringPts = Array.from({ length: 25 }, (_, i) => p({ e: 260 * Math.cos((i / 24) * Math.PI * 2), n: 260 * Math.sin((i / 24) * Math.PI * 2), z: z - 40 }));
-        const s = p({ e: 0, n: 0, z });
         return (
           <g>
             <path d={`M${ringPts.map((q) => `${q.x},${q.y}`).join("L")}Z`} fill="var(--c-warn-soft)" stroke="var(--c-warn)" strokeWidth={1.4} />
-            <text x={s.x} y={s.y - 16} textAnchor="middle" className="fill-fg text-[length:var(--vt-fs,12px)] font-semibold">{scene.volcano.display_name}</text>
           </g>
         );
       })()}
@@ -213,6 +212,7 @@ export function Scene3D({ scene, layers, azimuth, tilt, onRotate }: { scene: Sce
         );
       })}
       <StationLabels at={scene.stations.map((s) => ({ code: s.code, ...p({ e: s.e_m, n: s.n_m, z: s.elevation_m }) }))} box={box} scale={textScale} />
+      <text x={summit.x} y={summit.y - 16} textAnchor="middle" className="fill-fg text-[length:var(--vt-fs,12px)] font-semibold" paintOrder="stroke" stroke="var(--c-surface)" strokeWidth={4} strokeLinejoin="round">{scene.volcano.display_name}</text>
       <Compass azimuth={azimuth} x={box.x + box.w - 30} y={box.y + 34} label={t("vNorth")} />
     </svg>
   );

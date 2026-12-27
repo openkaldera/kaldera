@@ -5,11 +5,11 @@ import { shortLabel, type Channel } from "@openkaldera/sdk";
 import { Button } from "@openkaldera/ui";
 import { liveMessages } from "./messages";
 
-const VISIBLE = 16;
+const VISIBLE = 8;
 
 /**
  * The selection as a toolbar of removable chips, in display order. One tab stop: arrows move between chips,
- * Home and End jump, Delete or Backspace removes the focused chip and focus moves to its neighbour. Beyond 16
+ * Home and End jump, Delete or Backspace removes the focused chip and focus moves to its neighbour. Beyond 8
  * chips a "+N more" button reveals the rest.
  */
 export function SelectionChips({ sids, byCode, onRemove, after }: { sids: string[]; byCode: Map<string, Channel>; onRemove: (sid: string) => void; after?: ReactNode }) {

@@ -14,7 +14,7 @@ const USER_ATTRS = new Set([
 const ALLOW = /^[\s\d.,:;·•—–\-+×/%()[\]|#*@&=<>!?'"…→←↑↓°µ]*$|^(kaldera|Esc|⌘K|UTC|GVP|FDSN|SID|WGS 84|UCUM|RSAM|HHZ|ID|SDS|URL|JSON|CSV|miniSEED|API|ms|Hz|m|kB|KB|MB|v\d.*)$/;
 
 // Units and codes that may stand beside numbers and symbols, as in "0.5 km" or "% · cc".
-const UNITS = new Set(["km", "MW", "µrad", "cc", "dv/v", "NET.STA", "https://"]);
+const UNITS = new Set(["km", "(mm)", "(mm/h)", "kg/s", "CO₂/SO₂", "MW", "µrad", "cc", "dv/v", "NET.STA", "https://"]);
 const onlyUnits = (s) => s.trim().split(/\s+/).every((w) => UNITS.has(w) || ALLOW.test(w));
 
 const hasWords = (s) => /\p{L}{2,}/u.test(s) && !ALLOW.test(s.trim()) && !onlyUnits(s);

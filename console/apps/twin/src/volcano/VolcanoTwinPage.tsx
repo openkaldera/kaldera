@@ -4,9 +4,9 @@
  */
 import { useEffect, useId, useMemo, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
-import { Activity, ArrowUpRight, Gauge, Mountain, Pause, Play, Radio, ShieldAlert, Sigma, Waves } from "lucide-react";
+import { ArrowUpRight, Pause, Play, Radio } from "lucide-react";
 import { formatDateTime, formatNumber } from "@openkaldera/app-sdk";
-import { Button, Card, CardHeader, EmptyState, ErrorState, IconButton, Loading, Select, StatTile } from "@openkaldera/ui";
+import { Button, Card, CardHeader, EmptyState, ErrorState, FigureStrip, IconButton, Loading, Select } from "@openkaldera/ui";
 import { useScene, useVolcanoes, useVolcanoState, type Scene, type VolcanoState } from "./api";
 import { FusedLanes } from "./FusedLanes";
 import { sciText } from "./geometry";
@@ -108,14 +108,11 @@ export function VolcanoTwinPage() {
   return (
     <TwinPage
       title={title}
-      description={t("vDescription")}
       actions={
-        <div className="flex flex-wrap items-center gap-2">
-          <Link to={`${base}/volcano/${encodeURIComponent(id)}/models`} className="inline-flex items-center gap-1 text-sm text-link hover:underline">
-            {t("vOpenModels")}
-            <ArrowUpRight aria-hidden className="size-3.5" />
-          </Link>
-        </div>
+        <Link to={`${base}/volcano/${encodeURIComponent(id)}/models`} className="inline-flex items-center gap-1 text-sm text-link hover:underline">
+          {t("vOpenModels")}
+          <ArrowUpRight aria-hidden className="size-3.5" />
+        </Link>
       }
       toolbar={
         <div role="group" aria-label={t("asOfControls")} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
@@ -152,29 +149,29 @@ export function VolcanoTwinPage() {
         </div>
       }
     >
-      <Tiles state={st} index={index} scene={scene.data} />
-      <div className="grid gap-4 2xl:grid-cols-[minmax(0,1fr)_22rem]">
-        {scene.data ? (
-          <SceneView scene={scene.data} view={view} onView={setView} />
-        ) : scene.isError ? (
-          <Card><ErrorState error={scene.error} onRetry={() => scene.refetch()} /></Card>
-        ) : (
-          <Card><Loading label={t("loading")} /></Card>
-        )}
-        <div className="grid content-start gap-4 md:grid-cols-2 2xl:grid-cols-1">
-          <SourceCard scene={scene.data} />
-          <DepthCard scene={scene.data} />
-          <div className="md:col-span-2 2xl:col-span-1">
-            <ThermalCard thermal={st.thermal} volcano={id} index={index} live={live} />
+      <div className="flex flex-col gap-[var(--d-gap)]">
+        <Figures state={st} index={index} />
+        <div className="grid items-start gap-[var(--d-gap)] xl:grid-cols-[minmax(0,1fr)_22rem]">
+          {scene.data ? (
+            <SceneView scene={scene.data} view={view} onView={setView} />
+          ) : scene.isError ? (
+            <Card><ErrorState error={scene.error} onRetry={() => scene.refetch()} /></Card>
+          ) : (
+            <Card><Loading label={t("loading")} /></Card>
+          )}
+          <div className="grid content-start gap-[var(--d-gap)] md:grid-cols-2 xl:grid-cols-1">
+            <SourceCard scene={scene.data} />
+            <DepthCard scene={scene.data} />
           </div>
         </div>
+        <Card>
+          <CardHeader title={t("vLanesTitle")} description={t("vLanesDescription")} />
+          <div className="px-4 pb-4">
+            <FusedLanes state={st} index={index} onIndex={(i) => { setPlaying(false); go(i); }} />
+          </div>
+        </Card>
+        <ThermalCard thermal={st.thermal} volcano={id} index={index} live={live} />
       </div>
-      <Card className="mt-4 min-w-0">
-        <CardHeader title={t("vLanesTitle")} description={t("vLanesDescription", { days })} />
-        <div className="px-4 pb-3">
-          <FusedLanes state={st} index={index} onIndex={(i) => { setPlaying(false); go(i); }} />
-        </div>
-      </Card>
     </TwinPage>
   );
 }
@@ -197,25 +194,24 @@ export function latest(xs: (number | null)[], index: number): number | null {
   return null;
 }
 
-function Tiles({ state, index, scene }: { state: VolcanoState; index: number; scene: Scene | undefined }) {
+function Figures({ state, index }: { state: VolcanoState; index: number }) {
   const t = useTT();
   const level = state.alert.levels[index] ?? state.alert.current;
   const bins24 = state.step === "hour" ? 24 : 1;
   const events = state.seismicity.total.slice(Math.max(0, index - bins24 + 1), index + 1).reduce((a, b) => a + b, 0);
   const rsam = latest(state.rsam.stations[0]?.level ?? [], index);
   const rate = latest(state.deformation.radial_rate_mm_yr, index);
-  const src = scene?.source ?? null;
-  const dv = src ? src.dv_m3_per_yr : null;
+  const known = state.deformation.status === "ok" && rate !== null;
   const na = (status: string) => (status === "ok" ? "—" : t("vTileHidden"));
   return (
-    <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3">
-      <StatTile label={t("vTileLevel")} icon={ShieldAlert} tone={level === "awas" ? "bad" : level === "siaga" || level === "waspada" ? "warn" : level ? "ok" : "neutral"} value={state.alert.status !== "ok" ? na(state.alert.status) : level ? levelText(t, level) : t("vLevelNone")} hint={state.alert.since && level === state.alert.current ? t("vTileLevelSince", { at: formatDateTime(state.alert.since, { dateStyle: "medium" }) }) : undefined} />
-      <StatTile label={t("vTileEvents")} icon={Activity} value={state.seismicity.status === "ok" ? formatNumber(events) : na(state.seismicity.status)} hint={t("vTileEventsHint")} />
-      <StatTile label={t("vTileB")} icon={Sigma} value={state.b_value.status !== "ok" ? na(state.b_value.status) : state.b_value.b !== null ? formatNumber(state.b_value.b, { maximumFractionDigits: 2 }) : "—"} hint={state.b_value.b === null && state.b_value.status === "ok" ? t("vTileBNone") : state.b_value.b_uncertainty !== null ? t("vTileBHint", { u: formatNumber(state.b_value.b_uncertainty, { maximumFractionDigits: 2 }), n: state.b_value.events }) : undefined} />
-      <StatTile label={t("vTileRsam")} icon={Waves} value={state.rsam.status !== "ok" ? na(state.rsam.status) : rsam !== null ? formatNumber(rsam, { maximumFractionDigits: 0 }) : "—"} hint={state.rsam.stations[0] ? t("vTileRsamHint", { station: state.rsam.stations[0].station }) : undefined} />
-      <StatTile label={t("vTileRadial")} icon={Gauge} tone={rate !== null && rate > 10 ? "warn" : "neutral"} value={state.deformation.status !== "ok" ? na(state.deformation.status) : rate !== null ? t("vMmYr", { v: formatNumber(rate, { maximumFractionDigits: 1 }) }) : "—"} hint={t("vTileRadialHint")} />
-      <StatTile label={t("vTileSource")} icon={Mountain} value={src ? t("vKmBelow", { km: formatNumber(src.depth_km, { maximumFractionDigits: 1 }) }) : scene && scene.deformation.status !== "ok" ? na(scene.deformation.status) : "—"} hint={dv !== null ? t("vTileSourceHint", { v: sciText(dv, (n) => formatNumber(n, { maximumFractionDigits: 1 })) }) : t("vTileSourceNone")} />
-    </div>
+    <FigureStrip
+      items={[
+        { label: t("vTileLevel"), lead: true, tone: level === "awas" ? "bad" : level === "siaga" || level === "waspada" ? "warn" : "neutral", value: state.alert.status !== "ok" ? na(state.alert.status) : level ? levelText(t, level) : t("vLevelNone"), hint: state.alert.since && level === state.alert.current ? t("vTileLevelSince", { at: formatDateTime(state.alert.since, { dateStyle: "medium" }) }) : undefined },
+        { label: t("vTileEvents"), value: state.seismicity.status === "ok" ? formatNumber(events) : na(state.seismicity.status), hint: t("vTileEventsHint") },
+        { label: t("vTileRsam"), value: state.rsam.status === "ok" && rsam !== null ? formatNumber(rsam, { maximumFractionDigits: 0 }) : na(state.rsam.status), hint: state.rsam.stations[0] ? t("vTileRsamHint", { station: state.rsam.stations[0].station }) : undefined },
+        { label: t("vTileRadial"), tone: known && rate > 10 ? "warn" : "neutral", value: known ? formatNumber(rate, { maximumFractionDigits: 1 }) : na(state.deformation.status), unit: known ? t("vUnitMmYr") : undefined, hint: t("vTileRadialHint") },
+      ]}
+    />
   );
 }
 
@@ -241,27 +237,33 @@ function SourceCard({ scene }: { scene: Scene | undefined }) {
           <dd className="tabular-nums">{t("vSourceFitValue", { wrms: formatNumber(src.wrms_mm_yr, { maximumFractionDigits: 1 }), vr: formatNumber(src.variance_reduction * 100, { maximumFractionDigits: 0 }) })}</dd>
           <dt className="text-fg-muted">{t("vSourceWindow")}</dt>
           <dd>{formatDateTime(src.window.from, { dateStyle: "medium" })} – {formatDateTime(src.window.to, { dateStyle: "medium" })}</dd>
-          <dt className="text-fg-muted">{t("vSourcePreferred")}</dt>
-          <dd>{src.preferred ? t("vYes") : t("vNo")}</dd>
+          {!src.preferred && (
+            <>
+              <dt className="text-fg-muted">{t("vSourcePreferred")}</dt>
+              <dd>{t("vNo")}</dd>
+            </>
+          )}
         </dl>
       )}
     </Card>
   );
 }
 
-/** How deep the hypocentres are: counts per kilometre of elevation, shallow at the top. */
+/** How deep the hypocentres are: counts per band of elevation, shallow at the top. */
 function DepthCard({ scene }: { scene: Scene | undefined }) {
   const t = useTT();
   const rows = useMemo(() => {
-    if (!scene) return [];
-    const by = new Map<number, number>();
-    for (const h of scene.hypocentres.rows) {
-      const km = Math.floor(h.elevation_m / 1000);
-      by.set(km, (by.get(km) ?? 0) + 1);
-    }
-    return [...by.entries()].sort((a, b) => b[0] - a[0]);
+    const kms = (scene?.hypocentres.rows ?? []).map((h) => h.elevation_m / 1000);
+    if (kms.length === 0) return [];
+    const lo = Math.min(...kms);
+    const hi = Math.max(...kms);
+    const step = [1, 2, 5].find((s) => (hi - lo) / s <= 10) ?? 10;
+    const bottom = Math.floor(lo / step) * step;
+    const counts = Array.from({ length: Math.floor((hi - bottom) / step) + 1 }, () => 0);
+    for (const km of kms) counts[Math.floor((km - bottom) / step)]! += 1;
+    return counts.map((n, i) => ({ from: bottom + i * step, to: bottom + (i + 1) * step, n })).reverse();
   }, [scene]);
-  const max = Math.max(1, ...rows.map((r) => r[1]));
+  const max = Math.max(1, ...rows.map((r) => r.n));
   return (
     <Card>
       <CardHeader title={t("vDepthTitle")} description={scene ? t("vDepthDescription", { n: scene.hypocentres.total }) : undefined} />
@@ -273,13 +275,13 @@ function DepthCard({ scene }: { scene: Scene | undefined }) {
         <p className="px-4 pb-4 text-sm text-fg-muted">{t("vDepthNone")}</p>
       ) : (
         <ul className="flex flex-col gap-1 px-4 pb-4">
-          {rows.map(([km, c]) => (
-            <li key={km} className="grid grid-cols-[6.5rem_minmax(0,1fr)_2.5rem] items-center gap-2 text-xs">
-              <span className="tabular-nums text-fg-muted">{t("vDepthBand", { from: formatNumber(km), to: formatNumber(km + 1) })}</span>
-              <span className="h-2.5 rounded-sm bg-surface-2">
-                <span className="block h-full rounded-sm bg-accent" style={{ width: `${(c / max) * 100}%` }} />
+          {rows.map((r) => (
+            <li key={r.from} className="grid grid-cols-[6.5rem_minmax(0,1fr)_2.5rem] items-center gap-2 text-xs">
+              <span className="tabular-nums text-fg-muted">{t("vDepthBand", { from: formatNumber(r.from), to: formatNumber(r.to) })}</span>
+              <span aria-hidden className="h-2.5 rounded-sm bg-surface-2">
+                <span className="block h-full rounded-sm bg-accent" style={{ width: `${(r.n / max) * 100}%` }} />
               </span>
-              <span className="text-end tabular-nums">{formatNumber(c)}</span>
+              <span className="text-end tabular-nums">{formatNumber(r.n)}</span>
             </li>
           ))}
         </ul>

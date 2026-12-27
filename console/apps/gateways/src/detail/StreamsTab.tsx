@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { formatDateTime, formatNumber, useT } from "@openkaldera/app-sdk";
 import { parseSid, type GatewayReport } from "@openkaldera/sdk";
-import { ageSeconds, ageText, Container, countStates, inputClass, shortDuration, StatusBadge, Td, useVirtualList, type Freshness } from "@openkaldera/ui";
+import { ageSeconds, ageText, Container, countStates, Input, shortDuration, StatusBadge, StatusGlyph, Td, useVirtualList, type Freshness } from "@openkaldera/ui";
 import { gatewaysMessages } from "../messages";
 import { streamStates } from "../model";
 
@@ -42,13 +42,11 @@ export function StreamsTab({ r, now }: { r: GatewayReport; now: number }) {
     );
   };
   return (
-    <Container title={t("tabStreams")} flush>
-      <div className="border-b border-line p-[min(1rem,var(--d-pad))]">
-        <label className="flex max-w-sm flex-col gap-1.5 text-sm">
-          <span className="font-medium text-fg">{t("search")}</span>
-          <input type="search" className={inputClass} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("searchPlaceholder")} />
-        </label>
-      </div>
+    <Container
+      title={t("tabStreams")}
+      actions={<Input type="search" aria-label={t("search")} className="w-56" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("searchPlaceholder")} />}
+      flush
+    >
       <div ref={scroller} className={v.virtual ? "max-h-[70vh] overflow-y-auto" : "overflow-x-auto"}>
         <table aria-label={t("tabStreams")} aria-rowcount={rows.length + 1} className="w-full border-collapse text-sm">
           <thead className="sticky top-0 bg-surface">
@@ -76,7 +74,14 @@ export function StreamsTab({ r, now }: { r: GatewayReport; now: number }) {
                     )}
                   </Td>
                   <Td>
-                    <StatusBadge status={state} />
+                    {state === "ok" ? (
+                      <span className="inline-flex items-center gap-1.5 text-fg-muted">
+                        <StatusGlyph status="ok" />
+                        {t("legendOk")}
+                      </span>
+                    ) : (
+                      <StatusBadge status={state} />
+                    )}
                   </Td>
                   <Td>
                     <span title={formatDateTime(s.last_arrival)}>{t("reportAge", { time: shortDuration(ageSeconds(s.last_arrival, now) ?? 0) })}</span>

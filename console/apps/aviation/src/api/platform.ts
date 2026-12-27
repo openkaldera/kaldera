@@ -96,14 +96,10 @@ export function useSeismicRate(volcano: string | null, start: number, end: numbe
   });
 }
 
-/** RSAM (location RS, channel UXZ) of the stations given, else of the first stations that have it, as one point series each. */
+/** RSAM (location RS, channel UXZ) of up to three of the stations given, as one point series each. */
 export function useRsam(stations: string[], start: number, end: number) {
   const streams = useStreams();
-  const list = useMemo(() => {
-    const all = (streams.data ?? []).filter((s) => s.location === "RS" && s.channel === "UXZ");
-    const mine = all.filter((s) => stations.includes(s.station));
-    return (mine.length ? mine : all).slice(0, 3);
-  }, [streams.data, stations]);
+  const list = useMemo(() => (streams.data ?? []).filter((s) => s.location === "RS" && s.channel === "UXZ" && stations.includes(s.station)).slice(0, 3), [streams.data, stations]);
   const results = useQueries({
     queries: list.map((s) => ({
       queryKey: ["fdsnws", "series", "aviation", s.sid, start, end],

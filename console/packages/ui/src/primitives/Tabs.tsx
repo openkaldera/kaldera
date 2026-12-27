@@ -6,6 +6,16 @@ export function tabId(panelId: string, tab: string): string {
   return `${panelId}-tab-${tab}`;
 }
 
+/** The look of a row of tabs, for a nav whose tabs are links to pages of their own. */
+export const TAB_ROW = "flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:thin]";
+
+export const tabClass = (on: boolean) =>
+  clsx(
+    "relative -mb-px shrink-0 whitespace-nowrap px-3 pb-[var(--d-tab-bottom)] pt-[var(--d-tab-top)] text-sm font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
+    "after:absolute after:inset-x-2 after:-bottom-px after:h-[3px] after:rounded-t-full after:content-['']",
+    on ? "text-fg after:bg-accent" : "text-fg-muted hover:text-fg after:bg-transparent hover:after:bg-line",
+  );
+
 /**
  * Underline tabs (WAI-ARIA tabs pattern): one tab stop, arrows move and select, Home/End jump. Pass panelId to
  * link the tabs to the panel they control. A tab's mark is a short word for a problem inside it.
@@ -38,7 +48,7 @@ export function Tabs<T extends string>({
     else if (e.key === "End") go(tabs.length - 1);
   };
   return (
-    <div ref={list} role="tablist" aria-label={label} onKeyDown={onKeyDown} className="flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:thin]">
+    <div ref={list} role="tablist" aria-label={label} onKeyDown={onKeyDown} className={TAB_ROW}>
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -50,11 +60,7 @@ export function Tabs<T extends string>({
           aria-controls={panelId}
           tabIndex={value === t.id ? 0 : -1}
           onClick={() => onChange(t.id)}
-          className={clsx(
-            "relative -mb-px shrink-0 whitespace-nowrap px-3 pb-[var(--d-tab-bottom)] pt-[var(--d-tab-top)] text-sm font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
-            "after:absolute after:inset-x-2 after:-bottom-px after:h-[3px] after:rounded-t-full after:content-['']",
-            value === t.id ? "text-fg after:bg-accent" : "text-fg-muted hover:text-fg after:bg-transparent hover:after:bg-line",
-          )}
+          className={tabClass(value === t.id)}
         >
           {t.label}
           {t.mark && <>{" "}<span className="text-xs text-bad">{t.mark}</span></>}

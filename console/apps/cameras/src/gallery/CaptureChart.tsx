@@ -41,16 +41,14 @@ export function CaptureChart({ streams, from, to, at, onZoom }: { streams: Media
     buttons.current?.querySelectorAll<HTMLButtonElement>("button")[c]?.focus();
   };
   if (streams.length === 0 || n === 0) return null;
-  const total = m.rows.reduce((s, r) => s + r.total, 0);
-  const shown = hover ?? null;
 
   return (
     <figure className="border-b border-line bg-surface px-3 py-2">
       <figcaption className="mb-1 flex flex-wrap items-baseline gap-x-3 text-xs text-fg-muted">
-        <span className="font-semibold uppercase tracking-wide">{t("chartTitle")}</span>
+        <span className="text-sm font-semibold text-fg">{t("chartTitle")}</span>
         <span>{t("chartPer", { every: fmt.every(bucketS) })}</span>
         <span role="status" className="ms-auto tabular-nums">
-          {shown !== null ? label(shown) : pending ? "" : t("chartTotal", { count: total })}
+          {hover === null ? "" : label(hover)}
         </span>
       </figcaption>
       <div className="flex max-h-60 gap-2 overflow-y-auto">

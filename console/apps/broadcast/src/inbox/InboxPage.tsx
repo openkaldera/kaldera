@@ -5,6 +5,7 @@ import { useNotify } from "@openkaldera/app-sdk";
 import { Button, EmptyState, ErrorState, errorSummary, Loading, PageHeader, Pager, Select, usePaged } from "@openkaldera/ui";
 import { useHandleReply, useReplies } from "../api/hooks";
 import { REPLY_KINDS, type Reply, type ReplyKind } from "../api/schemas";
+import { ListPanel, StageFilter } from "../shared/list";
 import { usePerms } from "../shared/perms";
 import { Avatar, CHANNEL_HUE, CHANNEL_ICON } from "../shared/ui";
 import { fmt, useBT } from "../text";
@@ -23,7 +24,8 @@ export function InboxPage() {
   const kind = (params.get("kind") ?? "") as ReplyKind | "";
   const show = params.get("show") ?? "open";
   const all = replies.data ?? [];
-  const list = all.filter((r) => (!kind || r.kind === kind) && (show === "all" || !r.handled));
+  const pool = all.filter((r) => show === "all" || !r.handled);
+  const list = pool.filter((r) => !kind || r.kind === kind);
   const { rows, pager } = usePaged(list, `${kind}|${show}`, 25);
   const set = (k: string, v: string) =>
     setParams(
@@ -37,64 +39,43 @@ export function InboxPage() {
     );
   return (
     <>
-      <PageHeader title={t("inboxTitle")} description={t("inboxDescription")} />
+      <PageHeader title={t("inboxTitle")} />
       {replies.isPending ? (
         <Loading />
       ) : replies.isError ? (
         <ErrorState error={replies.error} onRetry={() => replies.refetch()} />
       ) : (
-        <div className="flex flex-col gap-6">
-          <ul aria-label={t("repliesByKind")} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {REPLY_KINDS.map((k) => {
-              const K = KIND[k];
-              const n = all.filter((r) => r.kind === k).length;
-              const open = all.filter((r) => r.kind === k && !r.handled).length;
-              const on = kind === k;
-              return (
-                <li key={k}>
-                  <button
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => set("kind", on ? "" : k)}
-                    className={clsx("flex w-full flex-col gap-1 rounded-xl p-3 text-start", on ? "bg-accent-soft" : "bg-surface hover:bg-surface-2")}
-                  >
-                    <span className="inline-flex items-center gap-1.5 text-sm font-medium text-fg">
-                      <K.icon aria-hidden className={clsx("size-4", K.cls)} />
-                      {t(`rk_${k}`)}
-                    </span>
-                    <span className="type-figure text-2xl text-fg">{fmt.num(n)}</span>
-                    <span className="text-xs text-fg-muted">{open ? t("openN", { count: open }) : t("allHandled")}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          <section aria-label={t("inboxTitle")} className="rounded-xl bg-surface">
-            <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
-              <Select
-                width="auto"
-                aria-label={t("showReplies")}
-                value={show}
-                onChange={(e) => set("show", e.target.value === "open" ? "" : e.target.value)}
-                options={[
-                  { value: "open", label: t("showOpen") },
-                  { value: "all", label: t("showAll") },
-                ]}
-              />
-              <span className="text-sm tabular-nums text-fg-muted">{t("pageOf", { shown: list.length, total: all.length })}</span>
-            </div>
-            {list.length === 0 ? (
-              <EmptyState icon={Inbox} tone={all.length ? "ok" : "neutral"} title={all.length ? t("inboxClear") : t("noReplies")} description={all.length ? t("inboxClearBody") : t("noRepliesBody")} />
+        <ListPanel
+          label={t("inboxTitle")}
+          stages={<StageFilter label={t("repliesByKind")} all={pool.length} value={kind} onChange={(v) => set("kind", v)} stages={REPLY_KINDS.map((k) => ({ key: k, label: t(`rk_${k}`), count: pool.filter((r) => r.kind === k).length }))} />}
+          filters={
+            <Select
+              width="auto"
+              aria-label={t("showReplies")}
+              value={show}
+              onChange={(e) => set("show", e.target.value === "open" ? "" : e.target.value)}
+              options={[
+                { value: "open", label: t("showOpen") },
+                { value: "all", label: t("showAll") },
+              ]}
+            />
+          }
+        >
+          {list.length === 0 ? (
+            pool.length ? (
+              <EmptyState icon={Inbox} title={t("noRepliesOfKind")} description={t("noRepliesOfKindBody")} />
             ) : (
-              <ul className="divide-y divide-line">
-                {rows.map((r) => (
-                  <ReplyRow key={r.id} r={r} />
-                ))}
-              </ul>
-            )}
-            {list.length > 0 && <Pager {...pager} noun={t("repliesNoun")} />}
-          </section>
-        </div>
+              <EmptyState icon={Inbox} tone={all.length ? "ok" : "neutral"} title={all.length ? t("inboxClear") : t("noReplies")} description={all.length ? t("inboxClearBody") : t("noRepliesBody")} />
+            )
+          ) : (
+            <ul className="divide-y divide-line">
+              {rows.map((r) => (
+                <ReplyRow key={r.id} r={r} />
+              ))}
+            </ul>
+          )}
+          {list.length > 0 && <Pager {...pager} noun={t("repliesNoun")} />}
+        </ListPanel>
       )}
     </>
   );

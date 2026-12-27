@@ -1,5 +1,4 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { clsx } from "clsx";
 import { useSearchParams } from "react-router";
 import { useNotify, useT } from "@openkaldera/app-sdk";
 import { formatDateTime, SettingsDraft, SettingsHistoryButton, SettingsSaveBar, SettingsTransfer, usePlatformPermissions, useQc, useSaveSettingsDoc, useSettingsDocs, type QcReport, type SettingsEntry } from "@openkaldera/sdk";
@@ -169,7 +168,7 @@ function TuningEditor({ entry, report, can, reason }: { entry: SettingsEntry | u
         )}
       </p>
       <Tabs label={t("qcTitle")} panelId="qc-tuning" value={tab} onChange={setTab} tabs={TABS.map((id) => ({ id, label: t(TAB_LABEL[id]), mark: invalid.some((k) => tabOf(k) === id) ? t("qcTabFix") : undefined }))} />
-      <div role="tabpanel" id="qc-tuning" aria-labelledby={tabId("qc-tuning", tab)} className={clsx("mt-5 grid grid-cols-1 items-start gap-6", tab !== "noise" && "xl:grid-cols-2")}>
+      <div role="tabpanel" id="qc-tuning" aria-labelledby={tabId("qc-tuning", tab)} className="mt-[var(--d-gap-l)] flex flex-col gap-[var(--d-gap-l)]">
         {tab === "waveforms" && (
           <>
             <Waveform {...ed} />
@@ -319,14 +318,18 @@ const BAD = "color-mix(in srgb, var(--c-bad) 45%, transparent)";
 const WARN = "color-mix(in srgb, var(--c-warn) 45%, transparent)";
 const OK = "color-mix(in srgb, var(--c-ok) 30%, transparent)";
 
-function Row({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+/** One measured quantity: its scale, and beside it the fields that move the scale's limits. */
+function Row({ title, hint, fields, children }: { title: string; hint?: string; fields?: ReactNode; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-2 border-t border-line pt-4 first:border-t-0 first:pt-0">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-sm font-medium text-fg">{title}</h3>
-        {hint && <span className="text-xs text-fg-muted">{hint}</span>}
+    <section className="grid gap-x-10 gap-y-3 border-t border-line pt-5 first:border-t-0 first:pt-0 @3xl:grid-cols-2">
+      <div className={fields ? "min-w-0" : "min-w-0 @3xl:col-span-2"}>
+        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="text-sm font-medium text-fg">{title}</h3>
+          {hint && <span className="text-xs text-fg-muted">{hint}</span>}
+        </div>
+        {children}
       </div>
-      {children}
+      {fields && <div className="grid grid-cols-2 items-start gap-3">{fields}</div>}
     </section>
   );
 }
@@ -346,8 +349,19 @@ function Waveform({ d, eff, set, disabled, report }: Edit) {
   const latMax = Math.max(60, lat * 2);
   return (
     <Container title={t("qcWaveformTitle")} description={t("qcWaveformHint", { n: streams.length })}>
-      <div className="flex flex-col gap-4">
-        <Row title={t("qcRmsTitle")} hint={t("qcRmsHint")}>
+      <div className="@container flex flex-col gap-5">
+        <Row
+          title={t("qcRmsTitle")}
+          hint={t("qcRmsHint")}
+          fields={
+            <>
+              <Num label={t("qcDeadFactor")} value={d.dead_factor} placeholder={eff.dead_factor} onChange={num("dead_factor")} disabled={disabled} />
+              <Num label={t("qcDeadMinutes")} value={d.dead_minutes} placeholder={eff.dead_minutes} onChange={num("dead_minutes")} disabled={disabled} step="1" />
+              <Num label={t("qcHighFactor")} value={d.high_factor} placeholder={eff.high_factor} onChange={num("high_factor")} disabled={disabled} />
+              <Num label={t("qcBaselineMinutes")} value={d.baseline_minutes} placeholder={eff.baseline_minutes} onChange={num("baseline_minutes")} disabled={disabled} step="1" />
+            </>
+          }
+        >
           <ZoneScale
             min={0.01}
             max={100}
@@ -362,14 +376,27 @@ function Waveform({ d, eff, set, disabled, report }: Edit) {
             marks={[df, 1, hf]}
             dots={ratios}
           />
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Num label={t("qcDeadFactor")} value={d.dead_factor} placeholder={eff.dead_factor} onChange={num("dead_factor")} disabled={disabled} />
-            <Num label={t("qcDeadMinutes")} value={d.dead_minutes} placeholder={eff.dead_minutes} onChange={num("dead_minutes")} disabled={disabled} step="1" />
-            <Num label={t("qcHighFactor")} value={d.high_factor} placeholder={eff.high_factor} onChange={num("high_factor")} disabled={disabled} />
-            <Num label={t("qcBaselineMinutes")} value={d.baseline_minutes} placeholder={eff.baseline_minutes} onChange={num("baseline_minutes")} disabled={disabled} step="1" />
-          </div>
         </Row>
-        <Row title={t("qcAvailTitle")} hint={t("qcAvailHint")}>
+        <Row
+          title={t("qcAvailTitle")}
+          hint={t("qcAvailHint")}
+          fields={
+            <>
+              <Num
+                label={t("qcIncompleteBelow")}
+                value={d.incomplete_below === undefined ? undefined : Math.round(d.incomplete_below * 1000) / 10}
+                placeholder={inc}
+                onChange={(v) =>
+                  set((x) => ({
+                    ...x,
+                    incomplete_below: v === undefined ? undefined : v / 100,
+                  }))
+                }
+                disabled={disabled}
+              />
+            </>
+          }
+        >
           <ZoneScale
             min={80}
             max={100}
@@ -382,22 +409,18 @@ function Waveform({ d, eff, set, disabled, report }: Edit) {
             marks={[inc]}
             dots={avail}
           />
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Num
-              label={t("qcIncompleteBelow")}
-              value={d.incomplete_below === undefined ? undefined : Math.round(d.incomplete_below * 1000) / 10}
-              placeholder={inc}
-              onChange={(v) =>
-                set((x) => ({
-                  ...x,
-                  incomplete_below: v === undefined ? undefined : v / 100,
-                }))
-              }
-              disabled={disabled}
-            />
-          </div>
         </Row>
-        <Row title={t("qcLatencyTitle")} hint={t("qcLatencyHint")}>
+        <Row
+          title={t("qcLatencyTitle")}
+          hint={t("qcLatencyHint")}
+          fields={
+            <>
+              <Num label={t("qcLatencyWarn")} value={d.latency_warn_s} placeholder={eff.latency_warn_s} onChange={num("latency_warn_s")} disabled={disabled} />
+              <Num label={t("qcClipLevel")} hint={t("qcClipHint")} value={d.clip_level} placeholder={eff.clip_level} onChange={num("clip_level")} disabled={disabled} step="1" />
+              <Num label={t("qcMinRate")} hint={t("qcMinRateHint")} value={d.min_rate_hz} placeholder={eff.min_rate_hz} onChange={num("min_rate_hz")} disabled={disabled} />
+            </>
+          }
+        >
           <ZoneScale
             min={0}
             max={latMax}
@@ -410,11 +433,6 @@ function Waveform({ d, eff, set, disabled, report }: Edit) {
             marks={[lat]}
             dots={p95}
           />
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Num label={t("qcLatencyWarn")} value={d.latency_warn_s} placeholder={eff.latency_warn_s} onChange={num("latency_warn_s")} disabled={disabled} />
-            <Num label={t("qcClipLevel")} hint={t("qcClipHint")} value={d.clip_level} placeholder={eff.clip_level} onChange={num("clip_level")} disabled={disabled} step="1" />
-            <Num label={t("qcMinRate")} hint={t("qcMinRateHint")} value={d.min_rate_hz} placeholder={eff.min_rate_hz} onChange={num("min_rate_hz")} disabled={disabled} />
-          </div>
         </Row>
       </div>
     </Container>
@@ -432,33 +450,37 @@ function NoisePsd({ d, eff, set, disabled, report }: Edit) {
   const above = states.flatMap((s) => (s.above_nhnm_pct === null ? [] : [s.above_nhnm_pct]));
   return (
     <Container title={t("qcNoiseTitle")} description={t("qcNoiseHint", { n: states.length, hours: eff.noise?.flag_hours ?? 6 })}>
-      <div className="@container">
-        <div className="grid items-start gap-4 @3xl:grid-cols-2 @3xl:gap-8">
-          <div className="flex flex-col gap-2">
-            <Row title={t("qcNoiseBelowTitle")}>
-              <ZoneScale min={0} max={100} unit="%" label={t("qcNoiseBelowAria", { pct: dead })} zones={[{ from: 0, to: dead, tone: OK }, { from: dead, to: 100, tone: BAD }]} marks={[dead]} dots={below} />
-            </Row>
-            <Row title={t("qcNoiseAboveTitle")}>
-              <ZoneScale min={0} max={100} unit="%" label={t("qcNoiseAboveAria", { pct: noisy })} zones={[{ from: 0, to: noisy, tone: OK }, { from: noisy, to: 100, tone: WARN }]} marks={[noisy]} dots={above} />
-            </Row>
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Num label={t("qcNoiseDeadPct")} value={d.noise?.dead_below_nlnm_pct} placeholder={eff.noise?.dead_below_nlnm_pct} onChange={n("dead_below_nlnm_pct")} disabled={disabled} />
-            <Num label={t("qcNoiseNoisyPct")} value={d.noise?.noisy_above_nhnm_pct} placeholder={eff.noise?.noisy_above_nhnm_pct} onChange={n("noisy_above_nhnm_pct")} disabled={disabled} />
-            <Num label={t("qcNoiseHours")} value={d.noise?.flag_hours} placeholder={eff.noise?.flag_hours} onChange={n("flag_hours")} disabled={disabled} step="1" />
-            <Num label={t("qcNoiseCoverage")} hint={t("qcNoiseCoverageHint")} value={d.noise?.min_coverage} placeholder={eff.noise?.min_coverage} onChange={n("min_coverage")} disabled={disabled} />
-          </div>
-        </div>
-        <div className="mt-4">
-          <Row title={t("qcBandsTitle")} hint={t("qcBandsHint")}>
-            <BandEditor
-              bands={d.noise?.bands}
-              effective={eff.noise?.bands ?? []}
-              disabled={disabled}
-              onChange={(bands) => set((x) => ({ ...x, noise: { ...x.noise, bands } }))}
-            />
-          </Row>
-        </div>
+      <div className="@container flex flex-col gap-5">
+        <Row
+          title={t("qcNoiseBelowTitle")}
+          fields={
+            <>
+              <Num label={t("qcNoiseDeadPct")} value={d.noise?.dead_below_nlnm_pct} placeholder={eff.noise?.dead_below_nlnm_pct} onChange={n("dead_below_nlnm_pct")} disabled={disabled} />
+              <Num label={t("qcNoiseHours")} value={d.noise?.flag_hours} placeholder={eff.noise?.flag_hours} onChange={n("flag_hours")} disabled={disabled} step="1" />
+            </>
+          }
+        >
+          <ZoneScale min={0} max={100} unit="%" label={t("qcNoiseBelowAria", { pct: dead })} zones={[{ from: 0, to: dead, tone: OK }, { from: dead, to: 100, tone: BAD }]} marks={[dead]} dots={below} />
+        </Row>
+        <Row
+          title={t("qcNoiseAboveTitle")}
+          fields={
+            <>
+              <Num label={t("qcNoiseNoisyPct")} value={d.noise?.noisy_above_nhnm_pct} placeholder={eff.noise?.noisy_above_nhnm_pct} onChange={n("noisy_above_nhnm_pct")} disabled={disabled} />
+              <Num label={t("qcNoiseCoverage")} value={d.noise?.min_coverage} placeholder={eff.noise?.min_coverage} onChange={n("min_coverage")} disabled={disabled} />
+            </>
+          }
+        >
+          <ZoneScale min={0} max={100} unit="%" label={t("qcNoiseAboveAria", { pct: noisy })} zones={[{ from: 0, to: noisy, tone: OK }, { from: noisy, to: 100, tone: WARN }]} marks={[noisy]} dots={above} />
+        </Row>
+        <Row title={t("qcBandsTitle")} hint={t("qcBandsHint")}>
+          <BandEditor
+            bands={d.noise?.bands}
+            effective={eff.noise?.bands ?? []}
+            disabled={disabled}
+            onChange={(bands) => set((x) => ({ ...x, noise: { ...x.noise, bands } }))}
+          />
+        </Row>
       </div>
     </Container>
   );
@@ -471,21 +493,17 @@ function Timing({ d, eff, set, disabled }: Edit) {
   const gps = parseDuration(eff.gps?.unlocked_after ?? "10m") ?? 600_000;
   const stale = parseDuration(eff.soh?.stale ?? "15m") ?? 900_000;
   const span = Math.max(grace, gps, stale) * 1.15;
-  const bars: [string, number, string][] = [
-    [t("qcGrace"), grace, "var(--c-info)"],
-    [t("qcGpsAfter"), gps, "var(--c-warn)"],
-    [t("qcSohStale"), stale, "var(--c-fg-muted)"],
-  ];
+  const bars: [string, number][] = [[t("qcGrace"), grace], [t("qcGpsAfter"), gps], [t("qcSohStale"), stale]];
   return (
     <Container title={t("qcTimingTitle")} description={t("qcTimingHint")}>
       <div className="@container">
-        <div className="grid items-center gap-4 @3xl:grid-cols-2 @3xl:gap-8">
+        <div className="grid items-center gap-4 @3xl:grid-cols-2 @3xl:gap-10">
           <div role="img" aria-label={bars.map(([l, v]) => `${l} ${Math.round(v / 1000)} s`).join(", ")} className="flex flex-col gap-1.5">
-            {bars.map(([l, v, tone]) => (
+            {bars.map(([l, v]) => (
               <div key={l} className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-2 text-xs text-fg-muted">
                 <span className="truncate">{l}</span>
                 <div className="h-3 rounded-sm bg-surface-2">
-                  <div className="h-3 rounded-sm" style={{ width: `${(100 * v) / span}%`, background: tone }} />
+                  <div className="h-3 rounded-sm bg-accent" style={{ width: `${(100 * v) / span}%` }} />
                 </div>
               </div>
             ))}
@@ -522,8 +540,16 @@ function StateOfHealth({ d, eff, set, disabled, report }: Edit) {
   const tmax = Math.max(70, hi + 5, ...temps);
   return (
     <Container title={t("qcSohTitle")} description={t("qcSohHint", { n: soh.length })}>
-      <div className="flex flex-col gap-4">
-        <Row title={t("qcBattery")}>
+      <div className="@container flex flex-col gap-5">
+        <Row
+          title={t("qcBattery")}
+          fields={
+            <>
+              <Num label={t("qcBatteryFault")} value={d.soh?.battery_fault_v} placeholder={s.battery_fault_v} onChange={setSoh("battery_fault_v")} disabled={disabled} />
+              <Num label={t("qcBatteryWarn")} value={d.soh?.battery_warn_v} placeholder={s.battery_warn_v} onChange={setSoh("battery_warn_v")} disabled={disabled} />
+            </>
+          }
+        >
           <ZoneScale
             min={vmin}
             max={vmax}
@@ -537,12 +563,16 @@ function StateOfHealth({ d, eff, set, disabled, report }: Edit) {
             marks={[bf, bw]}
             dots={volts}
           />
-          <div className="grid grid-cols-2 gap-3">
-            <Num label={t("qcBatteryFault")} value={d.soh?.battery_fault_v} placeholder={s.battery_fault_v} onChange={setSoh("battery_fault_v")} disabled={disabled} />
-            <Num label={t("qcBatteryWarn")} value={d.soh?.battery_warn_v} placeholder={s.battery_warn_v} onChange={setSoh("battery_warn_v")} disabled={disabled} />
-          </div>
         </Row>
-        <Row title={t("qcTemperature")}>
+        <Row
+          title={t("qcTemperature")}
+          fields={
+            <>
+              <Num label={t("qcTempLow")} value={d.soh?.temp_low_c} placeholder={s.temp_low_c} onChange={setSoh("temp_low_c")} disabled={disabled} />
+              <Num label={t("qcTempHigh")} value={d.soh?.temp_high_c} placeholder={s.temp_high_c} onChange={setSoh("temp_high_c")} disabled={disabled} />
+            </>
+          }
+        >
           <ZoneScale
             min={tmin}
             max={tmax}
@@ -556,12 +586,15 @@ function StateOfHealth({ d, eff, set, disabled, report }: Edit) {
             marks={[lo, hi]}
             dots={temps}
           />
-          <div className="grid grid-cols-2 gap-3">
-            <Num label={t("qcTempLow")} value={d.soh?.temp_low_c} placeholder={s.temp_low_c} onChange={setSoh("temp_low_c")} disabled={disabled} />
-            <Num label={t("qcTempHigh")} value={d.soh?.temp_high_c} placeholder={s.temp_high_c} onChange={setSoh("temp_high_c")} disabled={disabled} />
-          </div>
         </Row>
-        <Row title={t("qcMass")}>
+        <Row
+          title={t("qcMass")}
+          fields={
+            <>
+              <Num label={t("qcMassWarn")} value={d.soh?.mass_warn_pct} placeholder={s.mass_warn_pct} onChange={setSoh("mass_warn_pct")} disabled={disabled} />
+            </>
+          }
+        >
           <ZoneScale
             min={-100}
             max={100}
@@ -575,9 +608,6 @@ function StateOfHealth({ d, eff, set, disabled, report }: Edit) {
             marks={[-mw, 0, mw]}
             dots={mass}
           />
-          <div className="grid grid-cols-2 gap-3">
-            <Num label={t("qcMassWarn")} value={d.soh?.mass_warn_pct} placeholder={s.mass_warn_pct} onChange={setSoh("mass_warn_pct")} disabled={disabled} />
-          </div>
         </Row>
       </div>
     </Container>

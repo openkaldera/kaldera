@@ -4,7 +4,7 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { useT } from "@openkaldera/app-sdk";
+import { formatNumber, useT } from "@openkaldera/app-sdk";
 import { apiFetch, usePlatformPermissions } from "@openkaldera/sdk";
 import { Card, CardHeader, ErrorState, Loading } from "@openkaldera/ui";
 import { assessmentMessages } from "../../messages";
@@ -44,10 +44,20 @@ export function VisualObservations({ volcano, from, to }: { volcano: string; fro
   const size = 120;
   const c = size / 2;
   const roseLabel = flows === 0 ? t("obsNoFlows") : t("obsRose", { parts: DIRS.filter((d) => byDir.has(d)).map((d) => `${d} ${byDir.get(d)!.count}`).join(", ") });
+  const figures: [string, string][] = [
+    [t("obsEntries"), formatNumber(entries.length)],
+    [t("obsPlume"), plume > 0 ? t("obsMetres", { m: plume }) : "–"],
+    [t("obsFlows"), formatNumber(flows)],
+    [t("obsGlow"), formatNumber(glow)],
+  ];
   return (
     <Card>
-      <CardHeader title={t("obsTitle")} description={t("obsDescription")} />
-      <div className="p-4">
+      <CardHeader
+        title={t("obsTitle")}
+        description={t("obsDescription")}
+        actions={<a href={`/obslog/log?volcano=${encodeURIComponent(volcano)}`} className="text-sm font-medium text-link hover:underline">{t("obsOpen")}</a>}
+      />
+      <div className="px-4 pb-4 pt-1">
         {q.isPending ? (
           <Loading />
         ) : q.isError ? (
@@ -63,23 +73,18 @@ export function VisualObservations({ volcano, from, to }: { volcano: string; fro
                 if (!n) return null;
                 const a = (i * Math.PI) / 4;
                 const r = 6 + (n / most) * (c - 22);
-                return <line key={d} x1={c} y1={c} x2={c + Math.sin(a) * r} y2={c - Math.cos(a) * r} stroke="var(--c-warn)" strokeWidth={8} strokeLinecap="round" />;
+                return <line key={d} x1={c} y1={c} x2={c + Math.sin(a) * r} y2={c - Math.cos(a) * r} stroke="var(--c-accent)" strokeWidth={5} strokeLinecap="round" />;
               })}
               <text x={c} y={11} fontSize={12} textAnchor="middle" fill="var(--c-fg-muted)">N</text>
             </svg>
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
-              <dt className="text-fg-muted">{t("obsEntries")}</dt>
-              <dd className="font-medium tabular-nums">{entries.length}</dd>
-              <dt className="text-fg-muted">{t("obsPlume")}</dt>
-              <dd className="font-medium tabular-nums">{plume > 0 ? t("obsMetres", { m: plume }) : "–"}</dd>
-              <dt className="text-fg-muted">{t("obsFlows")}</dt>
-              <dd className="font-medium tabular-nums">{flows}</dd>
-              <dt className="text-fg-muted">{t("obsGlow")}</dt>
-              <dd className="font-medium tabular-nums">{glow}</dd>
+            <dl className="grid flex-1 grid-cols-2 gap-x-6 gap-y-4 text-sm lg:grid-cols-4">
+              {figures.map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-xs text-fg-muted">{label}</dt>
+                  <dd className="mt-0.5 text-base font-semibold tabular-nums text-fg">{value}</dd>
+                </div>
+              ))}
             </dl>
-            <a href={`/obslog/log?volcano=${encodeURIComponent(volcano)}`} className="text-sm font-medium text-link hover:underline">
-              {t("obsOpen")}
-            </a>
           </div>
         )}
       </div>

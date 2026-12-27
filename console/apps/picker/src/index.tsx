@@ -13,6 +13,8 @@ const HypocentresPage = lazy(() => import("./hypocentres/HypocentresPage").then(
 const ClassifierPage = lazy(() => import("./classifier/ClassifierPage").then((m) => ({ default: m.ClassifierPage })));
 const CataloguesPage = lazy(() => import("./catalogues/CataloguesPage").then((m) => ({ default: m.CataloguesPage })));
 const CataloguePage = lazy(() => import("./catalogues/CataloguePage").then((m) => ({ default: m.CataloguePage })));
+const MembersPage = lazy(() => import("./catalogues/MembersPage").then((m) => ({ default: m.MembersPage })));
+const SettingsPage = lazy(() => import("./catalogues/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 const ComparePage = lazy(() => import("./catalogues/ComparePage").then((m) => ({ default: m.ComparePage })));
 const MatchPage = lazy(() => import("./catalogues/MatchPage").then((m) => ({ default: m.MatchPage })));
 const ImportPage = lazy(() => import("./catalogues/ImportPage").then((m) => ({ default: m.ImportPage })));
@@ -51,7 +53,9 @@ export const app = defineApp({
     { path: "catalogues/:id", element: <CataloguePage />, density: "compact", volcano: false },
     { path: "catalogues/:id/compare", element: <ComparePage />, density: "compact", volcano: false },
     { path: "catalogues/:id/match", element: <MatchPage />, density: "compact", volcano: false },
-    { path: "catalogues/:id/import", element: <ImportPage />, volcano: false },
+    { path: "catalogues/:id/import", element: <ImportPage />, density: "compact", volcano: false },
+    { path: "catalogues/:id/members", element: <MembersPage />, density: "compact", volcano: false },
+    { path: "catalogues/:id/settings", element: <SettingsPage />, density: "compact", volcano: false },
   ],
   help: {
     summary: "helpSummary",

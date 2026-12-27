@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { formatNumber } from "@openkaldera/app-sdk";
 import { Badge, FigureButton } from "@openkaldera/ui";
 import type { Quality, SampleState } from "../api/schemas";
@@ -25,7 +25,6 @@ export const num = (v: number, digits = 0) => {
   const r = Number(v.toFixed(digits));
   return formatNumber(r === 0 ? 0 : r, { maximumFractionDigits: digits, minimumFractionDigits: 0 });
 };
-export const td = (v: number) => `${num(v)} t/d`;
 export const ratio = (v: number | null | undefined, digits = 2) => (v === null || v === undefined ? "—" : num(v, digits));
 
 /** Round axis steps: 1, 2 or 5 × 10ⁿ, about n per axis. */
@@ -40,7 +39,13 @@ export function niceTicks(lo: number, hi: number, n = 4): number[] {
 }
 
 const QUALITY_TONE = { good: "ok", fair: "warn", poor: "bad" } as const;
-export const QUALITY_COLOR: Record<Quality, string> = { good: "var(--c-ok)", fair: "var(--c-warn)", poor: "var(--c-bad)" };
+
+/** Marks on a chart: filled when the value counts, faint when fair, an outline when poor and left out. */
+export const QUALITY_MARK: Record<Quality, CSSProperties> = {
+  good: { background: "var(--gs-so2)" },
+  fair: { background: "var(--gs-so2)", opacity: 0.45 },
+  poor: { boxShadow: "inset 0 0 0 1.5px var(--gs-so2)" },
+};
 
 export function QualityBadge({ q }: { q: Quality }) {
   const t = useGT();
@@ -55,6 +60,18 @@ export function LevelBadge({ level }: { level: "watch" | "warning" }) {
 export function SampleBadge() {
   const t = useGT();
   return <Badge tone="info">{t("sampleData")}</Badge>;
+}
+
+/** Whether everything listed is sample data, so the page says it once instead of every row. */
+export const allSample = (items: { origin: string }[]) => items.length > 0 && items.every((x) => x.origin === "sample");
+
+/** Heights for labels beside a chart: near the heights wanted, at least `gap` apart, none under `floor`. */
+export function spread(wanted: number[], gap: number, floor: number): number[] {
+  const order = wanted.map((_, i) => i).sort((a, b) => wanted[a]! - wanted[b]!);
+  const out = [...wanted];
+  order.forEach((i, k) => { if (k > 0) out[i] = Math.max(out[i]!, out[order[k - 1]!]! + gap); });
+  for (let k = order.length - 1; k >= 0; k--) out[order[k]!] = Math.min(out[order[k]!]!, k === order.length - 1 ? floor : out[order[k + 1]!]! - gap);
+  return out;
 }
 
 const STATE_TONE: Record<SampleState, "ok" | "warn" | "info" | "neutral" | "bad"> = { collected: "neutral", in_transit: "info", at_lab: "warn", analysed: "ok", discarded: "bad" };
@@ -83,7 +100,7 @@ export function Panel({ title, actions, children, id }: { title: string; actions
   return (
     <section aria-labelledby={id} className="min-w-0 rounded-xl bg-surface p-[min(1rem,var(--d-pad))]">
       <div className="mb-[var(--d-gap-s)] flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id={id} className="type-heading text-fg">{title}</h2>
+        <h2 id={id} className="type-heading min-w-0 flex-[1_1_10rem] text-fg">{title}</h2>
         <div data-figure-actions className="flex flex-wrap items-center gap-2 empty:hidden">
           {actions}
           <FigureButton title={title} />

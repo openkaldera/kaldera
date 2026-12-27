@@ -46,10 +46,27 @@ export function SettingsPage() {
   const docs = useSettingsDocs(SETTINGS_BASE);
   const perms = usePlatformPermissions([UPDATE]);
   const can = perms.can(UPDATE);
+  const status = useStatus();
+  const saved = docs.data?.get(SCOPE);
   const header = (
     <PageHeader
       title={t("settingsTitle")}
-      description={t("settingsDescription")}
+      meta={
+        <>
+          {status.data && (
+            <Badge tone={status.data.mode === "off" ? "neutral" : status.data.mode === "replay" ? "warn" : "ok"}>
+              {t("modeNow", { mode: t(`mode_${status.data.mode}`) })}
+            </Badge>
+          )}
+          {saved && saved.version > 0 && (
+            <>
+              <span>{t("versionLine", { version: saved.version, who: saved.updated_by, when: formatDateTime(saved.updated_at) })}</span>
+              <SettingsHistoryButton base={SETTINGS_BASE} scope={SCOPE} label={t("settingsTitle")} current={saved.version} canRollback={can} onNotice={notify} />
+            </>
+          )}
+          {docs.data && !saved?.version && <span>{t("defaultsLine")}</span>}
+        </>
+      }
       actions={<SettingsTransfer base={SETTINGS_BASE} filename="assistant-settings.json" canImport={can} importReason={perms.reason(UPDATE)} onNotice={notify} />}
     />
   );
@@ -61,7 +78,7 @@ export function SettingsPage() {
         <ErrorState error={docs.error} onRetry={() => docs.refetch()} />
       </>
     );
-  const entry = docs.data.get(SCOPE) ?? { scope: SCOPE, version: 0, doc: {}, updated_by: "", updated_at: "", note: "" };
+  const entry = saved ?? { scope: SCOPE, version: 0, doc: {}, updated_by: "", updated_at: "", note: "" };
   return (
     <>
       {header}
@@ -92,7 +109,6 @@ const LIMITS: { key: keyof NonNullable<Settings["limits"]>; def: string; step?: 
 function Editor({ entry, can, reason }: { entry: SettingsEntry; can: boolean; reason?: string }) {
   const t = useT(assistantMessages);
   const notify = useNotify();
-  const status = useStatus();
   const saved = useMemo(() => structuredClone((entry.doc ?? {}) as Settings), [entry]);
   const [d, setD] = useState<Settings>(saved);
   const save = useSaveSettingsDoc(SETTINGS_BASE);
@@ -122,23 +138,7 @@ function Editor({ entry, can, reason }: { entry: SettingsEntry; can: boolean; re
   );
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-fg-muted">
-        {status.data && (
-          <Badge tone={status.data.mode === "off" ? "neutral" : status.data.mode === "replay" ? "warn" : "ok"}>
-            {t("modeNow", { mode: t(`mode_${status.data.mode}`) })}
-          </Badge>
-        )}
-        {entry.version > 0 ? (
-          <>
-            <span>{t("versionLine", { version: entry.version, who: entry.updated_by, when: formatDateTime(entry.updated_at) })}</span>
-            <SettingsHistoryButton base={SETTINGS_BASE} scope={SCOPE} label={t("settingsTitle")} current={entry.version} canRollback={can} onNotice={notify} />
-          </>
-        ) : (
-          <span>{t("defaultsLine")}</span>
-        )}
-      </div>
-
+    <div className="flex flex-col gap-[var(--d-gap)]">
       <Tabs label={t("settingsTitle")} panelId="assistant-settings" value={tab} onChange={setTab} tabs={TABS.map((id) => ({ id, label: t(TAB_LABEL[id]) }))} />
       <div role="tabpanel" id="assistant-settings" aria-labelledby={tabId("assistant-settings", tab)} className="flex flex-col gap-4">
         {tab === "model" && (

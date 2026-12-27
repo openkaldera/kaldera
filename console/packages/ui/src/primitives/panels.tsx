@@ -1,4 +1,5 @@
 import { clsx } from "clsx";
+import { Link } from "react-router";
 import { usePageTitle } from "../pageTitle";
 import { AlertTriangle, CheckCircle2, ChevronRight, Info, Search, XCircle } from "lucide-react";
 import { useId, useState } from "react";
@@ -27,8 +28,8 @@ export function CardHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className={`flex min-h-[var(--d-header)] flex-wrap content-center ${description ? "items-start" : "items-center"} justify-between gap-[var(--d-gap-s)] px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-header-y))]`}>
-      <div className="min-w-0">
+    <header className={`flex min-h-[var(--d-header)] flex-wrap content-center ${description ? "items-start" : "items-center"} justify-between gap-[var(--d-gap-s)] px-[min(1rem,var(--d-pad))] ${description ? "py-2.5" : "py-[min(0.75rem,var(--d-header-y))]"}`}>
+      <div className="min-w-0 flex-[1_1_12rem]">
         <h2 className="type-subheading break-words text-fg">{title}</h2>
         {description && <p className="mt-0.5 text-xs text-fg-muted">{description}</p>}
       </div>
@@ -45,18 +46,22 @@ export function PageHeader({
   description,
   actions,
   breadcrumbs,
+  meta,
 }: {
   title: string;
   description?: string;
   actions?: ReactNode;
   breadcrumbs?: ReactNode;
+  /** Badges and short facts, on a line under the title. */
+  meta?: ReactNode;
 }) {
   usePageTitle(title);
   return (
     <div className="mb-[var(--d-gap-l)] flex flex-wrap items-end justify-between gap-[var(--d-gap)]">
-      <div className="min-w-0">
+      <div className={clsx("min-w-0", description ? "flex-[1_1_18rem]" : "flex-[1_1_10rem]")}>
         {breadcrumbs && <div className="type-caption mb-1">{breadcrumbs}</div>}
         <h1 className="type-title break-words text-fg">{title}</h1>
+        {meta && <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-fg-muted">{meta}</div>}
         {description && <p className="type-body type-measure mt-1.5 text-fg-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -83,8 +88,8 @@ export function Container({
   return (
     <section className={clsx("min-w-0 rounded-xl bg-surface", className)}>
       {(title || actions) && (
-        <header className="flex min-h-[var(--d-header)] flex-wrap items-center justify-between gap-[var(--d-gap-s)] px-[var(--d-pad)] py-[var(--d-header-y)]">
-          <div className="min-w-0">
+        <header className={`flex min-h-[var(--d-header)] flex-wrap items-center justify-between gap-x-[var(--d-gap)] gap-y-2 px-[var(--d-pad)] ${description ? "py-[max(0.625rem,var(--d-header-y))]" : "py-[var(--d-header-y)]"}`}>
+          <div className="min-w-0 flex-[1_1_12rem]">
             {title && <h2 className="type-heading break-words text-fg">{title}</h2>}
             {description && <p className="type-caption mt-0.5 text-fg-muted">{description}</p>}
           </div>
@@ -134,7 +139,7 @@ export function FilterBar({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-[var(--d-gap-s)] px-[var(--d-pad)] py-[min(0.75rem,var(--d-pad))]">
-      <div className="relative min-w-0 flex-1 md:max-w-md">
+      <div className="relative min-w-[min(100%,12rem)] flex-1 md:max-w-md">
         <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-fg-subtle" />
         <input
           type="search"
@@ -167,13 +172,37 @@ export function StatTile({
   return (
     <Card className="p-[min(1rem,var(--d-pad))]">
       <div className="flex items-center justify-between gap-2">
-        <div className="type-eyebrow min-w-0">{label}</div>
+        <div className="min-w-0 text-xs font-medium text-fg-muted">{label}</div>
         {Icon && <Icon aria-hidden className="size-4 shrink-0 text-fg-subtle" />}
       </div>
       <div className={clsx("type-figure mt-2 min-w-0 break-words text-[1.75rem] leading-9", TONE_TEXT[tone ?? "neutral"])}>
         {value}
       </div>
       {hint && <div className="mt-1 text-xs text-fg-muted">{hint}</div>}
+    </Card>
+  );
+}
+
+export type Figure = { label: string; value: ReactNode; unit?: string; /** Uncertainty, age or place: what the number needs to be trusted. */ hint?: ReactNode; tone?: Tone; href?: string; /** The one the page is about: larger. */ lead?: boolean };
+
+/** The few figures a page is read for, on one surface. More than four belong in the sections they describe. */
+export function FigureStrip({ items, label }: { items: Figure[]; label?: string }) {
+  return (
+    <Card className="@container px-[min(1rem,var(--d-pad))] py-3">
+      <dl aria-label={label} className="grid grid-cols-2 gap-x-6 gap-y-4 @md:grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] @2xl:flex @2xl:items-start @2xl:gap-x-10">
+        {items.map((f) => (
+          <div key={f.label} className={clsx("min-w-0", f.lead && "col-span-2 @md:col-span-1 @2xl:me-4")}>
+            <dt className="text-xs font-medium text-fg-muted">
+              {f.href ? <Link to={f.href} className="hover:text-fg hover:underline">{f.label}</Link> : f.label}
+            </dt>
+            <dd className="mt-0.5 min-w-0">
+              <span className={clsx("type-figure break-words", f.lead ? "text-3xl leading-9" : "text-xl leading-9", TONE_TEXT[f.tone ?? "neutral"])}>{f.value}</span>
+              {f.unit && <span className="text-sm text-fg-muted"> {f.unit}</span>}
+              {f.hint && <span className="block text-xs text-fg-muted">{f.hint}</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
     </Card>
   );
 }

@@ -1,8 +1,7 @@
-import { useEffect, useSyncExternalStore } from "react";
-import { Clock, HardDrive, RadioTower, RotateCcw, Waves } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { formatBytes, formatNumber, useT } from "@openkaldera/app-sdk";
-import type { GatewayLink, GatewayReport } from "@openkaldera/sdk";
-import { ageSeconds, Container, countStates, shortDuration, Sparkline, StatTile, StatusBadge, StatusGlyph, Table, Td, Th, TROUBLE_GROUND } from "@openkaldera/ui";
+import type { GatewayReport } from "@openkaldera/sdk";
+import { ageSeconds, Container, countStates, FigureStrip, type Freshness, ListFilter, Pager, shortDuration, Sparkline, StatusBadge, Table, Td, textMatches, Th, usePaged } from "@openkaldera/ui";
 import { gatewaysMessages } from "../messages";
 import { appendLinkSample, lossPercent, pendingRecovery, probeState, SEEDLINK, sortLinks, sourceState, streamStates, type LinkSample, type Poll, type SourceStatus } from "../model";
 import { GatewayTopology, RateSparklines, sourceKindName } from "../shared";
@@ -12,16 +11,19 @@ export function OverviewTab({ r, now, polls }: { r: GatewayReport; now: number; 
   const counts = countStates(streamStates(r, now).map((x) => x.state));
   return (
     <div className="flex flex-col gap-[var(--d-gap-l)]">
-      <Container title={t("topology")} description={t("topologyDescription")}>
+      <Container title={t("topology")}>
         <GatewayTopology reports={[r]} now={now} label={t("topology")} />
       </Container>
-      <div className="grid grid-cols-2 gap-[var(--d-gap)] xl:grid-cols-4">
-        <StatTile label={t("tileStreams")} value={formatNumber(r.status.streams.length)} hint={t("tileStreamsHint", { fresh: counts.ok, late: counts.late, stale: counts.stopped })} tone={counts.stopped ? "bad" : counts.late ? "warn" : undefined} icon={Waves} />
-        <StatTile label={t("tileBacklog")} value={formatBytes(r.status.buffer_pending_bytes)} hint={t("tileBacklogHint")} icon={HardDrive} />
-        <StatTile label={t("tileRecovery")} value={formatNumber(pendingRecovery(r))} hint={t("tileRecoveryHint")} icon={RotateCcw} />
-        <StatTile label={t("tileReport")} value={t("reportAge", { time: shortDuration(ageSeconds(r.received_at, now) ?? 0) })} hint={t("tileReportHint")} icon={Clock} />
-      </div>
+      <FigureStrip
+        label={r.id}
+        items={[
+          { label: t("tileStreams"), value: formatNumber(r.status.streams.length), hint: t("tileStreamsHint", { fresh: counts.ok, late: counts.late, stale: counts.stopped }), tone: counts.stopped ? "bad" : counts.late ? "warn" : undefined },
+          { label: t("tileBacklog"), value: formatBytes(r.status.buffer_pending_bytes), hint: t("tileBacklogHint") },
+          { label: t("tileRecovery"), value: formatNumber(pendingRecovery(r)), hint: t("tileRecoveryHint") },
+        ]}
+      />
       <SourcesPanel r={r} now={now} />
+      <StationsPanel r={r} now={now} />
       {r.status.links.length > 0 && <LinksPanel r={r} now={now} />}
       <Container title={t("rates")} description={t("ratesDescription")}>
         <RateSparklines polls={polls} />
@@ -35,7 +37,6 @@ function SourcesPanel({ r, now }: { r: GatewayReport; now: number }) {
   const t = useT(gatewaysMessages);
   const sources = r.status.sources;
   const ago = (iso: string | null) => (iso ? t("reportAge", { time: shortDuration(ageSeconds(iso, now) ?? 0) }) : "—");
-  const withStations = sources.filter((s) => s.kind === SEEDLINK && s.stations.length > 0);
   const details = (s: SourceStatus) => {
     if (s.kind === SEEDLINK) return s.server ? t("detailServer", { server: s.server }) : "—";
     const parts = [
@@ -46,7 +47,7 @@ function SourcesPanel({ r, now }: { r: GatewayReport; now: number }) {
     return parts.filter(Boolean).join(" · ") || "—";
   };
   return (
-    <Container title={t("sourcesTitle")} description={t("sourcesDescription")} flush>
+    <Container title={t("sourcesTitle")} flush>
       {sources.length === 0 ? (
         <p className="p-[var(--d-pad)] text-sm text-fg-muted">{t("noSources")}</p>
       ) : (
@@ -90,36 +91,52 @@ function SourcesPanel({ r, now }: { r: GatewayReport; now: number }) {
           </tbody>
         </Table>
       )}
-      {withStations.length > 0 && (
-        <div className="grid gap-[var(--d-gap)] border-t border-line p-[min(1rem,var(--d-pad))] lg:grid-cols-2">
-          {withStations.map((s) => (
-            <Table key={s.id} label={t("stationsOf", { source: s.id })}>
-              <thead>
-                <tr>
-                  <Th>{t("colStation")}</Th>
-                  <Th>{t("state")}</Th>
-                  <Th align="right">{t("colSeq")}</Th>
-                  <Th>{t("colLastPacket")}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {s.stations.map((st) => (
-                  <tr key={st.station}>
-                    <Td mono>{st.station}</Td>
-                    <Td>
-                      <StatusBadge status={st.refused ? "stopped" : st.last_packet ? "ok" : "unknown"}>{st.refused ? t("stationRefused") : st.last_packet ? t("stationAccepted") : t("stationWaiting")}</StatusBadge>
-                    </Td>
-                    <Td align="right">{st.seq === null ? "—" : formatNumber(st.seq, { useGrouping: false })}</Td>
-                    <Td>
-                      <span title={st.last_packet ?? undefined}>{ago(st.last_packet)}</span>
-                    </Td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
+    </Container>
+  );
+}
+
+const STATION_RANK: Freshness[] = ["stopped", "unknown", "ok"];
+
+/** The stations the SeedLink sources ask for, the refused ones first. */
+function StationsPanel({ r, now }: { r: GatewayReport; now: number }) {
+  const t = useT(gatewaysMessages);
+  const [query, setQuery] = useState("");
+  const all = r.status.sources
+    .filter((s) => s.kind === SEEDLINK)
+    .flatMap((s) => s.stations.map((st) => ({ ...st, source: s.id, state: (st.refused ? "stopped" : st.last_packet ? "ok" : "unknown") as Freshness })))
+    .sort((a, b) => STATION_RANK.indexOf(a.state) - STATION_RANK.indexOf(b.state) || a.station.localeCompare(b.station));
+  const found = all.filter((st) => textMatches(query, `${st.station} ${st.source}`));
+  const { rows, pager } = usePaged(found, query, 25);
+  if (all.length === 0) return null;
+  return (
+    <Container title={t("stationsTitle")} actions={<ListFilter count={all.length} value={query} onChange={setQuery} />} flush>
+      <Table label={t("stationsTitle")}>
+        <thead>
+          <tr>
+            <Th>{t("colStation")}</Th>
+            <Th>{t("colSource")}</Th>
+            <Th>{t("state")}</Th>
+            <Th align="right">{t("colSeq")}</Th>
+            <Th align="right">{t("colLastPacket")}</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((st) => (
+            <tr key={`${st.source}-${st.station}`}>
+              <Td mono>{st.station}</Td>
+              <Td mono className="text-fg-muted">{st.source}</Td>
+              <Td>
+                <StatusBadge status={st.state}>{st.refused ? t("stationRefused") : st.last_packet ? t("stationAccepted") : t("stationWaiting")}</StatusBadge>
+              </Td>
+              <Td align="right">{st.seq === null ? "—" : formatNumber(st.seq, { useGrouping: false })}</Td>
+              <Td align="right">
+                <span title={st.last_packet ?? undefined}>{st.last_packet ? t("reportAge", { time: shortDuration(ageSeconds(st.last_packet, now) ?? 0) }) : "—"}</span>
+              </Td>
+            </tr>
           ))}
-        </div>
-      )}
+        </tbody>
+      </Table>
+      {found.length > 25 && <Pager {...pager} noun={t("stationsNoun")} />}
     </Container>
   );
 }
@@ -154,63 +171,51 @@ function LinksPanel({ r, now }: { r: GatewayReport; now: number }) {
   const links = sortLinks(r.status.links);
   const num = (v: number | null, digits = 0) => (v === null ? "—" : formatNumber(v, { maximumFractionDigits: digits }));
   return (
-    <Container title={t("linksTitle")} description={t("linksDescription")}>
-      <ul className="grid gap-[var(--d-gap-s)] md:grid-cols-2 2xl:grid-cols-3">
-        {links.map((l) => (
-          <li key={l.link_id}>
-            <LinkCard link={l} now={now} rtt={hist.map((h) => h.rtt[l.link_id] ?? null)} num={num} />
-          </li>
-        ))}
-      </ul>
+    <Container title={t("linksTitle")} flush>
+      <Table label={t("linksTitle")}>
+        <thead>
+          <tr>
+            <Th>{t("link")}</Th>
+            <Th>{t("state")}</Th>
+            <Th align="right">{t("linkRtt")}</Th>
+            <Th align="right">{t("linkLoss")}</Th>
+            <Th align="right">{t("linkRssi")}</Th>
+            <Th align="right">{t("linkSnr")}</Th>
+            <Th>{t("linkTrend")}</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {links.map((l) => {
+            const state = probeState(l);
+            const loss = lossPercent(l.loss);
+            const rtt = hist.map((h) => h.rtt[l.link_id] ?? null);
+            const since = l.since ? shortDuration(ageSeconds(l.since, now) ?? 0) : null;
+            return (
+              <tr key={l.link_id}>
+                <Td>
+                  <span className="font-mono font-medium text-fg">{l.link_id}</span>
+                  {l.target && <span className="block text-xs text-fg-muted">{t("linkTarget", { target: l.target })}</span>}
+                </Td>
+                <Td>
+                  <StatusBadge status={state}>{l.up ? t("linkUp") : t("linkDown")}</StatusBadge>
+                  {since && <span className="block text-xs text-fg-muted">{l.up ? t("linkUpSince", { time: since }) : t("linkDownSince", { time: since })}</span>}
+                </Td>
+                <Td align="right">{l.up ? num(l.rtt_ms, 1) : "—"}</Td>
+                <Td align="right">{num(loss, 1)}</Td>
+                <Td align="right">{num(l.signal?.rssi_dbm ?? null)}</Td>
+                <Td align="right">{num(l.signal?.snr_db ?? null, 1)}</Td>
+                <Td>
+                  {rtt.filter((v) => v !== null).length > 1 ? (
+                    <Sparkline values={rtt} label={t("linkRttTrend", { link: l.link_id })} width={180} height={28} tone={state === "stopped" ? "bad" : "accent"} formatValue={(v) => t("unitMs", { value: num(v, 1) })} />
+                  ) : (
+                    <span className="text-xs text-fg-muted">{t("linkRttCollecting")}</span>
+                  )}
+                </Td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </Table>
     </Container>
-  );
-}
-
-function LinkCard({ link: l, now, rtt, num }: { link: GatewayLink; now: number; rtt: (number | null)[]; num: (v: number | null, d?: number) => string }) {
-  const t = useT(gatewaysMessages);
-  const state = probeState(l);
-  const since = l.since ? shortDuration(ageSeconds(l.since, now) ?? 0) : null;
-  const loss = lossPercent(l.loss);
-  return (
-    <article aria-labelledby={`link-${l.link_id}`} className={`flex h-full flex-col gap-2 rounded-lg p-[min(0.75rem,var(--d-pad))] ${TROUBLE_GROUND[state] ?? "bg-surface-2"}`}>
-      <header className="flex flex-wrap items-center gap-2">
-        <RadioTower aria-hidden className="size-4 text-fg-muted" />
-        <h3 id={`link-${l.link_id}`} className="font-mono text-sm font-semibold text-fg">{l.link_id}</h3>
-        <span className="ms-auto">
-          <StatusBadge status={state}>{l.up ? t("linkUp") : t("linkDown")}</StatusBadge>
-        </span>
-      </header>
-      <p className="text-xs text-fg-muted">
-        {l.target ? t("linkTarget", { target: l.target }) : null}
-        {l.target && since ? " · " : null}
-        {since ? (l.up ? t("linkUpSince", { time: since }) : t("linkDownSince", { time: since })) : null}
-      </p>
-      <dl className="grid grid-cols-2 gap-x-[var(--d-gap)] gap-y-1 text-xs sm:grid-cols-4">
-        <div>
-          <dt className="text-fg-muted">{t("linkRtt")}</dt>
-          <dd className="font-medium tabular-nums text-fg">{l.up && l.rtt_ms !== null ? t("unitMs", { value: num(l.rtt_ms, 1) }) : "—"}</dd>
-        </div>
-        <div>
-          <dt className="text-fg-muted">{t("linkLoss")}</dt>
-          <dd className="font-medium tabular-nums text-fg">{loss === null ? "—" : `${num(loss, 1)}%`}</dd>
-        </div>
-        <div>
-          <dt className="text-fg-muted">{t("linkRssi")}</dt>
-          <dd className="font-medium tabular-nums text-fg">{l.signal?.rssi_dbm != null ? t("unitDbm", { value: num(l.signal.rssi_dbm) }) : "—"}</dd>
-        </div>
-        <div>
-          <dt className="text-fg-muted">{t("linkSnr")}</dt>
-          <dd className="font-medium tabular-nums text-fg">{l.signal?.snr_db != null ? t("unitDb", { value: num(l.signal.snr_db, 1) }) : "—"}</dd>
-        </div>
-      </dl>
-      {rtt.filter((v) => v !== null).length > 1 ? (
-        <Sparkline values={rtt} label={t("linkRttTrend", { link: l.link_id })} width={260} height={28} tone={state === "stopped" ? "bad" : "accent"} formatValue={(v) => t("unitMs", { value: num(v, 1) })} />
-      ) : (
-        <p className="flex items-center gap-1.5 text-xs text-fg-muted">
-          <StatusGlyph status="unknown" size={10} />
-          {t("linkRttCollecting")}
-        </p>
-      )}
-    </article>
   );
 }

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { CodeOrNil, Movement } from "../model/vona";
 import { FT_PER_M } from "../model/vona";
 import { fmt, useAT } from "../text";
-import { CODE_COLOR, onColor, useCodeName } from "./codes";
+import { CODE_COLOR, useCodeName } from "./codes";
 
 export function useWidth(initial = 600) {
   const ref = useRef<HTMLDivElement>(null);
@@ -165,7 +165,7 @@ export function PlumeProfile({
     plume = (
       <g>
         <path d={`M${cx - 5},${ySummit} L${cx - 16},${yTop} L${cx + 16},${yTop} L${cx + 5},${ySummit} Z`} fill="none" stroke="var(--color-fg)" strokeDasharray="4 3" />
-        <text x={cx} y={yTop - 6} fontSize={12} textAnchor="middle" fill="var(--color-fg)">
+        <text x={cx - 22} y={yTop + 4} fontSize={12} textAnchor="end" fill="var(--color-fg)">
           {t("plumeHeightUnknown")}
         </text>
       </g>
@@ -173,14 +173,12 @@ export function PlumeProfile({
     summary = t("plumeAriaUnknown", { movement: movementName });
   } else {
     plume = (
-      <text x={cx} y={ySummit - 10} fontSize={12} textAnchor="middle" fill="currentColor">
+      <text x={cx - 14} y={ySummit - 8} fontSize={12} textAnchor="end" fill="currentColor">
         {t("plumeNone")}
       </text>
     );
     summary = t("plumeAriaNone");
   }
-  const badgeText = codeName(code).toUpperCase();
-  const badgeW = Math.max(64, badgeText.length * 8 + 18);
   const label = [caption, t("plumeAriaSummit", { height: summitM !== null ? heightText(summitM) : t("plumeSummitUnknown") }), summary, t("plumeAriaCode", { code: codeName(code) })].filter(Boolean).join(". ");
 
   return (
@@ -223,12 +221,6 @@ export function PlumeProfile({
             </text>
           </g>
         )}
-        <g>
-          <rect x={L + 6} y={top + 2} width={badgeW} height={22} rx={5} fill={CODE_COLOR[code]} />
-          <text x={L + 6 + badgeW / 2} y={top + 17} fontSize={12} fontWeight={700} textAnchor="middle" fill={onColor(CODE_COLOR[code])}>
-            {badgeText}
-          </text>
-        </g>
         {column.kind !== "none" && <Compass x={width - R - 26} y={top + 34} r={18} movement={String(column.movement)} />}
       </svg>
     </div>

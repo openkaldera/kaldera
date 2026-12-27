@@ -23,6 +23,6 @@ export const app = defineApp({
     shortcuts: [{ keys: ["Delete"], action: "helpRemoveChip" }],
   },
   density: "compact",
-  routes: [{ path: "", element: <LivePage /> }],
+  routes: [{ path: "", element: <LivePage />, layout: "workspace", contentWidth: "full" }],
   navigation: [{ text: "navLive", path: "" }],
 });

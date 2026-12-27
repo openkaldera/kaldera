@@ -10,6 +10,7 @@ import { amplitudeSpectrum, centroidFrequency, frequencyIndex, peakFrequency, we
 import { notchFiltfilt } from "../dsp/notch";
 import { resampleTo } from "../dsp/resample";
 import type { WaveEngine } from "./WaveEngine";
+import { refused } from "./refused";
 
 /** Null means raw counts. */
 export type Correction = { output: Output; preFilter: PreFilter | null; waterLevel: number | null } | null;
@@ -83,10 +84,7 @@ export async function fetchResponse(c: WaveEngine, sid: string, url: string, tok
     c.wb.responses.set(sid, null);
     return null;
   }
-  if (!res.ok) {
-    const text = (await res.text().catch(() => "")).trim();
-    throw Object.assign(new Error(text || res.statusText || `HTTP ${res.status}`), { status: res.status });
-  }
+  if (!res.ok) throw await refused(res);
   const body = (await res.json()) as ChannelResponse;
   c.wb.responses.set(sid, body);
   for (const k of [...c.wb.corrected.keys()]) if (k.includes(`|${sid}|`)) c.wb.corrected.delete(k);

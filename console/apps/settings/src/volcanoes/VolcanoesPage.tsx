@@ -4,8 +4,8 @@ import { useSearchParams } from "react-router";
 import clsx from "clsx";
 import { Braces, Plus } from "lucide-react";
 import { useNotify, useT } from "@openkaldera/app-sdk";
-import { formatDateTime, SettingsDraft, SettingsHistoryButton, SettingsSaveBar, SettingsTransfer, usePlatformPermissions, useAskToLeave, usePlatformSettings, useSaveSettingsDoc, useSettingsDocs, useUnsaved, type SettingsEntry } from "@openkaldera/sdk";
-import { Button, Dialog, EmptyState, ErrorState, Field, Loading, PageHeader, SectionNav, Select, Textarea, type SectionMark } from "@openkaldera/ui";
+import { formatDateTime, SettingsDraft, SettingsHistoryButton, SettingsSaveBar, SettingsTransfer, usePlatformPermissions, useAskToLeave, usePlatformSettings, useSaveSettingsDoc, useSettingsDocs, useSettingsScope, useUnsaved, type SettingsEntry } from "@openkaldera/sdk";
+import { Button, Dialog, EmptyState, ErrorState, Field, Flashbar, Loading, PageHeader, SectionNav, Select, Textarea, type SectionMark } from "@openkaldera/ui";
 import { SETTINGS_BASE, type Band, type VolcanoDoc } from "../api/volcanoSettings";
 import { useNetwork } from "@openkaldera/registry";
 import { settingsMessages } from "../messages";
@@ -16,7 +16,7 @@ import { AslCard, aslInvalid, type Asl } from "./AslCard";
 import { NoiseCard, noiseInvalid, type Noise } from "./NoiseCard";
 import { MomentTensorCard, momentTensorInvalid, type MomentTensor } from "./MomentTensorCard";
 import { PicksCard, picksInvalid } from "./PicksCard";
-import { Detection } from "./DetectionCard";
+import { Detection, mergeBad, splitBad } from "./DetectionCard";
 import { CHANNELS_RE, type Edit } from "./fields";
 import { HazardCard, type HazardDraft } from "./HazardCard";
 import { Magnitude } from "./MagnitudeCard";
@@ -26,6 +26,8 @@ import { Velocity } from "./VelocityCard";
 import { broken, changed, countChanges, GROUPS, off, SECTIONS, type SectionId } from "./sections";
 
 const UPDATE = "events.settings.update";
+const CHIPS_UP_TO = 8;
+
 export function VolcanoesPage() {
   const t = useT(settingsMessages);
   const notify = useNotify();
@@ -37,6 +39,7 @@ export function VolcanoesPage() {
   const [picked, setPicked] = useState<string | null>(linked);
   const [adding, setAdding] = useState(false);
   const [hazards, setHazards] = useState<Record<string, HazardDraft | undefined>>({});
+  const { scope, entry, scopes } = useSettingsScope(docs.data, picked, Object.keys(hazards).filter((s) => hazards[s]));
   const leave = useAskToLeave();
   // A hazard map being edited stays here while another topic or volcano is open.
   useUnsaved(Object.values(hazards).some(Boolean), "page");
@@ -56,38 +59,58 @@ export function VolcanoesPage() {
     />
   );
   if (docs.isPending) return <Loading label={t("loading")} />;
-  const scopes = docs.isLoadingError ? [] : [...docs.data.keys()].sort();
-  const scope = picked && scopes.includes(picked) ? picked : (scopes[0] ?? null);
-  const entry = scope && !docs.isLoadingError ? docs.data.get(scope) : undefined;
+  const nameOf = (s: string) => (docs.data?.get(s)?.doc as VolcanoDoc | undefined)?.display_name || s;
+  const onHazards = (s: string) => (d: HazardDraft | undefined) => setHazards((h) => ({ ...h, [s]: d }));
   return (
     <>
       {header}
       {leave.dialog}
       {docs.isLoadingError ? (
         <ErrorState error={docs.error} onRetry={() => docs.refetch()} />
-      ) : !entry ? (
+      ) : !scope ? (
         <EmptyState title={t("noVolcanoes")} description={t("noVolcanoesBody")} />
       ) : (
         <>
-          {scopes.length > 1 && (
+          {scopes.length > CHIPS_UP_TO && (
+            <div className="mb-4 max-w-xs">
+              <Select
+                aria-label={t("volcanoesTitle")}
+                value={scope}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  leave.ask(() => setPicked(next));
+                }}
+                options={scopes.map((s) => ({ value: s, label: nameOf(s) }))}
+              />
+            </div>
+          )}
+          {scopes.length > 1 && scopes.length <= CHIPS_UP_TO && (
             <nav aria-label={t("volcanoesTitle")} className="mb-4 flex flex-wrap gap-2">
-              {scopes.map((s) => {
-                const d = docs.data.get(s)!.doc as VolcanoDoc;
-                return (
-                  <button
-                    key={s}
-                    type="button"
-                    aria-current={s === scope ? "page" : undefined}
-                    onClick={() => s !== scope && leave.ask(() => setPicked(s))}
-                    className={clsx("rounded-full px-3 py-1 text-sm", s === scope ? "bg-accent-soft text-accent" : "bg-tonal text-fg-muted hover:bg-tonal-hover hover:text-fg")}
-                  >
-                    {d.display_name || s}
-                  </button>
-                );
-              })}
+              {scopes.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  aria-current={s === scope ? "page" : undefined}
+                  onClick={() => s !== scope && leave.ask(() => setPicked(s))}
+                  className={clsx("rounded-full px-3 py-1 text-sm", s === scope ? "bg-accent-soft text-accent" : "bg-tonal text-fg-muted hover:bg-tonal-hover hover:text-fg")}
+                >
+                  {nameOf(s)}
+                </button>
+              ))}
             </nav>
           )}
-          <SettingsDraft base={SETTINGS_BASE} entry={entry}>{(e) => <VolcanoEditor entry={e} can={can} reason={reason} hazards={hazards[entry.scope]} onHazards={(d) => setHazards((h) => ({ ...h, [entry.scope]: d }))} />}</SettingsDraft>
+          <SettingsDraft base={SETTINGS_BASE} entry={entry}>
+            {(e) =>
+              e ? (
+                <VolcanoEditor entry={e} can={can} reason={reason} hazards={hazards[scope]} onHazards={onHazards(scope)} />
+              ) : hazards[scope] ? (
+                <div className="flex flex-col gap-4">
+                  <Flashbar tone="warn" title={t("hzOrphan", { name: scope })}>{t("hzOrphanBody")}</Flashbar>
+                  <HazardCard key={scope} volcano={scope} name={scope} summit={undefined} can={can} reason={reason} draft={hazards[scope]} onDraft={onHazards(scope)} />
+                </div>
+              ) : null
+            }
+          </SettingsDraft>
         </>
       )}
       {adding && <AddVolcano existing={scopes} onClose={() => setAdding(false)} onAdded={(id) => leave.ask(() => setPicked(id))} />}
@@ -175,7 +198,7 @@ function VolcanoEditor({ entry, can, reason, hazards, onHazards }: { entry: Sett
         <span className="font-mono text-xs">{entry.scope}</span>
         <span>{t("versionLine", { version: entry.version, who: entry.updated_by, when: formatDateTime(entry.updated_at) })}</span>
         <SettingsHistoryButton base={SETTINGS_BASE} scope={entry.scope} label={name} current={entry.version} canRollback={can} onNotice={notify} />
-        <Button size="sm" onClick={() => setJson(true)}>
+        <Button size="sm" variant="ghost" onClick={() => setJson(true)}>
           <Braces aria-hidden className="size-4" />
           {t("advancedJson")}
         </Button>
@@ -188,16 +211,20 @@ function VolcanoEditor({ entry, can, reason, hazards, onHazards }: { entry: Sett
           </div>
         )}
         {section === "hazards" && <HazardCard volcano={entry.scope} name={name} summit={d.location?.summit} can={can} reason={reason} draft={hazards} onDraft={onHazards} />}
-        {section === "velocity" && <Velocity {...ed} />}
-        {section === "detection" && <Detection {...ed} />}
-        {section === "picks" && <PicksCard {...ed} />}
-        {section === "magnitude" && <Magnitude {...ed} />}
-        {section === "repeating" && <SimilarityCard {...ed} />}
-        {section === "moment" && <MomentTensorCard {...ed} />}
-        {section === "spectra" && <Spectral {...ed} />}
-        {section === "tremor" && <AslCard {...ed} />}
-        {section === "noise" && <NoiseCard {...ed} />}
-        {section === "alerts" && <AlertRulesCard {...ed} volcano={entry.scope} />}
+        {section !== "place" && section !== "hazards" && (
+          <div className="max-w-4xl">
+            {section === "velocity" && <Velocity {...ed} />}
+            {section === "detection" && <Detection {...ed} />}
+            {section === "picks" && <PicksCard {...ed} />}
+            {section === "magnitude" && <Magnitude {...ed} />}
+            {section === "repeating" && <SimilarityCard {...ed} />}
+            {section === "moment" && <MomentTensorCard {...ed} />}
+            {section === "spectra" && <Spectral {...ed} />}
+            {section === "tremor" && <AslCard {...ed} />}
+            {section === "noise" && <NoiseCard {...ed} />}
+            {section === "alerts" && <AlertRulesCard {...ed} volcano={entry.scope} />}
+          </div>
+        )}
       </SectionNav>
       {/* The hazard map is saved on its own, with its own bar. */}
       {section !== "hazards" && (
@@ -232,10 +259,8 @@ function invalidFields(d: VolcanoDoc): string[] {
   const mains = d.waveforms?.mains_hz;
   if (mains !== undefined && mains !== 0 && !(mains >= 40 && mains <= 70)) out.push("waveforms.mains_hz");
   if (d.detector && d.detector.trigger_on !== undefined && d.detector.trigger_off !== undefined && d.detector.trigger_off >= d.detector.trigger_on) out.push("detector.trigger");
-  const merge = d.detector?.merge_s;
-  if (merge !== undefined && merge !== 0 && !(merge >= 0.5 && merge <= 60)) out.push("detector.merge_s");
-  const split = d.detector?.split_ratio;
-  if (split !== undefined && split !== 0 && !(split >= 2 && split <= 50)) out.push("detector.split_ratio");
+  if (mergeBad(d.detector?.merge_s)) out.push("detector.merge_s");
+  if (splitBad(d.detector?.split_ratio)) out.push("detector.split_ratio");
   out.push(...similarityInvalid(d.similarity));
   out.push(...aslInvalid(d.asl as Asl | undefined));
   out.push(...noiseInvalid(d.noise as Noise | undefined, d.stations ?? []));

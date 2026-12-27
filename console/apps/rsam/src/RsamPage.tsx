@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { clsx } from "clsx";
-import { Activity, AudioWaveform, Download, RefreshCw } from "lucide-react";
+import { Activity, AudioWaveform, ChevronDown, Loader2, RefreshCw } from "lucide-react";
 import { useAssistantContext, useDisplayZone, useInputZone, useT } from "@openkaldera/app-sdk";
 import { downloadExport, SeriesChart, useQcMinutes, useStreams, waveformExportUrl, type StreamInfo, type WaveformExportFormat } from "@openkaldera/sdk";
-import { Button, ChartStack, EmptyState, ErrorState, IconButton, Input, Loading, Select, Workspace, type StackedChart } from "@openkaldera/ui";
+import { Button, buttonClass, ChartStack, EmptyState, ErrorState, IconButton, Input, Loading, Menu, Select, useLargeScreen, Workspace, type StackedChart } from "@openkaldera/ui";
 import { BAND_POINTS, TREND_POINTS, useDerivedSeries } from "./data";
 import type { ChartEvent } from "./chartKit";
 import { linkedStation } from "./deepLink";
@@ -111,7 +111,7 @@ export function RsamPage() {
             options={stations.map((p) => ({ value: p.station, label: `${p.network}.${p.station}` }))}
           />
           <RangePicker range={range} now={now} onChange={setRange} />
-          <ChartToggles station={station} drawn={drawn} onToggle={toggle} />
+          <ChartsMenu station={station} drawn={drawn} onToggle={toggle} />
         </>
       }
       actions={
@@ -170,31 +170,22 @@ function chartsDrawn(chosen: ChartId[], s: StationStreams): ChartId[] {
   return both.length ? both : has.slice(0, 1);
 }
 
-function ChartToggles({ station, drawn, onToggle }: { station: StationStreams; drawn: ChartId[]; onToggle: (c: ChartId) => void }) {
+function ChartsMenu({ station, drawn, onToggle }: { station: StationStreams; drawn: ChartId[]; onToggle: (c: ChartId) => void }) {
   const t = useT(rsamMessages);
-  const name = `${station.network}.${station.station}`;
-  const why = (c: ChartId) =>
-    !hasChart(c, station)
-      ? c === "dr"
-        ? t("noDrBody", { station: name })
-        : c === "raw"
-          ? t("noRawBody")
-          : t("streamMissing", { what: t(`chart_${c}`) })
-      : drawn.length === 1 && drawn[0] === c
-        ? t("chartLast")
-        : undefined;
+  const why = (c: ChartId) => (!hasChart(c, station) ? t(c === "dr" ? "whyNoDr" : c === "raw" ? "whyNoRaw" : "whyNoStream") : drawn.length === 1 && drawn[0] === c ? t("whyLast") : null);
   return (
-    <div role="group" aria-label={t("charts")} className="flex flex-wrap items-center gap-1">
-      {CHARTS.map((c) => {
+    <Menu
+      label={t("charts")}
+      className={buttonClass("secondary", "sm")}
+      items={CHARTS.map((c) => {
         const reason = why(c);
-        const on = drawn.includes(c);
-        return (
-          <Button key={c} size="sm" variant={on ? "secondary" : "ghost"} aria-pressed={on} disabled={!!reason} disabledReason={reason} onClick={() => onToggle(c)} className={clsx("px-2!", on && "border-transparent! bg-accent-soft! text-link!")}>
-            {t(`chart_${c}`)}
-          </Button>
-        );
+        return { key: c, label: reason ? `${t(`chart_${c}`)}: ${reason}` : t(`chart_${c}`), disabled: !!reason, checked: drawn.includes(c), toggle: true, onSelect: () => onToggle(c) };
       })}
-    </div>
+    >
+      {t("charts")}
+      <span className="tabular-nums text-fg-muted">{drawn.length}</span>
+      <ChevronDown aria-hidden className="size-4 text-fg-muted" />
+    </Menu>
   );
 }
 
@@ -284,10 +275,13 @@ function StationView({ station, drawn, enlarged, onEnlarge, range, now, onRange 
   const raw = useMemo(() => ({ start: new Date(clock - RAW_MS), end: new Date(clock) }), [clock]);
   const name = `${station.network}.${station.station}`;
   const events = useEruptionEvents(station.network, station.station);
-  const shared = { start, end, onZoom, events };
   const drStream = wave === "surface" ? station.drSurface : station.drBody;
+  // The charts share one time axis, under the last; the raw trace has its own ten minutes.
+  const large = useLargeScreen();
+  const lastTimed = drawn.filter((c) => c !== "raw" && (c !== "dr" || drStream)).at(-1);
 
   const chart = (id: ChartId): StackedChart => {
+    const shared = { start, end, onZoom, events, axis: !large || enlarged !== null || id === lastTimed };
     switch (id) {
       case "ssam":
         return { id, title: t("spectroChart", { station: name }), weight: 1.7, minHeight: 216, fallback: 400, render: (h) => <SsamChart station={station} {...shared} height={h} /> };
@@ -296,7 +290,7 @@ function StationView({ station, drawn, enlarged, onEnlarge, range, now, onRange 
         return {
           id,
           title,
-          actions: station.rsam && <ExportButtons sid={station.rsam.sid} what={title} start={new Date(start * 1000)} end={new Date(end * 1000)} />,
+          actions: station.rsam && <ExportMenu sid={station.rsam.sid} what={title} start={new Date(start * 1000)} end={new Date(end * 1000)} />,
           render: (h) => <RsamTrend label={title} station={station} {...shared} height={h} />,
         };
       }
@@ -341,7 +335,7 @@ function StationView({ station, drawn, enlarged, onEnlarge, range, now, onRange 
           title: t("rawTitle"),
           minHeight: 240,
           fallback: 340,
-          actions: station.raw && <ExportButtons sid={station.raw.sid} what={t("rawTitle")} start={raw.start} end={raw.end} />,
+          actions: station.raw && <ExportMenu sid={station.raw.sid} what={t("rawTitle")} start={raw.start} end={raw.end} />,
           // SeriesChart adds its own controls, summary and cursor around the plot.
           render: (h) => station.raw && <SeriesChart sid={station.raw.sid} start={raw.start} end={raw.end} label={t("rawChart", { station: station.station })} unit={t("counts")} height={Math.max(100, h - 140)} />,
         };
@@ -391,16 +385,16 @@ function Summary({ station, now }: { station: StationStreams; now: number }) {
   );
 }
 
-type Shared = { start: number; end: number; height: number; events: ChartEvent[]; onZoom: (r: { start: number; end: number }) => void };
+type Shared = { start: number; end: number; height: number; axis: boolean; events: ChartEvent[]; onZoom: (r: { start: number; end: number }) => void };
 
-function SsamChart({ station, start, end, height, onZoom, events }: Shared & { station: StationStreams }) {
+function SsamChart({ station, start, end, height, axis, onZoom, events }: Shared & { station: StationStreams }) {
   const t = useT(rsamMessages);
   const bands = useMemo(() => bandEdges(station.bands), [station.bands]);
   const ssam = useDerivedSeries(station.bands, start, end, BAND_POINTS);
   const error = ssam.items.find((i) => i.error)?.error;
   if (error) return <ErrorState error={error} onRetry={ssam.refetch} />;
   if (ssam.items.some((i) => i.pending) && ssam.items.every((i) => !i.columns)) return <Loading label={t("loadingSpectra")} />;
-  return <Spectrogram label={t("spectroChart", { station: `${station.network}.${station.station}` })} bands={bands} data={ssam.items} start={start} end={end} height={height} onRangeChange={onZoom} events={events} />;
+  return <Spectrogram label={t("spectroChart", { station: `${station.network}.${station.station}` })} bands={bands} data={ssam.items} start={start} end={end} height={height} axis={axis} onRangeChange={onZoom} events={events} />;
 }
 
 /** RSAM, with the minutes in which its channel was clipped marked. Without quality control nothing is marked. */
@@ -412,7 +406,7 @@ function RsamTrend({ station, ...rest }: Shared & { label: string; station: Stat
 }
 
 /** One derived stream over the page's range, divided by the scale it is stored with. */
-function StreamTrend({ label, stream, scale, median = "off", digits, clipped, start, end, height, onZoom, events }: Shared & { label: string; stream: StreamInfo | null; scale: number; median?: MedianId; digits?: number; clipped?: number[] }) {
+function StreamTrend({ label, stream, scale, median = "off", digits, clipped, start, end, height, axis, onZoom, events }: Shared & { label: string; stream: StreamInfo | null; scale: number; median?: MedianId; digits?: number; clipped?: number[] }) {
   const t = useT(rsamMessages);
   const { items, refetch } = useDerivedSeries([stream], start, end, TREND_POINTS);
   const item = items[0]!;
@@ -421,7 +415,7 @@ function StreamTrend({ label, stream, scale, median = "off", digits, clipped, st
   const smoothed = useMemo(() => (win.seconds ? rollingMedian(trend.t, trend.v, win.seconds) : null), [trend, win.seconds]);
   if (item.error) return <ErrorState error={item.error} onRetry={refetch} />;
   if (item.pending) return <Loading label={t("loadingTrend", { what: label })} />;
-  return <TrendChart label={label} trend={trend} median={smoothed} medianLabel={win.id === "off" ? undefined : t(`medianLegend_${win.id}`)} start={start} end={end} onRangeChange={onZoom} height={height} digits={digits} clipped={clipped} events={events} />;
+  return <TrendChart label={label} trend={trend} median={smoothed} medianLabel={win.id === "off" ? undefined : t(`medianLegend_${win.id}`)} start={start} end={end} onRangeChange={onZoom} height={height} axis={axis} digits={digits} clipped={clipped} events={events} />;
 }
 
 function MedianPicker({ what, value, onChange }: { what: string; value: MedianId; onChange: (m: MedianId) => void }) {
@@ -443,7 +437,7 @@ function MedianPicker({ what, value, onChange }: { what: string; value: MedianId
 }
 
 /** Exports run on the server (fdsnws /v1/export); the browser only saves the file it returns. */
-function ExportButtons({ sid, what, start, end }: { sid: string; what: string; start: Date; end: Date }) {
+function ExportMenu({ sid, what, start, end }: { sid: string; what: string; start: Date; end: Date }) {
   const t = useT(rsamMessages);
   const [busy, setBusy] = useState<WaveformExportFormat | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -468,15 +462,15 @@ function ExportButtons({ sid, what, start, end }: { sid: string; what: string; s
           {t("exportFailed")}
         </span>
       )}
-      {(["csv", "miniseed"] as const).map((fmt) => {
-        const format = fmt === "csv" ? "CSV" : "miniSEED";
-        return (
-          <Button key={fmt} size="xs" variant="ghost" disabled={busy !== null} loading={busy === fmt} onClick={() => run(fmt)} aria-label={t("exportLabel", { what, format })}>
-            {busy !== fmt && <Download aria-hidden className="size-3.5" />}
-            {format}
-          </Button>
-        );
-      })}
+      <Menu
+        label={t("exportLabel", { what })}
+        className={buttonClass("ghost", "xs")}
+        buttonProps={{ disabled: busy !== null }}
+        items={(["csv", "miniseed"] as const).map((fmt) => ({ key: fmt, label: fmt === "csv" ? "CSV" : "miniSEED", onSelect: () => void run(fmt) }))}
+      >
+        {t("exportData")}
+        {busy ? <Loader2 aria-hidden className="size-3.5 animate-spin motion-reduce:animate-none" /> : <ChevronDown aria-hidden className="size-3.5" />}
+      </Menu>
     </div>
   );
 }

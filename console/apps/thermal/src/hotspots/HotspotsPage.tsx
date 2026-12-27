@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { displayZone, zoneName } from "@openkaldera/app-sdk";
-import { ErrorState, Loading, Select, Table, Td, Th, useNow } from "@openkaldera/ui";
+import { ErrorState, Loading, Pager, Select, Table, Td, Th, useNow, usePaged } from "@openkaldera/ui";
 import { useHotspots, useImports, useVolcanoes, useVrp } from "../api/client";
-import type { Hotspot } from "../api/schemas";
 import { ThermalPage, useThermalPermissions, useTT, useVolcano } from "../shared/frame";
 import { mw, num, Panel, when } from "../shared/ui";
 import { HotspotMap, MapKey } from "../visual/HotspotMap";
@@ -25,6 +24,8 @@ export function HotspotsPage() {
   const vols = useVolcanoes();
   const tuning = vols.data?.find((v) => v.id === volcano?.id)?.tuning;
   const [sel, setSel] = useState<string | null>(null);
+  const list = [...(hs.data?.hotspots ?? [])].reverse();
+  const paged = usePaged(list, `${volcano?.id} ${days}`);
   const actions = (
     <Select aria-label={t("window")} width="auto" value={String(days)} onChange={(e) => { const p = new URLSearchParams(params); p.set("days", e.target.value); setParams(p, { replace: true }); }}
       options={DAYS.map((d) => ({ value: String(d), label: t("lastDays", { n: d }) }))} />
@@ -32,45 +33,44 @@ export function HotspotsPage() {
   const body = (() => {
     if (hs.error || vrp.error) return <ErrorState error={hs.error ?? vrp.error} onRetry={() => { void hs.refetch(); void vrp.refetch(); }} />;
     if (!hs.data || !vrp.data || !volcano) return <Loading label={t("loading")} />;
-    const list = [...hs.data.hotspots].reverse();
+    const radius = hs.data.volcano.radius_km;
     return (
-      <div className="flex flex-col gap-[min(1.25rem,var(--d-gap-l))]">
-        <div className="grid items-start gap-[min(1.25rem,var(--d-gap-l))] xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <Panel id="th-map" title={t("mapTitleDays", { n: days })}>
-            <HotspotMap volcano={volcano} radiusKm={hs.data.volcano.radius_km} hotspots={hs.data.hotspots} now={now} selected={sel} height={560} />
-            <div className="mt-2"><MapKey /></div>
+      <div className="flex flex-col gap-[var(--d-gap-l)]">
+        <div className="grid gap-[var(--d-gap-l)] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <Panel id="th-vrp" title={t("vrpTitle", { n: days })}>
+            <VrpChart vrp={vrp.data} warning={tuning?.alarm.warning_vrp_mw ?? null} height={340} />
+            <VrpKey vrp={vrp.data} />
           </Panel>
-          <div className="flex min-w-0 flex-col gap-[min(1.25rem,var(--d-gap-l))]">
-            <Panel id="th-vrp" title={t("vrpTitle")}>
-              <VrpChart vrp={vrp.data} warning={tuning?.alarm.warning_vrp_mw ?? null} height={220} />
-              <div className="mt-2"><VrpKey /></div>
-              {tuning && <p className="mt-2 text-xs text-fg-muted">{t("vrpRule", { radius: num(tuning.radius_km, 1), conf: t(`conf_${tuning.min_confidence}`), h: tuning.alarm.new_within_h, mw: mw(tuning.alarm.warning_vrp_mw, 0) })}</p>}
-            </Panel>
-            <Panel id="th-list" title={t("hotspotsList", { n: list.length })}>
-              {list.length === 0 ? <p className="text-sm text-fg-muted">{t("noHotspots")}</p> : (
-                <div className="max-h-80 overflow-auto [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap">
-                  <Table label={t("hotspotsList", { n: list.length })}>
-                    <thead>
-                      <tr><Th>{t("acquired", { zone: zoneName(displayZone()) })}</Th><Th>{t("satellite")}</Th><Th align="right">{t("frp")}</Th><Th align="right">{t("brightness")}</Th><Th align="right">{t("distance")}</Th><Th>{t("confidence")}</Th></tr>
-                    </thead>
-                    <tbody>
-                      {list.slice(0, 300).map((h: Hotspot) => (
-                        <tr key={h.id} className={`border-t border-line ${sel === h.id ? "bg-accent-soft" : ""}`} onMouseEnter={() => setSel(h.id)} onMouseLeave={() => setSel(null)}>
-                          <Td>{when(h.acquired_at)}</Td>
-                          <Td>{h.satellite} <span className="text-xs text-fg-muted">{h.source} · {h.daynight === "N" ? t("night") : t("day")}</span></Td>
-                          <Td align="right">{mw(h.frp_mw)}</Td>
-                          <Td align="right">{h.brightness_k === null ? "—" : `${num(h.brightness_k, 1)} K`}</Td>
-                          <Td align="right">{num(h.distance_km, 1)} km</Td>
-                          <Td>{t(`conf_${h.confidence as "low"}`)}</Td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                </div>
-              )}
-            </Panel>
-          </div>
+          <Panel id="th-map" title={t("mapTitle", { n: days })}>
+            <HotspotMap volcano={volcano} radiusKm={radius} hotspots={hs.data.hotspots} now={now} selected={sel} height={340} />
+            <MapKey volcano={volcano} radiusKm={radius} hotspots={hs.data.hotspots} now={now} />
+          </Panel>
         </div>
+        <Panel id="th-list" title={t("hotspotsList", { n: list.length })}>
+          {tuning && <p className="mb-3 text-sm text-fg-muted">{t("vrpRule", { radius: num(tuning.radius_km, 1), conf: t(`conf_${tuning.min_confidence}`), h: tuning.alarm.new_within_h, mw: mw(tuning.alarm.warning_vrp_mw, 0) })}</p>}
+          {list.length === 0 ? <p className="text-sm text-fg-muted">{t("noHotspots")}</p> : (
+            <div className="overflow-x-auto [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap">
+              <Table label={t("hotspotsList", { n: list.length })}>
+                <thead>
+                  <tr><Th>{t("acquired", { zone: zoneName(displayZone()) })}</Th><Th>{t("satellite")}</Th><Th align="right">{t("frp")}</Th><Th align="right">{t("brightness")}</Th><Th align="right">{t("distance")}</Th><Th>{t("confidence")}</Th></tr>
+                </thead>
+                <tbody>
+                  {paged.rows.map((h) => (
+                    <tr key={h.id} className={sel === h.id ? "bg-accent-soft" : undefined} onMouseEnter={() => setSel(h.id)} onMouseLeave={() => setSel(null)}>
+                      <Td>{when(h.acquired_at)}</Td>
+                      <Td>{h.satellite} <span className="text-xs text-fg-muted">{h.source} · {h.daynight === "N" ? t("night") : t("day")}</span></Td>
+                      <Td align="right">{h.frp_mw === null ? "—" : num(h.frp_mw, 1)}</Td>
+                      <Td align="right">{h.brightness_k === null ? "—" : num(h.brightness_k, 1)}</Td>
+                      <Td align="right">{num(h.distance_km, 1)}</Td>
+                      <Td>{t(`conf_${h.confidence as "low"}`)}</Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            </div>
+          )}
+          {list.length > 25 && <Pager {...paged.pager} noun={t("hotspotsNoun")} />}
+        </Panel>
         <Imports canImport={perms.can("thermal.hotspots.import")} />
       </div>
     );
@@ -81,6 +81,7 @@ export function HotspotsPage() {
 function Imports({ canImport }: { canImport: boolean }) {
   const t = useTT();
   const im = useImports();
+  const paged = usePaged(im.data?.imports ?? [], "", 10);
   if (!im.data) return null;
   return (
     <Panel id="th-imports" title={t("importsTitle")} actions={canImport ? <Link to="/thermal/import" className="text-sm text-link hover:underline">{t("importFirms")}</Link> : undefined}>
@@ -88,15 +89,16 @@ function Imports({ canImport }: { canImport: boolean }) {
       {im.data.imports.length === 0 ? <p className="text-sm text-fg-muted">{t("noImports")}</p> : (
         <div className="overflow-x-auto">
           <Table label={t("importsTitle")}>
-            <thead><tr><Th>{t("when")}</Th><Th>{t("file")}</Th><Th align="right">{t("rows")}</Th><Th align="right">{t("matched")}</Th><Th align="right">{t("inserted")}</Th><Th align="right">{t("duplicates")}</Th><Th align="right">{t("rejected")}</Th><Th>{t("by")}</Th></tr></thead>
+            <thead><tr><Th>{t("when")}</Th><Th>{t("file")}</Th><Th align="right">{t("rows")}</Th><Th align="right">{t("matched")}</Th><Th align="right">{t("inserted")}</Th><Th align="right">{t("duplicates")}</Th><Th align="right">{t("rejected")}</Th></tr></thead>
             <tbody>
-              {im.data.imports.slice(0, 10).map((r) => (
-                <tr key={r.id} className="border-t border-line">
-                  <Td>{when(r.created_at)}</Td><Td>{r.filename}</Td><Td align="right">{r.rows}</Td><Td align="right">{r.matched}</Td><Td align="right">{r.inserted}</Td><Td align="right">{r.duplicates}</Td><Td align="right">{r.rejected}</Td><Td>{r.created_by}</Td>
+              {paged.rows.map((r) => (
+                <tr key={r.id}>
+                  <Td>{when(r.created_at)}</Td><Td>{r.filename} <span className="text-xs text-fg-muted">{r.created_by}</span></Td><Td align="right">{r.rows}</Td><Td align="right">{r.matched}</Td><Td align="right">{r.inserted}</Td><Td align="right">{r.duplicates}</Td><Td align="right">{r.rejected}</Td>
                 </tr>
               ))}
             </tbody>
           </Table>
+          {im.data.imports.length > 10 && <Pager {...paged.pager} noun={t("importsNoun")} />}
         </div>
       )}
     </Panel>

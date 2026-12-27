@@ -4,7 +4,7 @@ import { CircleCheck, CircleX } from "lucide-react";
 import { PERMISSION_NAMES, useT } from "@openkaldera/app-sdk";
 import { useAccessLabels } from "@openkaldera/registry";
 import { checkAccess, usePlatformPermissions, type CheckResult } from "@openkaldera/sdk";
-import { Button, Card, Container, ErrorState, Field, Input, PageHeader } from "@openkaldera/ui";
+import { Button, Card, ErrorState, Field, Input, PageHeader } from "@openkaldera/ui";
 import { accessMessages } from "./messages";
 import { buildResource, normalisePrincipal, validateCheck, type CheckErrors, type PickedResource } from "./model";
 import { PrincipalField, ResourcePicker } from "./pickers";
@@ -38,8 +38,8 @@ export function CheckPage() {
   return (
     <>
       <PageHeader title={t("checkTitle")} description={t("checkDescription")} />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Container title={t("checkQuestion")}>
+      <div className="flex max-w-4xl flex-col gap-[var(--d-gap-l)]">
+        <Card className="p-[var(--d-pad)]">
           <form onSubmit={submit} noValidate className="flex flex-col gap-5">
             <div className="grid gap-4 sm:grid-cols-2">
               {others ? (
@@ -65,10 +65,8 @@ export function CheckPage() {
               </Button>
             </div>
           </form>
-        </Container>
-        <div aria-live="polite">
-          {ask.isError ? <ErrorState error={ask.error} /> : ask.data ? <Answer r={ask.data} /> : <Card className="p-5 text-sm text-fg-muted">{t("checkEmpty")}</Card>}
-        </div>
+        </Card>
+        <div aria-live="polite">{ask.isError ? <ErrorState error={ask.error} /> : ask.data && <Answer r={ask.data} />}</div>
       </div>
     </>
   );

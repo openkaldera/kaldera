@@ -83,11 +83,12 @@ export function TimelineStrip({
     onPick(Math.max(f, Math.min(next, e - 1, now)), primary.sid);
   };
 
+  if (streams.length === 0) return <p className="shrink-0 border-t border-line bg-surface px-3 py-2 text-sm text-fg-muted">{t("noRecordings")}</p>;
   const futureFrom = day === today ? fractionOf(now, f, e) : day > today ? 0 : 1;
   return (
     <div className="shrink-0 border-t border-line bg-surface px-3 pb-2 pt-1.5">
       <div className="mb-1 flex flex-wrap items-center gap-2">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-fg-muted">{t("recordings")}</h2>
+        <h2 className="text-sm font-semibold text-fg">{t("recordings")}</h2>
         <div className="flex items-center gap-0.5">
           <IconButton icon={ChevronLeft} label={t("previousDay")} onClick={() => shift(-1)} />
           <input type="date" aria-label={t("day")} value={day} max={today} onChange={(ev) => ev.target.value && onDay(ev.target.value)} className={`${inputClass} h-7 w-auto py-0 text-xs`} />
@@ -98,69 +99,64 @@ export function TimelineStrip({
             {t("today")}
           </Button>
         )}
-        <span className="ms-auto text-xs text-fg-muted max-sm:hidden">{t("timelineHint")}</span>
       </div>
-      {streams.length === 0 ? (
-        <p className="py-2 text-sm text-fg-muted">{t("noRecordings")}</p>
-      ) : (
-        <div className="flex gap-2">
-          <ul aria-hidden className="w-24 shrink-0 sm:w-36">
-            {streams.map((s) => {
-              const Icon = KIND_ICON[isStill(s) ? "still" : "clip"];
-              return (
-                <li key={s.sid} className="flex h-6 items-center gap-1.5 text-xs text-fg-muted">
-                  <Icon className="size-3.5 shrink-0" />
-                  <span className="truncate">{cameraName(s)}</span>
-                </li>
-              );
-            })}
-          </ul>
-          <div className="relative min-w-0 flex-1">
-            <div
-              ref={track}
-              role="slider"
-              tabIndex={0}
-              aria-label={t("timelineLabel", { day: fmt.day(f) })}
-              aria-valuemin={f}
-              aria-valuemax={e}
-              aria-valuenow={cursor}
-              aria-valuetext={at === null ? t("timelineLive", { time: fmt.time(cursor) }) : fmt.time(cursor)}
-              onKeyDown={onKey}
-              onPointerMove={onMove}
-              onPointerLeave={() => setHover(null)}
-              onClick={onClick}
-              className="relative cursor-crosshair rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              {streams.map((s) => (
-                <Lane key={s.sid} s={s} from={from} to={to} />
-              ))}
-              {futureFrom < 1 && <div aria-hidden className="pointer-events-none absolute inset-y-0 end-0 bg-canvas/70" style={{ insetInlineStart: `${futureFrom * 100}%` }} />}
-              <div aria-hidden className={`pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 ${at === null ? "bg-bad" : "bg-accent"}`} style={{ insetInlineStart: `${fractionOf(cursor, f, e) * 100}%` }} />
-              {hover && <div aria-hidden className="pointer-events-none absolute inset-y-0 w-px bg-fg/60" style={{ left: hover.x }} />}
-            </div>
-            <div aria-hidden className="mt-0.5 flex justify-between text-xs tabular-nums text-fg-muted">
-              {[0, 3, 6, 9, 12, 15, 18, 21, 24].map((h) => (
-                <span key={h} className={h % 6 ? "max-sm:hidden" : ""}>
-                  {String(h).padStart(2, "0")}:00
-                </span>
-              ))}
-            </div>
-            {hover && (
-              <div
-                aria-hidden
-                className="pointer-events-none absolute bottom-full z-20 mb-2 w-44 -translate-x-1/2 overflow-hidden rounded-md border border-line bg-surface shadow-float"
-                style={{ left: Math.max(88, Math.min(hover.x, (track.current?.clientWidth ?? 0) - 88)) }}
-              >
-                {still && (shownStill ? <MediaImage sid={still.sid} sha256={shownStill.sha256} alt="" thumb className="aspect-video w-full" /> : <div className="aspect-video w-full bg-surface-2" />)}
-                <p className="px-2 py-1 text-xs tabular-nums text-fg">
-                  {fmt.time(hover.t)}
-                  {shownStill && <span className="text-fg-muted"> · {t("stillAt", { time: fmt.time(shownStill.start) })}</span>}
-                </p>
-              </div>
-            )}
+      <div className="flex gap-2">
+        <ul aria-hidden className="w-24 shrink-0 sm:w-36">
+          {streams.map((s) => {
+            const Icon = KIND_ICON[isStill(s) ? "still" : "clip"];
+            return (
+              <li key={s.sid} className="flex h-6 items-center gap-1.5 text-xs text-fg-muted">
+                <Icon className="size-3.5 shrink-0" />
+                <span className="truncate">{cameraName(s)}</span>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="relative min-w-0 flex-1">
+          <div
+            ref={track}
+            role="slider"
+            tabIndex={0}
+            aria-label={t("timelineLabel", { day: fmt.day(f) })}
+            aria-valuemin={f}
+            aria-valuemax={e}
+            aria-valuenow={cursor}
+            aria-valuetext={at === null ? t("timelineLive", { time: fmt.time(cursor) }) : fmt.time(cursor)}
+            onKeyDown={onKey}
+            onPointerMove={onMove}
+            onPointerLeave={() => setHover(null)}
+            onClick={onClick}
+            className="relative cursor-crosshair rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            {streams.map((s) => (
+              <Lane key={s.sid} s={s} from={from} to={to} />
+            ))}
+            {futureFrom < 1 && <div aria-hidden className="pointer-events-none absolute inset-y-0 end-0 bg-canvas/70" style={{ insetInlineStart: `${futureFrom * 100}%` }} />}
+            <div aria-hidden className={`pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 ${at === null ? "bg-bad" : "bg-accent"}`} style={{ insetInlineStart: `${fractionOf(cursor, f, e) * 100}%` }} />
+            {hover && <div aria-hidden className="pointer-events-none absolute inset-y-0 w-px bg-fg/60" style={{ left: hover.x }} />}
           </div>
+          <div aria-hidden className="mt-0.5 flex justify-between text-xs tabular-nums text-fg-muted">
+            {[0, 3, 6, 9, 12, 15, 18, 21, 24].map((h) => (
+              <span key={h} className={h % 6 ? "max-sm:hidden" : ""}>
+                {String(h).padStart(2, "0")}:00
+              </span>
+            ))}
+          </div>
+          {hover && (
+            <div
+              aria-hidden
+              className="pointer-events-none absolute bottom-full z-20 mb-2 w-44 -translate-x-1/2 overflow-hidden rounded-md border border-line bg-surface shadow-float"
+              style={{ left: Math.max(88, Math.min(hover.x, (track.current?.clientWidth ?? 0) - 88)) }}
+            >
+              {still && (shownStill ? <MediaImage sid={still.sid} sha256={shownStill.sha256} alt="" thumb className="aspect-video w-full" /> : <div className="aspect-video w-full bg-surface-2" />)}
+              <p className="px-2 py-1 text-xs tabular-nums text-fg">
+                {fmt.time(hover.t)}
+                {shownStill && <span className="text-fg-muted"> · {t("stillAt", { time: fmt.time(shownStill.start) })}</span>}
+              </p>
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }

@@ -51,11 +51,12 @@ export function ProjectionChart({ p, capacity, verdict, height = 140 }: { p: Pro
         ))}
       </figcaption>
       <p aria-hidden className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-0 w-5 border-t-2 border-dashed border-bad" />
-          {t("legendCapacity")}
-          {capacity > 0 && ` ${fmt.bytes(capacity)}`}
-        </span>
+        {capacity > 0 && capacityInScale && (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-0 w-5 border-t-2 border-dashed border-bad" />
+            {t("legendCapacity")} {fmt.bytes(capacity)}
+          </span>
+        )}
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block h-3 w-5 rounded-[2px] bg-accent/60" />
           {t("legendCameras")}

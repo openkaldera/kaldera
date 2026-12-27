@@ -21,6 +21,7 @@ import { summary } from "./util";
 import { toolAmplitude, toolCoda, toolFocal, toolRotate, toolSnippets, toolXcorr } from "./tools";
 import { workbenchStack, workbenchStaLta } from "./signal";
 import { fetchResponse, windowFi, workbenchParticle, workbenchSpectrum, workbenchTrace, WorkbenchState } from "./workbench";
+import { refused } from "./refused";
 
 export const MAX_FILTER_CACHE = 64;
 
@@ -46,10 +47,7 @@ export class WaveEngine {
     if (token) headers.Authorization = `Bearer ${token}`;
     const res = await this.fetchImpl(url, { headers });
     if (res.status === 204) return null;
-    if (!res.ok) {
-      const text = (await res.text().catch(() => "")).trim();
-      throw Object.assign(new Error(text || res.statusText || `HTTP ${res.status}`), { status: res.status });
-    }
+    if (!res.ok) throw await refused(res);
     return res.arrayBuffer();
   }
 
@@ -79,10 +77,7 @@ export class WaveEngine {
         if (m.token) headers.Authorization = `Bearer ${m.token}`;
         const res = await this.fetchImpl(m.url, { headers });
         if (res.status === 204) return { status: 204, segments: 0, samples: 0, startMs: null, endMs: null } satisfies FetchResult;
-        if (!res.ok) {
-          const text = (await res.text().catch(() => "")).trim();
-          throw Object.assign(new Error(text || res.statusText || `HTTP ${res.status}`), { status: res.status });
-        }
+        if (!res.ok) throw await refused(res);
         const buf = await res.arrayBuffer();
         return m.op === "fetchWaveform" ? this.loadWaveform(m.key, buf) : this.loadEnvelope(m.key, buf);
       }

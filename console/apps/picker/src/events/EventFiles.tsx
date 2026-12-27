@@ -33,23 +33,21 @@ export function EventFiles({ event }: { event: CatalogEvent }) {
     return s ? `${s.station} · ${stillName(s)}` : sid.replace(/^FDSN:/, "");
   };
   return (
-    <div className="mb-4">
-      <FileGallery
-        files={files.data.files.map((f) => ({ ...f, origin: f.camera ? cameraName(f.camera) : undefined }))}
-        source={source}
-        canUpload={canAdd}
-        texts={{
-          title: t("evfTitle"),
-          description: t("evfBody"),
-          drop: t("evfDrop"),
-          accepts: t("evfAccepts"),
-          dragHint: t("evfDragHint"),
-          empty: t("evfEmpty"),
-          emptyBody: t("evfEmptyBody"),
-          typeError: t("evfTypeError"),
-          deleteBody: t("evfDeleteBody"),
-        }}
-      />
-    </div>
+    <FileGallery
+      files={files.data.files.map((f) => ({ ...f, origin: f.camera ? cameraName(f.camera) : undefined }))}
+      source={source}
+      canUpload={canAdd}
+      texts={{
+        title: t("evfTitle"),
+        description: t("evfBody"),
+        drop: t("evfDrop"),
+        accepts: t("evfAccepts"),
+        dragHint: t("evfDragHint"),
+        empty: t("evfEmpty"),
+        emptyBody: t("evfEmptyBody"),
+        typeError: t("evfTypeError"),
+        deleteBody: t("evfDeleteBody"),
+      }}
+    />
   );
 }

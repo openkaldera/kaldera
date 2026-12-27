@@ -207,12 +207,12 @@ export function StillOverlay({
   );
 }
 
-export function OverlayLegend({ profiles }: { profiles: number }) {
+export function OverlayLegend({ body, profiles }: { body: CameraBody; profiles: number }) {
   const t = useT(domeMessages);
   const item = "inline-flex items-center gap-1.5";
   return (
-    <ul className="flex flex-wrap gap-x-[var(--d-gap)] gap-y-1 text-xs text-fg-muted">
-      <li className={item}>
+    <ul className="flex flex-wrap gap-x-[var(--d-gap)] gap-y-1 px-1 text-xs text-fg-muted">
+      {body.baseline && <><li className={item}>
         <svg width={22} height={10} aria-hidden>
           <line x1={1} x2={21} y1={5} y2={5} className="stroke-accent" strokeWidth={2.5} strokeDasharray="6 3" />
         </svg>
@@ -221,15 +221,15 @@ export function OverlayLegend({ profiles }: { profiles: number }) {
       <li className={item}>
         <span aria-hidden className="inline-block h-2.5 w-5 rounded-sm bg-accent/20" />
         {t("legendSearch")}
-      </li>
-      <li className={item}>
+      </li></>}
+      {body.rois.some((r) => r.kind === "rockfall") && <li className={item}>
         <span aria-hidden className="inline-block size-3 rounded-sm border-2 border-warn" />
         {t("legendRockfall")}
-      </li>
-      <li className={item}>
+      </li>}
+      {body.rois.some((r) => r.kind === "incandescence") && <li className={item}>
         <span aria-hidden className="inline-block size-3 rounded-sm border-2 border-bad" />
         {t("legendIncandescence")}
-      </li>
+      </li>}
       {profiles > 0 && (
         <li className={item}>
           <svg width={44} height={10} aria-hidden>

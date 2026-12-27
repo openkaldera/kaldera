@@ -85,7 +85,6 @@ export const logsMessages = defineMessages("app.logs", {
     bucketText: "{time}: {parts}",
     bucketEmpty: "{time}: no lines",
     bucketPart: "{label} {count}",
-    legendLevels: "Levels",
     legendServices: "Services",
     other: "Other services",
 
@@ -131,8 +130,7 @@ export const logsMessages = defineMessages("app.logs", {
     colCount: "Lines",
     colPattern: "Pattern",
     actions: "Actions",
-    viewOptions: "View",
-    columns: "Columns",
+    viewOptions: "View options",
     wrap: "Wrap long lines",
     linesEnd: "No older lines in this range.",
     followLive: "Following",
@@ -166,6 +164,7 @@ export const logsMessages = defineMessages("app.logs", {
     shortcutPrev: "Previous (newer) line",
     shortcutOpen: "Open the line",
     shortcutClose: "Close the line",
+    showColumn: "Show column: {name}",
   },
   id: {
     appName: "Log",
@@ -251,7 +250,6 @@ export const logsMessages = defineMessages("app.logs", {
     bucketText: "{time}: {parts}",
     bucketEmpty: "{time}: tidak ada baris",
     bucketPart: "{label} {count}",
-    legendLevels: "Tingkat",
     legendServices: "Layanan",
     other: "Layanan lain",
 
@@ -297,8 +295,7 @@ export const logsMessages = defineMessages("app.logs", {
     colCount: "Baris",
     colPattern: "Pola",
     actions: "Tindakan",
-    viewOptions: "Tampilan",
-    columns: "Kolom",
+    viewOptions: "Opsi tampilan",
     wrap: "Lipat baris panjang",
     linesEnd: "Tidak ada baris lebih lama dalam rentang ini.",
     followLive: "Mengikuti",
@@ -332,5 +329,6 @@ export const logsMessages = defineMessages("app.logs", {
     shortcutPrev: "Baris sebelumnya (lebih baru)",
     shortcutOpen: "Buka baris",
     shortcutClose: "Tutup baris",
+    showColumn: "Tampilkan kolom: {name}",
   },
 });

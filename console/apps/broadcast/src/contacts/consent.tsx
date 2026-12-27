@@ -44,7 +44,7 @@ export function ReachIcons({ contact }: { contact: Contact }) {
 }
 
 /** For each channel: how many contacts opted in, have no record, opted out, or have no address. */
-export function ReachStrip({ contacts, title }: { contacts: Contact[]; title?: string }) {
+export function ReachStrip({ contacts }: { contacts: Contact[] }) {
   const t = useBT();
   const total = Math.max(1, contacts.length);
   const parts = [
@@ -53,9 +53,14 @@ export function ReachStrip({ contacts, title }: { contacts: Contact[]; title?: s
     { key: "out", label: t("consentOut"), color: "var(--c-bad)" },
     { key: "none", label: t("ex_no_address"), color: "var(--c-surface-2)" },
   ] as const;
+  const channels = CHANNEL_KINDS.map((ch) => {
+    const counts = { in: 0, out: 0, unknown: 0, none: 0 };
+    for (const c of contacts) counts[reachOf(c, ch)] += 1;
+    return { ch, counts };
+  });
   const legend = (
     <ul aria-hidden className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted">
-      {parts.map((p) => (
+      {parts.filter((p) => channels.some((c) => c.counts[p.key] > 0)).map((p) => (
         <li key={p.key} className="inline-flex items-center gap-1.5">
           <span className="inline-block size-2.5 rounded-sm border border-line" style={{ background: p.color }} />
           {p.label}
@@ -65,16 +70,8 @@ export function ReachStrip({ contacts, title }: { contacts: Contact[]; title?: s
   );
   return (
     <div className="@container flex flex-col gap-3">
-      {title && (
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-          <h2 className="type-subheading text-fg">{title}</h2>
-          {legend}
-        </div>
-      )}
       <ul className="grid gap-x-6 gap-y-3 @md:grid-cols-2 @3xl:grid-cols-4">
-        {CHANNEL_KINDS.map((ch) => {
-          const counts = { in: 0, out: 0, unknown: 0, none: 0 };
-          for (const c of contacts) counts[reachOf(c, ch)] += 1;
+        {channels.map(({ ch, counts }) => {
           const Icon = CHANNEL_ICON[ch];
           const name = `${t(`ch_${ch}`)}: ${parts.map((p) => `${p.label} ${counts[p.key]}`).join(", ")}`;
           return (
@@ -93,7 +90,7 @@ export function ReachStrip({ contacts, title }: { contacts: Contact[]; title?: s
           );
         })}
       </ul>
-      {!title && legend}
+      {legend}
     </div>
   );
 }

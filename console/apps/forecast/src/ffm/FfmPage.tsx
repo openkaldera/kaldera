@@ -1,14 +1,15 @@
 import { useId, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { Calculator, Save, Trash2, X } from "lucide-react";
+import { Calculator, Save, Trash2, TrendingUp, X } from "lucide-react";
 import clsx from "clsx";
 import { useNotify } from "@openkaldera/app-sdk";
-import { Badge, Button, Checkbox, ConfirmDialog, Dialog, ErrorState, Field, FigureButton, FillHeight, IconButton, Input, Loading, Select, Textarea } from "@openkaldera/ui";
+import { Button, Checkbox, ConfirmDialog, Dialog, EmptyState, ErrorState, Field, FigureButton, FillHeight, IconButton, Input, Loading, MultiSelect, Select, Textarea } from "@openkaldera/ui";
 import { useCriteriaInputs, useDeleteFit, useFfmInputs, useFit, useFits, usePreview, useSaveFit, useTiltStations, type FitBody } from "../api/client";
-import type { Fit, Result, Skill, StoredFit, Volcano } from "../api/schemas";
-import { DecisionNotice, FcWorkspace, FITS, fromLocalInput, hoursText, num, RULES_READ, short, shortInZone, toLocalInput, useFcPermissions, useFT, useVolcano, when } from "../shared/frame";
+import type { Result, StoredFit, Volcano } from "../api/schemas";
+import { DecisionNotice, FcWorkspace, FITS, fromLocalInput, num, RULES_READ, short, shortInZone, toLocalInput, useFcPermissions, useFT, useVolcano, when } from "../shared/frame";
 import { kindText } from "../shared/text";
-import { InversePlot, METHOD_COLOR, MIN_INVERSE, plotHeight } from "./InversePlot";
+import { METHOD_COLOR } from "../visual/WindowBars";
+import { InversePlot, MIN_INVERSE, plotHeight } from "./InversePlot";
 
 const H = 3600_000;
 
@@ -36,6 +37,12 @@ function bodyOf(volcano: string, f: Form): FitBody {
   };
 }
 
+function fitHref(params: URLSearchParams, id: string) {
+  const p = new URLSearchParams(params);
+  p.set("fit", id);
+  return `?${p.toString()}`;
+}
+
 export function FfmPage() {
   const t = useFT();
   const { volcano } = useVolcano();
@@ -51,6 +58,7 @@ function Ffm({ volcano }: { volcano: Volcano }) {
   const [params, setParams] = useSearchParams();
   const fitId = params.get("fit");
   const stored = useFit(fitId);
+  const latest = useFits(volcano.id).data?.[0];
   const [form, setForm] = useState<Form>(initialForm);
   const preview = usePreview();
   const save = useSaveFit();
@@ -82,8 +90,9 @@ function Ffm({ volcano }: { volcano: Volcano }) {
       }}
       bottom={{ label: t("fitsTitle"), storageKey: "forecast.ffm.fits", children: <FitsList volcano={volcano} /> }}
     >
-      <div className="flex min-w-0 flex-col gap-[var(--d-gap-s)] bg-surface p-[min(1rem,var(--d-pad))] max-lg:rounded-xl max-lg:border max-lg:border-line lg:grow">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex min-w-0 flex-col gap-[var(--d-gap)] bg-surface p-[min(1rem,var(--d-pad))] max-lg:rounded-xl lg:grow">
+        <DecisionNotice text={shown?.result.label} />
+        <div className={clsx("flex flex-wrap items-center justify-between gap-2", !shown && "sr-only")}>
           <h2 className="type-heading text-fg">{shown?.title ?? t("ffmPlotTitle")}</h2>
           {shown?.stored && (
             <span className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
@@ -106,11 +115,15 @@ function Ffm({ volcano }: { volcano: Volcano }) {
         ) : shown ? (
           <ResultView r={shown.result} stored={shown.stored} />
         ) : (
-          <>
-            <DecisionNotice />
-            <p className="text-sm text-fg-muted">{t("ffmDescription", { volcano: volcano.display_name })}</p>
-            <p className="text-sm text-fg-muted">{t("ffmIntro")}</p>
-          </>
+          <div className="grid grow place-items-center">
+            <EmptyState
+              icon={TrendingUp}
+              title={t("ffmStartTitle")}
+              description={t("ffmStartBody")}
+              headingLevel={3}
+              action={latest && <Link to={fitHref(params, latest.id)} className="text-sm text-link hover:underline">{t("openLatestFit")}</Link>}
+            />
+          </div>
         )}
       </div>
       <Dialog
@@ -217,23 +230,7 @@ function FfmForm({ volcano, form, setForm, onSubmit, busy, onSave, canSave, canR
         ))}
       </datalist>
       {form.kind === "event_rate" && (ci.data?.event_types.length ?? 0) > 0 && (
-        <div role="group" aria-label={t("eventTypes")} className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs text-fg-muted">{form.types.length ? t("eventTypes") : t("eventTypesAll")}</span>
-          {ci.data!.event_types.map((ty) => {
-            const on = form.types.includes(ty);
-            return (
-              <button
-                key={ty}
-                type="button"
-                aria-pressed={on}
-                onClick={() => set({ types: on ? form.types.filter((x) => x !== ty) : [...form.types, ty].sort() })}
-                className={clsx("rounded px-1.5 py-0.5 font-mono text-xs", on ? "bg-accent-soft text-fg" : "bg-tonal text-fg-muted hover:bg-tonal-hover hover:text-fg")}
-              >
-                {ty}
-              </button>
-            );
-          })}
-        </div>
+        <MultiSelect label={t("eventTypes")} empty={t("eventTypesAll")} options={ci.data!.event_types.map((ty) => ({ value: ty, label: ty }))} value={form.types} onChange={(v) => set({ types: [...v].sort() })} />
       )}
       <div className="grid grid-cols-2 gap-[var(--d-gap-s)]">
         <Field label={t("startUtc")}>
@@ -247,12 +244,6 @@ function FfmForm({ volcano, form, setForm, onSubmit, busy, onSave, canSave, canR
             <Input type="number" min={0.25} max={48} step="any" value={form.bin_h} onChange={(e) => set({ bin_h: e.target.value })} />
           </Field>
         )}
-        <Field label={t("fitStartUtc")} hint={t("fitStartHint")}>
-          <Input type="datetime-local" value={form.fit_start} onChange={(e) => set({ fit_start: e.target.value })} />
-        </Field>
-        <Field label={t("observedUtc")} hint={t("observedHint")}>
-          <Input type="datetime-local" value={form.observed_tf} onChange={(e) => set({ observed_tf: e.target.value })} />
-        </Field>
       </div>
       <fieldset className="flex flex-col gap-1.5">
         <legend className="mb-1 text-xs font-medium text-fg">{t("methods")}</legend>
@@ -263,18 +254,27 @@ function FfmForm({ volcano, form, setForm, onSubmit, busy, onSave, canSave, canR
           {t("method_mle")}
         </Checkbox>
       </fieldset>
-      {form.mle && (
-        <div className="grid grid-cols-2 items-end gap-[var(--d-gap-s)]">
-          <Field label={t("pMode")}>
-            <Select value={form.pFixed ? "fixed" : "fit"} onChange={(e) => set({ pFixed: e.target.value === "fixed" })} options={[{ value: "fit", label: t("pFit") }, { value: "fixed", label: t("pFixed") }]} />
+      <details>
+        <summary className="cursor-pointer rounded text-xs font-medium text-link">{t("moreChoices")}</summary>
+        <div className="mt-2 grid grid-cols-2 items-start gap-[var(--d-gap-s)]">
+          <Field label={t("fitStartUtc")} hint={t("fitStartHint")}>
+            <Input type="datetime-local" value={form.fit_start} onChange={(e) => set({ fit_start: e.target.value })} />
           </Field>
-          {form.pFixed && (
+          <Field label={t("observedUtc")} hint={t("observedHint")}>
+            <Input type="datetime-local" value={form.observed_tf} onChange={(e) => set({ observed_tf: e.target.value })} />
+          </Field>
+          {form.mle && (
+            <Field label={t("pMode")}>
+              <Select value={form.pFixed ? "fixed" : "fit"} onChange={(e) => set({ pFixed: e.target.value === "fixed" })} options={[{ value: "fit", label: t("pFit") }, { value: "fixed", label: t("pFixed") }]} />
+            </Field>
+          )}
+          {form.mle && form.pFixed && (
             <Field label={t("pValue")} error={pOk ? undefined : t("ffmPBad")}>
               <Input type="number" min={0.5} max={2} step={0.05} value={form.p} onChange={(e) => set({ p: e.target.value })} />
             </Field>
           )}
         </div>
-      )}
+      </details>
       <div className="flex flex-wrap gap-2 bg-surface py-2 lg:sticky lg:bottom-0 lg:border-t lg:border-line">
         <Button type="submit" variant="primary" loading={busy} disabled={!!why} disabledReason={why}>
           <Calculator aria-hidden className="size-4" />
@@ -294,69 +294,92 @@ function FfmForm({ volcano, form, setForm, onSubmit, busy, onSave, canSave, canR
 function ResultView({ r, stored }: { r: Result; stored?: StoredFit }) {
   const t = useFT();
   return (
-    <div data-figure-root className="relative flex min-w-0 flex-col gap-[var(--d-gap-s)] lg:min-h-0 lg:flex-1">
-      <div className="flex shrink-0 flex-col gap-[var(--d-gap-s)] xl:flex-row xl:*:flex-1">
-        <DecisionNotice text={r.label} />
-        {r.warnings.length > 0 && (
-          <ul className="rounded-lg bg-warn-soft px-[min(0.75rem,var(--d-pad))] py-2 text-xs text-fg" aria-label={t("warnings")}>
-            {r.warnings.map((w) => (
-              <li key={w}>{w}</li>
-            ))}
-          </ul>
-        )}
-        <span className="self-end xl:!flex-none xl:self-start">
-          <FigureButton title={t("ffmTitle")} />
-        </span>
-      </div>
+    <div data-figure-root className="relative flex min-w-0 flex-col gap-[var(--d-gap)] lg:min-h-0 lg:flex-1">
+      {r.warnings.length > 0 && (
+        <ul className="shrink-0 rounded-lg bg-warn-soft px-3 py-2 text-sm text-fg" aria-label={t("warnings")}>
+          {r.warnings.map((w) => (
+            <li key={w}>{w}</li>
+          ))}
+        </ul>
+      )}
+      <FitTable r={r} />
       {r.bins ? (
-        <FillHeight min={plotHeight(r, MIN_INVERSE)} fallback={plotHeight(r, 280)}>
-          {(h) => <InversePlot r={r} height={h} />}
-        </FillHeight>
+        <div className="relative flex min-w-0 flex-col lg:min-h-0 lg:flex-1">
+          <span className="absolute end-0 top-0 z-10">
+            <FigureButton title={t("ffmTitle")} />
+          </span>
+          <FillHeight min={plotHeight(r, MIN_INVERSE)} fallback={plotHeight(r, 300)}>
+            {(h) => <InversePlot r={r} height={h} />}
+          </FillHeight>
+        </div>
       ) : (
         <p className="text-sm text-fg-muted">{t("noSeries")}</p>
       )}
-      <div className="grid shrink-0 gap-2 md:grid-cols-2">
-        {Object.values(r.fits).map((f) => (
-          <FitCard key={f.method} f={f} skill={r.skill[f.method]} />
-        ))}
-      </div>
-      {stored?.note && <p className="text-sm text-fg-muted">“{stored.note}”</p>}
+      {stored?.note && <p className="shrink-0 text-sm text-fg-muted">“{stored.note}”</p>}
     </div>
   );
 }
 
-function FitCard({ f, skill }: { f: Fit; skill?: Skill }) {
+/** Each method's answer first, then how good the fit is and how it did on the past. */
+function FitTable({ r }: { r: Result }) {
   const t = useFT();
-  const row = (label: string, value: string) => (
-    <div className="flex justify-between gap-2">
-      <dt className="text-fg-muted">{label}</dt>
-      <dd className="tabular-nums text-fg">{value}</dd>
-    </div>
-  );
+  const fits = Object.values(r.fits);
+  const scored = fits.map((f) => r.skill[f.method]).filter((s) => s !== undefined);
+  const hours = (v: number | null | undefined) => (v === null || v === undefined ? "—" : num(v, v < 10 ? 1 : 0));
+  const numeric = [t("pExp"), t("goodness"), t("binsUsed"), ...(scored.length ? [t("coverage"), t("medianError"), t("spread"), t("firstHitLead")] : [])];
   return (
-    <section aria-label={t(f.method === "mle" ? "method_mle" : "method_linear")} className="rounded-lg bg-surface-2 p-[min(0.75rem,var(--d-pad))] text-xs" style={{ borderInlineStartColor: METHOD_COLOR[f.method], borderInlineStartWidth: 4 }}>
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        <h3 className="text-sm font-medium text-fg">{t(f.method === "mle" ? "method_mle" : "method_linear")}</h3>
-        <Badge tone={f.ok ? "ok" : "warn"}>{f.ok ? t("fitOk") : t("fitNotOk")}</Badge>
-      </div>
-      {f.ok ? (
-        <p className="mb-2 text-sm text-fg">
-          {t("tfAt", { when: when(f.tf) })}
-          <span className="block text-xs text-fg-muted">{t("windowText", { lo: when(f.lo), hi: f.hi ? when(f.hi) : t("openEnded") })}</span>
-        </p>
-      ) : null}
-      {f.reason && <p className="mb-2 text-fg-muted">{f.reason}</p>}
-      <dl className="grid grid-cols-1 gap-x-[var(--d-gap)] gap-y-0.5 sm:grid-cols-2">
-        {row(t("pExp"), num(f.p, 2))}
-        {f.method === "linear" ? row("R²", num(f.r2, 3)) : row(t("logLik"), num(f.loglik, 1))}
-        {row(t("binsUsed"), num(f.n))}
-        {skill && row(t("coverage"), skill.coverage === null ? "—" : `${num(skill.coverage * 100)} %`)}
-        {skill && row(t("medianError"), hoursText(t, skill.median_error_h))}
-        {skill && row(t("spread"), hoursText(t, skill.spread_h))}
-        {skill && row(t("firstHitLead"), hoursText(t, skill.first_hit_lead_h))}
-        {skill && row(t("skillRef"), t(skill.reference === "observed" ? "refObserved" : "refFinal"))}
-      </dl>
-    </section>
+    <div className="shrink-0 overflow-x-auto">
+      <table className="w-full text-sm">
+        <caption className="sr-only">{t("fitsCompared")}</caption>
+        <thead className="text-xs text-fg-muted">
+          <tr className="align-bottom">
+            <th scope="col" className="py-1 pe-4 text-start font-medium">{t("methods")}</th>
+            <th scope="col" className="py-1 pe-4 text-start font-medium">{t("forecastCol")}</th>
+            {numeric.map((h) => (
+              <th key={h} scope="col" className="px-2 py-1 text-right font-medium last:pe-0">{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {fits.map((f) => {
+            const s = r.skill[f.method];
+            return (
+              <tr key={f.method} className="border-t border-line align-top">
+                <th scope="row" className="py-2 pe-4 text-start font-medium text-fg">
+                  <span className="flex items-center gap-2">
+                    <span aria-hidden className="h-0.5 w-4 shrink-0 rounded-full" style={{ background: METHOD_COLOR[f.method] }} />
+                    {t(f.method === "mle" ? "method_mle" : "method_linear")}
+                  </span>
+                </th>
+                <td className="py-2 pe-4">
+                  {f.ok ? (
+                    <>
+                      <span className="block whitespace-nowrap font-semibold text-fg">{when(f.tf)}</span>
+                      <span className="block text-xs text-fg-muted">{t("windowText", { lo: when(f.lo), hi: f.hi ? when(f.hi) : t("openEnded") })}</span>
+                    </>
+                  ) : (
+                    <span className="font-medium text-warn">{t("fitNotOk")}</span>
+                  )}
+                  {f.reason && <span className="block text-xs text-fg-muted">{f.reason}</span>}
+                </td>
+                <td className="px-2 py-2 text-right tabular-nums">{num(f.p, 2)}</td>
+                <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums">{f.method === "linear" ? t("r2Value", { v: num(f.r2, 3) }) : t("logLikValue", { v: num(f.loglik, 1) })}</td>
+                <td className="px-2 py-2 text-right tabular-nums last:pe-0">{num(f.n)}</td>
+                {scored.length > 0 && (
+                  <>
+                    <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums">{s && s.coverage !== null ? `${num(s.coverage * 100)} %` : "—"}</td>
+                    <td className="px-2 py-2 text-right tabular-nums">{hours(s?.median_error_h)}</td>
+                    <td className="px-2 py-2 text-right tabular-nums">{hours(s?.spread_h)}</td>
+                    <td className="py-2 ps-2 text-right tabular-nums">{hours(s?.first_hit_lead_h)}</td>
+                  </>
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {scored.length > 0 && <p className="mt-1 text-xs text-fg-muted">{t("skillRef", { what: t(scored[0]!.reference === "observed" ? "refObserved" : "refFinal") })}</p>}
+    </div>
   );
 }
 
@@ -394,11 +417,6 @@ function FitsList({ volcano }: { volcano: Volcano }) {
   if (q.error) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   if (!q.data) return <Loading label={t("loading")} />;
   if (q.data.length === 0) return <p className="text-sm text-fg-muted">{t("noFits")}</p>;
-  const open = (id: string) => {
-    const p = new URLSearchParams(params);
-    p.set("fit", id);
-    return `?${p.toString()}`;
-  };
   return (
     <>
       <div className="overflow-x-auto">
@@ -419,7 +437,7 @@ function FitsList({ volcano }: { volcano: Volcano }) {
             {q.data.map((f) => (
               <tr key={f.id} className={clsx("border-t border-line", params.get("fit") === f.id && "bg-accent-soft")}>
                 <td className="px-2 py-1.5">
-                  <Link to={open(f.id)} className="font-medium text-link hover:underline">
+                  <Link to={fitHref(params, f.id)} className="font-medium text-link hover:underline">
                     {f.label}
                   </Link>
                 </td>
@@ -432,7 +450,9 @@ function FitsList({ volcano }: { volcano: Volcano }) {
                   <span className="flex flex-wrap gap-x-[var(--d-gap-s)] gap-y-0.5 text-xs">
                     {Object.values(f.result.fits).map((x) => (
                       <span key={x.method} className={x.ok ? "text-fg" : "text-fg-muted"}>
-                        <span style={{ color: METHOD_COLOR[x.method] }}>■</span> {x.ok ? short(x.tf) : t("fitNotOk")}
+                        <span aria-hidden className="me-1 inline-block size-2 rounded-sm" style={{ background: METHOD_COLOR[x.method] }} />
+                        <span className="sr-only">{t(x.method === "mle" ? "method_mle" : "method_linear")} </span>
+                        {x.ok ? short(x.tf) : t("fitNotOk")}
                       </span>
                     ))}
                   </span>

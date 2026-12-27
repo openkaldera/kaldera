@@ -80,14 +80,12 @@ function RulesEditor({ entry, can, reason }: { entry: SettingsEntry | undefined;
           </span>
         )}
       </p>
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-6">
+      <div className="flex flex-col gap-[var(--d-gap-l)]">
+        <div className="grid grid-cols-1 gap-[var(--d-gap-l)] xl:grid-cols-2">
           <LagLimits draft={draft} setDraft={setDraft} disabled={!can} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-6">
           <Freshness draft={draft} setDraft={setDraft} disabled={!can} />
-          <Owners draft={draft} setDraft={setDraft} disabled={!can} />
         </div>
+        <Owners draft={draft} setDraft={setDraft} disabled={!can} />
       </div>
       <SettingsSaveBar
         changes={changes}
@@ -249,16 +247,16 @@ function Scale({ value, tone, label, pct }: { value: number; tone: string; label
   );
 }
 
-/** Who is told when an incident opens in each layer, bottom of the stack last as on the fault ladder. */
+/** Who is told when an incident opens in each layer, bottom of the stack last. */
 function Owners({ draft, setDraft, disabled }: Edit) {
   const t = useT(streamHealthMessages);
   const set = (layer: string, p: { team?: string; webhook?: string }) =>
     setDraft((d) => ({ ...d, owners: { ...d.owners, [layer]: { team: d.owners[layer]?.team ?? "", webhook: d.owners[layer]?.webhook ?? "", ...p } } }));
   return (
     <Container title={t("rulesOwnersTitle")} description={t("rulesOwnersHint")}>
-      <ol className="flex flex-col gap-2">
+      <ol className="flex flex-col divide-y divide-line">
         {LAYERS.map((layer) => (
-          <li key={layer} className="grid grid-cols-1 items-center gap-2 rounded-lg bg-surface-2 px-3 py-2 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_minmax(0,1.4fr)]">
+          <li key={layer} className="grid grid-cols-1 items-center gap-x-4 gap-y-2 py-2.5 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_minmax(0,2fr)]">
             <span className="text-sm font-medium">{layerName(layer)}</span>
             <Input aria-label={t("rulesTeamFor", { layer: layerName(layer) })} placeholder={t("rulesTeam")} value={draft.owners[layer]?.team ?? ""} disabled={disabled} onChange={(e) => set(layer, { team: e.target.value })} />
             <Input aria-label={t("rulesWebhookFor", { layer: layerName(layer) })} placeholder={t("rulesWebhook")} value={draft.owners[layer]?.webhook ?? ""} disabled={disabled} onChange={(e) => set(layer, { webhook: e.target.value.trim() })} />

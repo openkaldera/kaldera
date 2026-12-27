@@ -38,8 +38,8 @@ from `packages/ui/src/freshness.ts`: a waveform stream is late after 30 s and st
 after 90 s and 300 s, a gateway report after 15 s and 30 s. Changing a threshold there changes every app.
 
 An operational page answers, top to bottom: are we blind anywhere, where and why, since when, and what next. It is
-laid out as a verdict, an overview visual, a list, then detail. Places go on a map (`GeoMap`), the data path on a
-`Pipeline` with the first failing hop marked, many similar things in a status matrix, change over time in a
+laid out as a verdict, an overview visual, a list, then detail. Places go on a map (`GeoMap`), the data path as a
+list of layers with the first failing one marked (or a `Pipeline` for one source), many similar things in a status matrix, change over time in a
 sparkline or timeline. Raw counters, JSON and full timestamps stay in detail views and tooltips. The situation board
 has a wall-display mode (`/overview?wall=1`) for office and post screens.
 

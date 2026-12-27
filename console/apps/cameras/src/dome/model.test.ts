@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keyStep, moveBaseline, moveRect, newBody, nextRoiId, outline, problems, rectFromDrag, resizeRect, hourSpan, ageOpacity } from "./model";
+import { keyStep, moveBaseline, moveRect, newBody, nextRoiId, outline, problems, rectFromDrag, resizeRect, hourSpan, ageOpacity, volumeScale } from "./model";
 
 describe("editing on the still", () => {
   it("makes a region from a drag in any direction, inside the image", () => {
@@ -80,5 +80,11 @@ describe("outlines", () => {
 
   it("spans whole hours", () => {
     expect(hourSpan(24, Date.parse("2026-11-20T10:20:00Z"))).toEqual({ from: "2026-11-19T11:00:00.000Z", to: "2026-11-20T11:00:00.000Z" });
+  });
+
+  it("reads volumes in a power of ten that keeps the numbers small", () => {
+    expect(volumeScale([4_200_000, -10])).toEqual({ by: 1e6, unit: "10⁶ m³" });
+    expect(volumeScale([-25_000])).toEqual({ by: 1e3, unit: "10³ m³" });
+    expect(volumeScale([])).toEqual({ by: 1, unit: "m³" });
   });
 });

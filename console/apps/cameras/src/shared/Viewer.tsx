@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { CalendarDays, ChevronLeft, ChevronRight, Clock, Download, Pause, Play } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Clock, Download, MonitorPlay, Pause, Play } from "lucide-react";
 import { downloadSegment, segmentFileName, type MediaStream, type Segment } from "@openkaldera/sdk";
 import { Button, buttonClass, Dialog } from "@openkaldera/ui";
+import { liveHref } from "../links";
 import { cameraName, localDay } from "../model";
 import { fmt, useCamerasT } from "../text";
 import { MediaImage, MediaVideo } from "./MediaImage";
-import { useAppPath } from "./ViewSwitch";
+import { useAppPath } from "./path";
 
 const PLAY_MS = 500;
 
@@ -127,10 +128,14 @@ export function Viewer({
           <Meta label={t("metaFile")}>
             <span className="break-all font-mono text-xs">{segmentFileName(s)}</span>
           </Meta>
-          <div className="max-lg:col-span-2">
+          <div className="flex flex-col items-start gap-1 max-lg:col-span-2">
             <Link to={path(`camera/${encodeURIComponent(s.sid)}?day=${day}`)} className={buttonClass("ghost", "sm")}>
               <CalendarDays aria-hidden className="size-4" />
               {t("openDay")}
+            </Link>
+            <Link to={path(liveHref(s.sid, s.start))} className={buttonClass("ghost", "sm")}>
+              <MonitorPlay aria-hidden className="size-4" />
+              {t("openLiveAt")}
             </Link>
           </div>
         </dl>

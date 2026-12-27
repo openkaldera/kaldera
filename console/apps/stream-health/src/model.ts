@@ -32,35 +32,47 @@ export function streamStatus(s: StreamHealth, at: number): Freshness {
   return worst(hopParts(s, at).map((p) => p.status));
 }
 
-export type Matrix = {
-  rows: { key: string; network: string; station: string }[];
-  columns: string[];
-  cells: Map<string, StreamHealth>;
-};
-
-const COMPONENT = (col: string) => {
-  const i = "ZNE".indexOf(col.at(-1) ?? "");
+const COMPONENT = (code: string) => {
+  const i = "ZNE".indexOf(code.at(-1) ?? "");
   return i < 0 ? 3 : i;
 };
+const WORST: Freshness[] = ["stopped", "unknown", "late", "ok"];
 
-/** Stations × LOC.CHA. Verticals first, then N and E, then the rest (derived and log channels). */
-export function matrixOf(report: HealthReport): Matrix {
-  const rows = new Map<string, { key: string; network: string; station: string }>();
-  const columns = new Set<string>();
-  const cells = new Map<string, StreamHealth>();
+export type StationStream = { sid: string; code: string; status: Freshness; stream: StreamHealth; flags: StreamFlag[] };
+export type StationStreams = {
+  key: string;
+  network: string;
+  station: string;
+  status: Freshness;
+  /** Something stops, is late, or carries a fault or warning flag. */
+  attention: boolean;
+  streams: StationStream[];
+  hops: Hop[];
+  causes: string[];
+  newest: string | null;
+};
+
+/** The streams by station, stations in trouble first; within one, the troubled streams, then verticals, N, E and the rest. */
+export function byStation(report: HealthReport, qc: QcReport | undefined, at: number): StationStreams[] {
+  const stations = new Map<string, StationStreams>();
   for (const s of report.streams) {
     const p = parseSid(s.sid);
     const key = p ? `${p.network}.${p.station}` : s.sid;
-    const col = p ? `${p.location ? `${p.location}.` : ""}${p.channel}` : "?";
-    rows.set(key, { key, network: p?.network ?? "", station: p?.station ?? s.sid });
-    columns.add(col);
-    cells.set(`${key}|${col}`, s);
+    let row = stations.get(key);
+    if (!row) stations.set(key, (row = { key, network: p?.network ?? "", station: p?.station ?? s.sid, status: "ok", attention: false, streams: [], hops: [], causes: [], newest: null }));
+    row.streams.push({ sid: s.sid, code: p ? `${p.location ? `${p.location}.` : ""}${p.channel}` : s.sid, status: streamStatus(s, at), stream: s, flags: streamFlags(s, qc) });
+    if (s.root_cause && !row.causes.includes(s.root_cause)) row.causes.push(s.root_cause);
+    if (s.archive_last_end && (!row.newest || Date.parse(s.archive_last_end) > Date.parse(row.newest))) row.newest = s.archive_last_end;
   }
-  return {
-    rows: [...rows.values()].sort((a, b) => a.key.localeCompare(b.key)),
-    columns: [...columns].sort((a, b) => COMPONENT(a) - COMPONENT(b) || a.localeCompare(b)),
-    cells,
-  };
+  const severe = (x: StationStream) => ["fault", "warning"].includes(flagNote(x.flags) ?? "");
+  const rank = (x: StationStream) => WORST.indexOf(x.status) * 2 + (severe(x) ? 0 : 1);
+  for (const row of stations.values()) {
+    row.streams.sort((a, b) => rank(a) - rank(b) || COMPONENT(a.code) - COMPONENT(b.code) || a.code.localeCompare(b.code));
+    row.status = row.streams[0]!.status;
+    row.hops = HOPS.filter((hop) => row.streams.some((x) => x.stream.stops_at === hop));
+    row.attention = row.streams.some((x) => x.status !== "ok" || severe(x));
+  }
+  return [...stations.values()].sort((a, b) => WORST.indexOf(a.status) - WORST.indexOf(b.status) || Number(b.attention) - Number(a.attention) || a.key.localeCompare(b.key));
 }
 
 export type Rung = { layer: string; incidents: TrackedIncident[]; status: Freshness };
@@ -106,12 +118,12 @@ export function streamFlags(s: StreamHealth, qc?: QcReport): StreamFlag[] {
   return sortFlags([...out.values()]);
 }
 
-/** The corner mark for a cell: its most severe flag. */
+/** The mark for a stream: its most severe flag. */
 export function flagNote(flags: StreamFlag[]): "fault" | "warning" | "info" | null {
   return worstSeverity(flags);
 }
 
-/** Streams with at least one fault, warning and information flag, for the verdict and legend. */
+/** Streams with at least one fault, warning and information flag, for the verdict. */
 export function flagCounts(report: HealthReport, qc?: QcReport): { fault: number; warning: number; info: number } {
   const c = { fault: 0, warning: 0, info: 0 };
   for (const s of report.streams) {

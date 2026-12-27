@@ -1,7 +1,7 @@
 import { clsx } from "clsx";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Plus } from "lucide-react";
-import { Button, Container, Flashbar } from "@openkaldera/ui";
+import { Button, Container, ErrorState, Flashbar } from "@openkaldera/ui";
 import { useTasks } from "../../api/client";
 import type { Task } from "../../api/schemas";
 import { isOverdue, openBlockers } from "../../model/tasks";
@@ -49,6 +49,7 @@ export function TaskBody({ task, panel }: { task: Task; panel?: boolean }) {
   const alerts = (
     <div className={clsx("flex flex-col gap-2 empty:hidden", panel && "px-4 pt-3")}>
       {task.status === "blocked" && <Flashbar tone="bad" title={t("blockedTitle")}>{task.blocked_reason || t("blockedNoReason")}</Flashbar>}
+      {list.isError && <ErrorState error={list.error} onRetry={() => list.refetch()} />}
       {blockers.length > 0 && task.status !== "done" && (
         <Flashbar tone="warn" title={t("waitingForTitle", { count: blockers.length })}>
           {blockers.map((b, i) => (
@@ -101,11 +102,11 @@ export function TaskBody({ task, panel }: { task: Task; panel?: boolean }) {
       </div>
     );
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-[var(--d-gap)]">
       {head}
       {alerts}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="flex min-w-0 flex-col gap-4">
+      <div className="grid items-start gap-[var(--d-gap)] lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="flex min-w-0 flex-col gap-[var(--d-gap)]">
           {description && <Container title={t("fieldDescription")}>{description}</Container>}
           {sections}
         </div>

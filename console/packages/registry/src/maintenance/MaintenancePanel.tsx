@@ -1,10 +1,11 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { z } from "zod";
 import { CalendarClock, Wrench } from "lucide-react";
 import { defineMessages, formatDay, useT } from "@openkaldera/i18n";
 import { apiFetch, usePlatformPermissions } from "@openkaldera/sdk";
-import { Badge, Container, type Tone } from "@openkaldera/ui";
+import { Badge, Button, Container, type Tone } from "@openkaldera/ui";
 
 const PLANNER = "/api/planner/v1";
 
@@ -35,6 +36,8 @@ const messages = defineMessages("registry.maintenance", {
     state_ok: "Up to date",
     state_never: "Never done",
     unavailable: "The Planner cannot be reached.",
+    showAll: "Show all {n}",
+    showFewer: "Show fewer",
   },
   id: {
     title: "Pemeliharaan",
@@ -50,10 +53,13 @@ const messages = defineMessages("registry.maintenance", {
     state_ok: "Terkini",
     state_never: "Belum pernah",
     unavailable: "Perencana tidak dapat dihubungi.",
+    showAll: "Tampilkan semua {n}",
+    showFewer: "Tampilkan lebih sedikit",
   },
 });
 
 const TONE: Record<z.infer<typeof scheduleSchema>["state"], Tone> = { overdue: "bad", due_soon: "warn", ok: "ok", never: "neutral" };
+const SHOWN = 5;
 const RANK = { overdue: 0, never: 1, due_soon: 2, ok: 3 } as const;
 
 /**
@@ -62,6 +68,7 @@ const RANK = { overdue: 0, never: 1, due_soon: 2, ok: 3 } as const;
  */
 export function MaintenancePanel({ station, site, asset }: { station?: string; site?: string; asset?: string }) {
   const t = useT(messages);
+  const [all, setAll] = useState(false);
   const perms = usePlatformPermissions(["planner.maintenance.list", "planner.tasks.list"]);
   const allowed = perms.can("planner.maintenance.list");
   const q = new URLSearchParams();
@@ -117,12 +124,12 @@ export function MaintenancePanel({ station, site, asset }: { station?: string; s
             </div>
             <div>
               <dt className="text-xs text-fg-muted">{t("openTasks")}</dt>
-              <dd className="font-medium tabular-nums text-fg">{open.length}</dd>
+              <dd className="font-medium tabular-nums text-fg">{tasks.data ? open.length : "—"}</dd>
             </div>
           </dl>
           {list.length > 0 && (
             <ul className="flex flex-col divide-y divide-line">
-              {list.map((s) => (
+              {(all ? list : list.slice(0, SHOWN)).map((s) => (
                 <li key={s.id} className="flex items-center gap-2 py-1.5 text-sm">
                   <Wrench aria-hidden className="size-3.5 shrink-0 text-fg-muted" />
                   <Link to={`/planner/maintenance/${encodeURIComponent(s.id)}`} className="min-w-0 flex-1 truncate text-link hover:underline">{s.title}</Link>
@@ -130,6 +137,11 @@ export function MaintenancePanel({ station, site, asset }: { station?: string; s
                 </li>
               ))}
             </ul>
+          )}
+          {list.length > SHOWN && (
+            <Button size="sm" variant="link" className="self-start" aria-expanded={all} onClick={() => setAll(!all)}>
+              {all ? t("showFewer") : t("showAll", { n: list.length })}
+            </Button>
           )}
           {open.length > 0 && (
             <ul className="flex flex-col gap-1">

@@ -1,16 +1,20 @@
+import { useState } from "react";
 import { Link } from "react-router";
-import { Camera as CameraIcon, Flame, Layers, Thermometer } from "lucide-react";
-import { formatRelative, useShell } from "@openkaldera/app-sdk";
-import { EmptyState, ErrorState, Flashbar, Loading, Sparkline, StatTile, useNow } from "@openkaldera/ui";
+import { CheckCircle2 } from "lucide-react";
+import { formatRelative } from "@openkaldera/app-sdk";
+import { Button, EmptyState, ErrorState, Loading, useNow } from "@openkaldera/ui";
 import { useHotspots, useOverview, useVolcanoes, useVrp } from "../api/client";
-import { FRAME_ROI, type Alarm, type Camera, type Overview } from "../api/schemas";
+import type { Alarm, Camera, Overview } from "../api/schemas";
 import { ThermalPage, useTT, useVolcano, type Volcano } from "../shared/frame";
-import { degC, LevelBadge, metricOf, mw, Panel, roiName, roiState, STATE_COLOR } from "../shared/ui";
+import { LevelBadge, num, Panel, roiState } from "../shared/ui";
 import { HotspotMap, MapKey } from "../visual/HotspotMap";
-import { ThermalFrame } from "../visual/ThermalFrame";
+import { RegionTemps } from "../visual/RegionTemps";
+import { TempScale, ThermalFrame } from "../visual/ThermalFrame";
 import { VrpChart, VrpKey } from "../visual/VrpChart";
 
-const DAY = 86_400_000;
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+const MORE = 6;
 
 export function OverviewPage() {
   const t = useTT();
@@ -21,128 +25,123 @@ export function OverviewPage() {
     if (o.error) return <ErrorState error={o.error} onRetry={() => void o.refetch()} />;
     if (!o.data || !volcano) return <Loading label={t("loading")} />;
     return (
-      <div className="flex flex-col gap-[min(1.25rem,var(--d-gap-l))]">
+      <div className="flex flex-col gap-[var(--d-gap-l)]">
         <AlarmStrip alarms={o.data.alarms} now={now} />
-        <Tiles o={o.data} now={now} />
-        <div className="grid items-start gap-[min(1.25rem,var(--d-gap-l))] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <Panel id="th-cameras" title={t("camerasTitle")}>
-            {o.data.cameras.length === 0 ? (
-              <EmptyState title={t("noCameras")} description={t("noCamerasBody")} headingLevel={3} />
-            ) : (
-              <ul className={`grid gap-[var(--d-gap)] ${o.data.cameras.length > 1 ? "md:grid-cols-2" : ""}`}>
-                {o.data.cameras.map((c) => <CameraTile key={c.sid} cam={c} now={now} wide={o.data.cameras.length === 1} />)}
-              </ul>
-            )}
-          </Panel>
-          <Satellite volcano={volcano} o={o.data} now={now} />
-        </div>
+        {o.data.cameras.length === 0 ? <EmptyState title={t("noCameras")} description={t("noCamerasBody")} headingLevel={2} /> : <Cameras cameras={o.data.cameras} now={now} />}
+        <Satellite volcano={volcano} o={o.data} now={now} />
       </div>
     );
   })();
   return <ThermalPage title={t("overviewTitle")} description={volcano ? t("overviewDescription", { volcano: volcano.name }) : undefined}>{body}</ThermalPage>;
 }
 
-export function AlarmStrip({ alarms, now }: { alarms: Alarm[]; now: number }) {
+/** Every active thermal alarm on one ground, a line each. */
+function AlarmStrip({ alarms, now }: { alarms: Alarm[]; now: number }) {
   const t = useTT();
-  if (alarms.length === 0) return <Flashbar tone="ok" title={t("allQuiet")}>{t("allQuietBody")}</Flashbar>;
+  if (alarms.length === 0)
+    return (
+      <p role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-muted">
+        <CheckCircle2 aria-hidden className="size-4 shrink-0 text-ok" />
+        <span className="font-medium text-fg">{t("allQuiet")}</span>
+        {t("allQuietBody")}
+      </p>
+    );
   return (
-    <section aria-label={t("alarmsNow")} className="grid gap-[var(--d-gap-s)] lg:grid-cols-2 2xl:grid-cols-3">
+    <section aria-label={t("alarmsNow")} className={`flex flex-col gap-1.5 rounded-xl px-[min(1rem,var(--d-pad))] py-2.5 ${alarms.some((a) => a.level === "warning") ? "bg-bad-soft" : "bg-warn-soft"}`}>
       {alarms.map((a) => (
-        <div key={a.id} className={`flex flex-col gap-1 rounded-xl px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))] ${a.level === "warning" ? "bg-bad-soft" : "bg-warn-soft"}`}>
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="type-subheading text-fg">{t(`ak_${a.kind}`)}</h2>
-            <LevelBadge level={a.level} />
-            <span className="ms-auto text-xs text-fg-muted">{formatRelative(a.at, now)}</span>
-          </div>
-          <p className="text-sm text-fg">{a.detail}</p>
-          {a.camera ? <Link to={`/thermal/cameras/${encodeURIComponent(a.camera)}`} className="text-xs text-link hover:underline">{t("openCamera")}</Link> : <Link to="/thermal/hotspots" className="text-xs text-link hover:underline">{t("openHotspots")}</Link>}
+        <div key={a.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm">
+          <h2 className="font-semibold text-fg">{t(`ak_${a.kind}`)}</h2>
+          <LevelBadge level={a.level} />
+          <p className="text-fg">{a.detail}</p>
+          <span className="ms-auto flex items-center gap-3 text-xs text-fg-muted">
+            {formatRelative(a.at, now)}
+            {a.camera ? <Link to={`/thermal/cameras/${encodeURIComponent(a.camera)}`} className="text-link hover:underline">{t("openCamera")}</Link> : <Link to="/thermal/hotspots" className="text-link hover:underline">{t("openHotspots")}</Link>}
+          </span>
         </div>
       ))}
     </section>
   );
 }
 
-function Tiles({ o, now }: { o: Overview; now: number }) {
+const isLate = (c: Camera, now: number) => !c.latest_frame || now - Date.parse(c.latest_frame.at) > HOUR;
+
+/** Hot regions first, then anomalous ones, then cameras without a recent readable frame. */
+function urgency(c: Camera, now: number) {
+  const states = c.rois.map((r) => roiState(r, r.latest));
+  return states.includes("hot") ? 0 : states.includes("anomalous") ? 1 : isLate(c, now) || c.latest_frame?.status === "failed" ? 2 : 3;
+}
+
+/** The regions' temperatures lead, beside the camera that needs a look first; the other cameras follow. */
+function Cameras({ cameras, now }: { cameras: Camera[]; now: number }) {
   const t = useTT();
-  const hottest = o.cameras.flatMap((c) => c.rois.filter((r) => r.id !== FRAME_ROI && r.latest).map((r) => ({ c, r, v: metricOf(r.latest!, r.metric) }))).sort((a, b) => b.v - a.v)[0];
-  const stale = o.cameras.filter((c) => !c.latest_frame || now - Date.parse(c.latest_frame.at) > 3_600_000).length;
-  const hs = o.hotspots;
-  const hotAlarm = o.alarms.find((a) => a.kind === "hotspot");
-  const roiAlarm = o.alarms.find((a) => a.kind !== "hotspot");
+  const [all, setAll] = useState(false);
+  const [first, ...others] = [...cameras].sort((a, b) => urgency(a, now) - urgency(b, now) || a.label.localeCompare(b.label));
+  const shown = all ? others : others.slice(0, MORE);
   return (
-    <section aria-label={t("tilesLabel")} className="grid grid-cols-2 gap-[var(--d-gap-s)] lg:grid-cols-4">
-      <StatTile icon={Thermometer} label={t("tileHottest")} value={hottest ? degC(hottest.v) : "—"} hint={hottest ? `${roiName(t, hottest.r)} · ${hottest.c.label}` : t("tileHottestNone")}
-        tone={roiAlarm ? (roiAlarm.level === "warning" ? "bad" : "warn") : "neutral"} />
-      <StatTile icon={CameraIcon} label={t("tileCameras")} value={String(o.cameras.length)} hint={stale ? t("tileCamerasStale", { n: stale }) : t("tileCamerasOk")} tone={stale ? "warn" : "neutral"} />
-      <StatTile icon={Flame} label={t("tileHotspots")} value={String(hs.count_24h)} hint={t("tileHotspotsHint", { week: hs.count_7d, vrp: mw(hs.peak_vrp_7d_mw) })}
-        tone={hotAlarm ? (hotAlarm.level === "warning" ? "bad" : "warn") : "neutral"} />
-      <StatTile icon={Layers} label={t("tileInsar")} value={String(o.insar_datasets)} hint={<Link to="/deformation/insar" className="text-link hover:underline">{t("tileInsarHint")}</Link>} />
-    </section>
+    <>
+      <div className="grid gap-[var(--d-gap-l)] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Panel id="th-temps" title={t("temps24hTitle")}>
+          <RegionTemps cameras={cameras} now={now} height={340} />
+        </Panel>
+        {first && <Panel id="th-camera" title={t("latestFrame")}><CameraFrame cam={first} now={now} scale /></Panel>}
+      </div>
+      {others.length > 0 && (
+        <Panel id="th-cameras" title={t("otherCameras")} actions={others.length > MORE ? <Button size="sm" variant="ghost" aria-expanded={all} onClick={() => setAll(!all)}>{all ? t("showFewer") : t("showAllCameras", { n: others.length })}</Button> : undefined}>
+          <ul className="grid gap-[var(--d-gap)] sm:grid-cols-2 lg:grid-cols-3">
+            {shown.map((c) => <li key={c.sid} className="min-w-0"><CameraFrame cam={c} now={now} /></li>)}
+          </ul>
+        </Panel>
+      )}
+    </>
   );
 }
 
-/** Wide: the only camera, its frame beside the regions so the panel is not half empty. */
-function CameraTile({ cam, now, wide }: { cam: Camera; now: number; wide: boolean }) {
+function CameraFrame({ cam, now, scale }: { cam: Camera; now: number; scale?: boolean }) {
   const t = useTT();
   const f = cam.latest_frame;
-  const rois = cam.rois.filter((r) => r.id !== FRAME_ROI || cam.rois.length === 1);
   const to = `/thermal/cameras/${encodeURIComponent(cam.sid)}`;
+  const age = !f ? t("noFrame") : isLate(cam, now) ? t("frameLate", { when: formatRelative(f.at, now) }) : formatRelative(f.at, now);
   return (
-    <li className="flex min-w-0 flex-col gap-2">
-      <div className="flex flex-wrap items-baseline gap-x-2">
-        <Link to={to} className="type-subheading text-fg hover:underline">{cam.label}</Link>
-        <span className="text-xs text-fg-muted">{cam.station}</span>
-        <span className="ms-auto text-xs text-fg-muted">{f ? formatRelative(f.at, now) : t("noFrame")}</span>
-      </div>
-      <div className={wide ? "grid items-start gap-[var(--d-gap)] md:grid-cols-2" : "flex flex-col gap-2"}>
-        <div className="flex min-w-0 flex-col gap-2">
-          <Link to={to} aria-label={t("openCameraNamed", { camera: cam.label })} className="block rounded-lg focus-visible:outline-2 focus-visible:outline-accent">
-            <ThermalFrame sid={cam.sid} sha256={f?.status === "ok" ? f.sha256 : null} rois={cam.rois} label={cam.label} compact />
-          </Link>
-          {f?.status === "failed" && <p className="text-xs text-bad">{t("frameFailed", { error: f.error })}</p>}
-        </div>
-        <ul className="flex min-w-0 flex-col divide-y divide-line">
-          {rois.map((r) => {
-            const st = roiState(r, r.latest);
-            return (
-              <li key={r.id} className="flex items-center gap-2 py-1.5">
-                <span aria-hidden className="size-2.5 shrink-0 rounded-sm" style={{ background: STATE_COLOR[st] }} />
-                <span className="min-w-0 flex-1 truncate text-sm text-fg">{roiName(t, r)}</span>
-                <Sparkline values={r.spark.map((p) => p[1])} label={t("sparkLabel", { region: roiName(t, r) })} width={96} height={24} tone={st === "hot" ? "bad" : st === "anomalous" ? "warn" : "accent"} />
-                <span className={`w-16 text-end text-sm font-semibold tabular-nums ${st === "hot" ? "text-bad" : "text-fg"}`}>{r.latest ? degC(metricOf(r.latest, r.metric)) : "—"}</span>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    </li>
+    <div className="flex min-w-0 flex-col gap-2">
+      <p className="flex flex-wrap items-baseline gap-x-2 text-xs text-fg-muted">
+        <Link to={to} className="text-sm font-medium text-link hover:underline">{cam.label}</Link>
+        {cam.station}
+        <span className={`ms-auto ${isLate(cam, now) ? "font-medium text-warn" : ""}`}>{age}</span>
+      </p>
+      <Link to={to} aria-label={t("openCameraNamed", { camera: cam.label })} className="block rounded-lg focus-visible:outline-2 focus-visible:outline-accent">
+        <ThermalFrame sid={cam.sid} sha256={f?.status === "ok" ? f.sha256 : null} rois={cam.rois} label={cam.label} compact />
+      </Link>
+      {scale && f?.status === "ok" && <TempScale lo={f.t_min} hi={f.t_max} />}
+      {f?.status === "failed" && <p className="text-xs text-bad">{t("frameFailed", { error: f.error })}</p>}
+    </div>
   );
 }
 
 function Satellite({ volcano, o, now }: { volcano: Volcano; o: Overview; now: number }) {
   const t = useTT();
-  const from = new Date(Math.floor((now - 7 * DAY) / 3_600_000) * 3_600_000).toISOString();
+  const from = new Date(Math.floor((now - 7 * DAY) / HOUR) * HOUR).toISOString();
   const from30 = new Date(Math.floor((now - 30 * DAY) / DAY) * DAY).toISOString();
   const hs = useHotspots(volcano.id, from);
   const vrp = useVrp(volcano.id, from30);
   const vols = useVolcanoes();
   const warning = vols.data?.find((v) => v.id === volcano.id)?.tuning.alarm.warning_vrp_mw ?? null;
-  const base = useShell().app?.basePath ?? "/thermal";
+  const h = o.hotspots;
   return (
-    <div className="flex min-w-0 flex-col gap-[min(1.25rem,var(--d-gap-l))]">
-      <Panel id="th-map" title={t("mapTitle")} actions={<Link to={`${base}/hotspots`} className="text-sm text-link hover:underline">{t("openHotspots")}</Link>}>
-        {hs.error ? <ErrorState error={hs.error} onRetry={() => void hs.refetch()} /> : !hs.data ? <Loading label={t("loading")} /> : (
+    <div className="grid gap-[var(--d-gap-l)] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <Panel id="th-vrp" title={t("vrpTitle", { n: 30 })} actions={<Link to="/thermal/hotspots" className="text-sm text-link hover:underline">{t("openHotspots")}</Link>}>
+        {vrp.error ? <ErrorState error={vrp.error} onRetry={() => void vrp.refetch()} /> : !vrp.data ? <Loading label={t("loading")} /> : (
           <>
-            <HotspotMap volcano={volcano} radiusKm={o.hotspots.radius_km} hotspots={hs.data.hotspots} now={now} height={320} />
-            <div className="mt-2"><MapKey /></div>
+            <VrpChart vrp={vrp.data} warning={warning} height={300} />
+            <VrpKey vrp={vrp.data} />
           </>
         )}
       </Panel>
-      <Panel id="th-vrp" title={t("vrpTitle")}>
-        {vrp.error ? <ErrorState error={vrp.error} onRetry={() => void vrp.refetch()} /> : !vrp.data ? <Loading label={t("loading")} /> : (
+      <Panel id="th-map" title={t("mapTitle", { n: 7 })}>
+        {hs.error ? <ErrorState error={hs.error} onRetry={() => void hs.refetch()} /> : !hs.data ? <Loading label={t("loading")} /> : (
           <>
-            <VrpChart vrp={vrp.data} warning={warning} height={160} />
-            <div className="mt-2"><VrpKey /></div>
+            <p className="mb-2 text-sm text-fg-muted">{t("hotspotCounts", { day: h.count_24h, week: h.count_7d, radius: num(h.radius_km, 1) })}</p>
+            <HotspotMap volcano={volcano} radiusKm={h.radius_km} hotspots={hs.data.hotspots} now={now} height={270} />
+            <MapKey volcano={volcano} radiusKm={h.radius_km} hotspots={hs.data.hotspots} now={now} />
           </>
         )}
       </Panel>

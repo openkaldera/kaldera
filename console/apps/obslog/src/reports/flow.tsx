@@ -1,11 +1,13 @@
 /** The steps of a report after its writing: submitting, signing by a second person, publishing and correcting, and what each asks first. */
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { CheckCircle2, FilePenLine, RefreshCw, Send, Trash2, Undo2 } from "lucide-react";
 import { useNotify } from "@openkaldera/app-sdk";
-import { Alert, Badge, Button, Card, CardHeader, ConfirmDialog, errorSummary, FormField, Textarea } from "@openkaldera/ui";
+import { useUnsaved } from "@openkaldera/sdk";
+import { Alert, Badge, Button, Card, CardHeader, ConfirmDialog, ErrorState, errorSummary, FormField, Textarea, type MenuItem } from "@openkaldera/ui";
 import { useCorrectReport, useDeleteReport, useDeliveries, useReportStep, usePosts, type ReportStep } from "../api/hooks";
 import type { Report } from "../api/schemas";
+import { MoreMenu } from "../shared/MoreMenu";
 import { op } from "../shared/paths";
 import type { usePerms } from "../shared/perms";
 import { fmt, useOT } from "../text";
@@ -14,8 +16,8 @@ import { AviationSection, DeformationSection, LaharSection, LevelSection, Observ
 
 export type Ask = { step: ReportStep | "correct" | "delete"; needs?: "comment" | "note" } | null;
 
-/** `save` puts the text away first and says whether it worked; `onDone` gets the report after a step. */
-export function useReportFlow(r: Report, { dirty, saving, saveError, save, onDone }: { dirty: boolean; saving: boolean; saveError: Error | null; save: () => Promise<boolean>; onDone?: (r: Report) => void }) {
+/** `save` puts the text away first and says whether it worked; `onDone` gets the report after a step; `atRisk` is text that leaving the page loses. */
+export function useReportFlow(r: Report, { dirty, atRisk, saving, saveError, save, onDone }: { dirty: boolean; atRisk: boolean; saving: boolean; saveError: Error | null; save: () => Promise<boolean>; onDone?: (r: Report) => void }) {
   const t = useOT();
   const notify = useNotify();
   const navigate = useNavigate();
@@ -24,6 +26,11 @@ export function useReportFlow(r: Report, { dirty, saving, saveError, save, onDon
   const del = useDeleteReport();
   const [ask, setAsk] = useState<Ask>(null);
   const [text, setText] = useState("");
+  const [goTo, setGoTo] = useState("");
+  useUnsaved(atRisk && !goTo);
+  useEffect(() => {
+    if (goTo) navigate(goTo);
+  }, [goTo]); // eslint-disable-line react-hooks/exhaustive-deps
   const run = async (st: ReportStep, comment?: string, done?: string) => {
     if (dirty && (st === "submit" || st === "refresh") && !(await save())) return;
     step.mutate(
@@ -42,8 +49,8 @@ export function useReportFlow(r: Report, { dirty, saving, saveError, save, onDon
   };
   const confirm = () => {
     if (!ask) return;
-    if (ask.step === "delete") return del.mutate(r.id, { onSuccess: () => navigate(op("reports")) });
-    if (ask.step === "correct") return correct.mutate({ id: r.id, note: text }, { onSuccess: (c) => navigate(op(`reports/${encodeURIComponent(c.id)}`)) });
+    if (ask.step === "delete") return del.mutate(r.id, { onSuccess: () => setGoTo(op("reports")) });
+    if (ask.step === "correct") return correct.mutate({ id: r.id, note: text }, { onSuccess: (c) => setGoTo(op(`reports/${encodeURIComponent(c.id)}`)) });
     const done: Partial<Record<ReportStep, string>> = { submit: t("submittedToast"), return: t("returnedToast"), sign: t("signedToast"), publish: t("publishedToast") };
     void run(ask.step, ask.needs ? text : undefined, done[ask.step]);
   };
@@ -88,6 +95,7 @@ export type WorkflowProps = {
   ended: boolean;
   dirty: boolean;
   busy: boolean;
+  refreshing: boolean;
   textMissing?: string;
   templated: boolean;
   noteEmpty: boolean;
@@ -97,12 +105,13 @@ export type WorkflowProps = {
   onRetry: () => void;
 };
 
-/** What this person can do with the report now. */
-export function useWorkflow(p: WorkflowProps): { hint: string; buttons: ReactNode[] } {
+/** What this person can do with the report now: the next steps as buttons, the rare ones for the menu. */
+export function useWorkflow(p: WorkflowProps): { hint: string; buttons: ReactNode[]; menu: MenuItem[] } {
   const t = useOT();
   const size = p.templated ? "sm" : "md";
   const { r, perms } = p;
   const buttons: ReactNode[] = [];
+  const menu: MenuItem[] = [];
   if (r.status === "draft" && p.canWrite) {
     if (!p.templated) buttons.push(
       <Button size={size} key="save" onClick={p.onSave} disabled={!p.dirty || p.busy} disabledReason={!p.dirty ? t("nothingChanged") : undefined}>
@@ -110,20 +119,14 @@ export function useWorkflow(p: WorkflowProps): { hint: string; buttons: ReactNod
       </Button>,
     );
     buttons.push(
-      <Button size={size} key="refresh" onClick={p.onRefresh} loading={p.busy}>
-        <RefreshCw aria-hidden className="size-4" />
-        {t("refreshData")}
-      </Button>,
       <Button size={size} key="submit" variant="primary" onClick={() => p.onAsk({ step: "submit" })} disabled={!!p.textMissing || p.noteEmpty} disabledReason={p.textMissing ? p.textMissing : p.noteEmpty ? t("needNote") : undefined}>
         <Send aria-hidden className="size-4" />
         {t("submitReport")}
       </Button>,
     );
-    if (!p.templated) buttons.push(
-      <Button size={size} key="delete" variant="danger" onClick={() => p.onAsk({ step: "delete" })}>
-        <Trash2 aria-hidden className="size-4" />
-        {t("deleteReport")}
-      </Button>,
+    menu.push(
+      { key: "refresh", icon: RefreshCw, label: t("refreshData"), disabled: p.busy, onSelect: p.onRefresh },
+      { key: "delete", icon: Trash2, label: t("deleteReport"), danger: true, rule: true, onSelect: () => p.onAsk({ step: "delete" }) },
     );
   }
   if (r.status === "submitted" && perms.can("obslog.reports.sign")) {
@@ -161,16 +164,23 @@ export function useWorkflow(p: WorkflowProps): { hint: string; buttons: ReactNod
         </Button>,
       );
   }
-  const hint = r.status === "draft" ? t(p.templated ? "hintDraftTemplate" : "hintDraft") : r.status === "submitted" ? t("hintSubmitted") : r.corrected_by ? t("hintSuperseded") : t("hintSigned");
-  return { hint, buttons };
+  const hint = p.refreshing ? t("refreshing") : r.status === "draft" ? t(p.templated ? "hintDraftTemplate" : "hintDraft") : r.status === "submitted" ? t("hintSubmitted") : r.corrected_by ? t("hintSuperseded") : t("hintSigned");
+  return { hint, buttons, menu };
 }
 
 export function Workflow(p: WorkflowProps) {
-  const { hint, buttons } = useWorkflow(p);
+  const { hint, buttons, menu } = useWorkflow(p);
   return (
     <Card className="flex flex-wrap items-center gap-3 p-3">
-      <p className="min-w-0 flex-1 basis-64 text-sm text-fg-muted">{hint}</p>
-      {buttons.length > 0 && <div className="flex flex-wrap gap-2">{buttons}</div>}
+      <p role="status" className="min-w-0 flex-1 basis-64 px-1 text-sm text-fg">
+        {hint}
+      </p>
+      {buttons.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          {buttons}
+          <MoreMenu items={menu} size="md" />
+        </div>
+      )}
     </Card>
   );
 }
@@ -239,11 +249,9 @@ export function Standing({ r }: { r: Report }) {
   );
 }
 
-export function PeriodData({ r }: { r: Report }) {
+export function PeriodGlance({ r }: { r: Report }) {
   const t = useOT();
-  const posts = usePosts(r.volcano);
   const s = r.data;
-  const tz = r.timezone;
   if (!s)
     return (
       <Card className="p-4">
@@ -251,21 +259,35 @@ export function PeriodData({ r }: { r: Report }) {
       </Card>
     );
   return (
+    <Card>
+      <CardHeader title={t("stripTitle")} description={t("computedAt", { time: fmt.dateTime(s.computed_at, r.timezone) })} />
+      <div className="px-4 pb-4">
+        <PeriodStrip s={s} tz={r.timezone} />
+      </div>
+    </Card>
+  );
+}
+
+export function PeriodSections({ r }: { r: Report }) {
+  const posts = usePosts(r.volcano);
+  const s = r.data;
+  const tz = r.timezone;
+  if (!s) return null;
+  return (
     <>
-            <Card>
-              <CardHeader title={t("stripTitle")} description={t("computedAt", { time: fmt.dateTime(s.computed_at, tz) })} />
-              <div className="p-4">
-                <PeriodStrip s={s} tz={tz} />
-              </div>
-            </Card>
-            <ObservationsSection s={s} posts={posts.data ?? []} tz={tz} />
-            <div className="grid gap-4 xl:grid-cols-2">
-              <LevelSection s={s} tz={tz} />
-              <SeismicSection s={s} />
-              <DeformationSection s={s} tz={tz} />
-              <LaharSection s={s} tz={tz} />
-              <AviationSection s={s} tz={tz} />
-            </div>
+      {posts.isError && <ErrorState error={posts.error} onRetry={() => posts.refetch()} />}
+      <ObservationsSection s={s} posts={posts.data ?? []} tz={tz} />
+      <div className="grid items-start gap-4 xl:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-4">
+          <LevelSection s={s} tz={tz} />
+          <DeformationSection s={s} tz={tz} />
+          <AviationSection s={s} tz={tz} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          <SeismicSection s={s} />
+          <LaharSection s={s} tz={tz} />
+        </div>
+      </div>
     </>
   );
 }

@@ -2,7 +2,10 @@ import { useT } from "@openkaldera/app-sdk";
 import { Container, Field, Input } from "@openkaldera/ui";
 import type { VolcanoDoc } from "../api/volcanoSettings";
 import { settingsMessages } from "../messages";
-import { AppHead, BandInput, CHANNELS_RE, Num, type Edit } from "./fields";
+import { AppHead, BandInput, CHANNELS_RE, MoreFields, Num, type Edit } from "./fields";
+
+export const mergeBad = (v: number | undefined) => v !== undefined && v !== 0 && !(v >= 0.5 && v <= 60);
+export const splitBad = (v: number | undefined) => v !== undefined && v !== 0 && !(v >= 2 && v <= 50);
 
 /** STA/LTA on a made-up event: the ratio rises past "on", the detector triggers, and it ends below "off". */
 function TriggerSketch({ on, off, label }: { on: number; off: number; label: string }) {
@@ -45,30 +48,36 @@ export function Detection({ d, set, disabled }: Edit) {
         <section className="flex flex-col gap-3">
           <AppHead title={t("appDetector")} on={!!det?.enabled} onChange={(v) => setDet({ enabled: v })} disabled={disabled} hint={t("onStations", { n })} />
           {det?.enabled && (
-            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-              <div className="grid grid-cols-2 gap-3">
-                <Field label={t("channel")} hint={t("channelListHint")}>
-                  <Input
-                    value={det.channel ?? ""}
-                    placeholder={t("serverDefault")}
-                    disabled={disabled}
-                    invalid={!!det.channel && !CHANNELS_RE.test(det.channel)}
-                    onChange={(e) => setDet({ channel: e.target.value.toUpperCase().replace(/\s/g, "") })}
-                  />
-                </Field>
-                <Num label={t("minStations")} value={det.min_stations} onChange={(v) => setDet({ min_stations: v })} disabled={disabled} step="1" />
-                <Num label={t("staS")} value={det.sta_s} onChange={(v) => setDet({ sta_s: v })} disabled={disabled} />
-                <Num label={t("ltaS")} value={det.lta_s} onChange={(v) => setDet({ lta_s: v })} disabled={disabled} />
-                <Num label={t("triggerOn")} value={det.trigger_on} onChange={(v) => setDet({ trigger_on: v })} disabled={disabled} />
-                <Num label={t("triggerOff")} value={det.trigger_off} onChange={(v) => setDet({ trigger_off: v })} disabled={disabled} />
-                <Num label={t("mergeS")} hint={t("mergeHint")} value={det.merge_s} onChange={(v) => setDet({ merge_s: v })} disabled={disabled} />
-                <Num label={t("splitRatio")} hint={t("splitHint")} value={det.split_ratio} onChange={(v) => setDet({ split_ratio: v })} disabled={disabled} />
+            <>
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label={t("channel")} hint={t("channelListHint")}>
+                    <Input
+                      value={det.channel ?? ""}
+                      placeholder={t("serverDefault")}
+                      disabled={disabled}
+                      invalid={!!det.channel && !CHANNELS_RE.test(det.channel)}
+                      onChange={(e) => setDet({ channel: e.target.value.toUpperCase().replace(/\s/g, "") })}
+                    />
+                  </Field>
+                  <Num label={t("minStations")} value={det.min_stations} onChange={(v) => setDet({ min_stations: v })} disabled={disabled} step="1" />
+                  <Num label={t("staS")} value={det.sta_s} onChange={(v) => setDet({ sta_s: v })} disabled={disabled} />
+                  <Num label={t("ltaS")} value={det.lta_s} onChange={(v) => setDet({ lta_s: v })} disabled={disabled} />
+                  <Num label={t("triggerOn")} value={det.trigger_on} onChange={(v) => setDet({ trigger_on: v })} disabled={disabled} />
+                  <Num label={t("triggerOff")} value={det.trigger_off} onChange={(v) => setDet({ trigger_off: v })} disabled={disabled} />
+                </div>
+                <div className="flex min-w-0 flex-col gap-3">
+                  {det.trigger_on !== undefined && det.trigger_off !== undefined && <TriggerSketch on={det.trigger_on} off={det.trigger_off} label={t("triggerSketch", { on: det.trigger_on, off: det.trigger_off })} />}
+                  <BandInput label={t("detectorBand")} value={det.band_hz} onChange={(v) => setDet({ band_hz: v })} disabled={disabled} />
+                </div>
               </div>
-              <div className="flex min-w-0 flex-col gap-3">
-                {det.trigger_on !== undefined && det.trigger_off !== undefined && <TriggerSketch on={det.trigger_on} off={det.trigger_off} label={t("triggerSketch", { on: det.trigger_on, off: det.trigger_off })} />}
-                <BandInput label={t("detectorBand")} value={det.band_hz} onChange={(v) => setDet({ band_hz: v })} disabled={disabled} />
-              </div>
-            </div>
+              <MoreFields label={t("detectorMore")} invalid={mergeBad(det.merge_s) || splitBad(det.split_ratio)}>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Num label={t("mergeS")} hint={t("mergeHint")} value={det.merge_s} onChange={(v) => setDet({ merge_s: v })} disabled={disabled} invalid={mergeBad(det.merge_s)} />
+                  <Num label={t("splitRatio")} hint={t("splitHint")} value={det.split_ratio} onChange={(v) => setDet({ split_ratio: v })} disabled={disabled} invalid={splitBad(det.split_ratio)} />
+                </div>
+              </MoreFields>
+            </>
           )}
         </section>
         <section className="flex flex-col gap-3 border-t border-line pt-4">

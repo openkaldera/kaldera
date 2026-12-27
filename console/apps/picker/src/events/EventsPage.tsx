@@ -1,14 +1,13 @@
 /** The event catalogue: summary charts, then the list in numbered pages (a day of unrest holds hundreds of events). */
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { useDisplayZone, useLocale, useT } from "@openkaldera/app-sdk";
+import { useDisplayZone, useT } from "@openkaldera/app-sdk";
 import { useChosenVolcano, VolcanoMissing } from "@openkaldera/registry";
 import { Button, Card, CardHeader, EmptyState, ErrorState, Loading, PageHeader } from "@openkaldera/ui";
 import { quakemlUrl, useAllEvents, useEvents, useEventStream, useEventTypes, useSeismicity, useVolcanoes } from "../api";
 import { suggestionDiffers } from "../picker/suggestion";
 import { pickerMessages } from "../messages";
 import { PAGE_SIZES, Pager } from "../shared/Pager";
-import { rangeLabel } from "../shared/range/DateRangePicker";
 import { binFor, type Preset } from "../shared/range/range";
 import { useDateRange } from "../shared/range/useDateRange";
 import { EventsFilters } from "./EventsFilters";
@@ -19,7 +18,6 @@ import { CopyToDialog } from "../catalogues/CopyToDialog";
 import { volcanoesOf } from "../catalogues/current";
 import { useCurrentCatalogue } from "../catalogues/useCurrentCatalogue";
 import { QuakemlButton } from "./QuakemlButton";
-
 
 const PRESETS: Preset[] = [
   { id: "24h", days: 1, label: "range24h" },
@@ -34,7 +32,6 @@ const SIZE_KEY = "kal.picker.events.pageSize";
 
 export function EventsPage() {
   const t = useT(pickerMessages);
-  const locale = useLocale();
   const [params, setParams] = useSearchParams();
   const volcanoes = useVolcanoes();
   const types = useEventTypes();
@@ -76,12 +73,6 @@ export function EventsPage() {
     if (k !== "page") next.delete("page"); // a new filter starts at the first page
     setParams(next, { replace: true });
   };
-  const toggleType = (code: string) => {
-    const s = new Set(typeFilter);
-    if (s.has(code)) s.delete(code);
-    else s.add(code);
-    set("type", [...s].join(","));
-  };
   const setSize = (s: number) => {
     localStorage.setItem(SIZE_KEY, String(s));
     setSizeState(s);
@@ -93,7 +84,6 @@ export function EventsPage() {
   if (missing) return <VolcanoMissing volcano={missing} app={t("appName")} reason={(name) => t("notCovered", { catalogue: current.catalogue?.display_name || catalogue, volcano: name })} headingLevel={1} action={<CatalogueSwitcher current={current} />} />;
   if (!volcano) return <EmptyState headingLevel={1} title={t("noVolcano")} description={t("noVolcanoBody")} />;
 
-  const rangeText = rangeLabel(range, locale, (k, v) => t(k as "rangeLast", v as { label: string }));
   const events = (list.data?.events ?? []).filter((e) => !e.deleted_at);
   const total = list.data?.total ?? null;
 
@@ -101,12 +91,12 @@ export function EventsPage() {
     <>
       <PageHeader
         title={t("eventsTitle")}
-        description={t("eventsDescription", { volcano: volcano.display_name })}
         actions={
           <>
             <CatalogueSwitcher current={current} />
             <QuakemlButton
               url={quakemlUrl({ volcano: volcano.id, start, end, ...filters, limit: 5000 })}
+              variant="ghost"
               filename={`${volcano.id}-events-${new Date(start).toISOString().slice(0, 10)}_${new Date(end).toISOString().slice(0, 10)}.quakeml.xml`}
             />
           </>
@@ -125,14 +115,13 @@ export function EventsPage() {
         types={types.data ?? []}
         typeFilter={typeFilter}
         set={set}
-        toggleType={toggleType}
         differs={differs}
       />
 
       {summary.isError ? (
         <div className="mb-[var(--d-gap)]"><ErrorState error={summary.error} onRetry={() => summary.refetch()} /></div>
       ) : summary.data ? (
-        <EventsSummary data={summary.data} total={total} rangeText={rangeText} types={types.data} tz={tz} />
+        <EventsSummary data={summary.data} total={total} types={types.data} tz={tz} />
       ) : (
         <Loading label={t("loading")} />
       )}
@@ -148,7 +137,7 @@ export function EventsPage() {
               </>
             ) : undefined
           }
-          title={t("eventsCount", { count: total ?? events.length })}
+          title={t("tableLabel")}
           description={differs && whole.data ? [t("suggestionFilterNote", { shown: matching.length, total: whole.data.events.length }), whole.data.truncated ? t("suggestionFilterTruncated", { n: whole.data.events.length }) : ""].filter(Boolean).join(" ") : undefined}
         />
         {list.isError ? (

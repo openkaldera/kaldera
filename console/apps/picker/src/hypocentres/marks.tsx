@@ -35,7 +35,7 @@ export type Common = {
   /** Compare mode: absolute marks are rings, relocated ones dots, and each pair is joined. */
   compare: boolean;
   links: [Placed, Placed][];
-  axes: { east: string; north: string; depth: string; distance: string; summit: string; km: (n: string) => string };
+  axes: { summit: string; km: (n: string) => string };
 };
 
 /** One event's mark; the hovered one is ringed, and its details are in the title (and the table). */
@@ -77,7 +77,4 @@ export function Links({ c, at }: { c: Common; at: (p: Placed) => [number, number
   );
 }
 
-export const M = { l: 44, r: 14, t: 14, b: 30 };
-/** Depth charts: room above the plot so the axis title sits clear of the top depth label. */
-export const DEPTH_M = { ...M, t: 28 };
-export const DEPTH_TITLE_Y = 12;
+export const M = { l: 32, r: 14, t: 10, b: 24 };

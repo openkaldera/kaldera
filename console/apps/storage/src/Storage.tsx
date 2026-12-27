@@ -1,14 +1,14 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { RefreshCw } from "lucide-react";
-import { useEventStreams, useStorage, type Storage as View } from "@openkaldera/sdk";
+import { useStorage, type Storage as View } from "@openkaldera/sdk";
 import { Button, ErrorState, Loading, PageHeader, Verdict, type Freshness } from "@openkaldera/ui";
 import { verdict } from "./model";
 import { StoreDetail } from "./StoreDetail";
-import { StoreTile, TileFrame } from "./StoreTile";
+import { StoreTable } from "./StoreTable";
 import { useStorageText } from "./text";
 
-/** Storage: verdict → a tile per store → the selected store's days and parts. */
+/** Storage: verdict → a row per store → the selected store's days and parts. */
 export function Storage() {
   const x = useStorageText();
   const { t } = x;
@@ -27,7 +27,7 @@ export function Storage() {
           </Button>
         }
       />
-      {q.isPending ? <Loading /> : q.isError || !v ? <ErrorState error={q.error} /> : <Body v={v} />}
+      {q.isPending ? <Loading /> : q.isError || !v ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : <Body v={v} />}
     </>
   );
 }
@@ -61,48 +61,14 @@ function Body({ v }: { v: View }) {
       </Verdict>
       {v.at && (
         <>
-          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {v.stores.map((s) => (
-              <li key={s.id}>
-                <StoreTile s={s} active={open?.id === s.id} onOpen={() => select(open?.id === s.id ? null : s.id)} />
-              </li>
-            ))}
-            <li>
-              <KafkaTile />
-            </li>
-          </ul>
+          <StoreTable stores={v.stores} open={open?.id ?? null} onOpen={select} />
           {open && (
-            <div className="mt-6">
+            <div className="mt-[var(--d-gap-l)]">
               <StoreDetail s={open} onClose={() => select(null)} />
             </div>
           )}
         </>
       )}
     </>
-  );
-}
-
-/** Kafka keeps messages for replay; its sizes are in messages (Event streams has the details). */
-function KafkaTile() {
-  const x = useStorageText();
-  const { t } = x;
-  const q = useEventStreams();
-  const v = q.data;
-  const configured = !!v?.configured && !!v.at;
-  const retained = v?.topics.reduce((s, tp) => s + tp.retained, 0) ?? 0;
-  return (
-    <TileFrame status={configured ? "ok" : "unknown"} title={t("store_kafka")} subtitle={t("holds_kafka")}>
-      {configured ? (
-        <>
-          <span className="type-figure text-2xl text-fg">{t("kafkaRetained", { count: retained })}</span>
-          <p className="text-xs text-fg-muted">{t("kafkaTopics", { count: v!.topics.length })}</p>
-        </>
-      ) : (
-        <p className="text-sm text-fg-muted">{t("notMeasured")}</p>
-      )}
-      <Link to="/event-streams" className="mt-auto pt-2 text-sm text-link hover:underline">
-        {t("openEventStreams")} →
-      </Link>
-    </TileFrame>
   );
 }

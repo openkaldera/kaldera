@@ -84,9 +84,9 @@ export function VariantEditor({
   return (
     <div className="flex flex-col gap-4">
       {!readOnly && (
-        <div className="flex flex-col gap-1.5">
-          <span className="text-xs font-medium text-fg">{t("insertVariable")}</span>
-          <div className="flex flex-wrap gap-1.5">
+        <details>
+          <summary className="w-fit cursor-pointer text-sm text-link hover:underline">{t("insertVariable")}</summary>
+          <div className="mb-1.5 mt-2 flex flex-wrap gap-1.5">
             {[...CONTACT_VARIABLES, ...BROADCAST_VARIABLES].map((v) => (
               <button
                 key={v}
@@ -101,7 +101,7 @@ export function VariantEditor({
             ))}
           </div>
           <span className="text-xs text-fg-muted">{t("varLegend")}</span>
-        </div>
+        </details>
       )}
       {channels.includes("whatsapp") &&
         section(

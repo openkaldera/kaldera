@@ -21,8 +21,8 @@ export function GlossaryPage() {
   }, [q, locale]);
   const letters = [...new Set(terms.map((x) => x.term[0]!.toUpperCase()))];
   return (
-    <>
-      <PageHeader title={t("glossaryTitle")} description={t("glossaryLead")} />
+    <div className="max-w-4xl">
+      <PageHeader title={t("glossaryTitle")} />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <input type="search" className={clsx(inputClass, "w-64")} aria-label={t("glossaryFilter")} placeholder={t("glossaryFilter")} value={q} onChange={(e) => setQ(e.target.value)} />
         <nav aria-label="A–Z" className="flex flex-wrap gap-1">
@@ -33,22 +33,26 @@ export function GlossaryPage() {
           ))}
         </nav>
       </div>
-      <Card>
-        <dl className="divide-y divide-line">
-          {terms.map((x, i) => {
-            const first = i === 0 || terms[i - 1]!.term[0]!.toUpperCase() !== x.term[0]!.toUpperCase();
-            return (
-              <div key={x.term} id={termAnchor(x.term)} className="grid gap-1 px-4 py-3 target:bg-accent-soft sm:grid-cols-[14rem_1fr] sm:gap-4">
-                <dt className="text-sm font-semibold text-fg" id={first ? `letter-${x.term[0]!.toUpperCase()}` : undefined}>
-                  {x.term}
-                  {x.aka && <span className="block text-xs font-normal text-fg-muted">{x.aka}</span>}
-                </dt>
-                <dd className="text-sm text-fg">{pick(x.definition, locale)}</dd>
-              </div>
-            );
-          })}
-        </dl>
-      </Card>
-    </>
+      {terms.length === 0 ? (
+        <p role="status" className="text-sm text-fg-muted">{t("searchNone", { q: q.trim() })}</p>
+      ) : (
+        <Card>
+          <dl className="divide-y divide-line">
+            {terms.map((x, i) => {
+              const first = i === 0 || terms[i - 1]!.term[0]!.toUpperCase() !== x.term[0]!.toUpperCase();
+              return (
+                <div key={x.term} id={termAnchor(x.term)} className="grid gap-1 px-4 py-3 target:bg-accent-soft sm:grid-cols-[14rem_1fr] sm:gap-4">
+                  <dt className="text-sm font-semibold text-fg" id={first ? `letter-${x.term[0]!.toUpperCase()}` : undefined}>
+                    {x.term}
+                    {x.aka && <span className="block text-xs font-normal text-fg-muted">{x.aka}</span>}
+                  </dt>
+                  <dd className="text-sm text-fg">{pick(x.definition, locale)}</dd>
+                </div>
+              );
+            })}
+          </dl>
+        </Card>
+      )}
+    </div>
   );
 }

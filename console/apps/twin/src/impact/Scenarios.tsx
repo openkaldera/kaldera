@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from "react";
-import { Pencil, Play, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { formatNumber, useNotify } from "@openkaldera/app-sdk";
-import { Button, Card, CardHeader, Checkbox, ConfirmDialog, Dialog, EmptyState, ErrorState, Field, IconButton, Input, Loading, Table, Td, Textarea, Th, When } from "@openkaldera/ui";
+import { Button, Card, CardHeader, Checkbox, ConfirmDialog, Dialog, ErrorState, Field, IconButton, Input, Loading, Pager, shortList, Table, Td, Textarea, Th, usePaged, When } from "@openkaldera/ui";
 import { useCreateScenario, useDeleteScenario, usePatchScenario, useScenarios } from "../api/client";
 import type { ImpactSummary, Scenario } from "../api/schemas";
 import { useTT } from "../shared/condition";
@@ -79,16 +79,17 @@ export function Scenarios({ nameOf, canEdit, editReason, onLoad }: { nameOf: (id
   const [deleting, setDeleting] = useState<Scenario | null>(null);
   const [compare, setCompare] = useState<string[]>([]);
   const items = list.data ?? [];
+  const { rows, pager } = usePaged(items, "");
   const picked = items.filter((s) => compare.includes(s.id));
   return (
     <Card className="min-w-0">
-      <CardHeader title={t("scenariosTitle")} description={t("scenariosDescription")} />
+      <CardHeader title={t("scenariosTitle")} description={items.length >= 2 && picked.length < 2 ? t("compareHint") : undefined} />
       {list.isPending ? (
         <Loading label={t("loading")} />
       ) : list.isError ? (
         <ErrorState error={list.error} onRetry={() => list.refetch()} />
       ) : items.length === 0 ? (
-        <EmptyState title={t("scenariosNone")} description={t("scenariosNoneHint")} />
+        <p className="px-4 pb-4 text-sm text-fg-muted">{t("scenariosNoneHint")}</p>
       ) : (
         <>
           <div className="overflow-x-auto">
@@ -105,7 +106,7 @@ export function Scenarios({ nameOf, canEdit, editReason, onLoad }: { nameOf: (id
                 </tr>
               </thead>
               <tbody>
-                {items.map((s) => (
+                {rows.map((s) => (
                   <tr key={s.id}>
                     <Td>
                       <Checkbox checked={compare.includes(s.id)} onChange={(v) => setCompare((c) => (v ? [...c, s.id].slice(-4) : c.filter((x) => x !== s.id)))}>
@@ -113,18 +114,17 @@ export function Scenarios({ nameOf, canEdit, editReason, onLoad }: { nameOf: (id
                       </Checkbox>
                     </Td>
                     <Td>
-                      <div className="font-medium text-fg">{s.title}</div>
+                      <button type="button" aria-label={t("scenarioLoad", { title: s.title })} onClick={() => onLoad(s)} className="text-start font-medium text-link hover:underline focus-visible:outline-2 focus-visible:outline-accent">{s.title}</button>
                       {s.description && <div className="max-w-xs truncate text-xs text-fg-muted">{s.description}</div>}
                     </Td>
-                    <Td><span className="text-xs">{s.failed.map(nameOf).join(", ")}</span></Td>
+                    <Td><span title={s.failed.map(nameOf).join(", ")}>{shortList(s.failed.map(nameOf))}</span></Td>
                     <Td align="right"><span className="tabular-nums">{t("ofTotal", { n: s.summary.stations_lost, total: s.summary.stations_total })}</span></Td>
-                    <Td align="right"><span className="tabular-nums">{t("km2", { v: formatNumber(s.summary.locatable_km2_after, { maximumFractionDigits: 0 }) })}</span></Td>
+                    <Td align="right"><span className="tabular-nums">{formatNumber(s.summary.locatable_km2_after, { maximumFractionDigits: 0 })}</span></Td>
                     <Td><When at={s.updated_at} /></Td>
                     <Td>
                       <div className="flex justify-end gap-1">
-                        <IconButton icon={Play} label={t("scenarioLoad", { title: s.title })} onClick={() => onLoad(s)} />
                         <IconButton icon={Pencil} label={t("scenarioEdit", { title: s.title })} disabled={!canEdit} disabledReason={editReason} onClick={() => setEditing(s)} />
-                        <IconButton icon={Trash2} variant="danger" label={t("scenarioDelete", { title: s.title })} disabled={!canEdit} disabledReason={editReason} onClick={() => setDeleting(s)} />
+                        <IconButton icon={Trash2} label={t("scenarioDelete", { title: s.title })} disabled={!canEdit} disabledReason={editReason} onClick={() => setDeleting(s)} />
                       </div>
                     </Td>
                   </tr>
@@ -132,7 +132,8 @@ export function Scenarios({ nameOf, canEdit, editReason, onLoad }: { nameOf: (id
               </tbody>
             </Table>
           </div>
-          {picked.length >= 2 ? (
+          {items.length > 25 && <Pager {...pager} noun={t("scenariosNoun")} />}
+          {picked.length >= 2 && (
             <div className="border-t border-line p-4">
               <h3 className="type-subheading mb-3 text-fg">{t("compareTitle", { count: picked.length })}</h3>
               <div className="grid gap-4 md:grid-cols-2">
@@ -157,8 +158,6 @@ export function Scenarios({ nameOf, canEdit, editReason, onLoad }: { nameOf: (id
                 })}
               </div>
             </div>
-          ) : (
-            <p className="border-t border-line px-4 py-3 text-xs text-fg-muted">{t("compareHint")}</p>
           )}
         </>
       )}

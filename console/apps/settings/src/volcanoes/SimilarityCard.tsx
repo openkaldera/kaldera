@@ -4,6 +4,7 @@ import { useT } from "@openkaldera/app-sdk";
 import { Container, Field, Input, MultiSelect, Select, Toggle } from "@openkaldera/ui";
 import type { Band, Similarity, VolcanoDoc } from "../api/volcanoSettings";
 import { settingsMessages } from "../messages";
+import { MoreFields } from "./fields";
 
 const CHANNEL_RE = /^[A-Z0-9]{3}$/;
 
@@ -145,8 +146,8 @@ export function SimilarityCard({ d, set, disabled }: Props) {
                 <Num label={t("simPostS")} value={s.post_s} onChange={(v) => patch({ post_s: v })} disabled={disabled} />
               </div>
             </div>
-            <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-3 min-[112.5rem]:grid-cols-5">
-              <fieldset className="col-span-2 min-w-0 sm:col-span-1 lg:col-span-1">
+            <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3">
+              <fieldset className="col-span-2 min-w-0 sm:col-span-1">
                 <legend className="mb-1.5 text-xs font-medium text-fg">{t("simBand")}</legend>
                 <div className="flex items-center gap-1">
                   <Input aria-label={`${t("simBand")} ${t("from")}`} type="number" step="any" value={band[0]} invalid={badBand} disabled={disabled} onChange={(e) => patch({ band_hz: [Number(e.target.value), band[1]] })} />
@@ -162,14 +163,13 @@ export function SimilarityCard({ d, set, disabled }: Props) {
               <Num label={t("simMinStations")} value={s.min_stations} onChange={(v) => patch({ min_stations: v })} disabled={disabled} step="1" />
               <Num label={t("simLookback")} value={s.lookback_days} onChange={(v) => patch({ lookback_days: v })} disabled={disabled} step="1" />
             </div>
-            <section className="flex flex-col gap-3 border-t border-line pt-4">
-              <h3 className="text-sm font-medium text-fg">{t("simMatch")}</h3>
-              <div className="grid grid-cols-3 gap-3">
+            <MoreFields label={t("simMatch")}>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <Num label={t("simMad")} value={m.mad_multiplier} onChange={(v) => setMatch({ mad_multiplier: v })} disabled={disabled} />
                 <Num label={t("simMatchStations")} value={m.min_stations} onChange={(v) => setMatch({ min_stations: v })} disabled={disabled} step="1" />
                 <Num label={t("simMatchLag")} value={m.lag_s} onChange={(v) => setMatch({ lag_s: v })} disabled={disabled} step="1" />
               </div>
-            </section>
+            </MoreFields>
             <section className="flex flex-col gap-3 border-t border-line pt-4">
               <h3 className="text-sm font-medium text-fg">{t("simAlarm")}</h3>
               <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">

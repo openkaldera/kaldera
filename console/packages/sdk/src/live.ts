@@ -4,7 +4,7 @@
  * reconnect it asks for backfill covering the time since the last sample, so the view fills the gap.
  */
 import { onPageHide, pageHidden, pageShown } from "./pagelife";
-import { getToken } from "./api";
+import { errorText, getToken } from "./api";
 import { backoffSeconds } from "./liveBuffer";
 import { readSse } from "./sse";
 
@@ -107,7 +107,7 @@ export async function openLive(o: LiveOptions): Promise<void> {
         signal: conn.signal,
       });
       if (res.status === 400 || res.status === 401 || res.status === 403) {
-        const message = (await res.text().catch(() => "")).trim();
+        const message = errorText(await res.text().catch(() => ""));
         o.onStatus({ state: "error", status: res.status, message });
         return;
       }

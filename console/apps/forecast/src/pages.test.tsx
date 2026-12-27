@@ -102,8 +102,11 @@ describe("forecast pages", () => {
     const { writes } = stub(VIEWER);
     mount(`/forecast/rules?volcano=${VOLCANO}`, <RulesPage />);
     expect(await screen.findByRole("textbox", { name: "Name" }, T)).toHaveProperty("value", "VT swarm with rising RSAM");
-    expect(screen.getByText(/VT swarm with rising RSAM raises a high alarm when/)).toBeTruthy();
-    expect(await screen.findByRole("list", { name: "3 versions" })).toBeTruthy();
+    expect(screen.getByText(/All 2 conditions must hold · for 2 h\. Raises a high alarm\./)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Versions" }));
+    const versions = await screen.findByRole("dialog", { name: "Versions" });
+    expect(await within(versions).findByRole("list", { name: "3 versions" })).toBeTruthy();
+    fireEvent.click(within(versions).getAllByRole("button", { name: "Close" })[0]!);
     expect(screen.getByRole("button", { name: "Save rules" }).getAttribute("aria-disabled")).toBe("true");
     fireEvent.change(screen.getAllByRole("spinbutton", { name: "Events" })[0]!, { target: { value: "25" } });
     expect(screen.getByText("Unsaved changes")).toBeTruthy();
@@ -149,6 +152,7 @@ describe("forecast pages", () => {
     expect(seen).not.toContain("/api/forecast/v1/volcanoes");
     expect(await screen.findByText(/last fired .* UTC/)).toBeTruthy();
     expect(screen.getByText(/never fired/)).toBeTruthy();
+    fireEvent.change(screen.getAllByRole("combobox", { name: "Measure" })[0]!, { target: { value: "mean" } });
     expect(screen.getAllByText(/Counted in 1 h bins: .* events\/h\./).length).toBeGreaterThan(0);
     fireEvent.change(screen.getAllByRole("combobox", { name: "Input" })[0]!, { target: { value: "dr" } });
     const wave = screen.getByRole("combobox", { name: "Waves" });

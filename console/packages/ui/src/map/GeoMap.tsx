@@ -25,6 +25,8 @@ export type MapPoint = LonLat & {
   detail?: string;
   /** Context drawn faintly behind the subject (the volcano, a nearby post, the hub). */
   faint?: boolean;
+  /** The overlay rings this point: its name keeps clear of the ring. */
+  ringed?: boolean;
 };
 
 /** Colour and mark per data state, for points that carry `freshness` instead of a telemetry status. */
@@ -235,7 +237,7 @@ export function GeoMap({
 
     const visible = order.filter((p) => inside(p, W, H, 4));
     const labels = placeLabels(
-      visible.map((p) => ({ id: p.id, x: p.x, y: p.y, text: labelText(p) })),
+      visible.map((p) => ({ id: p.id, x: p.x, y: p.y, text: labelText(p), pad: p.id === selectedId ? 9 * u : p.ringed ? 6 * u : 0 })),
       W,
       H,
       {

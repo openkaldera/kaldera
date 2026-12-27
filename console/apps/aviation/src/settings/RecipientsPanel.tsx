@@ -51,19 +51,19 @@ export function RecipientsPanel({ canEdit }: { canEdit: boolean }) {
 
   const columns = useMemo<Column<Recipient>[]>(
     () => [
-      { id: "name", header: t("colRecipient"), sortValue: (r) => r.display_name, cell: (r) => <span className={r.active ? "font-medium text-fg" : "text-fg-muted line-through"}>{r.display_name}</span> },
+      { id: "name", header: t("colRecipient"), sortValue: (r) => r.display_name, cell: (r) => (r.active ? <span className="font-medium">{r.display_name}</span> : <span className="text-fg-muted">{r.display_name} · {t("paused")}</span>) },
       { id: "kind", header: t("colKind"), sortValue: (r) => r.kind, cell: (r) => t(`kind_${r.kind}`) },
-      { id: "channel", header: t("colChannel"), sortValue: (r) => r.channel, cell: (r) => <Badge tone={r.channel === "aftn" ? "info" : "neutral"}>{t(`channel_${r.channel}`)}</Badge> },
+      { id: "channel", header: t("colChannel"), sortValue: (r) => r.channel, cell: (r) => t(`channel_${r.channel}`) },
       { id: "address", header: t("colAddress"), sortValue: (r) => r.address, cell: (r) => <span className="break-all font-mono text-sm">{r.address}</span> },
       {
         id: "link",
         header: t("colBroadcast"),
         cell: (r) => {
-          if (r.channel !== "email") return <span className="text-xs text-fg-muted">{t("aftnStubShort")}</span>;
-          if (contacts.isError) return <span className="text-xs text-fg-muted">{t("broadcastUnavailable")}</span>;
+          if (r.channel !== "email") return <span className="text-fg-muted">{t("aftnStubShort")}</span>;
+          if (contacts.isError) return <span className="text-fg-muted">{t("broadcastUnavailable")}</span>;
           const l = linkOf(r, contacts.data);
-          if (l.state === "linked") return <Badge tone="ok">{t("linkLinked", { name: l.contact!.display_name })}</Badge>;
-          if (l.state === "matched") return <Badge tone="ok">{t("linkMatched", { name: l.contact!.display_name })}</Badge>;
+          if (l.state === "linked") return <span className="text-fg-muted">{t("linkLinked", { name: l.contact!.display_name })}</span>;
+          if (l.state === "matched") return <span className="text-fg-muted">{t("linkMatched", { name: l.contact!.display_name })}</span>;
           if (l.state === "none")
             return canEdit && perms.can("aviation.settings.update") ? (
               <Button size="sm" onClick={() => createContact(r)} loading={creating === r.id}>
@@ -76,7 +76,6 @@ export function RecipientsPanel({ canEdit }: { canEdit: boolean }) {
           return null;
         },
       },
-      { id: "active", header: t("colActive"), sortValue: (r) => (r.active ? 1 : 0), cell: (r) => (r.active ? t("yes") : t("paused")) },
       {
         id: "actions",
         header: <span className="sr-only">{t("colActions")}</span>,

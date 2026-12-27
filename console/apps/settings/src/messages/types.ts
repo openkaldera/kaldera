@@ -2,7 +2,7 @@
 export const typesMessages = {
   en: {
     typesTitle: "Event types",
-    typesDescription: "The vocabulary analysts classify events with. A type's code never changes; a type in use is deactivated, not deleted.",
+    typesDescription: "The types analysts classify events with. A type's code never changes; a type in use is deactivated, not deleted.",
     addType: "Add type",
     editType: "Edit {code}",
     newType: "New event type",
@@ -32,6 +32,8 @@ export const typesMessages = {
     contrastWeak: "Hard to read: pick a darker or lighter colour",
     typesSummary: "{active} active · {inactive} inactive · {events} events",
     typesCount: "{active} active · {inactive} inactive",
+    usageUnknown: "How many events use this type is not known yet.",
+    usageFailed: "how many events use each could not be loaded",
     historyTitle: "Recent changes",
     historyEmpty: "No changes yet.",
     action_create: "added",
@@ -73,6 +75,8 @@ export const typesMessages = {
     contrastWeak: "Sulit dibaca: pilih warna lebih gelap atau lebih terang",
     typesSummary: "{active} aktif · {inactive} nonaktif · {events} peristiwa",
     typesCount: "{active} aktif · {inactive} nonaktif",
+    usageUnknown: "Jumlah peristiwa yang memakai jenis ini belum diketahui.",
+    usageFailed: "jumlah peristiwa per jenis tidak dapat dimuat",
     historyTitle: "Perubahan terbaru",
     historyEmpty: "Belum ada perubahan.",
     action_create: "menambah",

@@ -1,4 +1,4 @@
-<!-- Translated from ../../seismology/standards-exchange.md version 56448797b5d0 -->
+<!-- Translated from ../../seismology/standards-exchange.md version 85488788ecba -->
 
 # Pertukaran standar: SeisComP, katalog regional, dan ObsPy
 
@@ -125,7 +125,7 @@ pada katalog eksternal itu. Setiap peristiwa menyimpan sumbernya: lembaga, publi
 serta siapa yang mengimpornya dan kapan.
 
 Pemakaian yang umum adalah menarik peristiwa tektonik milik lembaga regional di sekitar gunung api dan menampilkannya
-di atas katalog lokal. Picker → Katalog → *katalog eksternal* → Bandingkan dengan main menggambar keduanya pada peta
+di atas katalog lokal. Picker → Katalog → *katalog eksternal* → Bandingkan menggambar keduanya pada peta
 dan sumbu waktu, dengan pasangan yang cocok dihubungkan. `GET /v1/catalogues/{id}/match` menyajikan perbandingan yang
 sama untuk skrip.
 

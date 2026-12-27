@@ -2,7 +2,7 @@
 import { useMemo } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { formatNumber, useDisplayZone, useLocale, useT } from "@openkaldera/app-sdk";
-import { Card, CardHeader, EmptyState, ErrorState, Field, linkButtonClass, Loading, PageHeader, ProportionBar, Select, StatTile, Table, Td, Th } from "@openkaldera/ui";
+import { Card, CardHeader, EmptyState, ErrorState, Field, Loading, ProportionBar, Select, StatTile, Table, Td, Th } from "@openkaldera/ui";
 import { zoneLabel } from "@openkaldera/wavecharts";
 import { MAIN, typeInfo, useAllEvents, useCatalogueDoc, useCompare, useEventTypes, useVolcanoes } from "../api";
 import { ConfusionMatrix } from "../classifier/ConfusionMatrix";
@@ -14,7 +14,8 @@ import { DateRangePicker } from "../shared/range/DateRangePicker";
 import { zonedDate, type Preset } from "../shared/range/range";
 import { useDateRange } from "../shared/range/useDateRange";
 import { localTime } from "../shared/util";
-import { catalogueName, KindBadge } from "./CatalogueSwitcher";
+import { CatalogueFrame, CompareBy } from "./CatalogueFrame";
+import { catalogueName } from "./CatalogueSwitcher";
 import { boxStats, histogram, pickDifferences, typeAgreement, unmatched, type Bin } from "./compareData";
 import { volcanoesOf } from "./current";
 import { eventHref } from "./EventCatalogue";
@@ -66,15 +67,9 @@ export function ComparePage() {
   const name = catalogueName(t, c);
 
   return (
-    <>
-      <PageHeader title={t("compareTitle", { name })} description={t("compareDescription", { tolerance: formatNumber(tolerance) })} actions={
-          <>
-            <KindBadge kind={c.kind} agency={c.settings.source?.agency} />
-            <Link to="../match" relative="path" className={linkButtonClass()}>{t("extByLocation")}</Link>
-          </>
-        }
-      />
+    <CatalogueFrame c={c} section="compare" description={t("compareDescription", { tolerance: formatNumber(tolerance) })}>
       <div className="mb-[var(--d-gap)] flex flex-wrap items-end gap-[var(--d-gap-s)]">
+        <CompareBy value="compare" />
         <DateRangePicker range={range} presets={PRESETS} maxDays={MAX_DAYS} tz={tz} onPreset={setPreset} onCustom={setCustom} />
         {covered.length > 1 && (
           <Field label={t("copyVolcano")}>
@@ -104,7 +99,7 @@ export function ComparePage() {
           types={types.data}
         />
       )}
-    </>
+    </CatalogueFrame>
   );
 }
 
@@ -124,7 +119,7 @@ function CompareBody({ name, id, tz, locale, comparison: c, diffs, rows, types }
   const phases = [...new Set([...Object.keys(c.picks), ...Object.keys(diffs)])].sort();
   return (
     <>
-      <div className="mb-[var(--d-gap)] grid gap-[var(--d-gap)] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="mb-[var(--d-gap)] grid gap-[var(--d-gap)] lg:grid-cols-[minmax(0,1fr)_16rem]">
         <Card className="p-[min(1rem,var(--d-pad))]">
           <ProportionBar
             label={t("countsLabel")}
@@ -135,10 +130,7 @@ function CompareBody({ name, id, tz, locale, comparison: c, diffs, rows, types }
             ]}
           />
         </Card>
-        <div className="grid grid-cols-2 gap-[var(--d-gap-s)]">
-          <StatTile label={t("agreementTile")} value={m.n ? percent(m.agree / m.n) : "–"} hint={t("agreementOfMatched", { agree: formatNumber(m.agree), n: formatNumber(m.n) })} tone={m.n && m.agree / m.n < 0.7 ? "warn" : undefined} />
-          <StatTile label={t("countBoth")} value={formatNumber(c.counts.both)} hint={`${formatNumber(c.counts.left)} / ${formatNumber(c.counts.right)}`} />
-        </div>
+        <StatTile label={t("agreementTile")} value={m.n ? percent(m.agree / m.n) : "–"} hint={t("agreementOfMatched", { agree: formatNumber(m.agree), n: formatNumber(m.n) })} tone={m.n && m.agree / m.n < 0.7 ? "warn" : undefined} />
       </div>
 
       <div className="grid gap-[var(--d-gap)] xl:grid-cols-2">
@@ -173,7 +165,7 @@ function CompareBody({ name, id, tz, locale, comparison: c, diffs, rows, types }
       </div>
 
       <Card className="mt-[var(--d-gap)]">
-        <CardHeader title={t("unmatchedTitle")} description={rows.length ? formatNumber(rows.length) : undefined} />
+        <CardHeader title={t("unmatchedTitle")} description={rows.length ? t("unmatchedCount", { n: rows.length }) : undefined} />
         {rows.length === 0 ? (
           <EmptyState title={t("unmatchedEmpty")} description="" tone="ok" />
         ) : (

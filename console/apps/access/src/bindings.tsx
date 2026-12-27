@@ -1,18 +1,21 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router";
+import { clsx } from "clsx";
 import { Clock, Layers, UsersRound } from "lucide-react";
 import { dayEnd, formatDateTime, useInputZone, useT } from "@openkaldera/app-sdk";
 import { shareableRoles, useAccessLabels } from "@openkaldera/registry";
-import { ApiError, useApplyPreset, useChangeBindings, usePermissions, usePlatformPermissions, usePresets, usePrincipalBindings, type Preset } from "@openkaldera/sdk";
-import { Button, Container, Dialog, EmptyState, ErrorState, Field, Input, Loading, Select, Textarea } from "@openkaldera/ui";
+import { ApiError, PLATFORM_NAME, useApplyPreset, useChangeBindings, usePermissions, usePlatformPermissions, usePresets, usePrincipalBindings, type Preset } from "@openkaldera/sdk";
+import { Badge, Button, Container, Dialog, EmptyState, ErrorState, Field, Input, ListFilter, Loading, Pager, Select, Table, Td, textMatches, Textarea, Th, usePaged } from "@openkaldera/ui";
 import { accessMessages } from "./messages";
 import { bindingsByResource, buildResource, presetParams, type PickedResource } from "./model";
 import { ResourcePicker } from "./pickers";
 import { RoleChip } from "./shared";
 
+const WIDE_ROLES = new Set(["admin", "owner", "reviewer", "analyst", "operator"]);
+
 /**
- * A principal's bindings as cards, one per resource with its roles as chips. Roles held through a group say so; the
- * ones given to the principal itself can be withdrawn by an owner of the resource.
+ * A principal's bindings, one row per role, the platform's first. Roles held through a group say so; the ones given to
+ * the principal itself can be withdrawn by an owner of the resource.
  */
 export function PrincipalBindings({ principal, title, description, grant = true }: { principal: string; title?: string; description?: string; grant?: boolean }) {
   const t = useT(accessMessages);
@@ -26,83 +29,108 @@ export function PrincipalBindings({ principal, title, description, grant = true 
   const change = useChangeBindings();
   const [granting, setGranting] = useState(false);
   const [presetting, setPresetting] = useState(false);
+  const [query, setQuery] = useState("");
   const platform = usePlatformPermissions(["iam.bindings.set"]);
+  const all = groups.flatMap((g) => g.grants.map((b) => ({ ...b, resource: g.resource })));
+  const rows = query.trim() ? all.filter((b) => textMatches(query.trim(), `${l.resource(b.resource)} ${b.resource} ${l.role(b.role)} ${b.principal}`)) : all;
+  const paged = usePaged(rows, query);
+  const heading = title ?? t("bindingsOf", { principal });
   let body;
   if (bindings.isPending) body = <Loading label={t("loadingBindings")} />;
   else if (bindings.isError) body = <ErrorState error={bindings.error} onRetry={() => bindings.refetch()} />;
-  else if (groups.length === 0) body = <EmptyState icon={Layers} title={t("noBindings")} description={t("noBindingsBody")} />;
+  else if (all.length === 0) body = <EmptyState icon={Layers} title={t("noBindings")} description={t("noBindingsBody")} />;
   else
     body = (
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {groups.map((g) => (
-          <li key={g.resource}>
-            <div className="flex h-full min-w-0 flex-col gap-2 rounded-lg bg-surface-2 p-3">
-              <div className="min-w-0">
-                <h3 className="truncate text-sm font-semibold text-fg">{l.resource(g.resource)}</h3>
-                <code className="block truncate font-mono text-xs text-fg-muted" title={g.resource}>
-                  {g.resource}
-                </code>
-              </div>
-              <ul className="flex flex-col gap-1.5">
-                {g.grants.map((b) => {
-                  const viaGroup = b.principal !== principal && b.principal.startsWith("group:");
-                  return (
-                    <li key={`${b.principal} ${b.role}`} className="flex flex-wrap items-center gap-2 text-xs">
-                      <RoleChip>{l.role(b.role)}</RoleChip>
-                      {viaGroup && (
-                        <Link to={`/access/groups/${encodeURIComponent(b.principal.slice(6))}`} className="inline-flex items-center gap-1 text-link hover:underline">
-                          <UsersRound aria-hidden className="size-3" />
-                          {t("viaGroup", { group: b.principal.slice(6) })}
-                        </Link>
-                      )}
-                      {b.valid_until && (
-                        <span className="inline-flex items-center gap-1 text-warn" title={formatDateTime(b.valid_until)}>
-                          <Clock aria-hidden className="size-3" />
-                          {t("untilDate", { date: formatDateTime(b.valid_until, { dateStyle: "medium" }) })}
-                        </span>
-                      )}
-                      {!viaGroup && (
-                        <Button
-                          size="sm"
-                          variant="danger"
-                          className="ms-auto"
-                          disabledReason={perms.reason("iam.bindings.set", g.resource)}
-                          disabled={change.isPending}
-                          aria-label={t("withdrawLabel", { role: l.role(b.role), resource: l.resource(g.resource) })}
-                          onClick={() => change.mutate({ withdraw: [{ resource: g.resource, role: b.role, principal }] })}
-                        >
-                          {t("withdraw")}
-                        </Button>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <>
+        <Table label={heading}>
+          <thead>
+            <tr>
+              <Th>{t("resource")}</Th>
+              <Th>{t("role")}</Th>
+              <Th>{t("colRoleEnds")}</Th>
+              <Th>
+                <span className="sr-only">{t("colActions")}</span>
+              </Th>
+            </tr>
+          </thead>
+          <tbody>
+            {paged.rows.map((b) => {
+              const viaGroup = b.principal !== principal && b.principal.startsWith("group:");
+              const soon = !!b.valid_until && Date.parse(b.valid_until) - Date.now() <= 7 * 86_400_000;
+              return (
+                <tr key={`${b.resource} ${b.principal} ${b.role}`}>
+                  <Td>
+                    <span className="flex flex-wrap items-center gap-2 font-medium">
+                      {l.resource(b.resource)}
+                      {b.resource === PLATFORM_NAME && WIDE_ROLES.has(b.role) && <Badge tone="warn">{t("wideRole")}</Badge>}
+                    </span>
+                    <code className="block max-w-md break-all font-mono text-xs text-fg-muted">{b.resource}</code>
+                  </Td>
+                  <Td>
+                    <RoleChip>{l.role(b.role)}</RoleChip>
+                    {viaGroup && (
+                      <Link to={`/access/groups/${encodeURIComponent(b.principal.slice(6))}`} className="mt-1 flex items-center gap-1 text-xs text-link hover:underline">
+                        <UsersRound aria-hidden className="size-3" />
+                        {t("viaGroup", { group: b.principal.slice(6) })}
+                      </Link>
+                    )}
+                  </Td>
+                  <Td className="whitespace-nowrap">
+                    {b.valid_until ? (
+                      <span className={clsx("inline-flex items-center gap-1", soon && "font-medium text-warn")} title={formatDateTime(b.valid_until)}>
+                        {soon && <Clock aria-hidden className="size-3.5" />}
+                        {formatDateTime(b.valid_until, { dateStyle: "medium" })}
+                      </span>
+                    ) : (
+                      <span className="text-fg-muted">{t("endsNever")}</span>
+                    )}
+                  </Td>
+                  <Td align="right">
+                    {!viaGroup && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabledReason={perms.reason("iam.bindings.set", b.resource)}
+                        disabled={change.isPending}
+                        aria-label={t("withdrawLabel", { role: l.role(b.role), resource: l.resource(b.resource) })}
+                        onClick={() => change.mutate({ withdraw: [{ resource: b.resource, role: b.role, principal }] })}
+                      >
+                        {t("withdraw")}
+                      </Button>
+                    )}
+                  </Td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </Table>
+        {all.length > 25 && <Pager {...paged.pager} noun={t("rolesNoun")} />}
+      </>
     );
   return (
     <Container
-      title={title ?? t("bindingsOf", { principal })}
-      description={description ?? t("bindingsOfDescription")}
+      flush
+      title={heading}
+      description={description}
       actions={
-        grant ? (
-          <>
-            <Button size="sm" onClick={() => setPresetting(true)} disabledReason={platform.reason("iam.bindings.set")}>
-              {t("applyPreset")}
-            </Button>
-            <Button size="sm" variant="primary" onClick={() => setGranting(true)}>
-              {t("grantRole")}
-            </Button>
-          </>
-        ) : undefined
+        <>
+          <ListFilter count={all.length} value={query} onChange={setQuery} label={t("searchRoles")} />
+          {grant && (
+            <>
+              <Button size="sm" onClick={() => setPresetting(true)} disabledReason={platform.reason("iam.bindings.set")}>
+                {t("applyPreset")}
+              </Button>
+              <Button size="sm" variant="primary" onClick={() => setGranting(true)}>
+                {t("grantRole")}
+              </Button>
+            </>
+          )}
+        </>
       }
     >
       {body}
       {change.isError && (
-        <p role="alert" className="mt-3 text-sm text-bad">
+        <p role="alert" className="px-[var(--d-pad)] py-3 text-sm text-bad">
           {t("saveFailed", { reason: change.error.message })}
         </p>
       )}

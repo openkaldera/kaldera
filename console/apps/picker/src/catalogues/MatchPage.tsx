@@ -2,15 +2,16 @@
 import { useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { formatNumber, useDisplayZone, useT } from "@openkaldera/app-sdk";
-import { Card, CardHeader, EmptyState, ErrorState, Field, linkButtonClass, Loading, PageHeader, ProportionBar, Select, StatTile } from "@openkaldera/ui";
+import { Card, CardHeader, EmptyState, ErrorState, Field, Loading, ProportionBar, Select, StatTile } from "@openkaldera/ui";
 import { zoneLabel } from "@openkaldera/wavecharts";
-import { DEFAULT_TOLERANCE, MAIN, summitOf, useCatalogueDoc, useCatalogueRights, useCatalogues, useMatch, useVolcanoes, type Catalogue, type EventPoint, type Matching } from "../api";
+import { DEFAULT_TOLERANCE, MAIN, summitOf, useCatalogueDoc, useCatalogues, useMatch, useVolcanoes, type Catalogue, type EventPoint, type Matching } from "../api";
 import { pickerMessages } from "../messages";
 import { DateRangePicker } from "../shared/range/DateRangePicker";
 import type { Preset } from "../shared/range/range";
 import { useDateRange } from "../shared/range/useDateRange";
 import { formatMagnitude, localTime } from "../shared/util";
-import { catalogueName, KindBadge } from "./CatalogueSwitcher";
+import { CatalogueFrame, CompareBy } from "./CatalogueFrame";
+import { catalogueName } from "./CatalogueSwitcher";
 import { volcanoesOf } from "./current";
 import { eventHref } from "./EventCatalogue";
 import { MatchMap } from "./MatchMap";
@@ -49,7 +50,6 @@ function MatchBody({ c }: { c: Catalogue }) {
   const [params, setParams] = useSearchParams();
   const volcanoes = useVolcanoes();
   const catalogues = useCatalogues();
-  const rights = useCatalogueRights(c);
   const covered = volcanoesOf(volcanoes.data, c);
   const volcano = covered.find((v) => v.id === params.get("volcano")) ?? covered[0] ?? null;
   const tz = useDisplayZone(volcano?.timezone);
@@ -72,20 +72,9 @@ function MatchBody({ c }: { c: Catalogue }) {
   const withOptions = (others.some((x) => x.id === withId) || !withId ? others : [other, ...others]).map((x) => ({ value: x.id, label: catalogueName(t, x) }));
 
   return (
-    <>
-      <PageHeader
-        title={t("extMatchTitle", { name, other: otherName })}
-        description={t("extMatchDescription")}
-        actions={
-          <>
-            <KindBadge kind={c.kind} agency={c.settings.source?.agency} />
-            {c.kind === "external" && rights.review && <Link to="../import" relative="path" className={linkButtonClass()}>{t("extImportAction")}</Link>}
-            {c.kind !== "external" && c.id !== MAIN && <Link to="../compare" relative="path" className={linkButtonClass()}>{t("extByPicks")}</Link>}
-            <Link to=".." relative="path" className={linkButtonClass()}>{t("extBackToCatalogue")}</Link>
-          </>
-        }
-      />
+    <CatalogueFrame c={c} section="compare" description={t("extMatchDescription")}>
       <div className="mb-[var(--d-gap)] flex flex-wrap items-end gap-[var(--d-gap-s)]">
+        {c.kind !== "external" && c.id !== MAIN && <CompareBy value="match" />}
         <DateRangePicker range={range} presets={PRESETS} maxDays={MAX_DAYS} tz={tz} onPreset={setPreset} onCustom={setCustom} />
         {covered.length > 1 && (
           <Field label={t("copyVolcano")}>
@@ -110,7 +99,7 @@ function MatchBody({ c }: { c: Catalogue }) {
       ) : (
         <MatchResult m={q.data} c={c} withId={withId} name={name} otherName={otherName} tz={tz} summit={summitOf(volcano, [])} />
       )}
-    </>
+    </CatalogueFrame>
   );
 }
 
@@ -198,7 +187,7 @@ function MatchResult({ m, c, withId, name, otherName, tz, summit }: { m: Matchin
         </div>
       </div>
       <Card>
-        <CardHeader title={t("unmatchedTitle")} description={formatNumber(only.length)} />
+        <CardHeader title={t("unmatchedTitle")} description={only.length ? t("unmatchedCount", { n: only.length }) : undefined} />
         {only.length === 0 ? (
           <EmptyState title={t("unmatchedEmpty")} description="" tone="ok" />
         ) : (

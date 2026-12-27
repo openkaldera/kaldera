@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
+import { clsx } from "clsx";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useInputZone, useNotify } from "@openkaldera/app-sdk";
 import { hasGeo, useNetwork } from "@openkaldera/registry";
@@ -57,7 +58,7 @@ export function SettingsPage() {
     );
   }
   return (
-    <LaharPage title={t("settingsTitle")} description={t("settingsDescription")}>
+    <LaharPage title={t("settingsTitle")}>
       {body}
     </LaharPage>
   );
@@ -71,19 +72,18 @@ function RiverScoped({ d, children }: { d: LaharData; children: (r: River) => Re
   const river = d.rivers.find((r) => r.id === params.get("river")) ?? d.rivers[0]!;
   return (
     <div className="flex flex-col gap-4">
-      <div className="w-full sm:w-64">
-        <Field label={t("river")}>
-          <Select
-            value={river.id}
-            onChange={(e) => {
-              const p = new URLSearchParams(params);
-              p.set("river", e.target.value);
-              setParams(p, { replace: true });
-            }}
-            options={d.rivers.map((r) => ({ value: r.id, label: r.display_name }))}
-          />
-        </Field>
-      </div>
+      <Select
+        aria-label={t("river")}
+        width="auto"
+        className="self-start"
+        value={river.id}
+        onChange={(e) => {
+          const p = new URLSearchParams(params);
+          p.set("river", e.target.value);
+          setParams(p, { replace: true });
+        }}
+        options={d.rivers.map((r) => ({ value: r.id, label: r.display_name }))}
+      />
       {children(river)}
     </div>
   );
@@ -115,7 +115,7 @@ function RowActions({ name, onEdit, onDelete }: { name: string; onEdit: () => vo
   );
 }
 
-function Table({ caption, head, children }: { caption: string; head: string[]; children: ReactNode }) {
+function Table({ caption, head, numeric = [], children }: { caption: string; head: string[]; /** Columns of numbers, set to the right. */ numeric?: number[]; children: ReactNode }) {
   const t = useLT();
   return (
     <div className="max-h-[70dvh] overflow-auto">
@@ -123,7 +123,7 @@ function Table({ caption, head, children }: { caption: string; head: string[]; c
         <caption className="sr-only">{caption}</caption>
         <thead className="text-left text-xs text-fg-muted">
           <tr className="border-b border-line">
-            {head.map((h, i) => <th key={i} scope="col" className="py-2 pe-3 font-medium">{h || <span className="sr-only">{t("colActions")}</span>}</th>)}
+            {head.map((h, i) => <th key={i} scope="col" className={clsx("py-2 font-medium", numeric.includes(i) ? "pe-8 text-right" : "pe-3")}>{h || <span className="sr-only">{t("colActions")}</span>}</th>)}
           </tr>
         </thead>
         <tbody>{children}</tbody>
@@ -143,14 +143,14 @@ function RiversTab({ d }: { d: LaharData }) {
       {d.rivers.length === 0 ? (
         <EmptyState title={t("noRivers")} description={t("noRiversBody")} />
       ) : (
-        <Table caption={t("riversTitle")} head={[t("river"), t("sector"), t("deposit"), t("pointsCount"), t("detectorsCount"), ""]}>
+        <Table caption={t("riversTitle")} head={[t("river"), t("sector"), t("deposit"), t("pointsCount"), t("detectorsCount"), ""]} numeric={[3, 4]}>
           {d.rivers.map((r) => (
             <tr key={r.id} className="border-b border-line last:border-0">
               <td className="py-2 pe-3 font-medium text-fg">{r.display_name}</td>
               <td className="py-2 pe-3">{r.sector}</td>
               <td className="py-2 pe-3 tabular-nums">{r.deposit.volume_m3 === null ? t("depositUnknown") : `${volume(r.deposit.volume_m3)} m³ · ${t(`source_${r.deposit.source}`)}`}</td>
-              <td className="py-2 pe-3 tabular-nums">{d.points.filter((p) => p.river_id === r.id).length}</td>
-              <td className="py-2 pe-3 tabular-nums">{d.detectors.filter((x) => x.river_id === r.id).length}</td>
+              <td className="py-2 pe-8 text-right tabular-nums">{d.points.filter((p) => p.river_id === r.id).length}</td>
+              <td className="py-2 pe-8 text-right tabular-nums">{d.detectors.filter((x) => x.river_id === r.id).length}</td>
               <td className="py-2"><RowActions name={r.display_name} onEdit={() => setEdit(r)} onDelete={() => del.ask(r)} /></td>
             </tr>
           ))}
@@ -235,13 +235,13 @@ function PointsTab({ d, river }: { d: LaharData; river: River }) {
       {points.length === 0 ? (
         <EmptyState title={t("noPoints")} description={t("noPointsBody")} />
       ) : (
-        <Table caption={t("pointsTitle", { river: river.display_name })} head={[t("place"), t("kind"), t("distance"), t("populationCol"), ""]}>
+        <Table caption={t("pointsTitle", { river: river.display_name })} head={[t("place"), t("kind"), t("distance"), t("populationCol"), ""]} numeric={[2, 3]}>
           {points.map((p) => (
             <tr key={p.id} className="border-b border-line last:border-0">
               <td className="py-2 pe-3 font-medium text-fg">{p.display_name}</td>
               <td className="py-2 pe-3">{pointKindLabel(t, p.kind)}</td>
-              <td className="py-2 pe-3 tabular-nums">{t("kmShort", { km: km(p.distance_km) })}</td>
-              <td className="py-2 pe-3 tabular-nums">{p.population ?? "–"}</td>
+              <td className="py-2 pe-8 text-right tabular-nums">{t("kmShort", { km: km(p.distance_km) })}</td>
+              <td className="py-2 pe-8 text-right tabular-nums">{p.population ?? "–"}</td>
               <td className="py-2"><RowActions name={p.display_name} onEdit={() => setEdit(p)} onDelete={() => del.ask(p)} /></td>
             </tr>
           ))}
@@ -375,17 +375,17 @@ function DetectorsTab({ d, river }: { d: LaharData; river: River }) {
   const [edit, setEdit] = useState<Detector | "new" | null>(null);
   const dets = d.detectors.filter((x) => x.river_id === river.id);
   return (
-    <Container title={t("detectorsTitle", { river: river.display_name })} description={t("detectorsDescription")} actions={<Button variant="primary" onClick={() => setEdit("new")}><Plus className="size-4" />{t("addDetector")}</Button>}>
+    <Container title={t("detectorsTitle", { river: river.display_name })} actions={<Button variant="primary" onClick={() => setEdit("new")}><Plus className="size-4" />{t("addDetector")}</Button>}>
       <RiverSchematic river={river} detectors={dets} detectorStatus={d.overview.detectors} points={d.points.filter((p) => p.river_id === river.id)} gauges={riverGauges(d, river.id)} event={null} now={now} />
       {dets.length === 0 ? (
         <EmptyState title={t("noDetectors")} description={t("noDetectorsBody")} />
       ) : (
-        <Table caption={t("detectorsTitle", { river: river.display_name })} head={[t("detector"), t("kind"), t("distance"), t("telemetry"), t("active"), ""]}>
+        <Table caption={t("detectorsTitle", { river: river.display_name })} head={[t("detector"), t("kind"), t("distance"), t("telemetry"), t("active"), ""]} numeric={[2]}>
           {dets.map((x) => (
             <tr key={x.id} className="border-b border-line last:border-0">
               <td className="py-2 pe-3 font-medium text-fg">{x.display_name}</td>
               <td className="py-2 pe-3">{t(`kind_${x.kind}`)}</td>
-              <td className="py-2 pe-3 tabular-nums">{t("kmShort", { km: km(x.distance_km) })}</td>
+              <td className="py-2 pe-8 text-right tabular-nums">{t("kmShort", { km: km(x.distance_km) })}</td>
               <td className="py-2 pe-3 font-mono text-xs">{x.station && x.channel ? `${x.station} · ${x.channel}` : t("telemetryNone")}</td>
               <td className="py-2 pe-3">{x.active ? t("yes") : t("no")}</td>
               <td className="py-2"><RowActions name={x.display_name} onEdit={() => setEdit(x)} onDelete={() => del.ask(x)} /></td>

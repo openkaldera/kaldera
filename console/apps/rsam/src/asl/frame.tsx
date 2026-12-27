@@ -56,24 +56,17 @@ export function AslPage({ title, description, actions, children }: { title: stri
   );
 }
 
-export function Tile({ label, value, detail, tone }: { label: string; value: ReactNode; detail?: ReactNode; tone?: "bad" | "warn" }) {
+export function Panel({ id, title, note, actions, children }: { id: string; title: string; note?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   return (
-    <div className={`min-w-0 rounded-xl px-[min(0.75rem,var(--d-pad))] py-2 ${tone === "bad" ? "bg-bad-soft" : tone === "warn" ? "bg-warn-soft" : "bg-surface"}`}>
-      <div className="text-xs text-fg-muted">{label}</div>
-      <div className="type-heading truncate text-fg">{value}</div>
-      {detail && <div className="text-xs text-fg-muted">{detail}</div>}
-    </div>
-  );
-}
-
-export function Panel({ id, title, actions, children, className }: { id: string; title: string; actions?: ReactNode; children: ReactNode; className?: string }) {
-  return (
-    <section aria-labelledby={id} className={`min-w-0 rounded-xl bg-surface p-[min(0.75rem,var(--d-pad))] ${className ?? ""}`}>
-      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id={id} className="type-heading text-fg">
-          {title}
-        </h2>
-        <div data-figure-actions className="flex flex-wrap items-center gap-2 empty:hidden">
+    <section aria-labelledby={id} className="min-w-0 rounded-xl bg-surface p-[var(--d-pad)]">
+      <div className="mb-[var(--d-gap-s)] flex flex-wrap items-start justify-between gap-x-[var(--d-gap)] gap-y-1">
+        <div className="min-w-0 flex-[1_1_10rem]">
+          <h2 id={id} className="type-heading text-fg">
+            {title}
+          </h2>
+          {note && <p className="text-xs text-fg-muted">{note}</p>}
+        </div>
+        <div data-figure-actions className="flex flex-wrap items-center gap-[var(--d-gap-s)] empty:hidden">
           {actions}
           <FigureButton title={title} />
         </div>

@@ -55,6 +55,11 @@ function mount(path = "/cameras/dome", notify = vi.fn()) {
   return notify;
 }
 
+/** The tracking settings take the place of the results once opened. */
+async function openSettings() {
+  fireEvent.click(await screen.findByRole("button", { name: "Tracking settings" }, { timeout: 8000 }));
+}
+
 /** The still loads at 1920 × 1080, so the outlines can be placed. */
 async function loadStill() {
   const img = (await screen.findByAltText(/^Latest still from Crater camera/, undefined, { timeout: 8000 })) as HTMLImageElement;
@@ -75,7 +80,7 @@ afterEach(() => {
 });
 
 describe("dome view", () => {
-  it("shows a viewer the still with the foot, regions and outlines, the tiles and charts, and nothing to change", async () => {
+  it("shows a viewer the still with the foot, regions and outlines, the figures and charts, and nothing to change", async () => {
     stub(VIEWER);
     mount();
     await loadStill();
@@ -90,6 +95,7 @@ describe("dome view", () => {
     fireEvent.click(screen.getByRole("button", { name: "Summit" }));
     expect(screen.getByRole("table", { name: "Detections (2)" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Foot start/ })).toBeNull();
+    await openSettings();
     expect((screen.getByLabelText("Start x (%)") as HTMLInputElement).disabled).toBe(true);
     const stop = screen.getByRole("button", { name: "Stop tracking" });
     expect(stop.getAttribute("aria-disabled") === "true" || (stop as HTMLButtonElement).disabled).toBe(true);
@@ -99,6 +105,7 @@ describe("dome view", () => {
     const { writes } = stub(REVIEWER, { write: (w) => json({ ...camera(Date.now()), ...(w.body as object), version: 5 }) });
     const notify = mount();
     await loadStill();
+    await openSettings();
     const start = await screen.findByRole("button", { name: /^Foot start, 30% across/ }, { timeout: 8000 });
     fireEvent.keyDown(start, { key: "ArrowRight", shiftKey: true });
     fireEvent.keyDown(start, { key: "ArrowUp" });
@@ -120,6 +127,7 @@ describe("dome view", () => {
     stub(REVIEWER);
     mount();
     await loadStill();
+    await openSettings();
     fireEvent.click(await screen.findByRole("button", { name: "Add region" }, { timeout: 8000 }));
     const svg = screen.getByRole("group", { name: /over the still/ });
     act(() => {
@@ -138,6 +146,7 @@ describe("dome view", () => {
   it("asks to reload when someone else saved first", async () => {
     stub(REVIEWER, { write: () => json({ detail: "camera changed: version 5 is current" }, 409) });
     mount();
+    await openSettings();
     const label = (await screen.findByLabelText("Label", undefined, { timeout: 8000 })) as HTMLInputElement;
     await waitFor(() => expect(label.disabled).toBe(false));
     fireEvent.change(label, { target: { value: "Crater camera west" } });
@@ -150,6 +159,7 @@ describe("dome view", () => {
   it("stops tracking only after confirming, with the current version", async () => {
     const { writes } = stub(REVIEWER, { write: () => new Response(null, { status: 204 }) });
     const notify = mount();
+    await openSettings();
     const stop = await screen.findByRole("button", { name: "Stop tracking" }, { timeout: 8000 });
     await waitFor(() => expect(stop.getAttribute("aria-disabled")).toBeNull());
     fireEvent.click(stop);

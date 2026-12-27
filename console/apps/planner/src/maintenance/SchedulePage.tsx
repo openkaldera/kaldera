@@ -3,20 +3,19 @@ import { useState } from "react";
 import { useParams } from "react-router";
 import { BookCheck, Check, CheckCircle2, Clock, Pencil, Trash2, X } from "lucide-react";
 import { useAppNavigate, useNotify } from "@openkaldera/app-sdk";
-import { Button, ConfirmDialog, Container, EmptyState, ErrorState, IconButton, Loading } from "@openkaldera/ui";
+import { Button, ConfirmDialog, Container, EmptyState, ErrorState, FigureStrip, Loading } from "@openkaldera/ui";
 import { useDeleteSchedule, useSchedule } from "../api/client";
 import type { Schedule } from "../api/schemas";
 import { complianceByMonth, complianceRate } from "../model/maintenance";
 import { PersonLabel } from "../shared/bits";
 import { PlannerPage } from "../shared/Frame";
 import { InfraLinks, placeKey, useInfrastructure } from "../shared/infrastructure";
-import { StatStrip } from "../shared/StatStrip";
+import { MoreMenu } from "../shared/menus";
 import { TaskLink } from "../shared/taskActions";
 import { dueText, fmt, usePT } from "../shared/text";
 import { usePeople, usePermissionsFor, useToday } from "../shared/usePlanner";
 import { MarkDoneDialog, ScheduleDialog } from "./MaintenanceDialogs";
 import { TaskButton } from "./MaintenancePage";
-import { MaintenanceStateBadge } from "./StateBadge";
 
 export function SchedulePage() {
   const t = usePT();
@@ -32,6 +31,8 @@ export function SchedulePage() {
   return <Detail schedule={q.data} />;
 }
 
+const VISITS = 12;
+
 function Detail({ schedule: s }: { schedule: Schedule }) {
   const t = usePT();
   const todayDay = useToday();
@@ -45,6 +46,7 @@ function Detail({ schedule: s }: { schedule: Schedule }) {
   const [marking, setMarking] = useState(false);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [visits, setVisits] = useState(VISITS);
   const rate = complianceRate(s.log);
   const months = complianceByMonth(s.log, todayDay, 12);
   return (
@@ -68,33 +70,38 @@ function Detail({ schedule: s }: { schedule: Schedule }) {
                 <Pencil aria-hidden className="size-4" />
                 {t("edit")}
               </Button>
-              <IconButton variant="danger" icon={Trash2} label={t("delete")} onClick={() => setDeleting(true)} />
+              <MoreMenu items={[{ key: "delete", label: t("delete"), icon: Trash2, danger: true, onSelect: () => setDeleting(true) }]} />
             </>
           )}
         </>
       }
     >
-      <div className="mb-3">
-        <StatStrip
+      <div className="mb-[var(--d-gap)]">
+        <FigureStrip
           label={t("scheduleSummary")}
-          stats={[
-            { label: t("state"), value: <MaintenanceStateBadge state={s.state} />, hint: t("everyN", { count: s.every, unit: t(`unit_${s.unit}`, { count: s.every }) }) },
-            { label: t("nextDue"), value: s.next_due ? fmt.day(s.next_due) : "—", hint: s.next_due ? dueText(t, s.next_due, todayDay) : t("neverDone"), tone: s.state === "overdue" ? "bad" : s.state === "due_soon" ? "warn" : "neutral" },
+          items={[
+            {
+              label: t("nextDue"),
+              value: s.next_due ? fmt.day(s.next_due) : "—",
+              hint: !s.next_due ? t("neverDone") : s.state === "overdue" ? dueText(t, s.next_due, todayDay) : `${t(`mstate_${s.state}`)} · ${dueText(t, s.next_due, todayDay)}`,
+              tone: s.state === "overdue" ? "bad" : s.state === "due_soon" ? "warn" : "neutral",
+            },
             { label: t("lastDone"), value: s.last_done ? fmt.day(s.last_done) : "—", hint: s.log[0] ? people.nameOf(s.log[0].by) : undefined },
             { label: t("onTime"), value: rate === null ? "—" : fmt.pct(rate), hint: t("visitsCount", { count: s.log.length }), tone: rate !== null && rate < 0.8 ? "warn" : "neutral" },
           ]}
         />
       </div>
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-3">
-          <Container title={t("complianceTitle")} description={t("scheduleComplianceHint")}>
+      <div className="grid items-start gap-[var(--d-gap)] lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-[var(--d-gap)]">
+          <Container title={t("complianceTitle")}>
             <ol aria-label={t("complianceTitle")} className="grid grid-cols-12 gap-1">
               {months.map((m) => (
                 <li key={m.month} className="flex flex-col items-center gap-1">
                   <span
                     title={`${fmt.month(m.month)}: ${m.done ? t("complianceCell", { onTime: m.onTime, done: m.done }) : t("complianceNone")}`}
-                    className={clsx("h-8 w-full rounded-sm", !m.done ? "bg-surface-2" : m.onTime === m.done ? "bg-ok/70" : m.onTime > 0 ? "bg-warn/60" : "bg-bad/70")}
+                    className={clsx("flex h-8 w-full items-center justify-center rounded-sm text-xs tabular-nums", !m.done ? "bg-surface-2" : m.onTime === m.done ? "bg-ok-soft text-ok" : m.onTime > 0 ? "bg-warn-soft text-warn" : "bg-bad-soft text-bad")}
                   >
+                    {m.done > 0 && <span aria-hidden>{`${m.onTime}/${m.done}`}</span>}
                     <span className="sr-only">{`${fmt.month(m.month)}: ${m.done ? t("complianceCell", { onTime: m.onTime, done: m.done }) : t("complianceNone")}`}</span>
                   </span>
                   <span aria-hidden className="text-xs text-fg-muted">{fmt.monthShort(m.month)}</span>
@@ -107,8 +114,8 @@ function Detail({ schedule: s }: { schedule: Schedule }) {
               <EmptyState icon={Clock} title={t("noVisitsTitle")} description={t("noVisitsBody")} />
             ) : (
               <ol className="divide-y divide-line">
-                {s.log.map((l) => (
-                  <li key={l.id} className="px-4 py-2">
+                {s.log.slice(0, visits).map((l) => (
+                  <li key={l.id} className="px-4 py-3">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <span className="text-sm font-medium text-fg">{fmt.dayYear(l.day)}</span>
                       <span className={clsx("text-xs font-medium", l.on_time ? "text-ok" : "text-warn")}>{l.on_time ? t("visitOnTime") : t("visitLate", { due: l.due ? fmt.day(l.due) : "—" })}</span>
@@ -117,23 +124,19 @@ function Detail({ schedule: s }: { schedule: Schedule }) {
                       <RegistryStatus status={l.registry_status} />
                     </div>
                     {l.notes && <p className="mt-1 text-sm text-fg-muted">{l.notes}</p>}
-                    {l.results.length > 0 && (
-                      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                        {l.results.map((r) => (
-                          <li key={r.text} className={clsx("inline-flex items-center gap-1 text-xs", r.ok ? "text-fg-muted" : "font-medium text-bad")}>
-                            {r.ok ? <Check aria-label={t("passed")} className="size-3.5 text-ok" /> : <X aria-label={t("failed")} className="size-3.5" />}
-                            {r.text}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+                    <Results results={l.results} />
                   </li>
                 ))}
               </ol>
             )}
+            {s.log.length > visits && (
+              <div className="flex justify-center p-3">
+                <Button size="sm" variant="ghost" onClick={() => setVisits((n) => n + VISITS)}>{t("showMore", { count: Math.min(VISITS, s.log.length - visits) })}</Button>
+              </div>
+            )}
           </Container>
         </div>
-        <div className="flex min-w-0 flex-col gap-3">
+        <div className="flex min-w-0 flex-col gap-[var(--d-gap)]">
           <Container title={t("checklistTemplate")}>
             {s.checklist.length ? (
               <ul className="flex list-disc flex-col gap-1 ps-5 text-sm text-fg">
@@ -149,6 +152,8 @@ function Detail({ schedule: s }: { schedule: Schedule }) {
               <dd><InfraLinks refs={[s.station ? infra.station(s.station) : infra.site(s.site_id)]} /></dd>
               <dt className="text-fg-muted">{t("scheduleEquipment")}</dt>
               <dd>{s.asset_id ? <InfraLinks refs={[infra.asset(s.asset_id)]} /> : <span className="text-fg-subtle">{t("wholePlace")}</span>}</dd>
+              <dt className="text-fg-muted">{t("fieldRepeat")}</dt>
+              <dd>{t("everyN", { count: s.every, unit: t(`unit_${s.unit}`, { count: s.every }) })}</dd>
               <dt className="text-fg-muted">{t("workType")}</dt>
               <dd>{t(`workType_${s.work_type}`)}</dd>
               <dt className="text-fg-muted">{t("autoOpen")}</dt>
@@ -181,6 +186,41 @@ function Detail({ schedule: s }: { schedule: Schedule }) {
         }
       />
     </PlannerPage>
+  );
+}
+
+/** What failed is always said; what passed folds into a count. */
+function Results({ results }: { results: Schedule["log"][number]["results"] }) {
+  const t = usePT();
+  const failed = results.filter((r) => !r.ok);
+  const passed = results.filter((r) => r.ok);
+  if (results.length === 0) return null;
+  return (
+    <div className="mt-1.5 flex flex-col gap-1 text-sm">
+      {failed.length > 0 && (
+        <ul className="flex flex-col gap-1">
+          {failed.map((r) => (
+            <li key={r.text} className="flex items-start gap-1.5 font-medium text-bad">
+              <X aria-label={t("failed")} className="mt-0.5 size-4 shrink-0" />
+              {r.text}
+            </li>
+          ))}
+        </ul>
+      )}
+      {passed.length > 0 && (
+        <details className="text-fg-muted">
+          <summary className="w-fit cursor-pointer rounded text-xs hover:text-fg">{t("checksPassed", { count: passed.length, total: results.length })}</summary>
+          <ul className="mt-1 flex flex-col gap-1">
+            {passed.map((r) => (
+              <li key={r.text} className="flex items-start gap-1.5">
+                <Check aria-label={t("passed")} className="mt-0.5 size-4 shrink-0 text-ok" />
+                {r.text}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
   );
 }
 

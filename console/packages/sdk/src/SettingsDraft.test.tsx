@@ -5,21 +5,30 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { setToken } from "./api";
 import { useSaveSettingsDoc, useSettingsDocs, type SettingsEntry } from "./settingsDocs";
 import { SettingsDraft, SettingsSaveBar } from "./SettingsPanels";
+import { useSettingsScope } from "./settingsScope";
 
 const BASE = "/api/x/v1/settings";
 let server: SettingsEntry;
 let scope = "v0";
 let down: boolean;
+let gone: boolean;
+let others: SettingsEntry[];
 let puts: { version: number; doc: string }[];
 let client: QueryClient;
 const save = (doc: string, who = "budi") => (server = { ...server, version: server.version + 1, doc, updated_by: who });
+const other = (name: string): SettingsEntry => ({ scope: name, version: 1, doc: name, updated_by: "ana", updated_at: "2026-12-01T00:00:00Z", note: "" });
+const remove = () => {
+  server = { ...server, version: server.version + 1 };
+  gone = true;
+};
 const refresh = () => act(() => client.refetchQueries({ queryKey: ["settings-docs", BASE] }));
 
 function Page() {
   const docs = useSettingsDocs(BASE, 0);
+  const { entry } = useSettingsScope(docs.data, null);
   if (docs.isPending) return null;
   if (docs.isLoadingError) return <p>broken</p>;
-  return <SettingsDraft base={BASE} entry={docs.data.get(scope)}>{(e) => <Editor entry={e!} />}</SettingsDraft>;
+  return <SettingsDraft base={BASE} entry={entry}>{(e) => e && <Editor entry={e} />}</SettingsDraft>;
 }
 function Editor({ entry }: { entry: SettingsEntry }) {
   const saved = useMemo(() => String(entry.doc), [entry]);
@@ -42,13 +51,16 @@ beforeEach(async () => {
   scope = `v${Number(scope.slice(1)) + 1}`;
   server = { scope, version: 1, doc: "one", updated_by: "ana", updated_at: "2026-12-01T00:00:00Z", note: "" };
   down = false;
+  gone = false;
+  others = [];
   puts = [];
   vi.stubGlobal("fetch", async (_: string, init?: RequestInit) => {
     if (down) return Response.json({ detail: "down" }, { status: 503 });
-    if (init?.method !== "PUT") return Response.json({ scopes: [server] });
+    if (init?.method !== "PUT") return Response.json({ scopes: gone ? others : [server, ...others] });
     const b = JSON.parse(String(init.body)) as { version: number; doc: string };
     puts.push(b);
-    if (b.version !== server.version) return Response.json({ detail: "conflict" }, { status: 409 });
+    if (b.version !== (gone ? 0 : server.version)) return Response.json({ detail: "conflict" }, { status: 409 });
+    gone = false;
     return Response.json(save(b.doc, "me"));
   });
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -104,4 +116,36 @@ it("keeps unsaved changes when a refresh fails", async () => {
   down = true;
   await refresh();
   expect(field().value).toBe("mine");
+});
+
+it("keeps unsaved changes when someone else removes the settings, and adds them back once told to", async () => {
+  others = [other("a-other")];
+  type("mine");
+  remove();
+  await refresh();
+  expect((await screen.findByRole("alert")).textContent).toContain("removed while you were editing");
+  expect(field().value).toBe("mine");
+  press("Keep my changes");
+  expect(screen.queryByRole("alert")).toBeNull();
+  press("Save");
+  await screen.findByText("All changes saved");
+  expect(puts).toMatchObject([{ version: 0, doc: "mine" }]);
+  expect(field().value).toBe("mine");
+});
+
+it("goes to the settings that are left when the changes to removed ones are discarded", async () => {
+  others = [other("a-other")];
+  type("mine");
+  remove();
+  await refresh();
+  fireEvent.click((await screen.findByRole("alert")).querySelector("button")!);
+  await waitFor(() => expect(field().value).toBe("a-other"));
+});
+
+it("stays with unsaved changes when new settings sort first", async () => {
+  type("mine");
+  others = [other("a-other")];
+  await refresh();
+  expect(field().value).toBe("mine");
+  expect(screen.queryByRole("alert")).toBeNull();
 });

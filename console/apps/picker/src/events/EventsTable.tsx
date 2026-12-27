@@ -1,7 +1,7 @@
 /** One page of the catalogue, newest first. The time is also a link, so the keyboard and "open in new tab" work. */
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { Check, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { useLocale, useT } from "@openkaldera/app-sdk";
 import { Table, Td, Th } from "@openkaldera/ui";
 import { zoneLabel } from "@openkaldera/wavecharts";
@@ -54,9 +54,8 @@ export function EventsTable({ events, types, tz, selection }: { events: CatalogE
             )}
             <Th>{t("colTime", { zone: zoneLabel(tz) })}</Th>
             <Th>{t("colType")}</Th>
-            <Th>{t("colSuggestion")}</Th>
-            <Th align="right">{t("colDuration")}</Th>
             <Th align="right">{t("colMagnitude")}</Th>
+            <Th align="right">{t("colDuration")}</Th>
             <Th align="right">{t("colEnergy")}</Th>
             <Th>{t("colStatus")}</Th>
             <Th>{t("colAuthor")}</Th>
@@ -82,25 +81,24 @@ export function EventsTable({ events, types, tz, selection }: { events: CatalogE
                   </Td>
                 )}
                 <Td>
-                  <Link to={e.id} aria-label={t("openEvent", { type: e.type, time })} className="font-mono text-xs tabular-nums text-link hover:underline">
+                  <Link to={e.id} aria-label={t("openEvent", { type: e.type, time })} className="text-link hover:underline">
                     {time}
                   </Link>
                 </Td>
-                <Td><TypePill code={e.type} color={info.color} title={info.name} /></Td>
-                <Td><Suggestion e={e} types={types} locale={locale} /></Td>
-                <Td align="right"><span className="tabular-nums">{formatDuration(e.duration_s)}</span></Td>
-                <Td align="right">
-                  <span className="tabular-nums">{formatMagnitude(e.magnitude)}</span>
-                  {e.magnitude != null && e.magnitude_type && <span className="ms-1 text-xs text-fg-muted">{e.magnitude_type}</span>}
-                </Td>
-                <Td align="right"><span className="tabular-nums">{formatEnergy(e.energy_j)}</span></Td>
                 <Td>
                   <span className="inline-flex items-center gap-1.5">
-                    <StatusPill status={e.evaluation_status} />
-                    {e.evaluation_mode === "automatic" && <span className="text-xs text-fg-muted">{t("automatic")}</span>}
+                    <TypePill code={e.type} color={info.color} title={info.name} />
+                    <Suggestion e={e} types={types} locale={locale} />
                   </span>
                 </Td>
-                <Td><span className="text-xs text-fg-muted">{e.author}</span></Td>
+                <Td align="right">
+                  {formatMagnitude(e.magnitude)}
+                  {e.magnitude != null && e.magnitude_type && <span className="ms-1 text-xs text-fg-muted">{e.magnitude_type}</span>}
+                </Td>
+                <Td align="right">{formatDuration(e.duration_s)}</Td>
+                <Td align="right">{formatEnergy(e.energy_j)}</Td>
+                <Td><StatusPill status={e.evaluation_status} /></Td>
+                <Td><span title={e.author || undefined} className="text-xs text-fg-muted">{e.evaluation_mode === "automatic" ? t("automatic") : e.author}</span></Td>
               </tr>
             );
           })}
@@ -110,20 +108,12 @@ export function EventsTable({ events, types, tz, selection }: { events: CatalogE
   );
 }
 
+/** Only a suggestion that differs from the type: agreement needs no mark. */
 function Suggestion({ e, types, locale }: { e: CatalogEvent; types: EventType[] | undefined; locale: string }) {
   const t = useT(pickerMessages);
   const c = e.classification;
   const state = suggestionState(e.type, c);
-  if (!c || state === "none") return null;
-  if (state === "matches") {
-    const label = t("suggestionAgreesBadge", { pct: percent(c.confidence) });
-    return (
-      <span title={label} className="inline-flex text-ok">
-        <Check aria-hidden className="size-4" />
-        <span className="sr-only">{label}</span>
-      </span>
-    );
-  }
+  if (!c || state === "none" || state === "matches") return null;
   const info = typeInfo(types, c.suggested_type, locale);
   const label = t("suggestionBadge", { type: c.suggested_type, pct: percent(c.confidence) });
   return (

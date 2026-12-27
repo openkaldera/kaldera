@@ -67,7 +67,7 @@ function Page({ title, description, back, toolbar, actions, fill, children }: Pa
     return () => document.removeEventListener("keydown", onKey);
   }, [perms, peek, canPeek, order, open, close, add]);
   return (
-    <div className="flex min-w-0 flex-col gap-3 [&:not([data-density=compact]_*)]:[--d-header-y:0.375rem] [&:not([data-density=compact]_*)]:[--d-header:2.5rem] [&:not([data-density=compact]_*)]:[--d-pad:1rem] lg:h-[calc(100dvh-3rem)] lg:gap-0">
+    <div className="flex min-w-0 flex-col gap-3 [&:not([data-density=compact]_*)]:[--d-pad:1rem] lg:h-[calc(100dvh-3rem)] lg:gap-0">
       <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 lg:min-h-12 lg:border-b lg:border-line lg:bg-surface lg:px-4 lg:py-1.5">
         <div className="flex min-w-0 items-center gap-1">
           {back && (

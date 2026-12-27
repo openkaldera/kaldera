@@ -128,6 +128,43 @@ export function EpochTimeline({
   );
 }
 
+export type EpochSpan = { start: number | null; end: number | null };
+
+/** All of a station's epochs on one bar: closed ones grey, the open one in the accent colour, a line where each starts. */
+export function EpochStrip({ spans, range: [from, to] }: { spans: EpochSpan[]; range: [number, number] }) {
+  const pct = (t: number) => (100 * (Math.max(from, Math.min(to, t)) - from)) / (to - from);
+  return (
+    <div aria-hidden className="relative h-3.5 overflow-hidden rounded-sm bg-surface-2">
+      {spans.map((s) => {
+        const left = pct(s.start ?? from);
+        return (
+          <span
+            key={`${s.start}-${s.end}`}
+            className="absolute inset-y-0 border-s border-surface"
+            style={{ left: `${left}%`, width: `${Math.max(0.4, pct(s.end ?? to) - left)}%`, background: s.end === null ? FILL.current : FILL.closed }}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+/** Year labels over a column of strips. */
+export function YearAxis({ range: [from, to] }: { range: [number, number] }) {
+  const y0 = new Date(from).getUTCFullYear() + 1;
+  const y1 = new Date(to).getUTCFullYear();
+  const step = Math.max(1, Math.ceil((y1 - y0 + 1) / 6));
+  const years: number[] = [];
+  for (let y = y0; y <= y1; y += step) years.push(y);
+  return (
+    <div aria-hidden className="relative h-4 text-xs tabular-nums text-fg-muted">
+      {years.map((y) => (
+        <span key={y} className="absolute -translate-x-1/2" style={{ left: `${Math.min(96, (100 * (Date.UTC(y, 0, 1) - from)) / (to - from))}%` }}>{y}</span>
+      ))}
+    </div>
+  );
+}
+
 /** The axis that holds every epoch of the lanes, with a margin either side. */
 export function epochRange(lanes: EpochLane[], now = Date.now()): [number, number] {
   const starts = lanes.flatMap((l) => l.bars.map((b) => b.start).filter((s): s is number => s !== null));

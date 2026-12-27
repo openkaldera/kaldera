@@ -3,14 +3,15 @@ import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { formatDateTime, formatNumber, useDisplayZone, useT, zoneLabel, zoneName, zoneOffset } from "@openkaldera/app-sdk";
 import { useNoiseOverview, useNoisePpsd, type NoiseBand, type NoisePpsd } from "@openkaldera/sdk";
-import { Container, EmptyState, ErrorState, Loading, Select, StatTile } from "@openkaldera/ui";
+import { Container, EmptyState, ErrorState, FigureStrip, Loading, SegmentedControl, Select } from "@openkaldera/ui";
 import { bandLabel, noiseMessages } from "./messages";
 import { noiseState } from "./model";
 import { channelOf } from "./plot";
 import { PpsdChart } from "./PpsdChart";
 import { TimeOfDayChart, type TodMode } from "./TimeOfDayChart";
 
-const BAND_COLORS = ["var(--c-accent)", "var(--c-warn)", "var(--c-info)", "var(--c-ok)"];
+const BAND_COLORS = ["var(--c-accent)", "var(--c-teal)", "var(--c-fg-muted)"];
+const BAND_DASH = [undefined, "6 3", "2 3"];
 
 export function StationNoise({ station }: { station: string }) {
   const t = useT(noiseMessages);
@@ -55,10 +56,9 @@ export function StationNoise({ station }: { station: string }) {
             );
           })}
         </div>
-        <label className="ml-auto flex items-center gap-2 text-sm text-fg-muted">
-          {t("period")}
-          <Select width="auto" value={String(days)} onChange={(e) => setDays(Number(e.target.value))} options={[1, 7, 30, 90].map((d) => ({ value: String(d), label: t("daysOption", { d }) }))} />
-        </label>
+        <div className="ml-auto">
+          <Select aria-label={t("period")} width="auto" value={String(days)} onChange={(e) => setDays(Number(e.target.value))} options={[1, 7, 30, 90].map((d) => ({ value: String(d), label: t("daysOption", { d }) }))} />
+        </div>
       </div>
       {sel.response === "none" ? (
         <EmptyState
@@ -101,62 +101,50 @@ function ChannelNoise({ data, days, flags }: { data: NoisePpsd; days: number; fl
           ))}
         </ul>
       )}
-      <div className="grid gap-[var(--d-gap)] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Container title={t("ppsdTitle", { code: channelOf(data.sid).code })} description={t("ppsdSubtitle", { segments: s.segments, days, response: t(`response_${status?.response === "sensitivity" ? "sensitivity" : "full"}`) })}>
+      <FigureStrip
+        label={t("overviewTitle")}
+        items={[
+          { label: t("tileDistance"), value: db(s.nlnm_distance_db), hint: t("tileDistanceHint") },
+          { label: t("tileBelow"), value: pct(s.below_nlnm_pct), tone: s.below_nlnm_pct !== null && s.below_nlnm_pct > 0 ? "warn" : undefined, hint: t("tileBelowHint") },
+          { label: t("tileAbove"), value: pct(s.above_nhnm_pct), tone: s.above_nhnm_pct !== null && s.above_nhnm_pct > 0 ? "warn" : undefined, hint: t("tileAboveHint") },
+        ]}
+      />
+      <div className="grid gap-[var(--d-gap)] xl:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]">
+        <Container title={t("ppsdTitle")} description={t("ppsdSubtitle", { segments: s.segments, days, response: t(`response_${status?.response === "sensitivity" ? "sensitivity" : "full"}`) })}>
           <PpsdChart data={data} height={420} />
         </Container>
-        <div className="flex flex-col gap-[var(--d-gap)]">
-          <div className="grid grid-cols-2 gap-[var(--d-gap-s)]">
-            <StatTile label={t("tileDistance")} value={db(s.nlnm_distance_db)} hint={t("tileDistanceHint")} />
-            <StatTile label={t("tileBelow")} value={pct(s.below_nlnm_pct)} tone={s.below_nlnm_pct !== null && s.below_nlnm_pct > 0 ? "warn" : undefined} hint={t("tileBelowHint")} />
-            <StatTile label={t("tileAbove")} value={pct(s.above_nhnm_pct)} tone={s.above_nhnm_pct !== null && s.above_nhnm_pct > 0 ? "warn" : undefined} hint={t("tileAboveHint")} />
-            <StatTile label={t("tileSegments")} value={s.segments} hint={t("tileSegmentsHint")} />
-          </div>
-          <Container title={t("bandsTitle")} description={t("bandsSubtitle")}>
-            <BandBars bands={data.bands} levels={s.bands} />
-          </Container>
-        </div>
-      </div>
-      <div className="grid gap-[var(--d-gap)] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Container
-          title={t("todTitle")}
-          description={t("todSubtitle")}
-          actions={
-            <div className="flex flex-wrap gap-2">
-              <Select aria-label={t("todModeLabel")} width="auto" value={mode} onChange={(e) => setMode(e.target.value as TodMode)} options={[{ value: "relative", label: t("todRelative") }, { value: "absolute", label: t("todAbsolute") }]} />
-            </div>
-          }
-        >
-          <TimeOfDayChart data={data} height={300} mode={mode} shift={Math.round(zoneOffset(zone, Date.now()) / 1_800_000)} zone={zoneName(zone)} />
-        </Container>
-        <Container title={t("seriesTitle")} description={t("seriesSubtitle")}>
+        <Container title={t("seriesTitle")}>
           <BandSeries data={data} />
+          <BandTable bands={data.bands} levels={s.bands} />
         </Container>
       </div>
+      <Container
+        title={t("todTitle", { zone: zoneName(zone) })}
+        actions={
+          <SegmentedControl size="xs" label={t("todModeLabel")} value={mode} onChange={setMode} options={[{ value: "relative", label: t("todRelative") }, { value: "absolute", label: t("todAbsolute") }]} />
+        }
+      >
+        <TimeOfDayChart data={data} height={260} mode={mode} shift={Math.round(zoneOffset(zone, Date.now()) / 1_800_000)} zone={zoneName(zone)} />
+      </Container>
     </>
   );
 }
 
-/** Each band's level as a bar on a shared dB scale, with the value. */
-function BandBars({ bands, levels }: { bands: NoiseBand[]; levels: { name: string; db: number | null }[] }) {
+/** Each band's median level, and the key to the lines above. */
+function BandTable({ bands, levels }: { bands: NoiseBand[]; levels: { name: string; db: number | null }[] }) {
   const t = useT(noiseMessages);
-  const vals = levels.map((l) => l.db).filter((v): v is number => v !== null);
-  const lo = Math.floor((Math.min(...vals, -160) - 5) / 10) * 10;
-  const hi = Math.ceil((Math.max(...vals, -100) + 5) / 10) * 10;
   return (
-    <ul className="flex flex-col gap-2">
+    <ul aria-label={t("bandsTitle")} className="mt-3 flex flex-col gap-1.5 text-sm">
       {bands.map((b, i) => {
         const v = levels.find((l) => l.name === b.name)?.db ?? null;
         return (
-          <li key={b.name} className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_4.5rem] items-center gap-2 text-sm">
-            <span className="truncate text-fg" title={bandLabel(t, b.name)}>
-              {bandLabel(t, b.name)}
-              <span className="block text-xs text-fg-muted">{t("bandRange", { lo: b.min_period_s, hi: b.max_period_s })}</span>
-            </span>
-            <span className="h-2.5 rounded-sm bg-surface-2">
-              {v !== null && <span className="block h-full rounded-sm" style={{ width: `${Math.max(2, ((v - lo) / (hi - lo)) * 100)}%`, background: BAND_COLORS[i % BAND_COLORS.length] }} />}
-            </span>
-            <span className="text-right tabular-nums text-fg">{v === null ? "–" : t("dbValue", { v: formatNumber(v, { maximumFractionDigits: 0 }) })}</span>
+          <li key={b.name} className="flex items-baseline gap-2">
+            <svg aria-hidden width={18} height={8} className="shrink-0 self-center">
+              <line x1={0} x2={18} y1={4} y2={4} stroke={BAND_COLORS[i % BAND_COLORS.length]} strokeWidth={2} strokeDasharray={BAND_DASH[i % BAND_DASH.length]} />
+            </svg>
+            <span className="min-w-0 text-fg">{bandLabel(t, b.name)}</span>
+            <span className="text-xs text-fg-muted">{t("bandRange", { lo: b.min_period_s, hi: b.max_period_s })}</span>
+            <span className="ml-auto whitespace-nowrap tabular-nums text-fg">{v === null ? "–" : t("bandMedian", { v: formatNumber(v, { maximumFractionDigits: 0 }) })}</span>
           </li>
         );
       })}
@@ -202,19 +190,11 @@ function BandSeries({ data }: { data: NoisePpsd }) {
             d += `${pen ? "L" : "M"}${x(Date.parse(p.start)).toFixed(1)},${y(v).toFixed(1)}`;
             pen = true;
           }
-          return <path key={b.name} d={d} fill="none" stroke={BAND_COLORS[i % BAND_COLORS.length]} strokeWidth={1.5} strokeLinejoin="round" />;
+          return <path key={b.name} d={d} fill="none" stroke={BAND_COLORS[i % BAND_COLORS.length]} strokeWidth={1.5} strokeDasharray={BAND_DASH[i % BAND_DASH.length]} strokeLinejoin="round" />;
         })}
         <text x={L} y={H - 6} fontSize={12} fill="var(--c-fg-muted)">{formatDateTime(t0, { dateStyle: "medium" })}</text>
         <text x={W - 8} y={H - 6} textAnchor="end" fontSize={12} fill="var(--c-fg-muted)">{formatDateTime(t1, { dateStyle: "medium" })}</text>
       </svg>
-      <div className="mt-1 flex flex-wrap gap-x-[var(--d-gap)] gap-y-1 text-xs text-fg-muted">
-        {data.bands.map((b, i) => (
-          <span key={b.name} className="inline-flex items-center gap-1.5">
-            <span aria-hidden className="inline-block h-0.5 w-4" style={{ background: BAND_COLORS[i % BAND_COLORS.length] }} />
-            {bandLabel(t, b.name)}
-          </span>
-        ))}
-      </div>
     </div>
   );
 }

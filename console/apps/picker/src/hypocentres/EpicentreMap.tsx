@@ -47,8 +47,6 @@ export function EpicentreMap(c: Common & { half: number; stations: (StationPosit
             <text x={M.l - 6} y={sy(v) + 4} textAnchor="end" className="fill-fg-muted text-xs tabular-nums">{v}</text>
           </g>
         ))}
-        <text x={M.l + inner} y={M.t + inner + 28} textAnchor="end" className="fill-fg-muted text-xs">{c.axes.east}</text>
-        <text x={M.l} y={M.t - 3} className="fill-fg-muted text-xs">{c.axes.north}</text>
         {/* The summit at the centre */}
         <path d={`M ${sx(0)} ${sy(0) - 9} l 8 13 h -16 z`} fill="var(--c-surface)" stroke="var(--c-fg)" strokeWidth={1.5}>
           <title>{c.axes.summit}</title>

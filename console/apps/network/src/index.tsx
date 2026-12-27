@@ -11,7 +11,7 @@ const TopologyPage = lazy(() => import("./topology/TopologyPage").then((m) => ({
 const VolcanoPage = lazy(() => import("./VolcanoPage").then((m) => ({ default: m.VolcanoPage })));
 const SitePage = lazy(() => import("./site/SitePage").then((m) => ({ default: m.SitePage })));
 
-/** The observatory's places and how they connect. Old Sites & facilities addresses redirect here. */
+/** The observatory's places and how they connect. */
 export const app = defineApp({
   id: "network",
   messages: networkMessages,
@@ -45,10 +45,5 @@ export const app = defineApp({
     { text: "navPlaces", path: "places" },
     { text: "navLinks", path: "links" },
     { text: "navTopology", path: "topology" },
-  ],
-  redirects: [
-    { from: "/facilities", to: "/network/places" },
-    { from: "/facilities/posts", to: "/network/places?kind=post" },
-    { from: "/facilities/buildings", to: "/network/places?kind=office" },
   ],
 });

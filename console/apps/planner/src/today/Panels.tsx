@@ -3,9 +3,9 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { Bell, CircleCheck, ClipboardCheck, Compass, Plus } from "lucide-react";
 import { useCurrentApp } from "@openkaldera/app-sdk";
-import { Container, EmptyState, IconButton } from "@openkaldera/ui";
-import { useNotifications } from "../api/client";
-import type { Plan, Schedule, Task } from "../api/schemas";
+import { Container, EmptyState, ErrorState, IconButton, Loading } from "@openkaldera/ui";
+import { useNotifications, type usePlans, type useSchedules } from "../api/client";
+import type { Schedule, Task } from "../api/schemas";
 import { NoteLink, noteText } from "../inbox/note";
 import { MarkDoneDialog } from "../maintenance/MaintenanceDialogs";
 import { weekDays } from "../model/dates";
@@ -20,18 +20,19 @@ import { dueText, fmt, usePT } from "../shared/text";
 import { useMe, usePeople, usePermissionsFor, useToday } from "../shared/usePlanner";
 
 /** Plans to review and unread messages: what others cannot go on without. */
-export function Waiting({ plans }: { plans: Plan[] }) {
+export function Waiting({ plans }: { plans: ReturnType<typeof usePlans> }) {
   const t = usePT();
   const me = useMe();
   const perms = usePermissionsFor();
   const people = usePeople();
   const inbox = useNotifications();
   const base = useCurrentApp()?.basePath ?? "/planner";
-  const reviews = perms.can("planner.plans.approve") ? awaitingReview(plans, me) : [];
+  const reviews = perms.can("planner.plans.approve") ? awaitingReview(plans.data ?? [], me) : [];
   const unread = (inbox.data?.notifications ?? []).filter((n) => !n.read && !reviews.some((p) => p.id === n.plan_id));
-  if (reviews.length + unread.length === 0) return null;
+  if (reviews.length + unread.length === 0 && !inbox.isError) return null;
   return (
     <Container title={t("waitingForYou")} actions={<Link to={`${base}/inbox`} className="text-sm text-link hover:underline">{t("navInbox")}</Link>} flush>
+      {inbox.isError && <div className="px-4 pb-3"><ErrorState error={inbox.error} onRetry={() => inbox.refetch()} /></div>}
       <ul className="divide-y divide-line text-sm">
         {reviews.map((p) => (
           <li key={p.id}>
@@ -83,7 +84,7 @@ export function WeekPanel({ tasks, load, todayDay }: { tasks: Task[]; load?: Wee
                 <span className={clsx("tabular-nums", late ? "font-semibold text-bad" : list.length ? "text-fg" : "text-fg-muted")}>{list.length}</span>
               </Link>
               {d >= todayDay && perms.can("planner.tasks.create") && (
-                <button type="button" onClick={() => add({ due: d })} aria-label={t("addOnDay", { date: fmt.weekdayLong(d) })} className="absolute inset-x-0 top-6 mx-auto inline-flex size-6 items-center justify-center rounded-full border border-line bg-surface text-fg opacity-0 shadow-float focus-visible:opacity-100 group-hover:opacity-100">
+                <button type="button" onClick={() => add({ due: d })} aria-label={t("addOnDay", { date: fmt.weekdayLong(d) })} className="absolute inset-x-0 top-6 mx-auto inline-flex size-6 items-center justify-center rounded-full border border-line bg-surface text-fg opacity-0 shadow-float focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:hidden">
                   <Plus aria-hidden className="size-3.5" />
                 </button>
               )}
@@ -105,17 +106,21 @@ export function WeekPanel({ tasks, load, todayDay }: { tasks: Task[]; load?: Wee
   );
 }
 
-export function MaintenanceDue({ schedules }: { schedules: Schedule[] }) {
+export function MaintenanceDue({ schedules }: { schedules: ReturnType<typeof useSchedules> }) {
   const t = usePT();
   const todayDay = useToday();
   const base = useCurrentApp()?.basePath ?? "/planner";
   const infra = useInfrastructure();
   const perms = usePermissionsFor();
   const [marking, setMarking] = useState<Schedule | null>(null);
-  const due = schedules.filter((s) => s.state !== "ok").sort((a, b) => STATE_RANK[a.state] - STATE_RANK[b.state] || (a.next_due ?? "").localeCompare(b.next_due ?? ""));
+  const due = (schedules.data ?? []).filter((s) => s.state !== "ok").sort((a, b) => STATE_RANK[a.state] - STATE_RANK[b.state] || (a.next_due ?? "").localeCompare(b.next_due ?? ""));
   return (
     <Container title={t("maintenanceDueTitle")} actions={<Link to={`${base}/maintenance`} className="text-sm text-link hover:underline">{t("openMaintenance")}</Link>} flush>
-      {due.length === 0 ? (
+      {schedules.isPending ? (
+        <Loading />
+      ) : schedules.isError ? (
+        <div className="px-4 pb-4"><ErrorState error={schedules.error} onRetry={() => schedules.refetch()} /></div>
+      ) : due.length === 0 ? (
         <EmptyState icon={CircleCheck} tone="ok" title={t("maintenanceClearTitle")} description={t("maintenanceClearBody")} />
       ) : (
         <ul className="divide-y divide-line">
@@ -130,7 +135,7 @@ export function MaintenanceDue({ schedules }: { schedules: Schedule[] }) {
           ))}
         </ul>
       )}
-      {due.length > 5 && <p className="border-t border-line px-4 py-1.5 text-xs text-fg-muted">{t("moreItems", { count: due.length - 5 })}</p>}
+      {due.length > 5 && <p className="px-4 pb-3 pt-1 text-xs text-fg-muted">{t("moreItems", { count: due.length - 5 })}</p>}
       {marking && <MarkDoneDialog schedule={marking} onClose={() => setMarking(null)} />}
     </Container>
   );
@@ -138,35 +143,39 @@ export function MaintenanceDue({ schedules }: { schedules: Schedule[] }) {
 
 const HEALTH_TONE = { on_track: "ok", at_risk: "warn", late: "bad", none: "info" } as const;
 
-export function ActivePlans({ plans, todayDay }: { plans: Plan[]; todayDay: string }) {
+export function ActivePlans({ plans, todayDay }: { plans: ReturnType<typeof usePlans>; todayDay: string }) {
   const t = usePT();
   const base = useCurrentApp()?.basePath ?? "/planner";
-  const active = plans.filter((p) => p.status === "in_progress" || p.status === "approved" || p.status === "proposed").sort((a, b) => a.start.localeCompare(b.start));
+  const active = (plans.data ?? []).filter((p) => p.status === "in_progress" || p.status === "approved" || p.status === "proposed").sort((a, b) => a.start.localeCompare(b.start));
   return (
     <Container title={t("activePlansTitle")} actions={<Link to={`${base}/plans`} className="text-sm text-link hover:underline">{t("openPlans")}</Link>} flush>
-      {active.length === 0 ? (
+      {plans.isPending ? (
+        <Loading />
+      ) : plans.isError ? (
+        <div className="px-4 pb-4"><ErrorState error={plans.error} onRetry={() => plans.refetch()} /></div>
+      ) : active.length === 0 ? (
         <EmptyState icon={Compass} title={t("noActivePlansTitle")} description={t("noActivePlansBody")} />
       ) : (
         <ul className="divide-y divide-line">
           {active.slice(0, 5).map((p) => {
             const h = planHealth(p, todayDay);
             return (
-              <li key={p.id}>
-                <Link data-compact to={`${base}/plans/${encodeURIComponent(p.id)}`} className="flex w-full flex-col items-stretch px-4 py-2 hover:bg-surface-2/60">
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="truncate text-sm font-medium text-fg">{p.title}</span>
-                    <span className={clsx("shrink-0 text-xs font-medium", h === "late" ? "text-bad" : h === "at_risk" ? "text-warn" : "text-fg-muted")}>{h === "none" ? t(`planStatus_${p.status}`) : t(`health_${h}`)}</span>
-                  </span>
-                  <span className="mt-1 flex items-center gap-2">
+              <li key={p.id} className="@container">
+                <Link data-compact to={`${base}/plans/${encodeURIComponent(p.id)}`} className="grid min-h-10 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-2 text-sm hover:bg-surface-2/60 @2xl:grid-cols-[minmax(0,1fr)_9rem_12rem_7rem]">
+                  <span className="truncate font-medium text-fg">{p.title}</span>
+                  <span className="hidden tabular-nums text-fg-muted @2xl:block">{t("dateRange", { from: fmt.day(p.start), to: fmt.day(p.end) })}</span>
+                  <span className="flex items-center gap-2 @max-2xl:order-last @max-2xl:col-span-2">
                     <Meter value={planCompletion(p)} tone={HEALTH_TONE[h]} label={t("planProgress", { done: p.progress.done, total: p.progress.tasks })} />
                     <span className="shrink-0 text-xs tabular-nums text-fg-muted">{t("tasksDoneShort", { done: p.progress.done, total: p.progress.tasks })}</span>
                   </span>
+                  <span className={clsx("text-end text-xs font-medium", h === "late" ? "text-bad" : h === "at_risk" ? "text-warn" : "text-fg-muted")}>{h === "none" ? t(`planStatus_${p.status}`) : t(`health_${h}`)}</span>
                 </Link>
               </li>
             );
           })}
         </ul>
       )}
+      {active.length > 5 && <p className="px-4 pb-3 pt-1 text-xs text-fg-muted">{t("moreItems", { count: active.length - 5 })}</p>}
     </Container>
   );
 }

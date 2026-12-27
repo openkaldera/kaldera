@@ -226,7 +226,7 @@ export function ChartPanel({ chart: c, enlarged = false, onEnlarge, className, s
   return (
     <section data-figure-root aria-labelledby={id} style={style} className={clsx("flex min-w-0 flex-col rounded-xl bg-surface lg:rounded-none lg:border-b lg:border-line", className)}>
       <header className="flex min-h-8 shrink-0 flex-wrap items-center justify-between gap-x-[var(--d-gap)] gap-y-1 px-[min(1rem,var(--d-pad))] pt-1">
-        <h2 id={id} className="min-w-0 text-sm font-semibold text-fg">
+        <h2 id={id} className="min-w-0 flex-[1_1_10rem] text-sm font-semibold text-fg">
           {c.title}
         </h2>
         <div data-figure-actions className="flex flex-wrap items-center gap-2">

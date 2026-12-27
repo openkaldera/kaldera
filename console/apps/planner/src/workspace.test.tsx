@@ -8,7 +8,6 @@ import { setToken } from "@openkaldera/sdk";
 import "./mock";
 import { setMockActor } from "./mock/actor";
 import { plannerStore } from "./mock/state";
-import { app } from "./index";
 import { MaintenancePage } from "./maintenance/MaintenancePage";
 import { BoardPage } from "./tasks/BoardPage";
 import { ListPage } from "./tasks/ListPage";
@@ -130,7 +129,8 @@ describe("the list", () => {
   it("keeps the open task when a filter changes", async () => {
     mount("/planner/tasks?task=task-radio-st05", <ListPage />);
     await waitFor(() => expect(taskLinks().length).toBeGreaterThan(2));
-    fireEvent.click(within(screen.getAllByRole("group", { name: "Status" }).find((g) => !g.closest("aside"))!).getByRole("button", { name: "To do" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Status: / }));
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Status" })).getByRole("checkbox", { name: "To do" }));
     await waitFor(() => expect(url().searchParams.getAll("status")).toEqual(["todo"]));
     expect(peeked()).toBe("task-radio-st05");
   });
@@ -193,11 +193,6 @@ describe("maintenance", () => {
     fireEvent.click(overdue);
     await waitFor(() => expect(url().searchParams.has("state")).toBe(false));
   });
-});
-
-it("keeps old links to the roadmap working", () => {
-  expect(app.redirects).toContainEqual({ from: "/planner/roadmap", to: "/planner/plans/roadmap" });
-  expect(app.routes.map((r) => r.path)).toContain("plans/roadmap");
 });
 
 describe("profile pictures", () => {

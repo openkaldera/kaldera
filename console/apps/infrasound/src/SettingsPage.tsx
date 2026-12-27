@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router";
 import { Plus, Trash2 } from "lucide-react";
 import { formatDateTime } from "@openkaldera/i18n";
 import { useNotify, useT } from "@openkaldera/app-sdk";
-import { SettingsDraft, SettingsHistoryButton, SettingsSaveBar, SettingsTransfer, usePlatformPermissions, useAskToLeave, useSaveSettingsDoc, useSettingsDocs, type SettingsEntry } from "@openkaldera/sdk";
+import { SettingsDraft, SettingsHistoryButton, SettingsSaveBar, SettingsTransfer, usePlatformPermissions, useAskToLeave, useSaveSettingsDoc, useSettingsDocs, useSettingsScope, type SettingsEntry } from "@openkaldera/sdk";
 import { Button, Container, Dialog, EmptyState, ErrorState, Field, Input, Loading, PageHeader, tabId, Tabs } from "@openkaldera/ui";
 import { SETTINGS_BASE, useArrays } from "./api";
 import { ArrayGeometry } from "./ArrayGeometry";
@@ -28,6 +28,8 @@ export function SettingsPage() {
   const [picked, setPicked] = useState<string | null>(null);
   const leave = useAskToLeave();
   const [fresh, setFresh] = useState<SettingsEntry | null>(null);
+  const known = useMemo(() => docs.data && new Map([...(fresh ? [[fresh.scope, fresh] as const] : []), ...docs.data]), [docs.data, fresh]);
+  const { scope, entry, scopes } = useSettingsScope(known, picked);
   const [adding, setAdding] = useState(false);
   const [newId, setNewId] = useState("");
   const header = (
@@ -55,9 +57,6 @@ export function SettingsPage() {
         <ErrorState error={docs.error} onRetry={() => docs.refetch()} />
       </>
     );
-  const scopes = [...new Set([...docs.data.keys(), ...(fresh && !docs.data.has(fresh.scope) ? [fresh.scope] : [])])].sort();
-  const scope = picked && scopes.includes(picked) ? picked : (scopes[0] ?? null);
-  const entry = scope ? (docs.data.get(scope) ?? (fresh?.scope === scope ? fresh : undefined)) : undefined;
   const valid = /^[a-z0-9][a-z0-9-]{0,62}$/.test(newId);
   return (
     <>
@@ -78,7 +77,7 @@ export function SettingsPage() {
           ))}
         </nav>
       )}
-      {entry ? <SettingsDraft base={SETTINGS_BASE} entry={entry}>{(e) => <Editor entry={e} can={can} reason={reason} />}</SettingsDraft> : <EmptyState title={t("settingsEmpty")} description={t("settingsEmptyHint")} />}
+      {scope ? <SettingsDraft base={SETTINGS_BASE} entry={entry}>{(e) => e && <Editor entry={e} can={can} reason={reason} />}</SettingsDraft> : <EmptyState title={t("settingsEmpty")} description={t("settingsEmptyHint")} />}
       <Dialog
         open={adding}
         title={t("addVolcano")}

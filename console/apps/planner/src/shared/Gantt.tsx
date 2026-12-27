@@ -196,8 +196,7 @@ export function Gantt({ rows, range: span, todayDay, label, zoom, fill }: { rows
             <div key={i} aria-hidden className="absolute inset-x-0 border-b border-line/60" style={{ top: HEAD + i * ROW, height: ROW }} />
           ))}
           {todayX !== null && (
-            <div aria-hidden className="absolute bottom-0 top-0 z-[2] w-0.5 -translate-x-1/2 bg-bad" style={{ left: todayX }}>
-            </div>
+            <div aria-hidden className="absolute bottom-0 top-0 z-[2] w-px -translate-x-1/2 bg-bad" style={{ left: todayX }} />
           )}
           <svg aria-hidden className="pointer-events-none absolute inset-0 z-[1]" width={width} height={height}>
             <defs>
@@ -240,11 +239,10 @@ export function Gantt({ rows, range: span, todayDay, label, zoom, fill }: { rows
                     row={r}
                     aria-label={name}
                     title={name}
-                    className={clsx("absolute z-[3] flex items-center overflow-hidden rounded-md text-xs font-medium text-fg hover:brightness-95", TONE[r.tone].bar, r.critical && "ring-2 ring-bad/60")}
+                    className={clsx("absolute z-[3] overflow-hidden rounded-md hover:brightness-95", TONE[r.tone].bar, r.critical && "ring-2 ring-bad/60")}
                     style={{ top: top + 7, left, width: w, height: ROW - 14 - (r.baseline ? 4 : 0) }}
                   >
                     {r.progress !== undefined && <span aria-hidden className={clsx("absolute inset-y-0 start-0", TONE[r.tone].fill)} style={{ width: `${Math.round(r.progress * 100)}%` }} />}
-                    {w > 80 && <span className="relative truncate px-2">{r.label}</span>}
                   </Bar>
                 )}
               </div>
@@ -260,7 +258,15 @@ function Bar({ row, ...props }: Omit<LinkProps, "to"> & { row: GanttRow }) {
   return row.taskId ? <TaskLink id={row.taskId} {...props} /> : <Link to={row.href} {...props} />;
 }
 
-export function GanttLegend({ items }: { items: { tone: GanttTone | "critical" | "baseline" | "milestone" | "today"; text: string }[] }) {
+type LegendItem = { tone: GanttTone | "critical" | "baseline" | "milestone"; text: string };
+
+/** The entries of a legend that the rows use. */
+export const legendOf = (rows: GanttRow[], items: LegendItem[]) =>
+  items.filter(({ tone }) =>
+    rows.some((r) => (tone === "critical" ? r.critical : tone === "baseline" ? !!r.baseline : tone === "milestone" ? r.milestone : !r.milestone && r.tone === tone)),
+  );
+
+export function GanttLegend({ items }: { items: LegendItem[] }) {
   const t = usePT();
   return (
     <ul aria-label={t("legend")} className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted">
@@ -272,8 +278,6 @@ export function GanttLegend({ items }: { items: { tone: GanttTone | "critical" |
             <span aria-hidden className="h-1 w-5 rounded-full bg-fg-subtle/60" />
           ) : i.tone === "milestone" ? (
             <span aria-hidden className="size-2.5 rotate-45 border-2 border-accent" />
-          ) : i.tone === "today" ? (
-            <span aria-hidden className="h-3 w-px bg-bad" />
           ) : (
             <span aria-hidden className={clsx("h-2.5 w-5 rounded-sm", TONE[i.tone].bar)} />
           )}

@@ -8,7 +8,7 @@ import { liveHref } from "../links";
 import { isStill } from "../model";
 import { useOnScreen } from "../shared/hooks";
 import { MediaImage } from "../shared/MediaImage";
-import { useAppPath } from "../shared/ViewSwitch";
+import { useAppPath } from "../shared/path";
 import { fmt, useCamerasT } from "../text";
 import { LiveVideo } from "../live/LiveVideo";
 import { heldStill, type TilePolicy } from "./layout";
@@ -95,7 +95,7 @@ export function WallTile({
           <Picture cam={cam} still={still} policy={policy} visible={visible} now={now} relayDown={relayDown} big={big} prefer={prefer} />
         </button>
       ) : (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 border border-dashed border-white/20 text-xs text-white/60">
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-xs text-white/60">
           <Plus aria-hidden className="size-5" />
           {t("tileDropHint")}
         </div>

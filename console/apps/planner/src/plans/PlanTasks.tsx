@@ -12,7 +12,7 @@ import { useTaskActions, useTaskOrder } from "../shared/taskActions";
 import { usePT } from "../shared/text";
 import { usePeople, usePermissionsFor, useToday } from "../shared/usePlanner";
 import { TaskRow } from "../tasks/TaskRow";
-import { TASK_LEGEND, taskRows } from "../tasks/TimelinePage";
+import { taskLegend, taskRows } from "../tasks/TimelinePage";
 
 export function PlanTasks({ plan }: { plan: Plan }) {
   const t = usePT();
@@ -31,12 +31,12 @@ export function PlanTasks({ plan }: { plan: Plan }) {
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   const canAdd = perms.can("planner.tasks.create") && isPlanEditable(plan.status);
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-[var(--d-gap)]">
       {gantt.rows.length > 0 && (
-        <Container title={t("planTimeline")} description={t("planTimelineHint")} flush className="overflow-hidden">
+        <Container title={t("planTimeline")} flush className="overflow-hidden">
           <Gantt rows={gantt.rows} range={range} todayDay={todayDay} label={t("planTimeline")} />
-          <div className="border-t border-line px-4 py-1.5">
-            <GanttLegend items={TASK_LEGEND(t)} />
+          <div className="px-4 py-3">
+            <GanttLegend items={taskLegend(t, gantt.rows)} />
           </div>
         </Container>
       )}

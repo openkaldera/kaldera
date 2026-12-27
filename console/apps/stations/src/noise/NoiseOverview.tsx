@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { formatNumber, useT } from "@openkaldera/app-sdk";
 import { useNoiseOverview, type NoiseChannel, type NoiseOverview as Overview } from "@openkaldera/sdk";
-import { EmptyState, ErrorState, ListFilter, Loading, PageHeader, Pager, Select, StatTile, textMatches, usePaged } from "@openkaldera/ui";
+import { EmptyState, ErrorState, FigureStrip, ListFilter, Loading, PageHeader, Pager, Select, textMatches, usePaged } from "@openkaldera/ui";
 import { bandLabel, noiseMessages } from "./messages";
 import { MiniPsd } from "./MiniPsd";
 import { noiseState, sortByDistance, STATE_TONE, type SortOrder } from "./model";
@@ -16,14 +16,8 @@ export function NoiseOverview() {
   const q = useNoiseOverview(hours);
   const controls = (
     <div className="flex flex-wrap items-center gap-2">
-      <label className="flex items-center gap-2 text-sm text-fg-muted">
-        {t("window")}
-        <Select width="auto" value={String(hours)} onChange={(e) => setHours(Number(e.target.value))} options={[6, 24, 72, 168].map((h) => ({ value: String(h), label: t("hoursOption", { h }) }))} />
-      </label>
-      <label className="flex items-center gap-2 text-sm text-fg-muted">
-        {t("sort")}
-        <Select width="auto" value={order} onChange={(e) => setOrder(e.target.value as SortOrder)} options={[{ value: "far", label: t("sortFar") }, { value: "near", label: t("sortNear") }]} />
-      </label>
+      <Select aria-label={t("window")} width="auto" value={String(hours)} onChange={(e) => setHours(Number(e.target.value))} options={[6, 24, 72, 168].map((h) => ({ value: String(h), label: t("hoursOption", { h }) }))} />
+      <Select aria-label={t("sort")} width="auto" value={order} onChange={(e) => setOrder(e.target.value as SortOrder)} options={[{ value: "far", label: t("sortFar") }, { value: "near", label: t("sortNear") }]} />
     </div>
   );
   return (
@@ -46,27 +40,29 @@ function OverviewBody({ data, order }: { data: Overview; order: SortOrder }) {
   const t = useT(noiseMessages);
   const { ranked, noResponse } = sortByDistance(data.channels, order);
   const [query, setQuery] = useState("");
-  const found = ranked.map((c, i) => ({ c, rank: i + 1 })).filter(({ c }) => textMatches(query, channelOf(c.sid).code));
+  const found = ranked.filter((c) => textMatches(query, channelOf(c.sid).code));
   const { rows, pager } = usePaged(found, `${query}|${order}`, 48);
   const count = (s: string) => data.channels.filter((c) => noiseState(c) === s).length;
   return (
     <div className="flex flex-col gap-[var(--d-gap)]">
-      <div className="grid grid-cols-2 gap-[var(--d-gap-s)] md:grid-cols-5">
-        <StatTile label={t("tileChannels")} value={ranked.length} hint={t("tileChannelsHint", { hours: data.hours })} />
-        <StatTile label={t("tileDead")} value={count("dead")} tone={count("dead") ? "bad" : "ok"} hint={t("tileDeadHint")} />
-        <StatTile label={t("tileNoisy")} value={count("noisy")} tone={count("noisy") ? "warn" : "ok"} hint={t("tileNoisyHint")} />
-        <StatTile label={t("tilePending")} value={count("pending")} hint={t("tilePendingHint")} />
-        <StatTile label={t("tileNoResponse")} value={noResponse.length} tone={noResponse.length ? "warn" : undefined} hint={t("tileNoResponseHint")} />
-      </div>
+      <FigureStrip
+        label={t("overviewTitle")}
+        items={[
+          { label: t("tileDead"), value: count("dead"), tone: count("dead") ? "bad" : undefined, hint: t("tileDeadHint") },
+          { label: t("tileNoisy"), value: count("noisy"), tone: count("noisy") ? "warn" : undefined, hint: t("tileNoisyHint") },
+          { label: t("tileOk"), value: count("ok"), hint: t("tileOkHint") },
+          ...(count("pending") ? [{ label: t("tilePending"), value: count("pending"), hint: t("tilePendingHint") }] : []),
+        ]}
+      />
       <ListFilter count={ranked.length} value={query} onChange={setQuery} />
-      <ul className="grid gap-2" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(256px, 1fr))" }} aria-label={t("gridLabel")}>
-        {rows.map(({ c, rank }) => (
+      <ul className="grid gap-[var(--d-gap-s)]" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(256px, 1fr))" }} aria-label={t("gridLabel")}>
+        {rows.map((c) => (
           <li key={c.sid}>
-            <ChannelTile c={c} rank={rank} data={data} />
+            <ChannelTile c={c} data={data} />
           </li>
         ))}
       </ul>
-      {ranked.length > 48 && <Pager page={pager.page} pageSize={pager.pageSize} total={pager.total} onPage={pager.onPage} noun={t("tileChannels").toLowerCase()} />}
+      {found.length > 48 && <Pager {...pager} noun={t("channelsNoun")} />}
       {noResponse.length > 0 && (
         <section aria-labelledby="noise-no-response" className="rounded-xl bg-surface p-[min(0.75rem,var(--d-pad))]">
           <h2 id="noise-no-response" className="text-sm font-semibold text-fg">{t("noResponseTitle")}</h2>
@@ -84,7 +80,7 @@ function OverviewBody({ data, order }: { data: Overview; order: SortOrder }) {
   );
 }
 
-function ChannelTile({ c, rank, data }: { c: NoiseChannel; rank: number; data: Overview }) {
+function ChannelTile({ c, data }: { c: NoiseChannel; data: Overview }) {
   const t = useT(noiseMessages);
   const ch = channelOf(c.sid);
   const state = noiseState(c);
@@ -98,7 +94,6 @@ function ChannelTile({ c, rank, data }: { c: NoiseChannel; rank: number; data: O
     >
       <div className="flex items-baseline justify-between gap-2 text-xs">
         <span className="truncate font-mono font-medium text-fg">
-          <span className="mr-1 text-fg-muted">{rank}</span>
           {ch.code}
         </span>
         <span className={`shrink-0 tabular-nums ${state === "dead" ? "text-bad" : state === "noisy" ? "text-warn" : "text-fg-muted"}`}>

@@ -72,7 +72,7 @@ export function overlapsAny(box: Rect, others: Rect[]): boolean {
  * Items are placed in the order given, so put the most important first.
  */
 export function placeLabels(
-  items: { id: string; x: number; y: number; text: string }[],
+  items: { id: string; x: number; y: number; text: string; /** Extra room around the mark, such as a selection ring. */ pad?: number }[],
   width: number,
   height: number,
   opts: { charW?: number; h?: number; marker?: number; scale?: number; obstacles?: Rect[] } = {},
@@ -81,14 +81,15 @@ export function placeLabels(
   const charW = (opts.charW ?? 6.8) * u;
   const lh = (opts.h ?? 15) * u;
   const mk = (opts.marker ?? 11) * u;
-  const placed: Rect[] = [...(opts.obstacles ?? []), ...items.map((p) => ({ x: p.x - mk, y: p.y - mk, w: mk * 2, h: mk * 2 }))];
+  const placed: Rect[] = [...(opts.obstacles ?? []), ...items.map((p) => { const r = mk + (p.pad ?? 0); return { x: p.x - r, y: p.y - r, w: r * 2, h: r * 2 }; })];
   const out = new Map<string, LabelPlacement>();
   for (const p of items) {
     const w = p.text.length * charW + 4 * u;
     let chosen: LabelPlacement = null;
+    const pad = p.pad ?? 0;
     for (const [ring, leader] of [
-      [15 * u, false],
-      [34 * u, true],
+      [15 * u + pad, false],
+      [34 * u + pad, true],
     ] as const) {
       const cands: { x: number; y: number; anchor: "start" | "middle" | "end" }[] = [
         { x: p.x + ring, y: p.y + 4 * u, anchor: "start" },

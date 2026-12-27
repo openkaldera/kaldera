@@ -40,7 +40,7 @@ export function RoomsPanel({ doc, building, addReason }: { doc: NetworkDocument;
   return (
     <Container
       title={t("roomsTitle")}
-      description={t("roomsDescription")}
+      description={rooms.length > 0 ? t("floorPlanDescription") : undefined}
       actions={
         !isRetired(building) ? (
           <Button onClick={() => setAdding(true)} disabled={!!addReason} disabledReason={addReason}>
@@ -55,7 +55,6 @@ export function RoomsPanel({ doc, building, addReason }: { doc: NetworkDocument;
       ) : (
         <div className="grid gap-[var(--d-gap-l)] xl:grid-cols-3">
           <div className="xl:col-span-2">
-            <p className="mb-[var(--d-gap-s)] text-xs text-fg-muted">{t("floorPlanDescription")}</p>
             <FloorPlan rooms={planRooms} assets={planAssets} selectedRoomId={room?.id ?? null} onSelectRoom={setSelected} />
           </div>
           <section aria-live="polite">

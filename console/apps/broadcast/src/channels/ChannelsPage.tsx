@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, FlaskConical, Plus, Settings2, XCircle } from "lucide-react";
+import { clsx } from "clsx";
+import { CheckCircle2, FlaskConical, Settings2, XCircle } from "lucide-react";
 import { useNotify } from "@openkaldera/app-sdk";
-import { Button, Dialog, ErrorState, Field, Flashbar, Input, Loading, PageHeader, PasswordInput, Toggle } from "@openkaldera/ui";
+import { Button, Container, Dialog, ErrorState, Field, Flashbar, Input, Loading, PageHeader, PasswordInput, Toggle } from "@openkaldera/ui";
 import { useChannels, useSaveChannel, useTestChannel } from "../api/hooks";
 import type { Channel } from "../api/schemas";
 import { CHANNEL_FIELDS, fieldProblem, validAddress } from "../model/address";
 import { usePerms } from "../shared/perms";
+import { CHANNEL_HUE, CHANNEL_ICON } from "../shared/ui";
 import { fmt, useBT } from "../text";
-import { ChannelTile } from "./ChannelTile";
+import { ChannelStatus, QuotaMeter } from "./ChannelStatus";
 
 export function ChannelsPage() {
   const t = useBT();
@@ -15,10 +17,11 @@ export function ChannelsPage() {
   const channels = useChannels();
   const [editing, setEditing] = useState<Channel | null>(null);
   const [testing, setTesting] = useState<Channel | null>(null);
+  const allSimulated = !!channels.data?.length && channels.data.every((c) => c.provider === "simulated");
   const canConfigure = perms.can("broadcast.channels.update");
   return (
     <>
-      <PageHeader title={t("channelsTitle")} description={t("channelsDescription")} />
+      <PageHeader title={t("channelsTitle")} />
       {!canConfigure && !perms.pending && (
         <div className="mb-6">
           <Flashbar tone="info" title={t("ownerOnlyTitle")}>
@@ -31,43 +34,42 @@ export function ChannelsPage() {
       ) : channels.isError ? (
         <ErrorState error={channels.error} onRetry={() => channels.refetch()} />
       ) : (
-        <ul className="grid gap-4 md:grid-cols-2">
-          {channels.data.map((c) => (
-            <ChannelTile
-              key={c.id}
-              channel={c}
-              headingLevel={2}
-              footer={
-                <>
-                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line pt-3 text-sm sm:grid-cols-4">
-                    <div>
-                      <dt className="text-xs text-fg-muted">{t("rate")}</dt>
-                      <dd className="tabular-nums text-fg">{t("perMinute", { n: fmt.num(c.rate_per_minute) })}</dd>
+        <Container title={t("channelsHealth")} description={allSimulated ? t("simulatedHint") : undefined} flush>
+          <ul className="divide-y divide-line">
+            {channels.data.map((c) => {
+              const Icon = CHANNEL_ICON[c.id];
+              return (
+                <li key={c.id} className="grid gap-x-8 gap-y-3 px-[var(--d-pad)] py-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-start">
+                  <div className="flex min-w-0 gap-3">
+                    <Icon aria-hidden className="mt-0.5 size-5 shrink-0" style={{ color: CHANNEL_HUE[c.id] }} />
+                    <div className="min-w-0">
+                      <h3 className="type-subheading text-fg">{t(`ch_${c.id}`)}</h3>
+                      <p className="break-words text-xs text-fg-muted">{c.sender || t("noSender")}</p>
+                      {!allSimulated && c.provider === "simulated" && (
+                        <p className="text-xs text-fg-muted" title={t("simulatedHint")}>
+                          {t("simulated")}
+                        </p>
+                      )}
                     </div>
-                    <div>
-                      <dt className="text-xs text-fg-muted">{t("cost")}</dt>
-                      <dd className="tabular-nums text-fg">{c.cost_per_message ? fmt.money(c.cost_per_message, c.currency) : t("free")}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-fg-muted">{t("optInRule")}</dt>
-                      <dd className="text-fg">{c.requires_opt_in ? t("optInRequired") : t("optOutRespected")}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-fg-muted">{t("lastTest")}</dt>
-                      <dd className="text-fg">
-                        {c.last_test ? (
-                          <span className="inline-flex items-center gap-1" title={c.last_test.to}>
-                            {c.last_test.ok ? <CheckCircle2 aria-hidden className="size-3.5 text-ok" /> : <XCircle aria-hidden className="size-3.5 text-bad" />}
-                            {fmt.ago(c.last_test.at)}
-                          </span>
-                        ) : (
-                          "—"
-                        )}
-                      </dd>
-                    </div>
-                  </dl>
+                  </div>
+                  <div className="flex min-w-0 flex-col gap-1.5">
+                    <ChannelStatus channel={c} />
+                    {c.status === "connected" ? <QuotaMeter channel={c} /> : c.status_detail && <p className={clsx("text-xs", c.status === "error" ? "text-bad" : "text-fg-muted")}>{c.status_detail}</p>}
+                  </div>
+                  <ul className="flex flex-col gap-0.5 text-xs text-fg-muted">
+                    <li className="text-sm text-fg">{c.cost_per_message ? t("costEach", { cost: fmt.money(c.cost_per_message, c.currency) }) : t("free")}</li>
+                    <li>
+                      {t("perMinute", { n: fmt.num(c.rate_per_minute) })} · {c.requires_opt_in ? t("optInRequired") : t("optOutRespected")}
+                    </li>
+                    {c.last_test && (
+                      <li className="inline-flex items-center gap-1" title={c.last_test.to}>
+                        {c.last_test.ok ? <CheckCircle2 aria-hidden className="size-3.5 text-ok" /> : <XCircle aria-hidden className="size-3.5 text-bad" />}
+                        {t(c.last_test.ok ? "testedAgo" : "testFailedAgo", { when: fmt.ago(c.last_test.at) })}
+                      </li>
+                    )}
+                  </ul>
                   {canConfigure && (
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-2 lg:justify-end">
                       <Button size="sm" onClick={() => setEditing(c)}>
                         <Settings2 aria-hidden className="size-4" />
                         {c.status === "connected" ? t("configure") : t("setUp")}
@@ -78,18 +80,12 @@ export function ChannelsPage() {
                       </Button>
                     </div>
                   )}
-                </>
-              }
-            />
-          ))}
-          <li className="flex min-w-0 flex-col items-start gap-2 rounded-xl border border-dashed border-fg-subtle/40 p-4 text-sm text-fg-muted">
-            <span className="inline-flex items-center gap-2 font-medium text-fg">
-              <Plus aria-hidden className="size-4" />
-              {t("moreChannelsTitle")}
-            </span>
-            {t("moreChannelsBody")}
-          </li>
-        </ul>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="border-t border-line px-[var(--d-pad)] py-3 text-xs text-fg-muted">{t("moreChannelsBody")}</p>
+        </Container>
       )}
       {editing && <ConfigureDialog channel={editing} onClose={() => setEditing(null)} />}
       {testing && <TestDialog channel={testing} onClose={() => setTesting(null)} />}

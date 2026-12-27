@@ -5,7 +5,7 @@ import { PageHeader } from "@openkaldera/ui";
 import { useBase } from "../content/useContent";
 import { parseMarkdown, summarise } from "../markdown/parse";
 import { messages, type MessageKey } from "../messages";
-import { BackLink, NotFound, WithContent } from "../shared/parts";
+import { NotFound, WithContent } from "../shared/parts";
 import { Reader } from "../shared/Reader";
 
 const ICONS: Record<string, LucideIcon> = { python: Package, edge: Cpu, app: AppWindow };
@@ -59,18 +59,11 @@ export function SdksPage() {
 }
 
 function SdkReader({ id, source }: { id: string; source: string }) {
-  const t = useT(messages);
-  const base = useBase();
   const { title, body } = useSdkText(id, source);
   return (
     <Reader
       blocks={parseMarkdown(source)}
-      header={
-        <>
-          <BackLink to={`${base}/sdks`} label={t("sdksTitle")} />
-          <PageHeader title={title} description={body} />
-        </>
-      }
+      header={<PageHeader title={title} description={body} />}
     />
   );
 }

@@ -36,7 +36,6 @@ export function TemplatesPage() {
     <>
       <PageHeader
         title={t("templatesTitle")}
-        description={t("templatesDescription")}
         actions={
           perms.can("broadcast.templates.update") && (
             <Link to="/broadcast/templates/new" className={buttonClass("primary")}>

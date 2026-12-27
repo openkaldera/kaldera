@@ -1,8 +1,9 @@
 /** Message keys for kinds, hops, states and severities, and words for layers and flag kinds. */
 import { categoryLabel, type AppCategory } from "@openkaldera/app-sdk";
 import type { Hop } from "@openkaldera/sdk";
-import type { Freshness } from "@openkaldera/ui";
+import { shortDuration, type Freshness } from "@openkaldera/ui";
 import { streamHealthMessages } from "../messages";
+import type { HopPart } from "../model";
 
 export type Key = keyof (typeof streamHealthMessages)["en"];
 export type Translate = (k: Key, v?: Record<string, string | number>) => string;
@@ -24,6 +25,11 @@ export const KIND_KEY: Record<string, Key | undefined> = {
 export const HOP_KEY: Record<Hop, Key> = { gateway: "hopGateway", ingest: "hopIngest", archive: "hopArchive" };
 export const LEGEND: Record<Freshness, Key> = { ok: "legendOk", late: "legendLate", stopped: "legendStopped", unknown: "legendUnknown" };
 export const SEV_KEY = { fault: "sevFault", warning: "sevWarning", info: "sevInfo" } as const;
+
+/** A severity this console does not know reads as information. */
+export const severityOf = (s: string): keyof typeof SEV_KEY => (s in SEV_KEY ? (s as keyof typeof SEV_KEY) : "info");
+
+export const hopWord = (t: Translate, p: HopPart): string => (p.age === null ? t("hopNone") : t("hopAge", { time: shortDuration(p.age) }));
 
 /** A flag kind in words ("Flatline"), or the kind itself for one this console does not know yet. */
 export function kindName(t: (k: Key) => string, kind: string): string {

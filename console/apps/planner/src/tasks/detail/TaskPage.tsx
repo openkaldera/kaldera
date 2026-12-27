@@ -2,10 +2,11 @@ import { useState } from "react";
 import { useParams } from "react-router";
 import { BellOff, BellPlus, BookmarkPlus, Pencil, Trash2 } from "lucide-react";
 import { useAppNavigate, useNotify } from "@openkaldera/app-sdk";
-import { Button, ConfirmDialog, EmptyState, ErrorState, errorSummary, IconButton, Loading } from "@openkaldera/ui";
+import { Button, ConfirmDialog, EmptyState, ErrorState, errorSummary, Loading } from "@openkaldera/ui";
 import { useCreateTaskTemplate, useDeleteTask, usePatchTask, useTask, useTasks } from "../../api/client";
 import type { Task } from "../../api/schemas";
 import { PlannerPage } from "../../shared/Frame";
+import { MoreMenu } from "../../shared/menus";
 import { usePT } from "../../shared/text";
 import { useMe, usePermissionsFor } from "../../shared/usePlanner";
 import { TaskFormDialog } from "../TaskForm";
@@ -41,6 +42,11 @@ function TaskDetail({ task }: { task: Task }) {
   const canEdit = perms.can("planner.tasks.update");
   const subtasks = (all.data ?? []).filter((x) => x.parent_id === task.id).length;
   const watching = task.watchers.includes(me);
+  const keepAsTemplate = () =>
+    saveTemplate.mutate(
+      { title: task.title, kind: task.kind, priority: task.priority, description: task.description, checklist: task.checklist.map((c) => c.text), estimate_hours: task.estimate_hours, recurrence: task.recurrence },
+      { onSuccess: () => notify({ type: "success", header: t("templateSaved", { title: task.title }) }), onError: (e) => notify({ type: "error", header: t("templateNotSaved"), content: errorSummary(e) }) },
+    );
 
   return (
     <PlannerPage
@@ -48,31 +54,17 @@ function TaskDetail({ task }: { task: Task }) {
       back={{ path: "tasks", label: t("tasksTitle") }}
       actions={
         <>
-          <IconButton
-            icon={watching ? BellOff : BellPlus}
-            label={watching ? t("unwatch") : t("watch")}
-            onClick={() => patch.mutate({ id: task.id, patch: { watchers: watching ? task.watchers.filter((w) => w !== me) : [...task.watchers, me] } })}
-            disabled={!canEdit}
-            disabledReason={perms.reason("planner.tasks.update")}
-          />
-          {perms.can("planner.tasks.create") && (
-            <IconButton
-              icon={BookmarkPlus}
-              label={t("saveAsTemplate")}
-              loading={saveTemplate.isPending}
-              onClick={() =>
-                saveTemplate.mutate(
-                  { title: task.title, kind: task.kind, priority: task.priority, description: task.description, checklist: task.checklist.map((c) => c.text), estimate_hours: task.estimate_hours, recurrence: task.recurrence },
-                  { onSuccess: () => notify({ type: "success", header: t("templateSaved", { title: task.title }) }), onError: (e) => notify({ type: "error", header: t("templateNotSaved"), content: errorSummary(e) }) },
-                )
-              }
-            />
-          )}
-          <IconButton variant="danger" icon={Trash2} label={t("delete")} onClick={() => setDeleting(true)} disabled={!perms.can("planner.tasks.delete")} disabledReason={perms.reason("planner.tasks.delete")} />
           <Button size="sm" onClick={() => setEditing(true)} disabled={!canEdit} disabledReason={perms.reason("planner.tasks.update")}>
             <Pencil aria-hidden className="size-4" />
             {t("edit")}
           </Button>
+          <MoreMenu
+            items={[
+              ...(canEdit ? [{ key: "watch", label: watching ? t("unwatch") : t("watch"), icon: watching ? BellOff : BellPlus, onSelect: () => patch.mutate({ id: task.id, patch: { watchers: watching ? task.watchers.filter((w) => w !== me) : [...task.watchers, me] } }) }] : []),
+              ...(perms.can("planner.tasks.create") ? [{ key: "template", label: t("saveAsTemplate"), icon: BookmarkPlus, disabled: saveTemplate.isPending, onSelect: keepAsTemplate }] : []),
+              ...(perms.can("planner.tasks.delete") ? [{ key: "delete", label: t("delete"), icon: Trash2, danger: true, onSelect: () => setDeleting(true) }] : []),
+            ]}
+          />
         </>
       }
     >

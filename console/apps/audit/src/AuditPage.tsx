@@ -3,7 +3,7 @@ import { formatRelative, useT } from "@openkaldera/app-sdk";
 import { auditMessages } from "./messages";
 import { ShieldCheck, ShieldAlert } from "lucide-react";
 import { AuditAction, auditActionOptions, auditName, useAuditIntegrity, useAuditPage, useCheckAudit, useDebounced, usePlatformPermissions, type AuditIntegrity } from "@openkaldera/sdk";
-import { Alert, Badge, BarList, Button, Container, DailyBars, dailyCounts, EmptyState, ErrorState, FilterBar, formatDateTime, FormField, Loading, PageHeader, Pager, Select, Status, Table, Tabs, tabId, tally, Td, Th, When } from "@openkaldera/ui";
+import { Alert, Badge, BarList, Button, Container, DailyBars, dailyCounts, EmptyState, ErrorState, FilterBar, formatDateTime, Loading, PageHeader, Pager, Select, Status, Table, Tabs, tabId, tally, Td, Th, When } from "@openkaldera/ui";
 import { useNetwork } from "@openkaldera/registry";
 import { siteLabel, useChangesPage, verifyChain } from "@openkaldera/registry";
 import { useQuery } from "@tanstack/react-query";
@@ -69,31 +69,30 @@ function ChangeLog({ canVerify }: { canVerify: boolean }) {
 
   return (
     <>
-    <Activity
-      title={t("changeActivity")}
-      times={recentEvents.map((e) => e.at)}
-      lists={[
-        { label: t("byKind"), items: tally(recentEvents, (e) => e.kind) },
-        { label: t("byPerson"), items: tally(recentEvents, (e) => e.actor) },
-      ]}
-    />
-    <Container
-      title={t("changeLog")}
-      description={t("everyCreateUpdateTransition")}
-      actions={
-        canVerify ? (
-          verify.isPending ? <Badge>{t("checkingIntegrity")}</Badge> : verify.data?.intact ? (
+    <Container flush>
+      <FilterBar
+        label={t("searchTheChangeLog")}
+        value={query}
+        onChange={setQuery}
+        placeholder={t("searchBySummaryPerson")}
+        count={changes.data.total}
+        actions={
+          !canVerify ? undefined : verify.isPending ? (
+            <Badge>{t("checkingIntegrity")}</Badge>
+          ) : verify.isError ? (
+            <>
+              <span role="alert" className="text-xs font-medium text-bad">{t("checkFailed")}</span>
+              <Button size="sm" loading={verify.isFetching} onClick={() => verify.refetch()}>{t("checkNow")}</Button>
+            </>
+          ) : verify.data.intact ? (
             <Status tone="ok"><ShieldCheck aria-hidden className="size-4" />{t("chainIntact")}</Status>
           ) : (
-            <Status tone="bad"><ShieldAlert aria-hidden className="size-4" />{t("chainBrokenAtEntry", { index: verify.data?.first_broken_index ?? "?" })}</Status>
+            <Status tone="bad"><ShieldAlert aria-hidden className="size-4" />{t("chainBrokenAtEntry", { index: verify.data.first_broken_index ?? "?" })}</Status>
           )
-        ) : undefined
-      }
-      flush
-    >
-      <FilterBar label={t("searchTheChangeLog")} value={query} onChange={setQuery} placeholder={t("searchBySummaryPerson")} count={changes.data.total} />
+        }
+      />
       {rows.length === 0 ? (
-        <EmptyState title={t("noChangesMatch")} description={t("changesAppearHereAs")} />
+        <EmptyState headingLevel={2} title={t("noChangesMatch")} description={t("changesAppearHereAs")} />
       ) : (
         <>
           <Table label={t("changeLog")}>
@@ -113,8 +112,8 @@ function ChangeLog({ canVerify }: { canVerify: boolean }) {
                   <Td>{e.actor}</Td>
                   <Td><span className="type-caption me-1 uppercase">{e.object_type}</span>{label(e.object_id)}</Td>
                   <Td>
-                    <Badge tone={e.kind === "maintenance" ? "warn" : "neutral"}>{e.kind}</Badge>
-                    <span className="ms-2">{e.summary}</span>
+                    {e.summary}
+                    <span className="type-caption block">{e.kind}</span>
                   </Td>
                   <Td mono className="text-fg-muted">{e.hash.slice(0, 10)}</Td>
                 </tr>
@@ -125,6 +124,15 @@ function ChangeLog({ canVerify }: { canVerify: boolean }) {
         </>
       )}
     </Container>
+    <Activity
+      query={recent}
+      capped={(recent.data?.total ?? 0) > recentEvents.length}
+      times={recentEvents.map((e) => e.at)}
+      lists={[
+        { label: t("byKind"), items: tally(recentEvents, (e) => e.kind) },
+        { label: t("byPerson"), items: tally(recentEvents, (e) => e.actor) },
+      ]}
+    />
     </>
   );
 }
@@ -134,30 +142,34 @@ const WINDOW_DAYS = 14;
 /** The start of the activity window, rounded to the hour so the query stays the same between renders. */
 const windowStart = () => new Date(Math.floor(Date.now() / 3_600_000) * 3_600_000 - WINDOW_DAYS * 86_400_000).toISOString();
 
-/** Activity over the last two weeks, with what kinds and who: a summary above each log. */
-function Activity({ title, times, lists, capped = false }: { title: string; times: string[]; capped?: boolean; lists: { label: string; items: { key: string; count: number }[] }[] }) {
+type Recent = { isPending: boolean; isError: boolean; error: unknown; refetch: () => unknown };
+
+/** Activity over the last two weeks, with what kinds and who: a summary under each log. */
+function Activity({ query, times, lists, capped }: { query: Recent; times: string[]; capped: boolean; lists: { label: string; items: { key: string; count: number }[] }[] }) {
   const t = useT(auditMessages);
-  const days = dailyCounts(times, WINDOW_DAYS, Date.now());
   return (
-    <div className="mb-[var(--d-gap-l)] grid gap-[var(--d-gap-l)] lg:grid-cols-[3fr_2fr]">
-      <Container title={title} description={t(capped ? "activityCapped" : "activityHint", { days: WINDOW_DAYS })}>
-        <DailyBars label={title} days={days} />
-      </Container>
-      <Container title={t("whatAndWho")}>
-        {times.length === 0 ? (
-          <p className="text-sm text-fg-muted">{t("activityNone")}</p>
-        ) : (
-          <div className="grid gap-[var(--d-gap)] sm:grid-cols-2 lg:grid-cols-1">
-            {lists.map((l) => (
-              <section key={l.label} aria-label={l.label}>
-                <h3 className="mb-2 text-xs font-semibold text-fg-muted">{l.label}</h3>
-                <BarList label={l.label} items={l.items.map((x) => ({ ...x, label: x.key }))} max={5} />
-              </section>
-            ))}
-          </div>
-        )}
-      </Container>
-    </div>
+    <Container className="mt-[var(--d-gap-l)]" title={t("recentTitle", { days: WINDOW_DAYS })} description={capped ? t("activityCapped") : undefined}>
+      {query.isPending ? (
+        <Loading />
+      ) : query.isError ? (
+        <ErrorState error={query.error} onRetry={() => query.refetch()} />
+      ) : times.length === 0 ? (
+        <p className="text-sm text-fg-muted">{t("activityNone")}</p>
+      ) : (
+        <div className="grid gap-[var(--d-gap-l)] md:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr]">
+          <section className="min-w-0 md:max-xl:col-span-2">
+            <h3 className="mb-2 text-xs font-semibold text-fg-muted">{t("changeActivity")}</h3>
+            <DailyBars label={t("changeActivity")} days={dailyCounts(times, WINDOW_DAYS, Date.now())} />
+          </section>
+          {lists.map((l) => (
+            <section key={l.label} className="min-w-0">
+              <h3 className="mb-2 text-xs font-semibold text-fg-muted">{l.label}</h3>
+              <BarList label={l.label} items={l.items.map((x) => ({ ...x, label: x.key }))} max={5} />
+            </section>
+          ))}
+        </div>
+      )}
+    </Container>
   );
 }
 
@@ -232,29 +244,17 @@ function ActivityLog({ canVerify }: { canVerify: boolean }) {
   return (
     <>
       {integrity.data?.status === "broken" && <IntegrityProblems check={integrity.data} />}
-      <Activity
-        title={t("changeActivity")}
-        capped={(recent.data?.total ?? 0) > recentEvents.length}
-        times={recentEvents.map((e) => e.at)}
-        lists={[
-          service ? { label: t("byAction"), items: tally(recentEvents, (e) => e.action) } : { label: t("byService"), items: tally(recentEvents, (e) => name(e.service)) },
-          { label: t("byPerson"), items: tally(recentEvents, (e) => auditName(e.actor)) },
-        ]}
-      />
-      <Container title={t("allActivityTitle")} description={t("allActivityHint")} actions={<Integrity check={integrity.data} />} flush>
-        <div className="flex flex-wrap items-end gap-[var(--d-gap)] px-[var(--d-pad)] py-[min(0.75rem,var(--d-pad))]">
-          <FormField label={t("service")}>
-            <Select value={service} onChange={(e) => filter(() => { setService(e.target.value); setActor(""); setAction(""); })} options={options(t("anyService"), services, name)} />
-          </FormField>
-          <FormField label={t("who")}>
-            <Select value={actor} onChange={(e) => filter(() => setActor(e.target.value))} options={options(t("anyActor"), actors, auditName)} />
-          </FormField>
-          <FormField label={t("action")}>
-            <Select value={action} onChange={(e) => filter(() => setAction(e.target.value))} options={auditActionOptions(actions, t("anyAction"))} />
-          </FormField>
+      <Container flush>
+        <div className="flex flex-wrap items-center gap-[var(--d-gap-s)] px-[var(--d-pad)] py-[min(0.75rem,var(--d-pad))]">
+          <Select width="auto" aria-label={t("service")} value={service} onChange={(e) => filter(() => { setService(e.target.value); setActor(""); setAction(""); })} options={options(t("anyService"), services, name)} />
+          <Select width="auto" aria-label={t("who")} value={actor} onChange={(e) => filter(() => setActor(e.target.value))} options={options(t("anyActor"), actors, auditName)} />
+          <Select width="auto" aria-label={t("action")} value={action} onChange={(e) => filter(() => setAction(e.target.value))} options={auditActionOptions(actions, t("anyAction"))} />
+          <div className="sm:ms-auto">
+            <Integrity check={integrity.data} />
+          </div>
         </div>
         {total === 0 ? (
-          <EmptyState title={t("noActivityMatch")} description={t("activityAppears")} />
+          <EmptyState headingLevel={2} title={t("noActivityMatch")} description={t("activityAppears")} />
         ) : (
           <>
             <Table label={t("allActivityTitle")}>
@@ -288,6 +288,15 @@ function ActivityLog({ canVerify }: { canVerify: boolean }) {
           </>
         )}
       </Container>
+      <Activity
+        query={recent}
+        capped={(recent.data?.total ?? 0) > recentEvents.length}
+        times={recentEvents.map((e) => e.at)}
+        lists={[
+          service ? { label: t("byAction"), items: tally(recentEvents, (e) => e.action) } : { label: t("byService"), items: tally(recentEvents, (e) => name(e.service)) },
+          { label: t("byPerson"), items: tally(recentEvents, (e) => auditName(e.actor)) },
+        ]}
+      />
     </>
   );
 }

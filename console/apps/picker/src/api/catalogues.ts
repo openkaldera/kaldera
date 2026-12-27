@@ -112,6 +112,7 @@ export function useCatalogues(archived = false) {
   return useQuery({
     queryKey: ckeys.list(archived),
     queryFn: async () => (await apiFetch(`${BASE}/catalogues${archived ? "?archived=true" : ""}`, listBody)).catalogues,
+    placeholderData: keepPreviousData,
     staleTime: 60_000,
   });
 }

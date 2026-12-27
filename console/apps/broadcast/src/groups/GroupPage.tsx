@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { clsx } from "clsx";
-import { Megaphone, Pencil, Search, Trash2, UserMinus, UserPlus, Users } from "lucide-react";
+import { Megaphone, MoreHorizontal, Pencil, Search, Trash2, UserMinus, UserPlus, Users } from "lucide-react";
 import { formatNumber, useNotify } from "@openkaldera/app-sdk";
-import { Badge, Button, buttonClass, Checkbox, ConfirmDialog, Container, Dialog, EmptyState, ErrorState, IconButton, inputClass, Loading, PageHeader, Pager, usePaged } from "@openkaldera/ui";
+import { Badge, Button, buttonClass, Checkbox, ConfirmDialog, Container, Dialog, EmptyState, ErrorState, IconButton, inputClass, Loading, Menu, PageHeader, Pager, usePaged } from "@openkaldera/ui";
 import { useBatchGroups, useContacts, useDeleteGroup, useGroups, useOrganisations } from "../api/hooks";
 import type { Contact, Group } from "../api/schemas";
 import { ReachIcons, ReachStrip } from "../contacts/consent";
@@ -55,6 +55,14 @@ export function GroupPage() {
     <>
       <PageHeader
         title={g.display_name}
+        meta={
+          <>
+            <GroupDot colour={g.colour} className="size-3.5" />
+            <Badge tone={g.kind === "dynamic" ? "info" : "neutral"}>{t(g.kind === "dynamic" ? "kindSegment" : "kindList")}</Badge>
+            <span>{formatNumber(members.length)} {t("membersWord", { count: members.length })}</span>
+            {g.kind === "dynamic" && g.rules && <span className="text-fg">{ruleText(g.rules)}</span>}
+          </>
+        }
         description={g.description || undefined}
         actions={
           <>
@@ -77,21 +85,14 @@ export function GroupPage() {
               </Button>
             )}
             {perms.can("broadcast.contacts.delete") && (
-              <Button variant="danger" onClick={() => setDeleting(true)}>
-                <Trash2 aria-hidden className="size-4" />
-                {t("delete")}
-              </Button>
+              <Menu label={t("moreActions")} className={buttonClass("ghost", "md", true)} items={[{ key: "delete", label: t("delete"), icon: Trash2, danger: true, onSelect: () => setDeleting(true) }]}>
+                <MoreHorizontal aria-hidden className="size-4" />
+              </Menu>
             )}
           </>
         }
       />
-      <div className="-mt-2 mb-5 flex flex-wrap items-center gap-3">
-        <GroupDot colour={g.colour} className="size-3.5" />
-        <Badge tone={g.kind === "dynamic" ? "info" : "neutral"}>{t(g.kind === "dynamic" ? "kindSegment" : "kindList")}</Badge>
-        <span className="text-sm text-fg-muted">{formatNumber(members.length)} {t("membersWord", { count: members.length })}</span>
-        {g.kind === "dynamic" && g.rules && <span className="text-sm text-fg">{ruleText(g.rules)}</span>}
-      </div>
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid grid-cols-1 items-start gap-[var(--d-gap)] xl:grid-cols-[minmax(0,1fr)_22rem]">
         <Container title={t("membersTitle")} description={g.kind === "dynamic" ? t("segmentMembersNote") : undefined} flush>
           {members.length === 0 ? (
             <EmptyState icon={Users} title={t("noMembers")} description={g.kind === "dynamic" ? t("noMembersSegment") : t("noMembersBody")} />
@@ -115,7 +116,7 @@ export function GroupPage() {
           {members.length > 0 && <Pager {...pager} noun={t("contactsNoun")} />}
         </Container>
         {members.length > 0 && (
-          <Container title={t("reachTitle")} className="max-xl:order-first">
+          <Container title={t("reachTitle")}>
             <ReachStrip contacts={members} />
           </Container>
         )}

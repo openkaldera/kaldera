@@ -3,7 +3,6 @@ import { useSearchParams } from "react-router";
 import { Clock, Download, SlidersHorizontal, X } from "lucide-react";
 import { downloadSegment, uniqueSegments, useMediaPages, useMediaUsage, type MediaStream, type Segment } from "@openkaldera/sdk";
 import { Button, Drawer, EmptyState, ErrorState, Loading } from "@openkaldera/ui";
-import { camFromSids, liveHref } from "../links";
 import { useCams, useWide } from "../shared/hooks";
 import { Viewer } from "../shared/Viewer";
 import { Workspace } from "../shared/Workspace";
@@ -37,15 +36,11 @@ export function GalleryPage() {
   const set = useCallback((patch: Partial<GalleryQuery>) => setParams((prev) => writeQuery(prev, patch), { replace: true }), [setParams]);
   const invalid = Date.parse(win.from) >= Date.parse(win.to);
 
-  const liveCam = camFromSids(streams.map((s) => s.sid), data.cams);
-  const hrefs = { live: liveHref(liveCam?.key ?? null, q.at), wall: "", gallery: `gallery?${params}` };
   const filters = (stacked: boolean) => <Filters all={all} q={q} win={win} stacked={stacked} onChange={set} />;
 
   return (
     <Workspace
       title={t("galleryTitle")}
-      view="gallery"
-      hrefs={hrefs}
       actions={
         wide ? (
           filters(false)

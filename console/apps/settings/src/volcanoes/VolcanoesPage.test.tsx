@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ShellContext, type ShellContextValue } from "@openkaldera/app-sdk";
@@ -13,6 +13,7 @@ const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { sta
 const DOC = { display_name: "Volcano One", timezone: "UTC", stations: ["XX.A"], location: { summit: { lat: 1, lon: 2, elevation_m: 3000 }, radius_km: 20 }, noise: { enabled: false } } as VolcanoDoc;
 let puts: { doc: VolcanoDoc }[];
 let scopes: string[];
+let client: QueryClient;
 
 beforeEach(() => {
   setToken("test");
@@ -41,8 +42,9 @@ afterEach(() => {
 
 async function mount(path = "/settings/volcanoes") {
   const shell = { app: { id: "settings", basePath: "/settings" }, user: { subject: "r@x", principal: "user:r@x" }, navigate: vi.fn(), notify: vi.fn() } as unknown as ShellContextValue;
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={client}>
       <ShellContext.Provider value={shell}>
         <MemoryRouter initialEntries={[path]}>
           <VolcanoesPage />
@@ -98,6 +100,19 @@ describe("volcano settings topics", () => {
     fireEvent.click(within(screen.getByRole("navigation", { name: "Volcanoes" })).getByRole("button", { name: "Volcano v1" }));
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(name().value).toBe("Volcano v1");
+  });
+
+  it("keeps a hazard map being drawn when its volcano's settings are removed", async () => {
+    scopes = ["v1", "v2"];
+    await mount("/settings/volcanoes?section=hazards");
+    fireEvent.change(await screen.findByLabelText("Map name"), { target: { value: "Drawn" } });
+    scopes = ["v2"];
+    await act(() => client.refetchQueries());
+    expect(await screen.findByText(/settings of v1 were removed/)).toBeTruthy();
+    expect((screen.getByLabelText("Map name") as HTMLInputElement).value).toBe("Drawn");
+    fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Volcano One" })).toBeTruthy());
+    expect(screen.queryByText(/settings of v1 were removed/)).toBeNull();
   });
 
   it("opens the topic in the address, and the first one for an unknown topic", async () => {

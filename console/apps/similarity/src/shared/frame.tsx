@@ -56,7 +56,7 @@ export function Panel({ title, actions, children, id, className }: { title: stri
   return (
     <section aria-labelledby={id} className={`min-w-0 rounded-xl bg-surface p-[min(0.75rem,var(--d-pad))] ${className ?? ""}`}>
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id={id} className="type-heading text-fg">
+        <h2 id={id} className="type-heading min-w-0 flex-[1_1_10rem] text-fg">
           {title}
         </h2>
         <div data-figure-actions className="flex flex-wrap items-center gap-2 empty:hidden">
@@ -123,6 +123,3 @@ export function newDetections<D extends { time: string }>(memberTimes: string[],
   }
   return out;
 }
-
-export const FAMILY_COLORS = ["var(--c-accent)", "var(--c-teal)", "var(--c-warn)", "var(--c-info)", "var(--c-bad)", "var(--c-ok)"];
-export const familyColor = (i: number) => FAMILY_COLORS[i % FAMILY_COLORS.length]!;

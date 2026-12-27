@@ -90,7 +90,8 @@ export function LiveStrip({
     const opts: uPlot.Options = {
       width,
       // The same padding on every strip, so a time label at the right edge does not narrow only the bottom one.
-      padding: [8, 16, 0, 0],
+      // Room below for half of the lowest amplitude label.
+      padding: [8, 16, compact ? 0 : 6, 0],
       height: height + axisHeight,
       series: [
         {},

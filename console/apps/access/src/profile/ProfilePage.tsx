@@ -21,18 +21,20 @@ export function ProfilePage() {
   const email = me.data.subject;
   return (
     <>
-      <PageHeader title={t("profileTitle")} description={t("profileDescription")} />
+      <PageHeader title={t("profileTitle")} />
       {me.data.kind !== "user" ? (
         <Container>
           <p className="text-sm text-fg-muted">{t("profileTokenSession")}</p>
         </Container>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <PictureCard email={email} version={me.data.avatar_version} />
-          <NameCard email={email} name={me.data.display_name ?? ""} />
-          <div className="lg:col-span-2">
-            <PasswordCard />
-          </div>
+        <div className="grid grid-cols-1 gap-[var(--d-gap-l)] lg:grid-cols-2">
+          <Container title={t("profileYou")}>
+            <div className="flex flex-col gap-5">
+              <Picture email={email} version={me.data.avatar_version} />
+              <NameForm email={email} name={me.data.display_name ?? ""} />
+            </div>
+          </Container>
+          <PasswordCard />
           <div className="lg:col-span-2">
             <SecurityCard />
           </div>
@@ -42,7 +44,7 @@ export function ProfilePage() {
   );
 }
 
-function PictureCard({ email, version }: { email: string; version?: number | null }) {
+function Picture({ email, version }: { email: string; version?: number | null }) {
   const t = useT(accessMessages);
   const set = useSetMyAvatar();
   const remove = useRemoveMyAvatar();
@@ -64,7 +66,7 @@ function PictureCard({ email, version }: { email: string; version?: number | nul
   };
 
   return (
-    <Container title={t("pictureTitle")} description={t("pictureDescription")}>
+    <div>
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -72,10 +74,10 @@ function PictureCard({ email, version }: { email: string; version?: number | nul
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
-        className={`flex flex-wrap items-center gap-5 rounded-lg border-2 border-dashed p-4 ${dragging ? "border-accent bg-accent-soft" : "border-transparent"}`}
+        className={`flex flex-wrap items-center gap-5 rounded-lg ${dragging ? "bg-accent-soft outline-2 outline-dashed outline-accent" : ""}`}
       >
-        <Avatar email={email} version={version} size={96} />
-        <div className="flex flex-col gap-2">
+        <Avatar email={email} version={version} size={80} />
+        <div className="flex min-w-48 flex-1 flex-col gap-2">
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => input.current?.click()} loading={set.isPending}>
               {!set.isPending && <ImageUp aria-hidden className="size-4" />}
@@ -88,7 +90,9 @@ function PictureCard({ email, version }: { email: string; version?: number | nul
               </Button>
             )}
           </div>
-          <p className="text-xs text-fg-muted">{t("pictureHint")}</p>
+          <p className="type-measure text-xs text-fg-muted">
+            {t("pictureHint")} {t("pictureDescription")}
+          </p>
         </div>
         <input
           ref={input}
@@ -108,7 +112,7 @@ function PictureCard({ email, version }: { email: string; version?: number | nul
           {error}
         </p>
       )}
-    </Container>
+    </div>
   );
 }
 
@@ -135,7 +139,7 @@ function PasswordCard() {
   );
 }
 
-function NameCard({ email, name }: { email: string; name: string }) {
+function NameForm({ email, name }: { email: string; name: string }) {
   const t = useT(accessMessages);
   const rename = useRenameMe();
   const [value, setValue] = useState(name);
@@ -146,22 +150,20 @@ function NameCard({ email, name }: { email: string; name: string }) {
     rename.mutate(value.trim(), { onSuccess: () => setSaved(true) });
   };
   return (
-    <Container title={t("nameTitle")} description={t("nameDescription")}>
-      <form onSubmit={submit} className="flex flex-col gap-4">
-        <Field label={t("displayName")} hint={t("displayNameHint")}>
-          <input className={inputClass} value={value} maxLength={120} onChange={(e) => { setValue(e.target.value); setSaved(false); }} />
-        </Field>
-        <Field label={t("email")} hint={t("emailFixed")}>
-          <input className={inputClass} value={email} disabled />
-        </Field>
-        <div className="flex items-center gap-3">
-          <Button type="submit" variant="primary" disabled={value.trim() === name} loading={rename.isPending}>
-            {t("saveName")}
-          </Button>
-          {saved && <span role="status" className="text-sm text-ok">{t("nameSaved")}</span>}
-        </div>
-        {rename.error && <ErrorState error={rename.error} />}
-      </form>
-    </Container>
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <Field label={t("displayName")} hint={t("displayNameHint")}>
+        <input className={inputClass} value={value} maxLength={120} onChange={(e) => { setValue(e.target.value); setSaved(false); }} />
+      </Field>
+      <Field label={t("email")} hint={t("emailFixed")}>
+        <input className={inputClass} value={email} disabled />
+      </Field>
+      <div className="flex items-center gap-3">
+        <Button type="submit" variant="primary" disabled={value.trim() === name} loading={rename.isPending}>
+          {t("saveName")}
+        </Button>
+        {saved && <span role="status" className="text-sm text-ok">{t("nameSaved")}</span>}
+      </div>
+      {rename.error && <ErrorState error={rename.error} />}
+    </form>
   );
 }

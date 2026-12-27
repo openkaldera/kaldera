@@ -5,7 +5,7 @@ import { AudioWaveform, Pencil } from "lucide-react";
 import { displayZone, useNotify, zoneName } from "@openkaldera/app-sdk";
 import { useRecordVolcano } from "@openkaldera/registry";
 import { fetchSeries, toColumns, useStreams } from "@openkaldera/sdk";
-import { Button, Dialog, ErrorState, Field, Input, Loading, Select, Textarea } from "@openkaldera/ui";
+import { Button, Dialog, ErrorState, Field, FigureStrip, Input, Loading, Pager, Select, Textarea, usePaged } from "@openkaldera/ui";
 import { useCreateTemplate, useFamily, useMatrix, usePatchFamily, useRate, useWaveforms } from "../api/client";
 import type { Family, RateSeries } from "../api/schemas";
 import { familyName, LABEL, num, Panel, short, SimPage, TEMPLATES, useSimPermissions, useST, useVolcano, when } from "../shared/frame";
@@ -53,7 +53,7 @@ export function FamilyPage() {
     if (!f) return <Loading label={t("loading")} />;
     return (
       <div className="flex flex-col gap-[var(--d-gap)]">
-        <Facts f={f} />
+        <Facts f={f} windowH={volcano?.settings.alarm.window_h ?? null} />
         <div className="grid items-start gap-[var(--d-gap)] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <Waves id={f.id} />
           <Panel id="sm-matrix" title={t("matrixTitle")}>
@@ -66,40 +66,35 @@ export function FamilyPage() {
     );
   })();
   return (
-    <SimPage title={f ? familyName(f) : t("familyTitle")} description={f ? (f.note || t("familyDescription", { n: f.size, cc: num(f.mean_cc, 2) })) : undefined} actions={actions}>
-      <p className="-mt-2 mb-[var(--d-gap-s)] text-sm">
-        <Link to={`/similarity?volcano=${encodeURIComponent(volcano?.id ?? "")}`} className="text-link hover:underline">
-          {t("backToFamilies")}
-        </Link>
-      </p>
+    <SimPage title={f ? familyName(f) : t("familyTitle")} description={f?.note || undefined} actions={actions}>
       {body}
       {editing && f && <LabelDialog f={f} onClose={() => setEditing(false)} />}
     </SimPage>
   );
 }
 
-function Facts({ f }: { f: Family }) {
+function Facts({ f, windowH }: { f: Family; windowH: number | null }) {
   const t = useST();
-  const items: [string, string][] = [
-    [t("factSize"), String(f.size)],
-    [t("factSpan", { zone: zoneName(displayZone()) }), f.first && f.last ? `${short(f.first)} – ${short(f.last)}` : "—"],
-    [t("factMeanCc"), num(f.mean_cc, 3)],
-    [t("factMagnitude"), f.magnitude ? `${num(f.magnitude.min, 1)} – ${num(f.magnitude.max, 1)}` : "—"],
-    [t("factRate"), f.rate ? t("factRateValue", { n: f.rate.recent, thr: num(f.rate.threshold, 0) }) : "—"],
-    [t("factMaster"), f.master],
-  ];
+  const firing = !!f.rate?.firing;
   return (
-    <dl className="grid grid-cols-2 gap-x-[var(--d-gap-l)] gap-y-2 rounded-xl bg-surface p-[min(0.75rem,var(--d-pad))] sm:grid-cols-3 xl:grid-cols-[auto_minmax(0,1.6fr)_auto_auto_auto_minmax(0,2fr)]">
-      {items.map(([k, v]) => (
-        <div key={k} className="min-w-0">
-          <dt className="text-xs text-fg-muted">{k}</dt>
-          <dd className={`truncate text-sm tabular-nums ${k === t("factRate") && f.rate?.firing ? "font-semibold text-warn" : "text-fg"}`}>{v}</dd>
-        </div>
-      ))}
-      {f.merged_into && (
-        <div className="col-span-full text-sm text-fg-muted">{t("mergedInto", { id: f.merged_into, when: when(f.ended_at) })}</div>
-      )}
-    </dl>
+    <>
+      <FigureStrip
+        items={[
+          {
+            label: windowH === null ? t("factRate") : t("colRecent", { h: windowH }),
+            value: f.rate ? String(f.rate.recent) : "—",
+            unit: f.rate ? t("eventsUnit") : undefined,
+            hint: f.rate ? `${t("rateAgainst", { thr: num(f.rate.threshold, 1), base: num(f.rate.baseline, 1) })}${firing ? ` · ${t("speedingUp")}` : ""}` : undefined,
+            tone: firing ? "warn" : "neutral",
+            lead: true,
+          },
+          { label: t("factSize"), value: String(f.size), hint: f.first && f.last ? `${short(f.first)} – ${short(f.last)} ${zoneName(displayZone())}` : undefined },
+          { label: t("factMeanCc"), value: num(f.mean_cc, 3), hint: t("masterIs", { id: f.master }) },
+          { label: t("factMagnitude"), value: f.magnitude ? `${num(f.magnitude.min, 1)} – ${num(f.magnitude.max, 1)}` : "—" },
+        ]}
+      />
+      {f.merged_into && <p className="text-sm text-fg-muted">{t("mergedInto", { id: f.merged_into, when: when(f.ended_at) })}</p>}
+    </>
   );
 }
 
@@ -173,7 +168,8 @@ function RatePanel({ id }: { id: string }) {
     lanes.push({
       id: "count",
       label: t("laneCount", { bin: t(`bin_${r.bin}` as "bin_hour") }),
-      height: 70,
+      range: ["0", String(peak)],
+      height: 90,
       aria: t("laneCountAria", { n: total, d: dtotal, bin: t(`bin_${r.bin}` as "bin_hour") }),
       draw: (x, _w, h) =>
         r.counts.map((c, i) => {
@@ -196,7 +192,8 @@ function RatePanel({ id }: { id: string }) {
     lanes.push({
       id: "amp",
       label: t("laneAmplitude"),
-      height: 70,
+      range: amps.length ? [num(Math.min(...amps), 0), num(Math.max(...amps), 0)] : undefined,
+      height: 90,
       aria: t("laneAmplitudeAria", { n: amps.length, lo: num(10 ** lo, 1), hi: num(10 ** hi, 1) }),
       draw: (x, _w, h) =>
         r.points.map((p, i) =>
@@ -220,7 +217,8 @@ function RatePanel({ id }: { id: string }) {
       lanes.push({
         id: "rsam",
         label: t("laneRsam"),
-        height: 70,
+        range: ["0", num(max, 0)],
+        height: 90,
         aria: t("laneRsamAria", { max: num(max, 0) }),
         draw: (x, _w, h) => <path d={envelopePath(c.t, c.min, c.max, x, (v) => h - 2 - (v / (max || 1)) * (h - 6))} fill="var(--c-fg-muted)" fillOpacity={0.35} stroke="var(--c-fg-muted)" strokeWidth={0.8} />,
       });
@@ -259,12 +257,13 @@ function RatePanel({ id }: { id: string }) {
 
 function Members({ f, volcano }: { f: Family; volcano: string }) {
   const t = useST();
+  const { rows, pager } = usePaged(f.members, f.id, 25);
   return (
     <Panel id="sm-members" title={t("membersTitle", { n: f.members.length })}>
-      <div className="max-h-96 overflow-auto">
+      <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <caption className="sr-only">{t("membersTitle", { n: f.members.length })}</caption>
-          <thead className="sticky top-0 bg-surface text-xs text-fg-muted">
+          <thead className="border-b border-line text-xs text-fg-muted">
             <tr>
               <th className="px-2 py-1 text-start font-normal">{t("colTime", { zone: zoneName(displayZone()) })}</th>
               <th className="px-2 py-1 text-start font-normal">{t("colType")}</th>
@@ -272,28 +271,27 @@ function Members({ f, volcano }: { f: Family; volcano: string }) {
               <th className="px-2 py-1 text-end font-normal">{t("colCcMaster")}</th>
               <th className="px-2 py-1 text-end font-normal">{t("colDepth")}</th>
               <th className="px-2 py-1 text-start font-normal">{t("colStations")}</th>
-              <th className="px-2 py-1 text-start font-normal">{t("colEvent")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line/60">
-            {f.members.map((m) => (
+            {rows.map((m) => (
               <tr key={m.id}>
-                <td className="px-2 py-0.5 whitespace-nowrap">{when(m.time)}</td>
-                <td className="px-2 py-0.5">{m.type}</td>
-                <td className="px-2 py-0.5 text-end tabular-nums">{num(m.magnitude, 1)}</td>
-                <td className="px-2 py-0.5 text-end tabular-nums">{m.id === f.master ? t("master") : num(m.cc_to_master, 3)}</td>
-                <td className="px-2 py-0.5 text-end tabular-nums">{num(m.depth_km, 1)}</td>
-                <td className="px-2 py-0.5 text-xs">{m.stations.join(", ")}</td>
-                <td className="px-2 py-0.5">
-                  <Link to={`/seismic/picker?event=${encodeURIComponent(m.id)}&volcano=${encodeURIComponent(volcano)}`} className="font-mono text-xs text-link hover:underline">
-                    {m.id}
+                <td className="px-2 py-1 whitespace-nowrap">
+                  <Link to={`/seismic/picker?event=${encodeURIComponent(m.id)}&volcano=${encodeURIComponent(volcano)}`} title={m.id} className="tabular-nums text-link hover:underline">
+                    {when(m.time)}
                   </Link>
                 </td>
+                <td className="px-2 py-1">{m.type}</td>
+                <td className="px-2 py-1 text-end tabular-nums">{num(m.magnitude, 1)}</td>
+                <td className="px-2 py-1 text-end tabular-nums">{m.id === f.master ? t("master") : num(m.cc_to_master, 3)}</td>
+                <td className="px-2 py-1 text-end tabular-nums">{num(m.depth_km, 1)}</td>
+                <td className="px-2 py-1 text-xs">{m.stations.join(", ")}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {f.members.length > 25 && <Pager {...pager} noun={t("eventsUnit")} />}
     </Panel>
   );
 }

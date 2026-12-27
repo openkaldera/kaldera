@@ -112,8 +112,7 @@ export function Editor({
             </Button>
           </Flashbar>
         )}
-        {camera.error && <Flashbar tone="warn" title={t("problemTitle")}>{camera.error}</Flashbar>}
-        <p className="text-sm text-fg-muted">{t("editHint")}</p>
+        {can && <p className="text-sm text-fg-muted">{t("editHint")}</p>}
 
         <section aria-label={t("baselineTitle")} className="grid gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -123,7 +122,7 @@ export function Editor({
             </Button>
           </div>
           {bl ? (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {(["x0", "y0", "x1", "y1", "search"] as const).map((k) => (
                 <Num key={k} pct label={t(`b_${k}`)} step="0.1" value={bl[k]} disabled={off} onChange={(v) => set({ baseline: { ...bl, [k]: Math.max(0, Math.min(1, v)) } })} />
               ))}
@@ -142,12 +141,12 @@ export function Editor({
             </Button>
           </div>
           {drawing && <p className="text-sm text-accent">{t("drawHint")}</p>}
-          {draft.rois.length === 0 ? <p className="text-sm text-fg-muted">{t("noRois")}</p> : <RoiTable rois={draft.rois} off={off} t={t} setRoi={setRoi} remove={(i) => set({ rois: draft.rois.filter((_, j) => j !== i) })} />}
+          {draft.rois.length === 0 ? <p className="text-sm text-fg-muted">{t("noRois")}</p> : <RoiFields rois={draft.rois} off={off} t={t} setRoi={setRoi} remove={(i) => set({ rois: draft.rois.filter((_, j) => j !== i) })} />}
         </section>
 
         <section aria-label={t("geometryTitle")} className="grid gap-2">
           <h3 className="type-subheading text-fg">{t("geometryTitle")}</h3>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3">
             <Field label={t("f_label")}>
               <Input value={draft.label} maxLength={80} disabled={off} onChange={(e) => set({ label: e.target.value })} />
             </Field>
@@ -172,7 +171,7 @@ export function Editor({
 
         <section aria-label={t("levelsTitle")} className="grid gap-2">
           <h3 className="type-subheading text-fg">{t("levelsTitle")}</h3>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3">
             {(["change", "min_changed", "glow", "min_hot_px"] as const).map((k) => (
               <Num key={k} label={t(`f_${k}`)} step={k === "min_changed" ? "0.001" : "1"} value={draft.levels[k]} disabled={off} onChange={(v) => levels(k, v)} />
             ))}
@@ -210,71 +209,44 @@ export function Editor({
   );
 }
 
-function RoiTable({ rois, off, t, setRoi, remove }: { rois: Roi[]; off: boolean; t: T; setRoi: (i: number, p: Partial<Roi>) => void; remove: (i: number) => void }) {
-  const head = "px-1 py-1.5 text-start font-normal";
+function RoiFields({ rois, off, t, setRoi, remove }: { rois: Roi[]; off: boolean; t: T; setRoi: (i: number, p: Partial<Roi>) => void; remove: (i: number) => void }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[40rem] text-sm">
-        <thead className="text-xs text-fg-muted">
-          <tr>
-            <th className={head}>{t("roiId")}</th>
-            <th className={head}>{t("roiName")}</th>
-            <th className={head}>{t("roiKind")}</th>
-            {(["x", "y", "w", "h"] as const).map((k) => (
-              <th key={k} className={head}>
-                {t(`roi_${k}`)} (%)
-              </th>
-            ))}
-            <th className={head}>
-              <span className="sr-only">{t("remove")}</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rois.map((r, i) => {
-            const name = r.name || r.id;
-            return (
-              <tr key={i} className="border-t border-line">
-                <td className="p-1">
-                  <Input aria-label={t("roiField", { name, field: t("roiId") })} className="w-20" value={r.id} disabled={off} onChange={(e) => setRoi(i, { id: e.target.value })} />
-                </td>
-                <td className="p-1">
-                  <Input aria-label={t("roiField", { name, field: t("roiName") })} className="min-w-0" value={r.name} maxLength={60} disabled={off} onChange={(e) => setRoi(i, { name: e.target.value })} />
-                </td>
-                <td className="p-1">
-                  <Select
-                    aria-label={t("roiField", { name, field: t("roiKind") })}
-                    options={(["rockfall", "incandescence"] as const).map((k) => ({ value: k, label: t(`kind_${k}`) }))}
-                    value={r.kind}
-                    disabled={off}
-                    onChange={(e) => setRoi(i, { kind: e.target.value as Roi["kind"] })}
-                  />
-                </td>
-                {(["x", "y", "w", "h"] as const).map((k) => (
-                  <td key={k} className="p-1">
-                    <Input
-                      aria-label={t("roiField", { name, field: t(`roi_${k}`) })}
-                      className="w-20"
-                      type="number"
-                      inputMode="decimal"
-                      step="0.1"
-                      value={toPct(r[k])}
-                      disabled={off}
-                      onChange={(e) => setRoi(i, { [k]: Math.max(0, Math.min(1, numOr(e.target.value, toPct(r[k])) / 100)) })}
-                    />
-                  </td>
-                ))}
-                <td className="p-1 text-end">
-                  <Button size="sm" variant="ghost" iconOnly disabled={off} aria-label={t("removeRoi", { name })} onClick={() => remove(i)}>
-                    <Trash2 aria-hidden className="size-4" />
-                  </Button>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <ul className="grid gap-2">
+      {rois.map((r, i) => {
+        const name = r.name || r.id;
+        const label = (field: string) => t("roiField", { name, field });
+        const cell = "grid gap-1 text-xs text-fg-muted";
+        return (
+          <li key={i} className="grid gap-2 rounded-lg bg-surface-2 p-3">
+            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2">
+              <Input aria-label={label(t("roiName"))} value={r.name} maxLength={60} disabled={off} onChange={(e) => setRoi(i, { name: e.target.value })} />
+              <Select
+                aria-label={label(t("roiKind"))}
+                options={(["rockfall", "incandescence"] as const).map((k) => ({ value: k, label: t(`kind_${k}`) }))}
+                value={r.kind}
+                disabled={off}
+                onChange={(e) => setRoi(i, { kind: e.target.value as Roi["kind"] })}
+              />
+              <Button size="sm" variant="ghost" iconOnly disabled={off} aria-label={t("removeRoi", { name })} onClick={() => remove(i)}>
+                <Trash2 aria-hidden className="size-4" />
+              </Button>
+            </div>
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+              <div className={cell}>
+                <span aria-hidden>{t("roiId")}</span>
+                <Input aria-label={label(t("roiId"))} value={r.id} disabled={off} onChange={(e) => setRoi(i, { id: e.target.value })} />
+              </div>
+              {(["x", "y", "w", "h"] as const).map((k) => (
+                <div key={k} className={cell}>
+                  <span aria-hidden>{t(`roi_${k}`)} (%)</span>
+                  <Input aria-label={label(t(`roi_${k}`))} type="number" inputMode="decimal" step="0.1" value={toPct(r[k])} disabled={off} onChange={(e) => setRoi(i, { [k]: Math.max(0, Math.min(1, numOr(e.target.value, toPct(r[k])) / 100)) })} />
+                </div>
+              ))}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -318,7 +290,7 @@ export function StartTracking({ sid, label, thermal, volcanoes, can, reason }: {
   const [kind, setKind] = useState<CameraBody["kind"]>(thermal ? "thermal" : "visible");
   return (
     <Container title={t("startTitle")} description={t("startHint")}>
-      <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
+      <div className="grid gap-3">
         <Field label={t("f_volcano")}>
           <Select options={volcanoes} value={volcano} placeholder={volcanoes.length ? undefined : "—"} disabled={!can} onChange={(e) => setVolcano(e.target.value)} />
         </Field>
@@ -326,7 +298,7 @@ export function StartTracking({ sid, label, thermal, volcanoes, can, reason }: {
           <Input value={name} maxLength={80} disabled={!can} onChange={(e) => setName(e.target.value)} />
         </Field>
         <Field label={t("f_kind")}>
-          <Select width="auto" options={(["visible", "thermal"] as const).map((k) => ({ value: k, label: t(`kind_${k}`) }))} value={kind} disabled={!can} onChange={(e) => setKind(e.target.value as CameraBody["kind"])} />
+          <Select options={(["visible", "thermal"] as const).map((k) => ({ value: k, label: t(`kind_${k}`) }))} value={kind} disabled={!can} onChange={(e) => setKind(e.target.value as CameraBody["kind"])} />
         </Field>
         <Button
           variant="primary"

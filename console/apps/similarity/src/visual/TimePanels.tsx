@@ -4,13 +4,15 @@ import { tickLabel, timeTicks, useWidth } from "../shared/frame";
 export type Lane = {
   id: string;
   label: string;
+  /** The values at the foot and the top of the lane. */
+  range?: [string, string];
   height: number;
   /** Draws the lane: x maps seconds since the epoch to pixels, w is the lane's width. */
   draw: (x: (t: number) => number, w: number, h: number) => ReactNode;
   aria: string;
 };
 
-const LEFT = 92;
+const LEFT = 128;
 
 /** Lanes that share one time axis, stacked, each with its label at the left. */
 export function TimePanels({ t0, t1, lanes, marks = [] }: { t0: number; t1: number; lanes: Lane[]; marks?: { t: number; color: string }[] }) {
@@ -22,8 +24,14 @@ export function TimePanels({ t0, t1, lanes, marks = [] }: { t0: number; t1: numb
     <div ref={ref} className="flex min-w-0 flex-col">
       {lanes.map((l) => (
         <div key={l.id} className="flex border-b border-line/60 last:border-b-0">
-          <div style={{ width: LEFT }} className="shrink-0 py-1 pe-2 text-xs text-fg-muted">
-            {l.label}
+          <div style={{ width: LEFT }} className="flex shrink-0 justify-between gap-1 pe-2 text-xs text-fg-muted">
+            <span className="min-w-0 py-1">{l.label}</span>
+            {l.range && (
+              <span className="flex shrink-0 flex-col justify-between text-end tabular-nums">
+                <span>{l.range[1]}</span>
+                <span>{l.range[0]}</span>
+              </span>
+            )}
           </div>
           <svg width={w} height={l.height} role="img" aria-label={l.aria} className="block shrink-0 overflow-visible">
             {ticks.map((v) => (

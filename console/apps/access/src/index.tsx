@@ -33,6 +33,7 @@ export const app = defineApp({
   keywords: ["iam", "users", "roles", "bindings", "share", "who has access", "check", "permissions", "presets", "tokens", "audit", "peran", "izin", "bagikan", "akses", "pengguna", "ssh", "remote", "jarak jauh", "groups", "grup", "apps", "aplikasi", "expiry", "kedaluwarsa", "intern", "magang"],
   help: {
     topics: [
+      { title: "decision", body: "decisionBody" },
       { title: "helpGroupsTitle", body: "helpGroupsBody" },
       { title: "helpAppsTitle", body: "helpAppsBody" },
       { title: "helpExpiryTitle", body: "helpExpiryBody" },

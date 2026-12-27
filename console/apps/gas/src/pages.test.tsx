@@ -7,7 +7,7 @@ import { ShellContext, type ShellContextValue } from "@openkaldera/app-sdk";
 import { setLocale } from "@openkaldera/i18n";
 import { setToken } from "@openkaldera/sdk";
 import demo from "../../../src/test/fixtures/demo.json";
-import { gasApi } from "./test/fixtures";
+import { gasApi, RECORDED_AT } from "./test/fixtures";
 import { CampaignPage } from "./campaigns/CampaignPage";
 import { CampaignsPage } from "./campaigns/CampaignsPage";
 import { DoasPage } from "./doas/DoasPage";
@@ -65,6 +65,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("gas pages", () => {
@@ -80,7 +81,7 @@ describe("gas pages", () => {
     mount("/gas", <OverviewPage />);
     expect(await screen.findByRole("img", { name: /plume from volcano 1 drifting/i }, { timeout: 8000 })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Gas alarms now" })).toBeTruthy();
-    expect(screen.getAllByText("Sample data").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Sample data")).toHaveLength(1);
   });
 
   it("draws the latest scan as a fan across the plume, review only for reviewers", async () => {
@@ -98,13 +99,14 @@ describe("gas pages", () => {
     expect(screen.queryByRole("button", { name: /delete traverse/i })).toBeNull();
   });
 
-  it("places MultiGAS stations in the plume and lists readings", async () => {
+  it("compares MultiGAS stations and lists readings", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(RECORDED_AT) });
     stub(ANALYST);
     mount("/gas/multigas", <MultigasPage />);
-    expect(await screen.findByRole("heading", { name: "Stations in the plume" }, { timeout: 8000 })).toBeTruthy();
+    expect(await screen.findByRole("table", { name: "Stations" }, { timeout: 8000 })).toBeTruthy();
     expect(screen.getAllByRole("img", { name: /CO₂\/SO₂ over time/i }).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "Latest readings" }));
-    expect((await screen.findAllByRole("button", { name: "Review" })).length).toBeGreaterThan(0);
+    expect((await screen.findAllByRole("button", { name: /^review the reading/i })).length).toBeGreaterThan(0);
   });
 
   it("counts samples along the custody chain", async () => {
@@ -137,7 +139,7 @@ describe("gas pages", () => {
     const group = await screen.findByRole("group", { name: /the last 90 days/i }, { timeout: 8000 });
     expect(group).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Show table" }));
-    expect(screen.getByRole("columnheader", { name: "SO₂ flux" })).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: "SO₂ flux (t/d)" })).toBeTruthy();
   });
 
   it("checks an import before writing it", async () => {
@@ -161,6 +163,8 @@ describe("gas pages", () => {
     stub(ADMIN);
     mount("/gas/settings", <SettingsPage />);
     expect(await screen.findByRole("button", { name: "Add instrument" }, { timeout: 8000 })).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: /^edit /i })[0]!);
+    expect(screen.getByRole("button", { name: "Delete" })).toBeTruthy();
     cleanup();
     stub(ANALYST);
     mount("/gas/settings?tab=thresholds", <SettingsPage />);

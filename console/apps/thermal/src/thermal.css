@@ -10,10 +10,20 @@
   --th-hot-new: #d9341f;
   --th-hot-old: #e8a23a;
   --th-radius: rgb(56 189 248 / 0.08);
+  --th-series-1: #257de0;
+  --th-series-2: #f47230;
+  --th-series-3: #00b894;
+  --th-series-4: #f2a600;
+  --th-series-5: #ee7fac;
 }
 .dark {
   --th-roi: #7dd3fc;
   --th-hot-new: #ff6b4f;
   --th-hot-old: #f2b45a;
   --th-radius: rgb(125 211 252 / 0.08);
+  --th-series-1: #338ced;
+  --th-series-2: #e76624;
+  --th-series-3: #00a888;
+  --th-series-4: #d28e05;
+  --th-series-5: #e24d8b;
 }

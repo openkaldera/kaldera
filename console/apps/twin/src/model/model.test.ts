@@ -2,13 +2,15 @@ import { describe, expect, it } from "vitest";
 import type { NetworkDocument } from "@openkaldera/registry";
 import { networkDocSchema } from "@openkaldera/registry";
 import fixtures from "../../../../src/test/fixtures/demo.json";
-import type { Snapshot, Timeline } from "../api/schemas";
+import type { Change, Snapshot, Timeline } from "../api/schemas";
 import { FALLBACK_NETWORK } from "../mock/fallback";
 import { availability, conditionAt, diffConditions, stateAt, transitions } from "./asof";
+import { groupChanges } from "./changes";
 import { areaByQuality, azimuthalGap, coverageCells, eventEffect, gridAround, quality } from "./coverage";
 import { actBy, crossing, daily, fitLine, forecastSeries } from "./forecast";
 import { buildGraph, gatewayId, hostId, powerId, upstreamOf } from "./graph";
 import { channelsLost, propagate, singlePoints } from "./impact";
+import { troubleOf, troubleRuns } from "../shared/lanes";
 
 const DAY = 86_400_000;
 const demo = networkDocSchema.parse((fixtures as Record<string, unknown>)["/api/registry/v1/network"]) as NetworkDocument;
@@ -167,5 +169,21 @@ describe("forecasts", () => {
     expect(daily(hours, "max").map((d) => d.v)).toEqual([23, 23]);
     expect(actBy(now + 10 * DAY, now, 3)).toBe(now + 7 * DAY);
     expect(actBy(now + DAY, now, 3)).toBe(now);
+  });
+});
+
+describe("condition lanes and change groups", () => {
+  it("keeps only the stretches in trouble, an outage counting more", () => {
+    const tl: Timeline = { from: "2026-01-01T00:00:00Z", to: "2026-01-01T04:00:00Z", step_s: 3600, times: [0, 1, 2, 3].map((h) => `2026-01-01T0${h}:00:00Z`), nodes: { a: "odxo", b: "oooo" } };
+    const bad = Object.entries(tl.nodes).map(([id]) => troubleRuns(tl, id));
+    expect(bad[1]).toEqual([]);
+    expect(bad[0]![0]!.from).toBe(Date.parse("2026-01-01T01:00:00Z"));
+    expect(troubleOf(bad[0]!)).toBeGreaterThan(0);
+  });
+
+  it("makes one row of the same change to several nodes at one time", () => {
+    const change = (id: string, node_id: string, to = "degraded"): Change => ({ id, at: "2026-01-01T00:00:00Z", node_id, station: node_id, source: "twin", kind: "condition", summary: "gateway", from: "ok", to, actor: "", ref: "" });
+    const groups = groupChanges([change("1", "ST01"), change("2", "ST02"), change("3", "ST03", "down")]);
+    expect(groups.map((g) => g.nodes)).toEqual([["ST01", "ST02"], ["ST03"]]);
   });
 });

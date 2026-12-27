@@ -1,18 +1,17 @@
-/** One event: its waveform with picks, its measurements, and its history. */
+/** One event: its waveform beside its location, then what they rest on, the pictures and the history. */
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
-import { History } from "lucide-react";
-import { formatNumber, useDisplayZone, useLocale, useT } from "@openkaldera/app-sdk";
+import { Check, MoreHorizontal } from "lucide-react";
+import { formatNumber, useDisplayZone, useLocale, useNotify, useT } from "@openkaldera/app-sdk";
 import { resourceName, shortLabel, toChannel, usePermissions, useStreams } from "@openkaldera/sdk";
 import { WhoHasAccess } from "@openkaldera/registry";
-import { Button, Card, CardHeader, EmptyState, ErrorState, linkButtonClass, Loading, PageHeader, StatTile, Table, Td, Th } from "@openkaldera/ui";
+import { Button, buttonClass, Card, CardHeader, EmptyState, ErrorState, FigureStrip, linkButtonClass, Loading, Menu, PageHeader, Table, Td, Th } from "@openkaldera/ui";
 import { SeismogramView, zoneLabel, type Seismogram, type SeismoTrack } from "@openkaldera/wavecharts";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRecordVolcano } from "@openkaldera/registry";
-import { applyChange, MAIN, MAIN_FALLBACK, useCatalogueRights, restoreEvent, typeInfo, useEvent, useEventStream, useEventTypes, useRevisions, useVolcanoes, waveClient, eventQuakemlUrl } from "../api";
+import { applyChange, MAIN, MAIN_FALLBACK, useCatalogueRights, restoreEvent, typeInfo, useEvent, useEventStream, useEventTypes, useRevisions, useVolcanoes, waveClient, downloadQuakeml, eventQuakemlUrl } from "../api";
 import { StatusPill, TypePill } from "./pills";
 import { pickerMessages } from "../messages";
-import { Magnitudes } from "./Magnitudes";
 import { EventCameras } from "./EventCameras";
 import { EventFiles } from "./EventFiles";
 import { OriginCard } from "./OriginCard";
@@ -20,16 +19,20 @@ import { OriginHistory } from "./OriginHistory";
 import { MagnitudeBasisNotice } from "./MagnitudeBasisNotice";
 import { MomentTensorView } from "./momentTensor/MomentTensorView";
 import { SourceMechanism } from "./SourceMechanism";
-import { SuggestionCard } from "../picker/SuggestionCard";
-import { QuakemlButton } from "./QuakemlButton";
+import { EventPicks } from "./EventPicks";
+import { EventSuggestion } from "./EventSuggestion";
+import { originHistory, originNames } from "./eventModel";
+import { percent } from "../picker/SuggestionCard";
+import { orderedMagnitudes, suggestionState } from "../picker/suggestion";
 import { CopyToDialog } from "../catalogues/CopyToDialog";
 import { EventCatalogue, ProposeButton } from "../catalogues/EventCatalogue";
 import { useCatalogueList } from "../catalogues/useCurrentCatalogue";
-import { formatDuration, formatEnergy, formatMagnitude, localTime, noteProbabilities } from "../shared/util";
+import { formatDuration, formatEnergy, formatMagnitude, localTime } from "../shared/util";
 import { polarityOf } from "../picker/useCatalogueSync";
 
 export function EventPage() {
   const t = useT(pickerMessages);
+  const notify = useNotify();
   const locale = useLocale();
   const { id = "" } = useParams();
   const qc = useQueryClient();
@@ -83,7 +86,19 @@ export function EventPage() {
   }
   if (!e) return null;
   const info = typeInfo(types.data, e.type, locale);
-  const probs = noteProbabilities(e.note);
+  const magnitudes = orderedMagnitudes(e, volcano?.magnitude?.order);
+  const preferred = magnitudes.find((m) => m.preferred);
+  const originName = originNames(originHistory(e));
+  const others = magnitudes.filter((m) => m !== preferred);
+  const pickerLink = `../../picker?event=${encodeURIComponent(e.id)}${e.catalogue === MAIN ? "" : `&catalogue=${encodeURIComponent(e.catalogue)}`}`;
+  const plusMinus = (v: number | null) => (v ? ` ± ${formatNumber(v, { maximumFractionDigits: 2 })}` : "");
+  const exportQuakeml = async () => {
+    try {
+      await downloadQuakeml(eventQuakemlUrl(e.id), `${e.volcano}-${e.time.slice(0, 19).replace(/[:]/g, "")}-${e.id.slice(0, 8)}.quakeml.xml`);
+    } catch (err) {
+      notify({ type: "error", header: t("exportFailed", { message: err instanceof Error ? err.message : String(err) }) });
+    }
+  };
   const labelOf = (sid: string) => {
     const c = (streams.data ?? []).find((x) => x.sid === sid);
     return c ? shortLabel(c) : sid.replace(/^FDSN:/, "");
@@ -93,20 +108,22 @@ export function EventPage() {
     <>
       <PageHeader
         title={t("detailTitle", { type: info.name, time: localTime(e.time, tz) })}
-        description={[
-          zoneLabel(tz),
-          volcano?.display_name ?? e.volcano,
-          e.evaluation_mode === "automatic" ? t("automatic") : t("manual"),
-          e.method ? t("detectedBy", { method: e.method }) : null,
-          t("version", { n: e.version }),
-        ]
-          .filter(Boolean)
-          .join(" · ")}
-        actions={
+        meta={
           <>
             <TypePill code={e.type} color={info.color} title={info.name} />
             <StatusPill status={e.evaluation_status} />
-            {e.deleted_at && <span className="text-sm font-semibold text-bad">{t("deleted")}</span>}
+            {e.deleted_at && <span className="font-semibold text-bad">{t("deleted")}</span>}
+            <span>{[volcano?.display_name ?? e.volcano, zoneLabel(tz), e.method ? t("detectedBy", { method: e.method }) : e.evaluation_mode === "automatic" ? t("automatic") : t("manual"), t("version", { n: e.version })].join(" · ")}</span>
+            {e.classification && suggestionState(e.type, e.classification) === "matches" && (
+              <span className="inline-flex items-center gap-1.5">
+                <Check aria-hidden className="size-4 text-ok" />
+                {t("suggestionMatches", { pct: percent(e.classification.confidence) })}
+              </span>
+            )}
+          </>
+        }
+        actions={
+          <>
             {e.deleted_at && (
               <Button
                 loading={restoring}
@@ -124,11 +141,19 @@ export function EventPage() {
                 {t("restore")}
               </Button>
             )}
-            {!e.deleted_at && <Button variant="secondary" onClick={() => setCopyOpen(true)}>{t("copyToCatalogue")}</Button>}
+            <Menu
+              label={t("eventMore")}
+              className={buttonClass("ghost", "md", true)}
+              items={[
+                ...(e.deleted_at ? [] : [{ key: "copy", label: t("copyToCatalogue"), onSelect: () => setCopyOpen(true) }]),
+                { key: "quakeml", label: t("exportQuakeml"), onSelect: () => void exportQuakeml() },
+              ]}
+            >
+              <MoreHorizontal aria-hidden className="size-4" />
+            </Menu>
             {!e.deleted_at && e.catalogue !== MAIN && <ProposeButton e={e} disabledReason={perms.reason("events.events.propose")} />}
-            <QuakemlButton url={eventQuakemlUrl(e.id)} filename={`${e.volcano}-${e.time.slice(0, 19).replace(/[:]/g, "")}-${e.id.slice(0, 8)}.quakeml.xml`} variant="ghost" />
             {!e.deleted_at && (
-              <Link to={`../../picker?event=${encodeURIComponent(e.id)}${e.catalogue === MAIN ? "" : `&catalogue=${encodeURIComponent(e.catalogue)}`}`} relative="path" className={linkButtonClass("primary")}>
+              <Link to={pickerLink} relative="path" className={linkButtonClass("primary")}>
                 {t("openInPicker")}
               </Link>
             )}
@@ -139,64 +164,76 @@ export function EventPage() {
       <EventCatalogue e={e} catalogue={eventCatalogue} rights={rights} names={new Map(catalogues.map((c) => [c.id, c.display_name || c.id]))} />
       <CopyToDialog open={copyOpen} onClose={() => setCopyOpen(false)} events={[e.id]} from={e.catalogue} />
 
-      <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatTile label={t("colDuration")} value={formatDuration(e.duration_s)} />
-        <StatTile label={t("magnitude")} value={e.magnitude != null ? `${e.magnitude_type || "ML"} ${formatMagnitude(e.magnitude)}` : "–"} hint={e.magnitude_method || undefined} />
-        <StatTile label={t("energy")} value={formatEnergy(e.energy_j)} hint={e.energy_method || undefined} />
-        <StatTile label={t("firstStation")} value={e.first_station ? labelOf(e.first_station) : "–"} hint={e.picks.length ? `${e.picks.length} ${t("phases").toLowerCase()}` : undefined} />
-      </div>
+      <div className="flex min-w-0 flex-col gap-[var(--d-gap)]">
+        <MagnitudeBasisNotice event={e} pickerLink={`${pickerLink}&dock=magnitude`} />
+        <FigureStrip
+          items={[
+            {
+              label: t("magnitude"),
+              lead: true,
+              value: e.magnitude != null ? `${e.magnitude_type || "ML"} ${formatMagnitude(e.magnitude)}` : "–",
+              hint: (
+                <>
+                  <span title={[preferred?.method || e.magnitude_method, preferred?.station_count ? t("magnitudeStations", { n: preferred.station_count }) : ""].filter(Boolean).join(" · ") || undefined}>
+                    {[plusMinus(preferred?.uncertainty ?? null).trim(), e.magnitude_method, preferred?.origin_id && originName.get(preferred.origin_id)].filter(Boolean).join(" · ")}
+                  </span>
+                  {others.map((m) => (
+                    <span key={`${m.type}-${m.origin_id}-${m.evaluation_mode}`} title={m.method || undefined} className="block tabular-nums">
+                      {m.type} {formatMagnitude(m.value)}
+                      {plusMinus(m.uncertainty)}
+                      {m.origin_id && originName.has(m.origin_id) && ` · ${originName.get(m.origin_id)}`}
+                    </span>
+                  ))}
+                </>
+              ),
+            },
+            { label: t("energy"), value: formatEnergy(e.energy_j), hint: e.energy_method || undefined },
+            { label: t("colDuration"), value: formatDuration(e.duration_s) },
+          ]}
+        />
+        <EventSuggestion event={e} types={types.data ?? []} />
+        {e.note && <p className="whitespace-pre-line break-words rounded-xl bg-surface px-[min(1rem,var(--d-pad))] py-3 text-sm text-fg">{e.note}</p>}
 
-      <MagnitudeBasisNotice event={e} pickerLink={`../../picker?event=${encodeURIComponent(e.id)}${e.catalogue === MAIN ? "" : `&catalogue=${encodeURIComponent(e.catalogue)}`}&dock=magnitude`} />
-
-      {(e.magnitudes.length > 1 || e.classification) && (
-        <div className="mb-4 flex flex-col gap-3">
-          <Magnitudes event={e} order={volcano?.magnitude?.order} />
-          <div className="max-w-md empty:hidden">
-            <SuggestionCard type={e.type} classification={e.classification} types={types.data ?? []} />
-          </div>
+        <div className="grid min-w-0 gap-[var(--d-gap)] xl:grid-cols-[minmax(0,1fr)_24rem]">
+          <Card>
+            <CardHeader title={t("waveform")} />
+            {tracks.length === 0 ? (
+              <EmptyState title={t("noStreams")} description={t("noStreamsBody")} />
+            ) : (
+              <SeismogramView
+                client={waveClient()}
+                timeZone={tz}
+                label={t("seismogramLabel", { count: tracks.length })}
+                className="outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+                style={{ height: Math.max(340, 60 + tracks.length * 70) }}
+                onReady={setSeis}
+              />
+            )}
+          </Card>
+          <OriginCard origin={e.origin} timeZone={tz} />
         </div>
-      )}
 
-      {e.note && <p className="mb-4 rounded-lg bg-surface px-4 py-3 text-sm text-fg">{e.note}</p>}
-
-      <Card className="mb-4">
-        <CardHeader title={t("waveform")} description={t("panHint")} />
-        {tracks.length === 0 ? (
-          <EmptyState title={t("noStreams")} description={t("noStreamsBody")} />
-        ) : (
-          <SeismogramView
-            client={waveClient()}
-            timeZone={tz}
-            label={t("seismogramLabel", { count: tracks.length })}
-            className="outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
-            style={{ height: Math.max(220, 60 + tracks.length * 70) }}
-            onReady={setSeis}
-          />
+        <EventPicks event={e} timeZone={tz} labelOf={labelOf} />
+        <OriginHistory event={e} timeZone={tz} canReview={perms.can("events.events.review")} reviewReason={perms.reason("events.events.review")} onChanged={(x) => applyChange(qc, "update", x)} />
+        <SourceMechanism event={e} timeZone={tz} />
+        {(e.origin || e.moment_tensors.length > 0 || e.moment_tensor) && !e.deleted_at && (
+          <Card>
+            <CardHeader title={t("mtTitle")} />
+            <div className="px-[min(1rem,var(--d-pad))] pb-4">
+              <MomentTensorView event={e} timeZone={tz} labelOf={labelOf} onChanged={(x) => applyChange(qc, "update", x)} />
+            </div>
+          </Card>
         )}
-      </Card>
 
-      <EventCameras event={e} timeZone={tz} title={`${info.name} ${localTime(e.time, tz)}`} />
-      <EventFiles event={e} />
+        <EventCameras event={e} timeZone={tz} title={`${info.name} ${localTime(e.time, tz)}`} />
+        <EventFiles event={e} />
 
-      <OriginCard origin={e.origin} timeZone={tz} labelOf={labelOf} />
-      <OriginHistory event={e} timeZone={tz} canReview={perms.can("events.events.review")} reviewReason={perms.reason("events.events.review")} onChanged={(x) => applyChange(qc, "update", x)} />
-      <SourceMechanism event={e} timeZone={tz} />
-      {(e.origin || e.moment_tensors.length > 0 || e.moment_tensor) && !e.deleted_at && (
-        <Card className="mb-4">
-          <CardHeader title={t("mtTitle")} description={t("mtBody")} />
-          <div className="px-4 pb-4">
-            <MomentTensorView event={e} timeZone={tz} labelOf={labelOf} onChanged={(x) => applyChange(qc, "update", x)} />
-          </div>
-        </Card>
-      )}
-
-      <div className="grid items-start gap-4 xl:grid-cols-2">
-        <Card>
-          <CardHeader title={t("amplitudesTitle")} description={e.measured_at ? t("amplitudeMeasured", { method: e.amplitudes[0]?.method ?? "–" }) : undefined} />
-          {e.amplitudes.length === 0 ? (
-            <EmptyState title={t("noAmplitudes")} description={t("noAmplitudesBody")} />
-          ) : (
-            <div className="overflow-x-auto">
+        <div className="grid min-w-0 gap-[var(--d-gap)] lg:grid-cols-2">
+          <Card>
+            <CardHeader title={t("amplitudesTitle")} />
+            {e.amplitudes.length === 0 ? (
+              <p className="px-[min(1rem,var(--d-pad))] pb-4 text-sm text-fg-muted">{t("noAmplitudesBody")}</p>
+            ) : (
               <Table label={t("amplitudesTitle")}>
                 <thead>
                   <tr>
@@ -209,89 +246,36 @@ export function EventPage() {
                   {e.amplitudes.map((a) => (
                     <tr key={`${a.sid}-${a.type}`}>
                       <Td>{labelOf(a.sid)}</Td>
-                      <Td align="right"><span className="tabular-nums">{formatNumber(a.value, { maximumSignificantDigits: 4 })} {a.unit}</span></Td>
+                      <Td align="right">{formatNumber(a.value, { maximumSignificantDigits: 4 })} {a.unit}</Td>
                       <Td><span className="text-xs text-fg-muted">{a.method}</span></Td>
                     </tr>
                   ))}
                 </tbody>
               </Table>
-            </div>
-          )}
-        </Card>
-
-        <Card>
-          <CardHeader title={t("picksTitle")} />
-          {e.picks.length === 0 ? (
-            <EmptyState title={t("noPhases")} description="" />
-          ) : (
-            <div className="overflow-x-auto [&_td]:whitespace-nowrap">
-              <Table label={t("picksTitle")}>
-                <thead>
-                  <tr>
-                    <Th>{t("colPhase")}</Th>
-                    <Th>{t("colStream")}</Th>
-                    <Th>{t("colTime", { zone: zoneLabel(tz) })}</Th>
-                    <Th>{t("colPickQuality")}</Th>
-                    <Th>{t("colPickSource")}</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...e.picks].sort((a, b) => Date.parse(a.time) - Date.parse(b.time)).map((p) => (
-                    <tr key={`${p.sid}-${p.phase}`}>
-                      <Td><span className="font-bold">{p.phase}</span></Td>
-                      <Td>{labelOf(p.sid)}</Td>
-                      <Td><span className="font-mono text-xs tabular-nums">{localTime(p.time, tz, true)}</span></Td>
-                      <Td>
-                        <span className="text-xs tabular-nums text-fg-muted">
-                          {[
-                            p.uncertainty_s != null ? t("pickUncertainty", { value: formatNumber(p.uncertainty_s, { maximumFractionDigits: 2 }) }) : null,
-                            (p.probability ?? probs.get(`${p.sid.split("_")[1]}|${p.phase}`)) != null
-                              ? t("pickProbability", { value: formatNumber((p.probability ?? probs.get(`${p.sid.split("_")[1]}|${p.phase}`))!, { maximumFractionDigits: 2 }) })
-                              : null,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ") || "–"}
-                        </span>
-                      </Td>
-                      <Td><span className="text-xs text-fg-muted">{p.mode === "automatic" ? t("automatic") : p.author || t("manual")}</span></Td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </div>
-          )}
-        </Card>
-      </div>
-
-      <Card className="mt-4">
-        <CardHeader title={t("history")} />
-        {revisions.isPending ? (
-          <Loading />
-        ) : revisions.isError ? (
-          <div className="p-4"><ErrorState error={revisions.error} /></div>
-        ) : (
-          <ol className="relative m-4 border-s border-line ps-5">
-            {[...(revisions.data ?? [])].reverse().map((r) => (
-              <li key={r.seq} className="mb-4 last:mb-0">
-                <span aria-hidden className="absolute -start-[7px] mt-1 flex size-3.5 items-center justify-center rounded-full bg-surface-2">
-                  <History className="size-2.5 text-fg-subtle" />
-                </span>
-                <div className="text-sm font-medium text-fg">
-                  {t(`action_${r.action}` as "action_create")} · {t("version", { n: r.version })}
-                </div>
-                <div className="text-xs text-fg-muted">
-                  {localTime(r.at, tz)} · {r.actor}
-                </div>
-              </li>
-            ))}
-          </ol>
-        )}
-      </Card>
-      {eventName && (
-        <div className="mt-4">
-          <WhoHasAccess resource={eventName} />
+            )}
+          </Card>
+          <Card>
+            <CardHeader title={t("history")} />
+            {revisions.isPending ? (
+              <Loading />
+            ) : revisions.isError ? (
+              <div className="p-4"><ErrorState error={revisions.error} /></div>
+            ) : (
+              <ol className="max-h-80 overflow-y-auto px-[min(1rem,var(--d-pad))] pb-3 text-sm" tabIndex={0} aria-label={t("history")}>
+                {[...(revisions.data ?? [])].reverse().map((r) => (
+                  <li key={r.seq} className="flex flex-wrap items-baseline justify-between gap-x-4 border-t border-line py-2 first:border-t-0">
+                    <span className="text-fg">
+                      {t(`action_${r.action}` as "action_create")} <span className="text-fg-muted">· {t("version", { n: r.version })}</span>
+                    </span>
+                    <span className="text-xs tabular-nums text-fg-muted">{localTime(r.at, tz)} · {r.actor}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Card>
         </div>
-      )}
+        {eventName && <WhoHasAccess resource={eventName} />}
+      </div>
     </>
   );
 }

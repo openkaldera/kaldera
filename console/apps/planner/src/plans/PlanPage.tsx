@@ -1,15 +1,16 @@
 import { clsx } from "clsx";
 import { useState } from "react";
 import { useParams, useSearchParams } from "react-router";
-import { Check, Pencil, Trash2 } from "lucide-react";
-import { useAppNavigate, useNotify } from "@openkaldera/app-sdk";
-import { Button, ConfirmDialog, EmptyState, ErrorState, Loading, Tabs } from "@openkaldera/ui";
+import { Ban, Check, Pencil, Trash2 } from "lucide-react";
+import { useAppNavigate, useCurrentApp, useNotify } from "@openkaldera/app-sdk";
+import { useAskToLeave } from "@openkaldera/sdk";
+import { Button, ConfirmDialog, EmptyState, ErrorState, FigureStrip, Loading, Tabs } from "@openkaldera/ui";
 import { useDeletePlan, usePlan } from "../api/client";
 import type { Plan } from "../api/schemas";
 import { PLAN_FLOW, isPlanEditable, type PlanAction } from "../model/domain";
 import { PLAN_STATUS_STEPS, planCompletion, planHealth, riskScore, slipDays } from "../model/plans";
 import { PlannerPage } from "../shared/Frame";
-import { StatStrip } from "../shared/StatStrip";
+import { MoreMenu } from "../shared/menus";
 import { fmt, usePT } from "../shared/text";
 import { useMe, usePeople, usePermissionsFor, useToday } from "../shared/usePlanner";
 import { PlanActionDialog } from "./PlanActionDialog";
@@ -53,6 +54,7 @@ function PlanDetail({ plan }: { plan: Plan }) {
   const navigate = useAppNavigate();
   const del = useDeletePlan();
   const [params, setParams] = useSearchParams();
+  const { ask, dialog } = useAskToLeave();
   const tab: Tab = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as Tab) : "overview";
   const [action, setAction] = useState<PlanAction | null>(null);
   const [editing, setEditing] = useState(false);
@@ -60,7 +62,7 @@ function PlanDetail({ plan }: { plan: Plan }) {
   const canUpdate = perms.can("planner.plans.update") && isPlanEditable(plan.status);
   const submitter = [...plan.reviews].reverse().find((r) => r.action === "submit")?.by;
   const actions = PLAN_FLOW[plan.status].filter((a) => perms.can(ACTION_PERMISSION[a]));
-  const primary: PlanAction[] = ["submit", "approve", "start", "complete", "reopen"];
+  const base = useCurrentApp()?.basePath ?? "/planner";
   const h = planHealth(plan, todayDay);
   const slip = slipDays(plan);
   const openRisks = plan.risks.filter((r) => r.status === "open");
@@ -72,11 +74,11 @@ function PlanDetail({ plan }: { plan: Plan }) {
       back={{ path: "plans", label: t("plansTitle") }}
       actions={
         <>
-          {actions.map((a) => (
+          {actions.filter((a) => a !== "cancel").map((a) => (
             <Button
               key={a}
               size="sm"
-              variant={a === "cancel" || a === "reject" ? "danger" : primary.includes(a) ? "primary" : "secondary"}
+              variant={a === "reject" ? "secondary" : "primary"}
               onClick={() => setAction(a)}
               disabled={a === "approve" && submitter === me}
               disabledReason={a === "approve" && submitter === me ? t("approveOwn") : undefined}
@@ -90,36 +92,44 @@ function PlanDetail({ plan }: { plan: Plan }) {
               {t("edit")}
             </Button>
           )}
-          {perms.can("planner.plans.update") && (plan.status === "draft" || plan.status === "cancelled") && (
-            <Button size="sm" variant="danger" onClick={() => setDeleting(true)}>
-              <Trash2 aria-hidden className="size-4" />
-              {t("delete")}
-            </Button>
-          )}
+          <MoreMenu
+            items={[
+              ...(actions.includes("cancel") ? [{ key: "cancel", label: t("planAction_cancel"), icon: Ban, danger: true, onSelect: () => setAction("cancel") }] : []),
+              ...(perms.can("planner.plans.update") && (plan.status === "draft" || plan.status === "cancelled") ? [{ key: "delete", label: t("delete"), icon: Trash2, danger: true, onSelect: () => setDeleting(true) }] : []),
+            ]}
+          />
         </>
       }
     >
-      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-fg-muted">
+      <div className="mb-[var(--d-gap)] flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-fg-muted">
         <Stepper plan={plan} />
         <span>{t(`planKind_${plan.kind}`)}</span>
         <span>{t("dateRange", { from: fmt.dayYear(plan.start), to: fmt.dayYear(plan.end) })}</span>
         {plan.approved_by && plan.approved_at && <span>{t("approvedBy", { who: people.nameOf(plan.approved_by), when: fmt.dayYear(plan.approved_at) })}</span>}
       </div>
-      <div className="mb-3">
-        <StatStrip
+      <div className="mb-[var(--d-gap)]">
+        <FigureStrip
           label={t("planKpis")}
-          stats={[
-            { label: t("kpiProgress"), value: fmt.pct(planCompletion(plan)), hint: t("tasksDoneShort", { done: plan.progress.done, total: plan.progress.tasks }), tone: h === "late" ? "bad" : h === "at_risk" ? "warn" : "neutral" },
-            { label: t("kpiHealth"), value: h === "none" ? "—" : t(`health_${h}`), tone: h === "late" ? "bad" : h === "at_risk" ? "warn" : h === "on_track" ? "ok" : "neutral" },
-            { label: t("kpiOverdue"), value: fmt.num(plan.progress.overdue), tone: plan.progress.overdue ? "bad" : "neutral" },
-            { label: t("kpiEffort"), value: t("hoursShort", { hours: fmt.hours(plan.progress.logged_hours) }), hint: t("ofEstimate", { hours: fmt.hours(plan.progress.estimate_hours) }) },
-            { label: t("kpiSlip"), value: !plan.baseline_end ? "—" : slip < 0 ? t("slipEarlyValue", { days: -slip }) : t("slipValue", { days: slip }), hint: plan.baseline_end ? t("baselineEnd", { date: fmt.day(plan.baseline_end) }) : t("noBaseline"), tone: slip > 0 ? "warn" : "neutral" },
-            { label: t("kpiRisks"), value: fmt.num(openRisks.length), hint: high ? t("highRisks", { count: high }) : undefined, tone: high ? "bad" : "neutral" },
+          items={[
+            {
+              label: t("kpiProgress"),
+              value: fmt.pct(planCompletion(plan)),
+              hint: [t("tasksDoneShort", { done: plan.progress.done, total: plan.progress.tasks }), h !== "none" && t(`health_${h}`)].filter(Boolean).join(" · "),
+              tone: h === "late" ? "bad" : h === "at_risk" ? "warn" : "neutral",
+            },
+            { label: t("kpiOverdue"), value: fmt.num(plan.progress.overdue), tone: plan.progress.overdue ? "bad" : "neutral", href: plan.progress.overdue ? `${base}/tasks?plan=${encodeURIComponent(plan.id)}&due=overdue` : undefined },
+            {
+              label: t("fieldEnd"),
+              value: fmt.day(plan.end),
+              hint: !plan.baseline_end ? t("baselineUnset") : `${slip < 0 ? t("slipEarlyValue", { days: -slip }) : t("slipValue", { days: slip })} · ${t("baselineEnd", { date: fmt.day(plan.baseline_end) })}`,
+              tone: slip > 0 ? "warn" : "neutral",
+            },
+            { label: t("kpiRisks"), value: fmt.num(openRisks.length), hint: high ? t("highRisks", { count: high }) : undefined, tone: high ? "bad" : "neutral", href: `${base}/plans/${encodeURIComponent(plan.id)}?tab=risks` },
           ]}
         />
       </div>
-      <Tabs label={t("planSections")} panelId="plan-panel" value={tab} onChange={(x) => setParams((p) => { const next = new URLSearchParams(p); next.set("tab", x); return next; }, { replace: true })} tabs={TABS.map((x) => ({ id: x, label: t(`planTab_${x}`) }))} />
-      <div role="tabpanel" id="plan-panel" aria-labelledby={`plan-panel-tab-${tab}`} className="pt-3">
+      <Tabs label={t("planSections")} panelId="plan-panel" value={tab} onChange={(x) => ask(() => setParams((p) => { const next = new URLSearchParams(p); next.set("tab", x); return next; }, { replace: true }))} tabs={TABS.map((x) => ({ id: x, label: t(`planTab_${x}`) }))} />
+      <div role="tabpanel" id="plan-panel" aria-labelledby={`plan-panel-tab-${tab}`} className="pt-[var(--d-gap)]">
         {tab === "overview" && <Overview plan={plan} />}
         {tab === "tasks" && <PlanTasks plan={plan} />}
         {tab === "docs" && <Docs plan={plan} />}
@@ -128,6 +138,7 @@ function PlanDetail({ plan }: { plan: Plan }) {
         {tab === "equipment" && <Equipment plan={plan} canEdit={canUpdate} />}
         {tab === "history" && <History plan={plan} />}
       </div>
+      {dialog}
       {action && <PlanActionDialog plan={plan} action={action} onClose={() => setAction(null)} />}
       {editing && <EditPlanDialog plan={plan} onClose={() => setEditing(false)} />}
       <ConfirmDialog
@@ -165,8 +176,8 @@ function Stepper({ plan }: { plan: Plan }) {
         return (
           <li key={s} aria-current={current ? "step" : undefined} className="flex items-center">
             {i > 0 && <span aria-hidden className={clsx("mx-1 h-px w-4", i <= at ? "bg-accent" : "bg-line")} />}
-            <span className={clsx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium", done ? "bg-ok-soft text-ok" : current ? "bg-accent text-accent-fg" : "bg-tonal text-fg-muted")}>
-              {done && <Check aria-hidden className="size-3.5" />}
+            <span className={clsx("inline-flex items-center gap-1.5 rounded-full py-1 text-xs font-medium", current ? "mx-1 px-2.5" : "px-1", done ? "text-fg-muted" : current ? "bg-accent text-accent-fg" : "text-fg-subtle")}>
+              {done && <Check aria-hidden className="size-3.5 text-ok" />}
               {t(`planStatus_${s}`)}
             </span>
           </li>

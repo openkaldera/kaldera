@@ -42,7 +42,7 @@ function Drills({ drills, schedule, blocked, can }: { drills: Drill[]; schedule:
     <div className="flex flex-col gap-6">
       {blocked && <Flashbar tone="warn" title={blocked} />}
       {shown ? <DrillDetail drill={shown} latest={shown === latest} can={can} /> : <EmptyState icon={Play} title={t("drillNone")} description={t("drillNoneBody")} headingLevel={2} />}
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] [&>*:only-child]:col-span-full">
         {drills.length > 1 && <History drills={drills} shown={shown?.id} onChoose={setChosen} />}
         <Schedule schedule={schedule} can={can} />
       </div>
@@ -73,25 +73,25 @@ function DrillDetail({ drill: d, latest, can }: { drill: Drill; latest: boolean;
   const running = d.result === "running";
   return (
     <section aria-labelledby="dr-shown" className="rounded-xl bg-surface p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-[1_1_24rem] flex-col gap-1.5">
+      <div className="flex flex-col gap-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <h2 id="dr-shown" className="type-heading text-fg">{latest ? t("drillLatest") : t("drillChosen", { time: formatDateTime(d.started_at, dayHhmm) })}</h2>
             <ResultBadge result={d.result} />
           </div>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-muted">
-            <SeverityBadge severity={d.severity} />
-            <span>{sourceLabel(t, d.source)}</span>
-            <span aria-hidden>·</span>
-            <span>{t("drillLine", { when: formatRelative(d.started_at, now), who: d.started_by === "schedule" ? t("drillBySchedule") : name(d.started_by.replace(/^user:/, "")) })}</span>
-            {d.team_name && <><span aria-hidden>·</span><span>{t("drillTeam", { team: d.team_name })}</span></>}
-            {d.levels > 0 && <><span aria-hidden>·</span><span>{t("drillLevels", { n: d.levels })}</span></>}
+          <div className="flex flex-wrap items-center gap-3">
+            {running && <span className="text-sm font-semibold tabular-nums text-fg">{t("drillLeft", { time: fmtDuration(t, Date.parse(d.deadline) - now) })}</span>}
+            <Link to={`/alarms/a/${encodeURIComponent(d.id)}`} className="text-sm text-link hover:underline">{t("drillOpenAlarm")}</Link>
+            {running && can && <Button onClick={() => setStopping(true)}><Square aria-hidden className="size-4" />{t("drillStop")}</Button>}
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          {running && <span className="text-sm font-semibold tabular-nums text-fg">{t("drillLeft", { time: fmtDuration(t, Date.parse(d.deadline) - now) })}</span>}
-          <Link to={`/alarms/a/${encodeURIComponent(d.id)}`} className="text-sm text-link hover:underline">{t("drillOpenAlarm")}</Link>
-          {running && can && <Button onClick={() => setStopping(true)}><Square aria-hidden className="size-4" />{t("drillStop")}</Button>}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-muted">
+          <SeverityBadge severity={d.severity} />
+          <span>{sourceLabel(t, d.source)}</span>
+          <span aria-hidden>·</span>
+          <span>{t("drillLine", { when: formatRelative(d.started_at, now), who: d.started_by === "schedule" ? t("drillBySchedule") : name(d.started_by.replace(/^user:/, "")) })}</span>
+          {d.team_name && <><span aria-hidden>·</span><span>{t("drillTeam", { team: d.team_name })}</span></>}
+          {d.levels > 0 && <><span aria-hidden>·</span><span>{t("drillLevels", { n: d.levels })}</span></>}
         </div>
       </div>
       <Steps drill={d} />
@@ -187,7 +187,7 @@ function History({ drills, shown, onChoose }: { drills: Drill[]; shown?: string;
             >
               <span className="w-40 shrink-0 tabular-nums text-fg">{formatDateTime(d.started_at, dayHhmm)}</span>
               <span className="w-24 shrink-0"><ResultBadge result={d.result} /></span>
-              <span className="min-w-0 flex-1 text-fg-muted">{[sourceLabel(t, d.source), outcome(d)].filter(Boolean).join(" · ")}</span>
+              <span className="min-w-0 text-fg-muted max-sm:basis-full sm:flex-1">{[sourceLabel(t, d.source), outcome(d)].filter(Boolean).join(" · ")}</span>
             </button>
           </li>
         ))}

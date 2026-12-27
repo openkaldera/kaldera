@@ -26,7 +26,7 @@ export function FlowPanel({ doc, flows, probes, now }: NetworkData) {
   return (
     <Container title={t("flowTitle")} description={<span role="status">{known.length === 0 ? t("flowUnknown") : t("flowSummary", { moving, known: known.length })}</span>} flush={problems.length > 0}>
       {problems.length === 0 ? (
-        <p className="text-sm text-fg-muted">{known.length === 0 ? t("flowUnknownHint") : t("flowAllWell")}</p>
+        known.length === 0 && <p className="text-sm text-fg-muted">{t("flowUnknownHint")}</p>
       ) : (
         <ul className="divide-y divide-line">
           {problems.slice(0, SHOWN).map(({ id, state }) => {

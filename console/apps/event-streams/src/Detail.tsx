@@ -1,17 +1,15 @@
 import type { ReactNode } from "react";
-import { X } from "lucide-react";
 import { formatNumber } from "@openkaldera/i18n";
 import type { ConsumerGroup, ConsumerTopic, EventStreams } from "@openkaldera/sdk";
-import { Container, IconButton, Sparkline, StatusBadge } from "@openkaldera/ui";
+import { Drawer, Sparkline, StatusBadge } from "@openkaldera/ui";
 import { consumerState, KNOWN_TOPICS, topicState, UNGROUPED_READERS } from "./model";
 import { useStreamText } from "./text";
 import type { Selection } from "./selection";
 
 /** The selected topic or consumer: its facts and its last 30 minutes. */
-export function Detail({ v, sel, onSelect }: { v: EventStreams; sel: NonNullable<Selection>; onSelect: (s: Selection) => void }) {
+export function Detail({ v, sel, onClose }: { v: EventStreams; sel: NonNullable<Selection>; onClose: () => void }) {
   const x = useStreamText();
   const { t } = x;
-  const close = <IconButton variant="ghost" size="md" icon={X} label={t("close")} onClick={() => onSelect(null)} />;
 
   if (sel.kind === "topic") {
     const tp = v.topics.find((tt) => tt.name === sel.id);
@@ -20,11 +18,12 @@ export function Detail({ v, sel, onSelect }: { v: EventStreams; sel: NonNullable
     const readers = v.groups.filter((g) => g.topics.some((c) => c.topic === tp.name));
     const writer = KNOWN_TOPICS[tp.name]?.writer;
     return (
-      <Container title={t("detailTitleTopic", { name: tp.name })} description={x.carries(tp.name)} actions={close}>
-        <div className="grid gap-[var(--d-gap-l)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+      <Drawer open onClose={onClose} width="32rem" title={t("detailTitleTopic", { name: tp.name })} description={x.carries(tp.name)}>
+        <div className="flex flex-col gap-[var(--d-gap-l)]">
           <dl className="grid grid-cols-[auto_1fr] gap-x-[var(--d-gap-l)] gap-y-2 text-sm">
             <Fact label={t("colState")}>
               <StatusBadge status={s.status}>{x.state(s.status)}</StatusBadge>
+              {s.issue && <div className="mt-1 text-xs text-fg-muted">{x.problem({ kind: "topic", topic: tp, status: s.status, issue: s.issue })}</div>}
             </Fact>
             <Fact label={t("writtenBy")}>{writer ? x.service(writer) : t("unknownWriter")}</Fact>
             <Fact label={t("readBy")}>
@@ -46,20 +45,20 @@ export function Detail({ v, sel, onSelect }: { v: EventStreams; sel: NonNullable
             })}
           </div>
         </div>
-      </Container>
+      </Drawer>
     );
   }
 
   const g = v.groups.find((gg) => gg.id === sel.id);
   if (!g) return null;
   return (
-    <Container title={t("detailTitleGroup", { name: g.id })} description={t("nodeGroup", { state: g.state || "—", members: g.members })} actions={close}>
-      <div className="grid gap-[min(1.25rem,var(--d-gap-l))] lg:grid-cols-2">
+    <Drawer open onClose={onClose} width="32rem" title={t("detailTitleGroup", { name: g.id })} description={t("nodeGroup", { state: g.state || "—", members: g.members })}>
+      <div className="flex flex-col gap-[var(--d-gap-l)]">
         {g.topics.map((c) => (
           <LagTrend key={c.topic} g={g} c={c} />
         ))}
       </div>
-    </Container>
+    </Drawer>
   );
 }
 

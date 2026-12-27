@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Download } from "lucide-react";
 import { formatBytes, formatDateTime, useShell, useT } from "@openkaldera/app-sdk";
 import { downloadSegment, useSegmentCompleteness, useSegments, useStreams, type Segment, type StreamInfo } from "@openkaldera/sdk";
-import { Button, Container, ErrorState, Loading, StatusGlyph, Table, TableFooter, Td, Th, shortDuration } from "@openkaldera/ui";
+import { Container, ErrorState, Loading, Pager, SegmentedControl, shortDuration, StatusGlyph, Table, Td, Th, usePaged } from "@openkaldera/ui";
 import { stationsMessages } from "./messages";
 import { HOUR_MS, hourCells, hourWindow, missingRuns } from "./model";
 
@@ -17,11 +17,11 @@ export function SegmentFiles({ station }: { station: string }) {
   const files = (streams.data ?? []).filter((s) => s.kind === "file" && s.station === station);
   if (files.length === 0) return null;
   return (
-    <div className="mt-6 flex flex-col gap-6">
+    <>
       {files.map((s) => (
         <SegmentStream key={s.sid} stream={s} />
       ))}
-    </div>
+    </>
   );
 }
 
@@ -43,13 +43,13 @@ function SegmentStream({ stream }: { stream: StreamInfo }) {
       title={t("filesTitle", { name })}
       description={t("filesDescription", { sid: stream.sid })}
       actions={
-        <div role="group" aria-label={t("filesWindow")} className="flex gap-1">
-          {WINDOWS.map((w) => (
-            <Button key={w} size="sm" variant={hours === w ? "primary" : "secondary"} aria-pressed={hours === w} onClick={() => setHours(w)}>
-              {w === 24 ? t("files24h") : t("files7d")}
-            </Button>
-          ))}
-        </div>
+        <SegmentedControl
+          size="xs"
+          label={t("filesWindow")}
+          value={String(hours)}
+          onChange={(w) => setHours(Number(w) as Window)}
+          options={WINDOWS.map((w) => ({ value: String(w), label: w === 24 ? t("files24h") : t("files7d") }))}
+        />
       }
     >
       {completeness.isPending ? (
@@ -122,10 +122,11 @@ function FileList({ segments, pending, error, onRetry }: { segments: Segment[]; 
   const t = useT(stationsMessages);
   const { notify } = useShell();
   const [busy, setBusy] = useState<string | null>(null);
+  const rows = [...segments].sort((a, b) => b.start.localeCompare(a.start));
+  const { rows: page, pager } = usePaged(rows, "", 24);
   if (pending) return <Loading label={t("filesList")} />;
   if (error) return <ErrorState error={error} onRetry={onRetry} />;
   if (segments.length === 0) return <p className="text-sm text-fg-muted">{t("filesNone")}</p>;
-  const rows = [...segments].sort((a, b) => b.start.localeCompare(a.start));
   const download = async (s: Segment) => {
     setBusy(s.sha256);
     try {
@@ -146,20 +147,26 @@ function FileList({ segments, pending, error, onRetry }: { segments: Segment[]; 
             <Th align="right">{t("filesSize")}</Th>
             <Th>{t("filesReceived")}</Th>
             <Th>{t("filesHash")}</Th>
-            <Th>
-              <span className="sr-only">{t("filesDownload")}</span>
-            </Th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((s) => {
+          {page.map((s) => {
             const start = Date.parse(s.start);
             const end = Date.parse(s.end);
             const lag = s.received_at ? (Date.parse(s.received_at) - end) / 1000 : null;
             return (
               <tr key={s.sha256}>
                 <Td className="whitespace-nowrap">
-                  {utcDay(start)} {utcTime(start)}–{utcTime(end)}
+                  <button
+                    type="button"
+                    disabled={busy === s.sha256}
+                    onClick={() => download(s)}
+                    aria-label={t("filesDownloadOne", { hour: `${utcDay(start)} ${utcTime(start)}` })}
+                    className="inline-flex items-center gap-1.5 tabular-nums text-link hover:underline disabled:text-fg-muted"
+                  >
+                    <Download aria-hidden className="size-4" />
+                    {utcDay(start)} {utcTime(start)}–{utcTime(end)}
+                  </button>
                 </Td>
                 <Td mono>{s.format}</Td>
                 <Td align="right" className="tabular-nums">
@@ -171,18 +178,12 @@ function FileList({ segments, pending, error, onRetry }: { segments: Segment[]; 
                 <Td mono className="text-fg-muted">
                   <span title={s.sha256}>{s.sha256.slice(0, 12)}…</span>
                 </Td>
-                <Td>
-                  <Button size="sm" onClick={() => download(s)} disabled={busy === s.sha256} aria-label={t("filesDownloadOne", { hour: `${utcDay(start)} ${utcTime(start)}` })}>
-                    <Download aria-hidden className="size-4" />
-                    {t("filesDownload")}
-                  </Button>
-                </Td>
               </tr>
             );
           })}
         </tbody>
       </Table>
-      <TableFooter shown={rows.length} total={rows.length} noun={t("filesNoun")} />
+      {rows.length > 24 && <Pager {...pager} noun={t("filesNoun")} />}
     </>
   );
 }

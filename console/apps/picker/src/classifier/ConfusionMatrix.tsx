@@ -12,6 +12,7 @@ export function ConfusionMatrix({
   label,
   corner,
   cellTitle,
+  agreement,
 }: {
   rows: string[];
   cols: string[];
@@ -21,6 +22,8 @@ export function ConfusionMatrix({
   label: string;
   corner: string;
   cellTitle: (row: string, col: string, count: number, pct: string) => string;
+  /** A last column with each row's agreement; the matrix then fills its box. */
+  agreement?: { title: string; rows: { share: string; label: string }[] };
 }) {
   const head = (code: string) => {
     const info = typeInfo(types, code, locale);
@@ -32,7 +35,7 @@ export function ConfusionMatrix({
     );
   };
   return (
-    <table aria-label={label} className="border-separate border-spacing-0.5 text-xs">
+    <table aria-label={label} className={`border-separate border-spacing-0.5 text-xs ${agreement ? "w-full" : ""}`}>
       <thead>
         <tr>
           <th scope="col" className="px-2 py-1 text-start align-bottom font-medium text-fg-muted">
@@ -41,6 +44,7 @@ export function ConfusionMatrix({
           {cols.map((c) => (
             <th key={c} scope="col" className="min-w-12 px-1.5 py-1 text-center font-semibold text-fg">{head(c)}</th>
           ))}
+          {agreement && <th scope="col" className="py-1 ps-3 text-end font-medium text-fg-muted">{agreement.title}</th>}
         </tr>
       </thead>
       <tbody>
@@ -62,6 +66,7 @@ export function ConfusionMatrix({
                 </td>
               );
             })}
+            {agreement && <td title={agreement.rows[i]?.label} className="ps-3 text-end text-sm font-semibold tabular-nums text-fg">{agreement.rows[i]?.share}</td>}
           </tr>
         ))}
       </tbody>

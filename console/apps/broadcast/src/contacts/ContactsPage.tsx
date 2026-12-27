@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { clsx } from "clsx";
 import { ChevronRight, Download, Plus, Search, Trash2, Upload, Users, X } from "lucide-react";
 import { useNotify } from "@openkaldera/app-sdk";
-import { Button, buttonClass, ConfirmDialog, EmptyState, ErrorState, errorSummary, inputClass, Loading, PageHeader, Pager, Select, usePaged } from "@openkaldera/ui";
+import { Button, buttonClass, ConfirmDialog, Container, EmptyState, ErrorState, errorSummary, inputClass, ListFilter, Loading, PageHeader, Pager, Select, textMatches, usePaged } from "@openkaldera/ui";
 import { useBatchDelete, useBatchGroups, useContacts, useDuplicates, useGroups, useOrganisations } from "../api/hooks";
 import { CHANNEL_KINDS, type ChannelKind, type Contact, type Group, type Organisation } from "../api/schemas";
 import { isMember, missingAddress, missingConsent } from "../model/audience";
@@ -45,6 +45,7 @@ export function ContactsPage() {
     );
 
   const failed = [contacts, groups, orgs].find((x) => x.isError);
+  const duplicates = dups.isError ? null : (dups.data?.length ?? 0);
   const all = contacts.data ?? [];
   const orgMap = useMemo(() => new Map((orgs.data ?? []).map((o) => [o.id, o])), [orgs.data]);
   const filtered = useMemo(() => {
@@ -89,7 +90,6 @@ export function ContactsPage() {
     <>
       <PageHeader
         title={t("contactsTitle")}
-        description={t("contactsDescription")}
         actions={
           <>
             <Button variant="ghost" onClick={exportCsv} disabled={!filtered.length}>
@@ -116,31 +116,33 @@ export function ContactsPage() {
       ) : !contacts.data || !groups.data || !orgs.data ? (
         <Loading />
       ) : (
-        <div className="flex flex-col gap-4">
-          <section aria-label={t("reachTitle")} className="rounded-xl bg-surface px-5 py-3">
-            <ReachStrip contacts={filtered} title={t("reachTitle")} />
-          </section>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
-            <GroupSidebar duplicates={dups.data?.length ?? 0} contacts={all} groups={groups.data} orgs={orgMap} value={group} quality={quality} onGroup={(g) => setParam("group", g)} onQuality={(v) => setParam("quality", v)} />
-            <ContactList
-              contacts={filtered}
-              total={all.length}
-              groups={groups.data}
-              q={q}
-              onQ={(v) => setParam("q", v)}
-              channel={channel}
-              onChannel={(v) => setParam("channel", v)}
-              sort={sort}
-              onSort={(v) => setParam("sort", v === "name" ? "" : v)}
-              group={group}
-              quality={quality}
-              onQuality={(v) => setParam("quality", v)}
-              duplicates={dups.data?.length ?? 0}
-              onGroup={(g) => setParam("group", g)}
-              filtered={!!(q || group || quality || channel)}
-              onClear={() => setParams(new URLSearchParams(), { replace: true })}
-            />
+        <div className="grid grid-cols-1 items-start gap-[var(--d-gap)] lg:grid-cols-[15rem_minmax(0,1fr)]">
+          <div className="flex min-w-0 flex-col gap-[var(--d-gap)] max-lg:order-last">
+            <GroupSidebar duplicates={duplicates} contacts={all} groups={groups.data} orgs={orgMap} value={group} quality={quality} onGroup={(g) => setParam("group", g)} onQuality={(v) => setParam("quality", v)} />
+            {filtered.length > 0 && (
+              <Container title={t("reachTitle")}>
+                <ReachStrip contacts={filtered} />
+              </Container>
+            )}
           </div>
+          <ContactList
+            contacts={filtered}
+            total={all.length}
+            groups={groups.data}
+            q={q}
+            onQ={(v) => setParam("q", v)}
+            channel={channel}
+            onChannel={(v) => setParam("channel", v)}
+            sort={sort}
+            onSort={(v) => setParam("sort", v === "name" ? "" : v)}
+            group={group}
+            quality={quality}
+            onQuality={(v) => setParam("quality", v)}
+            duplicates={duplicates}
+            onGroup={(g) => setParam("group", g)}
+            filtered={!!(q || group || quality || channel)}
+            onClear={() => setParams(new URLSearchParams(), { replace: true })}
+          />
         </div>
       )}
       <ContactForm open={creating} contact={null} onClose={() => setCreating(false)} />
@@ -158,7 +160,7 @@ function GroupSidebar({
   onGroup,
   onQuality,
 }: {
-  duplicates: number;
+  duplicates: number | null;
   contacts: Contact[];
   groups: Group[];
   orgs: Map<string, Organisation>;
@@ -168,6 +170,8 @@ function GroupSidebar({
   onQuality: (q: Quality | "") => void;
 }) {
   const t = useBT();
+  const [find, setFind] = useState("");
+  const shown = find.trim() ? groups.filter((g) => textMatches(find.trim(), g.display_name)) : groups;
   const item = (active: boolean) =>
     clsx("flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-start text-sm max-lg:min-h-11", active ? "bg-accent-soft font-semibold text-accent" : "text-fg hover:bg-surface-2");
   const qualityCount = (k: Quality) =>
@@ -175,8 +179,8 @@ function GroupSidebar({
   const section = (title: string, list: Group[]) =>
     list.length > 0 && (
       <div>
-        <h3 className="px-3 pb-1 pt-3 text-xs font-bold text-fg-muted">{title}</h3>
-        <ul>
+        <h2 className="px-3 pb-1 pt-3 text-xs font-bold text-fg-muted">{title}</h2>
+        <ul className="max-h-80 overflow-y-auto">
           {list.map((g) => (
             <li key={g.id}>
               <button type="button" aria-pressed={value === g.id} className={item(value === g.id)} onClick={() => onGroup(value === g.id ? "" : g.id)}>
@@ -190,30 +194,31 @@ function GroupSidebar({
       </div>
     );
   return (
-    <nav aria-label={t("filterByGroup")} className="hidden min-w-0 self-start rounded-xl bg-surface p-2 lg:sticky lg:top-4 lg:block">
+    <nav aria-label={t("filterByGroup")} className="hidden min-w-0 rounded-xl bg-surface p-2 lg:block">
       <button type="button" aria-pressed={!value && !quality} className={item(!value && !quality)} onClick={() => (onGroup(""), onQuality(""))}>
         <Users aria-hidden className="size-4 text-fg-muted" />
         <span className="flex-1">{t("allContacts")}</span>
         <span className="text-xs tabular-nums text-fg-muted">{contacts.length}</span>
       </button>
-      {section(t("groupsStatic"), groups.filter((g) => g.kind === "static"))}
-      {section(t("groupsDynamic"), groups.filter((g) => g.kind === "dynamic"))}
+      <ListFilter count={groups.length} value={find} onChange={setFind} label={t("searchGroups")} className="mx-3 mt-2" />
+      {section(t("groupsStatic"), shown.filter((g) => g.kind === "static"))}
+      {section(t("groupsDynamic"), shown.filter((g) => g.kind === "dynamic"))}
       <div>
-        <h3 className="px-3 pb-1 pt-3 text-xs font-bold text-fg-muted">{t("needsCare")}</h3>
+        <h2 className="px-3 pb-1 pt-3 text-xs font-bold text-fg-muted">{t("needsCare")}</h2>
         <ul>
           {QUALITY.map((k) => (
             <li key={k}>
               <button type="button" aria-pressed={quality === k} className={item(quality === k)} onClick={() => onQuality(quality === k ? "" : k)}>
                 <span className="min-w-0 flex-1 truncate">{t(`q_${k}`)}</span>
-                <span className="text-xs tabular-nums text-warn">{qualityCount(k)}</span>
+                <span className={clsx("text-xs tabular-nums", qualityCount(k) ? "text-warn" : "text-fg-muted")}>{qualityCount(k)}</span>
               </button>
             </li>
           ))}
-          {duplicates > 0 && (
+          {duplicates !== 0 && (
             <li>
               <Link to="/broadcast/contacts/duplicates" className={item(false)}>
                 <span className="min-w-0 flex-1 truncate">{t("dqDuplicates")}</span>
-                <span className="text-xs tabular-nums text-warn">{duplicates}</span>
+                <span className="text-xs tabular-nums text-warn">{duplicates ?? "—"}</span>
                 <ChevronRight aria-hidden className="size-3.5 text-fg-muted" />
               </Link>
             </li>
@@ -242,7 +247,7 @@ function ContactList(props: {
   group: string;
   quality: Quality | "";
   onQuality: (q: string) => void;
-  duplicates: number;
+  duplicates: number | null;
   onGroup: (g: string) => void;
   filtered: boolean;
   onClear: () => void;
@@ -281,9 +286,9 @@ function ContactList(props: {
         <div className="flex flex-wrap items-center gap-2 lg:hidden">
           <Select width="auto" aria-label={t("filterByGroup")} value={props.group} onChange={(e) => props.onGroup(e.target.value)} options={[{ value: "", label: t("allContacts") }, ...props.groups.map((g) => ({ value: g.id, label: g.display_name }))]} />
           <Select width="auto" aria-label={t("needsCare")} value={props.quality} onChange={(e) => props.onQuality(e.target.value)} options={[{ value: "", label: t("anyQuality") }, ...QUALITY.map((k) => ({ value: k, label: t(`q_${k}`) }))]} />
-          {props.duplicates > 0 && (
+          {props.duplicates !== 0 && (
             <Link to="/broadcast/contacts/duplicates" className="text-sm text-link hover:underline">
-              {t("dqDuplicates")} ({props.duplicates})
+              {t("dqDuplicates")} ({props.duplicates ?? "—"})
             </Link>
           )}
         </div>

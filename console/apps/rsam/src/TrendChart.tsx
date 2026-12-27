@@ -25,6 +25,7 @@ export function TrendChart({
   end,
   onRangeChange,
   height: total = 160,
+  axis: withTimes = true,
   digits = 2,
   clipped = NONE,
   events = NO_EVENTS,
@@ -38,6 +39,8 @@ export function TrendChart({
   onRangeChange?: (r: { start: number; end: number }) => void;
   /** The whole figure: its one-line summary and the plot. */
   height?: number;
+  /** Whether the times are written under the plot; off when a chart below it has them. */
+  axis?: boolean;
   digits?: number;
   /** Starts (s) of the minutes whose input was clipped, so their value is too low. */
   clipped?: number[];
@@ -94,11 +97,11 @@ export function TrendChart({
       axes: [
         {
           ...axis,
-          grid: { show: false },
-          ticks: { show: true, stroke: grid, width: 1, size: 5 },
-          size: 28,
+          ticks: { show: withTimes, stroke: grid, width: 1, size: 5 },
+          size: withTimes ? 28 : 6,
           splits: () => timeTicks(rangeRef.current.start, rangeRef.current.end, Math.max(2, Math.floor((width - PLOT_LEFT - PLOT_RIGHT) / 110))).ticks,
           values: (_u, ticks) => {
+            if (!withTimes) return ticks.map(() => "");
             const { step } = timeTicks(rangeRef.current.start, rangeRef.current.end, Math.max(2, Math.floor((width - PLOT_LEFT - PLOT_RIGHT) / 110)));
             return ticks.map((x) => tickText(x, step, rangeRef.current.end - rangeRef.current.start));
           },
@@ -176,7 +179,7 @@ export function TrendChart({
       plot.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [width, height, withMedian, theme, zone]);
+  }, [width, height, withMedian, withTimes, theme, zone]);
 
   useEffect(() => {
     const u = plot.current;

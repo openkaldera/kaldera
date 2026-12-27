@@ -1,9 +1,12 @@
+import { useState } from "react";
+import { Button } from "@openkaldera/ui";
 import type { Waveforms } from "../api/schemas";
 import { formatNumber } from "@openkaldera/app-sdk";
 import { short, useST, useWidth } from "../shared/frame";
 
 const STACK = 40;
 const LEFT = 128;
+const MEMBERS = 12;
 
 function path(xs: number[], w: number, mid: number, amp: number): string {
   const n = xs.length;
@@ -28,16 +31,21 @@ function path(xs: number[], w: number, mid: number, amp: number): string {
 /** One station's member windows aligned on the master, each at unit peak, under their linear stack. */
 export function WaveStack({ data, station }: { data: Waveforms; station: string }) {
   const t = useST();
+  const [all, setAll] = useState(false);
   const [ref, width] = useWidth<HTMLDivElement>(560);
   const st = data.stations.find((s) => s.station === station) ?? data.stations[0];
   if (!st) return <p className="text-sm text-fg-muted">{t("noWaveforms")}</p>;
   const w = Math.max(160, width - LEFT);
+  // The master, then the members most like it.
+  const ranked = [...st.members].sort((a, b) => Number(b.event === data.master) - Number(a.event === data.master) || (b.cc ?? -1) - (a.cc ?? -1));
+  const kept = new Set(ranked.slice(0, MEMBERS));
+  const members = all ? st.members : st.members.filter((m) => kept.has(m));
   const n = st.stack.length;
   const dur = n / st.rate;
   const phaseX = (data.pre_s / dur) * w;
   // Few members get taller lanes, so a small family still reads as waveforms.
-  const LANE = Math.max(20, Math.min(36, Math.floor(180 / Math.max(1, st.members.length))));
-  const h = STACK + 8 + st.members.length * LANE + 18;
+  const LANE = Math.max(20, Math.min(36, Math.floor(180 / Math.max(1, members.length))));
+  const h = STACK + 8 + members.length * LANE + 18;
   const ticks = Array.from({ length: Math.floor(dur) + 1 }, (_, i) => i - Math.floor(data.pre_s)).filter((s) => s >= -data.pre_s && s <= dur - data.pre_s);
   return (
     <div ref={ref} className="min-w-0">
@@ -45,7 +53,7 @@ export function WaveStack({ data, station }: { data: Waveforms; station: string 
         <g transform={`translate(${LEFT},0)`}>
           <line x1={phaseX} x2={phaseX} y1={0} y2={h - 18} stroke="var(--c-bad)" strokeDasharray="3 3" />
           <path d={path(st.stack, w, STACK / 2 + 2, STACK / 2 - 2)} fill="none" stroke="var(--c-accent)" strokeWidth={1.6} />
-          {st.members.map((m, i) => {
+          {members.map((m, i) => {
             const mid = STACK + 8 + i * LANE + LANE / 2;
             return <path key={m.event} d={path(m.samples, w, mid, LANE / 2 - 1)} fill="none" stroke={m.event === data.master ? "var(--c-fg)" : "var(--c-fg-muted)"} strokeWidth={m.event === data.master ? 1.1 : 0.8} />;
           })}
@@ -61,12 +69,17 @@ export function WaveStack({ data, station }: { data: Waveforms; station: string 
         <text x={0} y={STACK / 2 + 6} fontSize={12} fontWeight={600} fill="var(--c-accent)">
           {t("stackLabel", { n: st.members.length })}
         </text>
-        {st.members.map((m, i) => (
+        {members.map((m, i) => (
           <text key={m.event} x={0} y={STACK + 8 + i * LANE + LANE / 2 + 4} fontSize={12} fill={m.event === data.master ? "var(--c-fg)" : "var(--c-fg-muted)"}>
             {`${m.time ? short(m.time) : m.event} ${m.event === data.master ? "★" : m.cc === null ? "—" : formatNumber(m.cc, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
           </text>
         ))}
       </svg>
+      {st.members.length > MEMBERS && (
+        <Button size="sm" variant="link" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? t("wavesFewer") : t("wavesAll", { n: st.members.length })}
+        </Button>
+      )}
     </div>
   );
 }

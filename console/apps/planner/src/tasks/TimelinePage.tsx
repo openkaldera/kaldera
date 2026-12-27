@@ -6,7 +6,7 @@ import type { Task } from "../api/schemas";
 import { addDays } from "../model/dates";
 import { criticalPath, taskSpan, timelineRange } from "../model/plans";
 import { isOverdue } from "../model/tasks";
-import { Gantt, GANTT_ZOOMS, GanttLegend, type GanttRow, type GanttTone, type GanttZoom } from "../shared/Gantt";
+import { Gantt, GANTT_ZOOMS, GanttLegend, legendOf, type GanttRow, type GanttTone, type GanttZoom } from "../shared/Gantt";
 import { useTaskOrder } from "../shared/taskActions";
 import { usePT, type PT } from "../shared/text";
 import { useParam } from "../shared/useParam";
@@ -61,16 +61,16 @@ export function taskRows(tasks: Task[], todayDay: string, t: PT, base: string, n
   return { rows, range: timelineRange(rows, todayDay) };
 }
 
-export const TASK_LEGEND = (t: PT) => [
-  { tone: "muted" as const, text: t("status_todo") },
-  { tone: "accent" as const, text: t("status_in_progress") },
-  { tone: "bad" as const, text: t("status_blocked") },
-  { tone: "warn" as const, text: t("legendOverdue") },
-  { tone: "ok" as const, text: t("status_done") },
-  { tone: "milestone" as const, text: t("milestone") },
-  { tone: "critical" as const, text: t("criticalPath") },
-  { tone: "today" as const, text: t("todayShort") },
-];
+export const taskLegend = (t: PT, rows: GanttRow[]) =>
+  legendOf(rows, [
+    { tone: "muted", text: t("status_todo") },
+    { tone: "accent", text: t("status_in_progress") },
+    { tone: "bad", text: t("status_blocked") },
+    { tone: "warn", text: t("legendOverdue") },
+    { tone: "ok", text: t("status_done") },
+    { tone: "milestone", text: t("milestone") },
+    { tone: "critical", text: t("criticalPath") },
+  ]);
 
 function Timeline({ tasks, todayDay, filter, zoom }: TaskViewState & { zoom: GanttZoom }) {
   const t = usePT();
@@ -85,8 +85,8 @@ function Timeline({ tasks, todayDay, filter, zoom }: TaskViewState & { zoom: Gan
   return (
     <div className="flex min-w-0 flex-col lg:min-h-0 lg:flex-1">
       <Gantt fill zoom={zoom} rows={rows.slice(0, MAX_ROWS)} range={range} todayDay={todayDay} label={t("timelineLabel", { count: Math.min(rows.length, MAX_ROWS) })} />
-      <div className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-1 border-t border-line px-3 py-1.5 lg:px-4">
-        <GanttLegend items={TASK_LEGEND(t)} />
+      <div className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-1 border-t border-line px-3 py-2 lg:px-4">
+        <GanttLegend items={taskLegend(t, rows.slice(0, MAX_ROWS))} />
         {rows.length > MAX_ROWS && <p className="text-xs text-fg-muted">{t("timelineTruncated", { shown: MAX_ROWS, total: rows.length })}</p>}
       </div>
     </div>

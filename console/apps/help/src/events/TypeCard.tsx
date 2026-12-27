@@ -1,6 +1,5 @@
 /** One event type as a tile: colour and code, its schematic, its band, onset and duration; it opens the type. */
 import { Link } from "react-router";
-import clsx from "clsx";
 import { useT } from "@openkaldera/app-sdk";
 import { helpMessages } from "../messages";
 import { BandBar, Schematic } from "./Schematic";
@@ -12,7 +11,7 @@ export function TypeCard({ type }: { type: CatalogType }) {
   return (
     <Link
       to={type.code}
-      className={clsx("group flex flex-col gap-2 rounded-xl bg-surface p-4 transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent", !type.inUse && "opacity-70")}
+      className="group flex flex-col gap-2 rounded-xl bg-surface p-4 transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent"
     >
       <div className="flex items-start gap-2">
         <span aria-hidden className="mt-1 size-3 shrink-0 rounded-sm" style={{ backgroundColor: type.color }} />

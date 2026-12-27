@@ -1,15 +1,19 @@
 import { useId, type ReactNode } from "react";
+import { formatNumber } from "@openkaldera/app-sdk";
 import { compactNumber, tickText, useWidth } from "../chartKit";
 import { timeTicks } from "../spectral";
-import { gradient, sequential, surfaceLimits } from "./model";
+import { extent, gradient, logTicks, median, niceTicks, sequential, surfaceLimits } from "./model";
 
-export type Line = { id: string; label: string; color: string; t: number[]; v: (number | null)[]; width?: number; dots?: boolean };
+export type Line = { id: string; label: string; color: string; t: number[]; v: (number | null)[]; lo?: number[]; hi?: number[]; width?: number; dots?: boolean };
 
-const PAD = { l: 44, r: 8, t: 6, b: 18 };
+const PAD = { l: 44, t: 8 };
+/** The room at the right for a threshold's label; the same on every chart, so their time axes line up. */
+const LABEL_W = 76;
 
 /**
  * Lines on a time axis (seconds), linear or log, with an optional threshold and a marker at the selected time.
- * Clicking picks the nearest time. The caller gives the summary that names what the chart shows.
+ * Clicking picks the nearest time. The caller gives the summary that names what the chart shows; without data it is
+ * all there is. Only the last chart of a stack draws the times.
  */
 export function TimeLines({
   label,
@@ -22,7 +26,7 @@ export function TimeLines({
   threshold,
   marker,
   onPick,
-  unit,
+  axis = true,
 }: {
   label: string;
   summary: string;
@@ -34,83 +38,98 @@ export function TimeLines({
   threshold?: { value: number; label: string } | null;
   marker?: number | null;
   onPick?: (sec: number) => void;
-  unit?: string;
+  axis?: boolean;
 }) {
   const [ref, w] = useWidth<HTMLDivElement>();
   const width = w || 600;
+  const narrow = width < 480;
+  const right = width - (narrow ? 8 : LABEL_W);
+  const bottom = height - (axis ? 20 : 4);
   const tr = (v: number) => (log ? Math.log10(v) : v);
-  const vals = lines.flatMap((l) => l.v.filter((v): v is number => v !== null && Number.isFinite(v) && (!log || v > 0)).map(tr));
-  if (threshold && (!log || threshold.value > 0)) vals.push(tr(threshold.value));
-  let lo = vals.length ? Math.min(...vals) : 0;
-  let hi = vals.length ? Math.max(...vals) : 1;
+  const usable = (v: number | null | undefined): v is number => v !== null && v !== undefined && Number.isFinite(v) && (!log || v > 0);
+  const vals = lines.flatMap((l) => [...l.v, ...(l.lo ?? []), ...(l.hi ?? [])].filter(usable).map(tr));
+  if (!vals.length)
+    return (
+      <figure ref={ref} className="m-0 min-w-0 text-sm text-fg-muted">
+        {summary}
+      </figure>
+    );
+  const limit = threshold && usable(threshold.value) ? threshold : null;
+  if (limit) vals.push(tr(limit.value));
+  let { lo, hi } = extent(vals)!;
   if (!log) lo = Math.min(lo, 0);
   if (hi - lo < 1e-9) hi = lo + 1;
   const pad = (hi - lo) * 0.08;
   hi += pad;
   if (log) lo -= pad;
-  const x = (t: number) => PAD.l + ((t - start) / Math.max(1, end - start)) * (width - PAD.l - PAD.r);
-  const y = (v: number) => PAD.t + (1 - (tr(v) - lo) / (hi - lo)) * (height - PAD.t - PAD.b);
+  const x = (t: number) => PAD.l + ((t - start) / Math.max(1, end - start)) * (right - PAD.l);
+  const y = (v: number) => PAD.t + (1 - (tr(v) - lo) / (hi - lo)) * (bottom - PAD.t);
   const { step, ticks } = timeTicks(start, end, Math.max(2, Math.floor(width / 110)));
-  const yTicks = log
-    ? Array.from({ length: Math.floor(hi) - Math.ceil(lo) + 1 }, (_, i) => 10 ** (Math.ceil(lo) + i))
-    : Array.from({ length: 4 }, (_, i) => lo + ((hi - lo) * i) / 3);
+  const yTicks = log ? logTicks(lo, hi) : niceTicks(lo, hi, 3);
   const path = (l: Line) => {
+    // A window that was not located has no row, so a long step is a gap in the track.
+    const gap = l.dots ? 3 * (median(l.t.slice(1).map((t, i) => t - l.t[i]!)) ?? Infinity) : Infinity;
     let d = "";
-    let open = false;
+    let last: number | null = null;
     l.t.forEach((t, i) => {
       const v = l.v[i];
-      if (v === null || v === undefined || !Number.isFinite(v) || (log && v <= 0)) return void (open = false);
-      d += `${open ? "L" : "M"}${x(t).toFixed(1)},${y(v).toFixed(1)}`;
-      open = true;
+      if (!usable(v)) return void (last = null);
+      d += `${last !== null && t - last <= gap ? "L" : "M"}${x(t).toFixed(1)},${y(v).toFixed(1)}`;
+      last = t;
     });
     return d;
   };
   const pick = (e: React.MouseEvent<SVGSVGElement>) => {
     if (!onPick) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    const sec = start + ((e.clientX - r.left - PAD.l) / Math.max(1, r.width - PAD.l - PAD.r)) * (end - start);
+    const sec = start + ((e.clientX - e.currentTarget.getBoundingClientRect().left - PAD.l) / Math.max(1, right - PAD.l)) * (end - start);
     if (sec >= start && sec <= end) onPick(sec);
   };
   return (
     <figure ref={ref} className="m-0 min-w-0">
       <svg role="img" aria-label={`${label}. ${summary}`} width={width} height={height} className="block max-w-full" onClick={pick} style={onPick ? { cursor: "crosshair" } : undefined}>
-        {yTicks.map((v, i) => (
-          <g key={i}>
-            <line x1={PAD.l} x2={width - PAD.r} y1={y(v)} y2={y(v)} stroke="var(--c-line)" />
-            <text x={PAD.l - 4} y={y(v) + 4} textAnchor="end" fontSize={12} fill="var(--c-fg-muted)">
-              {compactNumber(v)}
+        {ticks.map((t) => (
+          <line key={t} x1={x(t)} x2={x(t)} y1={PAD.t} y2={bottom} stroke="var(--c-line)" />
+        ))}
+        {yTicks.map((v) => (
+          <g key={v}>
+            <line x1={PAD.l} x2={right} y1={y(v)} y2={y(v)} stroke="var(--c-line)" />
+            <text x={PAD.l - 6} y={y(v) + 4} textAnchor="end" fontSize={12} fill="var(--c-fg-muted)">
+              {Math.abs(v) >= 10_000 ? compactNumber(v) : formatNumber(v, { maximumSignificantDigits: 3 })}
             </text>
           </g>
         ))}
-        {ticks.map((t) => (
-          <text key={t} x={x(t)} y={height - 3} textAnchor="middle" fontSize={12} fill="var(--c-fg-muted)">
-            {tickText(t, step, end - start)}
-          </text>
-        ))}
-        {unit && (
-          <text x={PAD.l + 4} y={PAD.t + 11} fontSize={12} fill="var(--c-fg-muted)">
-            {unit}
-          </text>
-        )}
-        {threshold && (!log || threshold.value > 0) && (
+        {axis &&
+          ticks.map((t) => (
+            <text key={t} x={x(t)} y={height - 4} textAnchor="middle" fontSize={12} fill="var(--c-fg-muted)">
+              {tickText(t, step, end - start)}
+            </text>
+          ))}
+        {limit && (
           <g>
-            <line x1={PAD.l} x2={width - PAD.r} y1={y(threshold.value)} y2={y(threshold.value)} stroke="var(--c-bad)" strokeDasharray="5 3" />
-            <text x={width - PAD.r - 2} y={y(threshold.value) - 3} textAnchor="end" fontSize={12} fill="var(--c-bad)">
-              {threshold.label}
+            <line x1={PAD.l} x2={right} y1={y(limit.value)} y2={y(limit.value)} stroke="var(--c-bad)" strokeDasharray="5 3" />
+            <text x={narrow ? right : right + 6} y={y(limit.value) + (narrow ? -4 : 4)} textAnchor={narrow ? "end" : "start"} fontSize={12} fill="var(--c-bad)">
+              {limit.label}
             </text>
           </g>
         )}
         {lines.map((l) => (
           <g key={l.id}>
+            {l.lo &&
+              l.hi &&
+              l.t.map((t, i) => {
+                const a = l.lo![i];
+                const b = l.hi![i];
+                return usable(a) && usable(b) ? <line key={i} x1={x(t)} x2={x(t)} y1={y(a)} y2={y(b)} stroke="var(--c-fg-subtle)" strokeOpacity={0.4} /> : null;
+              })}
             <path d={path(l)} fill="none" stroke={l.color} strokeWidth={l.width ?? 1.5} strokeLinejoin="round" />
             {l.dots &&
               l.t.map((t, i) => {
                 const v = l.v[i];
-                return v === null || v === undefined || (log && v <= 0) ? null : <circle key={i} cx={x(t)} cy={y(v)} r={2} fill={sequential((t - start) / Math.max(1, end - start))} />;
+                return usable(v) ? <circle key={i} cx={x(t)} cy={y(v)} r={2} fill={sequential((t - start) / Math.max(1, end - start))} /> : null;
               })}
           </g>
         ))}
-        {marker !== null && marker !== undefined && marker >= start && marker <= end && <line x1={x(marker)} x2={x(marker)} y1={PAD.t} y2={height - PAD.b} stroke="var(--c-fg)" strokeWidth={1} strokeDasharray="2 2" />}
+        {marker !== null && marker !== undefined && marker >= start && marker <= end && <line x1={x(marker)} x2={x(marker)} y1={PAD.t} y2={bottom} stroke="var(--c-fg)" strokeWidth={1} strokeDasharray="2 2" />}
       </svg>
     </figure>
   );
@@ -118,7 +137,7 @@ export function TimeLines({
 
 export function Legend({ items }: { items: { label: string; swatch: ReactNode }[] }) {
   return (
-    <ul className="flex flex-wrap gap-x-[var(--d-gap)] gap-y-1 text-xs text-fg-muted">
+    <ul className="flex flex-wrap items-center gap-x-[var(--d-gap-l)] gap-y-1 text-xs text-fg-muted">
       {items.map((i) => (
         <li key={i.label} className="flex items-center gap-1.5">
           {i.swatch}
@@ -181,7 +200,7 @@ export function SurfaceMap({
       }
   const b = best !== null ? { c: best % side, r: Math.floor(best / side) } : null;
   return (
-    <svg role="img" aria-label={`${label}. ${summary}`} width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="block max-w-full rounded-md bg-surface-2">
+    <svg role="img" aria-label={`${label}. ${summary}`} width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="block h-auto max-w-full rounded-md bg-surface-2">
       <defs>
         <clipPath id={clip}>
           <rect width={size} height={size} />

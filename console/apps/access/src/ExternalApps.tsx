@@ -1,6 +1,6 @@
 import { useMemo, useState, type ChangeEvent } from "react";
 import { clsx } from "clsx";
-import { Plus, Puzzle } from "lucide-react";
+import { Ellipsis, Pause, Play, Plus, Puzzle, Trash2 } from "lucide-react";
 import { formatDateTime, useT } from "@openkaldera/app-sdk";
 import {
   ApiError,
@@ -13,7 +13,7 @@ import {
   type IamApp,
 } from "@openkaldera/sdk";
 import { describeResource } from "@openkaldera/registry";
-import { Alert, Badge, Button, ConfirmDialog, Container, Dialog, EmptyState, ErrorState, Field, KeyValuePairs, Loading, Textarea } from "@openkaldera/ui";
+import { Alert, Badge, Button, buttonClass, ConfirmDialog, Container, Dialog, EmptyState, ErrorState, Field, KeyValuePairs, Loading, Menu, Textarea } from "@openkaldera/ui";
 import { approvable, permissionDiff, readManifest, reviewPermissions, type ManifestDraft, type ReviewedPermission } from "./appManifest";
 import { accessMessages } from "./messages";
 import { usePermissionText } from "./permissionText";
@@ -40,7 +40,7 @@ export function ExternalAppsPanel({ selected, onSelect }: { selected: string | u
       title={t("extTitle")}
       description={t("extDescription")}
       actions={
-        <Button variant="primary" size="sm" onClick={() => setReview({ kind: "register" })} disabled={!!reason} disabledReason={reason}>
+        <Button size="sm" onClick={() => setReview({ kind: "register" })} disabled={!!reason} disabledReason={reason}>
           <Plus aria-hidden className="size-4" />
           {t("extRegister")}
         </Button>
@@ -77,12 +77,16 @@ export function ExternalAppsPanel({ selected, onSelect }: { selected: string | u
                       <Button size="sm" onClick={() => setReview({ kind: "update", app: a })}>
                         {t("extNewVersion")}
                       </Button>
-                      <Button size="sm" onClick={() => setToggling(a)}>
-                        {a.enabled ? t("extDisable") : t("extEnable")}
-                      </Button>
-                      <Button size="sm" variant="danger" onClick={() => setRemoving(a)}>
-                        {t("extRemove")}
-                      </Button>
+                      <Menu
+                        label={t("extMore", { app: appLabel(a) })}
+                        className={buttonClass("ghost", "sm", true)}
+                        items={[
+                          { key: "toggle", label: a.enabled ? t("extDisable") : t("extEnable"), icon: a.enabled ? Pause : Play, onSelect: () => setToggling(a) },
+                          { key: "remove", label: t("extRemove"), icon: Trash2, danger: true, onSelect: () => setRemoving(a) },
+                        ]}
+                      >
+                        <Ellipsis aria-hidden className="size-4" />
+                      </Menu>
                     </>
                   )}
                 </div>

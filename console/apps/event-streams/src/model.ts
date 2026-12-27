@@ -68,7 +68,8 @@ export function consumerState(g: ConsumerGroup, c: ConsumerTopic): { status: Fre
   return { status: "ok", issue: null };
 }
 
-const RANK: Record<Freshness, number> = { ok: 0, unknown: 1, late: 2, stopped: 3 };
+/** Higher is worse. */
+export const RANK: Record<Freshness, number> = { ok: 0, unknown: 1, late: 2, stopped: 3 };
 export const worst = (xs: Freshness[]): Freshness => xs.reduce<Freshness>((a, b) => (RANK[b] > RANK[a] ? b : a), "ok");
 
 /** A consumer's worst state across its topics. */

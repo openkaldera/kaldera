@@ -11,6 +11,11 @@
   --gs-co2: #4c7bd9;
   --gs-h2s: #8a5cc7;
   --gs-h2o: #2a9d8f;
+  --gs-hcl: #c75b7a;
+  --gs-hf: #b0855a;
+  --gs-ch4: #6a9a3a;
+  --gs-quake-3: #b0609a;
+  --gs-quake-4: #7a8f2a;
   --gs-ground: #c9b89a;
   --gs-sky: rgb(76 123 217 / 0.06);
 }
@@ -26,6 +31,11 @@
   --gs-co2: #7aa2f0;
   --gs-h2s: #b28ef0;
   --gs-h2o: #49c2b2;
+  --gs-hcl: #dd7f9a;
+  --gs-hf: #c89d72;
+  --gs-ch4: #8dbb5c;
+  --gs-quake-3: #d389c0;
+  --gs-quake-4: #a8bd57;
   --gs-ground: #5a4f3e;
   --gs-sky: rgb(122 162 240 / 0.07);
 }

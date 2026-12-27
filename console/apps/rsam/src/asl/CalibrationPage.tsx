@@ -1,16 +1,19 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { clsx } from "clsx";
-import { Check, Play, X } from "lucide-react";
+import { Check, Play, Plus, X } from "lucide-react";
 import { useNotify } from "@openkaldera/app-sdk";
-import { Badge, Button, Checkbox, EmptyState, ErrorState, Field, Input, Loading, Textarea } from "@openkaldera/ui";
+import { Badge, Button, Checkbox, Drawer, EmptyState, ErrorState, Field, Input, Loading, SegmentedControl, Select, Table, Td, Textarea, Th } from "@openkaldera/ui";
+import { useWidth } from "../chartKit";
 import { CALIBRATE, SETTINGS_UPDATE, useCalibration, useCalibrations, useHypocenters, useReview, useRunCalibration, type Calibration, type Volcano } from "./api";
 import { AslPage, num, Panel, useAslPermissions, when } from "./frame";
 import { useAT } from "./messages";
 
-const DAYS = [7, 30, 90] as const;
+const DAYS = ["7", "30", "90"] as const;
+type Days = (typeof DAYS)[number];
 const STATUS_TONE = { queued: "neutral", running: "info", done: "ok", failed: "bad" } as const;
 const REVIEW_TONE = { pending: "warn", accepted: "ok", rejected: "neutral" } as const;
+
+const stateOf = (c: Calibration) => (c.status === "done" ? ({ key: `review_${c.review}`, tone: REVIEW_TONE[c.review] } as const) : ({ key: `status_${c.status}`, tone: STATUS_TONE[c.status] } as const));
 
 export function CalibrationPage() {
   const t = useAT();
@@ -23,7 +26,9 @@ export function CalibrationPage() {
 
 function Calibrations({ volcano }: { volcano: Volcano }) {
   const t = useAT();
+  const perms = useAslPermissions();
   const [params, setParams] = useSearchParams();
+  const [adding, setAdding] = useState(false);
   const list = useCalibrations(volcano.id);
   const chosen = params.get("cal") ?? list.data?.[0]?.id ?? null;
   const choose = (id: string) => {
@@ -31,53 +36,47 @@ function Calibrations({ volcano }: { volcano: Volcano }) {
     p.set("cal", id);
     setParams(p, { replace: true });
   };
+  const add = (
+    <Button disabled={!perms.can(CALIBRATE)} disabledReason={perms.reason(CALIBRATE)} onClick={() => setAdding(true)}>
+      <Plus aria-hidden className="size-4" />
+      {t("calNewTitle")}
+    </Button>
+  );
+  const shown = list.data?.some((c) => c.id === chosen);
   return (
-    <div className="grid gap-[var(--d-gap-s)] xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-      <div className="grid min-w-0 content-start gap-[var(--d-gap-s)]">
-        <NewCalibration volcano={volcano} onQueued={choose} />
-        <Panel id="cal-list" title={t("calListTitle")}>
-          {list.error ? (
-            <ErrorState error={list.error} onRetry={() => list.refetch()} />
-          ) : !list.data ? (
-            <Loading label={t("loading")} />
-          ) : list.data.length === 0 ? (
-            <p className="text-sm text-fg-muted">{t("calNone")}</p>
-          ) : (
-            <ul className="grid max-h-80 gap-1 overflow-y-auto">
-              {list.data.map((c) => (
-                <li key={c.id}>
-                  <button
-                    type="button"
-                    aria-current={c.id === chosen ? "true" : undefined}
-                    onClick={() => choose(c.id)}
-                    className={clsx("flex w-full flex-wrap items-center gap-2 rounded-lg px-2.5 py-1.5 text-start text-sm", c.id === chosen ? "bg-accent-soft" : "bg-surface-2 hover:bg-tonal-hover")}
-                  >
-                    <span className="font-medium text-fg">{when(c.created_at)}</span>
-                    <span className="text-fg-muted">{t("calEvents", { n: c.events })}</span>
-                    <span className="ms-auto flex gap-1">
-                      <Badge tone={STATUS_TONE[c.status]}>{t(`status_${c.status}`)}</Badge>
-                      {c.status === "done" && <Badge tone={REVIEW_TONE[c.review]}>{t(`review_${c.review}`)}</Badge>}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-      </div>
-      {chosen ? <Review id={chosen} volcano={volcano} /> : <Panel id="cal-review" title={t("calReviewTitle")}><p className="text-sm text-fg-muted">{t("calNone")}</p></Panel>}
+    <div className="grid gap-[var(--d-gap)]">
+      {list.error ? (
+        <ErrorState error={list.error} onRetry={() => list.refetch()} />
+      ) : !list.data ? (
+        <Loading label={t("loading")} />
+      ) : list.data.length === 0 ? (
+        <EmptyState title={t("calNone")} description={t("calNewBody")} headingLevel={2} action={add} />
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-[var(--d-gap-s)]">
+          <Select
+            aria-label={t("calListTitle")}
+            width="auto"
+            value={shown ? chosen! : ""}
+            onChange={(e) => choose(e.target.value)}
+            options={[...(shown ? [] : [{ value: "", label: "—" }]), ...list.data.map((c) => ({ value: c.id, label: t("calOption", { at: when(c.created_at), n: c.events, state: t(stateOf(c).key) }) }))]}
+          />
+          {add}
+        </div>
+      )}
+      {chosen && <Review id={chosen} volcano={volcano} />}
+      {adding && <NewCalibration volcano={volcano} onQueued={choose} onClose={() => setAdding(false)} />}
     </div>
   );
 }
 
-function NewCalibration({ volcano, onQueued }: { volcano: Volcano; onQueued: (id: string) => void }) {
+function NewCalibration({ volcano, onQueued, onClose }: { volcano: Volcano; onQueued: (id: string) => void; onClose: () => void }) {
   const t = useAT();
   const notify = useNotify();
   const perms = useAslPermissions();
-  const [days, setDays] = useState<(typeof DAYS)[number]>(30);
+  const [days, setDays] = useState<Days>("30");
   const [now] = useState(() => Math.floor(Date.now() / 60_000) * 60_000);
   const iso = (ms: number) => new Date(ms).toISOString().replace(".000Z", "Z");
-  const hypo = useHypocenters(volcano.id, iso(now - days * 86400_000), iso(now));
+  const hypo = useHypocenters(volcano.id, iso(now - Number(days) * 86400_000), iso(now));
   const rows = useMemo(() => [...(hypo.data ?? [])].sort((a, b) => b.time.localeCompare(a.time)), [hypo.data]);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [p, setP] = useState({ lapse_factor: "2", min_lapse_s: "10", window_s: "5" });
@@ -102,27 +101,26 @@ function NewCalibration({ volcano, onQueued }: { volcano: Volcano; onQueued: (id
       {
         onSuccess: (c) => {
           notify({ type: "success", header: t("calQueued") });
-          setPicked(new Set());
           onQueued(c.id);
+          onClose();
         },
       },
     );
   const reason = !can ? perms.reason(CALIBRATE) : picked.size < 2 ? t("calPickTwo") : undefined;
   return (
-    <Panel
-      id="cal-new"
+    <Drawer
+      open
       title={t("calNewTitle")}
-      actions={
-        <div role="group" aria-label={t("calSpan")} className="flex w-fit items-center gap-0.5 rounded-control bg-surface-2 p-0.5">
-          {DAYS.map((d) => (
-            <button key={d} type="button" aria-pressed={d === days} onClick={() => setDays(d)} className={clsx("inline-flex h-6 items-center rounded-[calc(var(--radius-control)-2px)] px-2 text-xs font-medium", d === days ? "bg-chosen text-fg" : "text-fg-muted hover:text-fg")}>
-              {t("lastDays", { n: d })}
-            </button>
-          ))}
-        </div>
+      description={t("calNewBody")}
+      onClose={onClose}
+      footer={
+        <Button variant="primary" disabled={!ready || run.isPending} disabledReason={reason} loading={run.isPending} onClick={submit}>
+          {!run.isPending && <Play aria-hidden className="size-4" />}
+          {t("calRun")}
+        </Button>
       }
     >
-      <p className="mb-2 text-sm text-fg-muted">{t("calNewBody")}</p>
+      <SegmentedControl<Days> className="mb-[var(--d-gap)]" label={t("calSpan")} value={days} onChange={setDays} options={DAYS.map((d) => ({ value: d, label: t("lastDays", { n: d }) }))} />
       {hypo.error ? (
         <ErrorState error={hypo.error} onRetry={() => hypo.refetch()} />
       ) : !hypo.data ? (
@@ -142,7 +140,7 @@ function NewCalibration({ volcano, onQueued }: { volcano: Volcano; onQueued: (id
               </button>
             </span>
           </div>
-          <ul aria-label={t("calEventList")} className="max-h-72 overflow-y-auto rounded-lg bg-surface-2">
+          <ul aria-label={t("calEventList")} className="max-h-[50dvh] overflow-y-auto rounded-lg bg-surface-2">
             {rows.map((r) => (
               <li key={r.id} className="border-b border-line px-2 py-1 text-sm last:border-b-0">
                 <Checkbox checked={picked.has(r.id)} onChange={(on) => toggle(r.id, on)}>
@@ -154,21 +152,15 @@ function NewCalibration({ volcano, onQueued }: { volcano: Volcano; onQueued: (id
           </ul>
         </>
       )}
-      <div className="mt-[var(--d-gap-s)] grid grid-cols-3 gap-2">
+      <div className="mt-[var(--d-gap)] grid grid-cols-3 gap-[var(--d-gap)]">
         {(["lapse_factor", "min_lapse_s", "window_s"] as const).map((k) => (
           <Field key={k} label={t(`param_${k}`)} hint={t(`paramHint_${k}`)} error={bad[k] ? t(`paramBad_${k}`) : null}>
             <Input type="number" step="any" value={p[k]} invalid={bad[k]} onChange={(e) => setP({ ...p, [k]: e.target.value })} />
           </Field>
         ))}
       </div>
-      <div className="mt-[var(--d-gap-s)] flex flex-wrap items-center gap-2">
-        <Button variant="primary" disabled={!ready || run.isPending} disabledReason={reason} loading={run.isPending} onClick={submit}>
-          {!run.isPending && <Play aria-hidden className="size-4" />}
-          {t("calRun")}
-        </Button>
-        {run.error != null && <ErrorState error={run.error} />}
-      </div>
-    </Panel>
+      {run.error != null && <ErrorState error={run.error} />}
+    </Drawer>
   );
 }
 
@@ -178,34 +170,30 @@ function Review({ id, volcano }: { id: string; volcano: Volcano }) {
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   if (!q.data) return <Loading label={t("loading")} />;
   const c = q.data;
+  const state = stateOf(c);
+  const meta = [
+    t("calMeta", { by: c.created_by || "—", at: when(c.created_at), n: c.events, lapse: num(c.params.lapse_factor ?? null, 1), min: num(c.params.min_lapse_s ?? null), window: num(c.params.window_s ?? null) }),
+    c.status === "done" && c.review !== "pending" && t("calReviewed", { decision: t(`review_${c.review}`), by: c.reviewed_by || "—", at: when(c.reviewed_at) }),
+    c.note,
+  ].filter(Boolean);
+  const done = c.status === "done";
+  const pending = done && c.review === "pending";
+  const events = done && c.per_event.length > 0 && <PerEvent cal={c} />;
   return (
-    <Panel
-      id="cal-review"
-      title={t("calReviewTitle")}
-      actions={
-        <span className="flex gap-1">
-          <Badge tone={STATUS_TONE[c.status]}>{t(`status_${c.status}`)}</Badge>
-          {c.status === "done" && <Badge tone={REVIEW_TONE[c.review]}>{t(`review_${c.review}`)}</Badge>}
-        </span>
-      }
-    >
-      <p className="mb-[var(--d-gap-s)] text-sm text-fg-muted">
-        {t("calMeta", { by: c.created_by || "—", at: when(c.created_at), n: c.events, lapse: num(c.params.lapse_factor ?? null, 1), min: num(c.params.min_lapse_s ?? null), window: num(c.params.window_s ?? null) })}
-      </p>
-      {c.status === "failed" ? (
-        <EmptyState title={t("calFailed")} description={c.error} headingLevel={3} />
-      ) : c.status !== "done" ? (
-        <Loading label={t("calRunning")} />
-      ) : (
-        <div className="grid gap-[var(--d-gap-s)]">
-          <FactorChart cal={c} current={volcano.settings.site_factors} />
-          <PerEvent cal={c} />
-          {c.review === "pending" ? <Decide cal={c} /> : <p className="text-sm text-fg-muted">{t("calReviewed", { decision: t(`review_${c.review}`), by: c.reviewed_by || "—", at: when(c.reviewed_at) })}{c.note ? ` · ${c.note}` : ""}</p>}
-        </div>
-      )}
-    </Panel>
+    <>
+      <div className={pending || events ? "grid gap-[var(--d-gap)] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : "grid"}>
+        <Panel id="cal-review" title={t("factorChart")} note={meta.join(" · ")} actions={<Badge tone={state.tone}>{t(state.key)}</Badge>}>
+          {c.status === "failed" ? <EmptyState title={t("calFailed")} description={c.error} headingLevel={3} /> : !done ? <Loading label={t("calRunning")} /> : <FactorChart cal={c} current={volcano.settings.site_factors} />}
+        </Panel>
+        {pending ? <Decide cal={c} /> : events}
+      </div>
+      {pending && events}
+    </>
   );
 }
+
+/** Whether the station's factor in force has changed since the calibration ran. */
+const moved = (cal: Calibration, current: Record<string, number>, st: string) => Math.abs((current[st] ?? cal.previous[st] ?? 1) - (cal.previous[st] ?? 1)) > 1e-6;
 
 /** Each station's new factor with its scatter, against the factor in force when it ran and the one in force now, on a log axis. */
 function FactorChart({ cal, current }: { cal: Calibration; current: Record<string, number> }) {
@@ -214,19 +202,20 @@ function FactorChart({ cal, current }: { cal: Calibration; current: Record<strin
   const all = rows.flatMap(([st, f]) => [f.factor * 10 ** f.scatter_log10, f.factor / 10 ** f.scatter_log10, cal.previous[st] ?? 1, current[st] ?? 1]);
   const lo = Math.log10(Math.min(0.5, ...all)) - 0.05;
   const hi = Math.log10(Math.max(2, ...all)) + 0.05;
-  const W = 520;
-  const L = 80;
-  const R = 12;
-  const rowH = 22;
-  const H = rows.length * rowH + 4;
+  const [ref, measured] = useWidth<HTMLDivElement>();
+  const W = measured || 520;
+  const L = 84;
+  const R = 56;
+  const rowH = Math.max(24, Math.min(36, 260 / Math.max(1, rows.length)));
+  const H = rows.length * rowH;
+  const changed = rows.some(([st]) => moved(cal, current, st));
   const x = (v: number) => L + ((Math.log10(v) - lo) / (hi - lo)) * (W - L - R);
   const ticks = [0.25, 0.5, 1, 2, 4, 8].filter((v) => Math.log10(v) >= lo && Math.log10(v) <= hi);
   const summary = rows.map(([st, f]) => t("factorRow", { station: st, factor: num(f.factor, 2), previous: num(cal.previous[st] ?? 1, 2) })).join("; ");
   return (
     <figure className="m-0">
-      <figcaption className="mb-1 text-xs font-medium text-fg-muted">{t("factorChart")}</figcaption>
-      <div role="group" tabIndex={0} aria-label={t("factorChart")} className="max-h-[60dvh] max-w-3xl overflow-y-auto">
-        <svg role="img" aria-label={`${t("factorChart")}. ${summary}`} viewBox={`0 0 ${W} ${H}`} className="block w-full">
+      <div ref={ref} role="group" tabIndex={0} aria-label={t("factorChart")} className="max-h-[60dvh] overflow-y-auto">
+        <svg role="img" aria-label={`${t("factorChart")}. ${summary}`} width={W} height={H} className="block max-w-full">
           {ticks.map((v) => (
             <line key={v} x1={x(v)} x2={x(v)} y1={0} y2={H} stroke={v === 1 ? "var(--c-fg-muted)" : "var(--c-line)"} />
           ))}
@@ -242,19 +231,22 @@ function FactorChart({ cal, current }: { cal: Calibration; current: Record<strin
                 <line x1={x(prev)} x2={x(f.factor)} y1={y} y2={y} stroke="var(--c-fg-subtle)" strokeDasharray="2 2" />
                 <rect x={x(f.factor / s)} y={y - 4} width={Math.max(1, x(f.factor * s) - x(f.factor / s))} height={8} rx={2} fill="var(--c-accent)" fillOpacity={0.25} />
                 <circle cx={x(prev)} cy={y} r={4.5} fill="var(--c-surface)" stroke="var(--c-fg-muted)" strokeWidth={1.5} />
-                {current[st] !== undefined && Math.abs((current[st] ?? 1) - prev) > 1e-6 && <path d={`M${x(current[st]!) - 4},${y - 4} l8,8 m0,-8 l-8,8`} stroke="var(--c-warn)" strokeWidth={1.5} />}
+                {moved(cal, current, st) && <path d={`M${x(current[st]!) - 4},${y - 4} l8,8 m0,-8 l-8,8`} stroke="var(--c-warn)" strokeWidth={1.5} />}
                 <circle cx={x(f.factor)} cy={y} r={5} fill="var(--c-accent)" />
+                <text x={W - 4} y={y + 4} textAnchor="end" fontSize={12} fontWeight={600} fill="var(--c-fg)" style={{ fontVariantNumeric: "tabular-nums" }}>
+                  {num(f.factor, 2)}
+                </text>
               </g>
             );
           })}
         </svg>
-        <svg aria-hidden viewBox={`0 0 ${W} 20`} className="sticky bottom-0 block w-full bg-surface">
+        <svg aria-hidden width={W} height={20} className="sticky bottom-0 block max-w-full bg-surface">
           {ticks.map((v) => (
             <text key={v} x={x(v)} y={15} textAnchor="middle" fontSize={12} fill="var(--c-fg-muted)">{v}</text>
           ))}
         </svg>
       </div>
-      <ul className="mt-1 flex flex-wrap gap-x-[var(--d-gap)] gap-y-1 text-xs text-fg-muted">
+      <ul className="mt-[var(--d-gap-s)] flex flex-wrap gap-x-[var(--d-gap-l)] gap-y-1 text-xs text-fg-muted">
         <li className="flex items-center gap-1.5">
           <svg aria-hidden width={12} height={12}>
             <circle cx={6} cy={6} r={5} fill="var(--c-accent)" />
@@ -271,12 +263,14 @@ function FactorChart({ cal, current }: { cal: Calibration; current: Record<strin
           <span aria-hidden className="inline-block h-2 w-5 rounded-sm bg-accent/25" />
           {t("legendScatter")}
         </li>
-        <li className="flex items-center gap-1.5">
-          <svg aria-hidden width={12} height={12}>
-            <path d="M2,2 l8,8 m0,-8 l-8,8" stroke="var(--c-warn)" strokeWidth={1.5} />
-          </svg>
-          {t("legendCurrent")}
-        </li>
+        {changed && (
+          <li className="flex items-center gap-1.5">
+            <svg aria-hidden width={12} height={12}>
+              <path d="M2,2 l8,8 m0,-8 l-8,8" stroke="var(--c-warn)" strokeWidth={1.5} />
+            </svg>
+            {t("legendCurrent")}
+          </li>
+        )}
       </ul>
     </figure>
   );
@@ -284,35 +278,33 @@ function FactorChart({ cal, current }: { cal: Calibration; current: Record<strin
 
 function PerEvent({ cal }: { cal: Calibration }) {
   const t = useAT();
-  if (!cal.per_event.length) return null;
   return (
-    <details className="rounded-lg bg-surface-2">
-      <summary className="cursor-pointer px-[min(0.75rem,var(--d-pad))] py-1.5 text-sm font-medium text-fg">{t("perEventTitle", { used: cal.per_event.filter((e) => e.used).length, n: cal.per_event.length })}</summary>
-      <div role="group" tabIndex={0} aria-label={t("calEventList")} className="max-h-96 overflow-auto">
-        <table className="w-full text-sm">
+    <Panel id="cal-events" title={t("perEventTitle", { used: cal.per_event.filter((e) => e.used).length, n: cal.per_event.length })}>
+      <div role="group" tabIndex={0} aria-label={t("calEventList")} className="max-h-80 overflow-auto">
+        <Table label={t("calEventList")}>
           <thead>
-            <tr className="text-start text-xs text-fg-muted">
-              <th scope="col" className="px-[min(0.75rem,var(--d-pad))] py-1 text-start font-medium">{t("colEvent")}</th>
-              <th scope="col" className="px-[min(0.75rem,var(--d-pad))] py-1 text-end font-medium">{t("colMagnitude")}</th>
-              <th scope="col" className="px-[min(0.75rem,var(--d-pad))] py-1 text-end font-medium">{t("colLapse")}</th>
-              <th scope="col" className="px-[min(0.75rem,var(--d-pad))] py-1 text-end font-medium">{t("colStations")}</th>
-              <th scope="col" className="px-[min(0.75rem,var(--d-pad))] py-1 text-start font-medium">{t("colUsed")}</th>
+            <tr>
+              <Th>{t("colEvent")}</Th>
+              <Th align="right">{t("colMagnitude")}</Th>
+              <Th align="right">{t("colLapse")}</Th>
+              <Th align="right">{t("colStations")}</Th>
+              <Th>{t("colUsed")}</Th>
             </tr>
           </thead>
           <tbody>
             {cal.per_event.map((e) => (
-              <tr key={e.id} className="border-t border-line">
-                <td className="px-[min(0.75rem,var(--d-pad))] py-1 tabular-nums">{e.time ? when(e.time) : e.id}</td>
-                <td className="px-[min(0.75rem,var(--d-pad))] py-1 text-end tabular-nums">{num(e.magnitude, 1)}</td>
-                <td className="px-[min(0.75rem,var(--d-pad))] py-1 text-end tabular-nums">{t("seconds", { value: num(e.lapse_s, 1) })}</td>
-                <td className="px-[min(0.75rem,var(--d-pad))] py-1 text-end tabular-nums">{Object.keys(e.amplitudes).length}</td>
-                <td className="px-[min(0.75rem,var(--d-pad))] py-1">{e.used ? t("used") : t("notUsed", { reason: e.reason })}</td>
+              <tr key={e.id}>
+                <Td>{e.time ? when(e.time) : e.id}</Td>
+                <Td align="right">{num(e.magnitude, 1)}</Td>
+                <Td align="right">{num(e.lapse_s, 1)}</Td>
+                <Td align="right">{Object.keys(e.amplitudes).length}</Td>
+                <Td className={e.used ? "text-fg-muted" : undefined}>{e.used ? t("used") : t("notUsed", { reason: e.reason })}</Td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       </div>
-    </details>
+    </Panel>
   );
 }
 
@@ -327,22 +319,24 @@ function Decide({ cal }: { cal: Calibration }) {
   const go = (decision: "accepted" | "rejected") =>
     review.mutate({ cal, decision, note }, { onSuccess: () => notify({ type: "success", header: t(decision === "accepted" ? "calAccepted" : "calRejected") }) });
   return (
-    <div className="grid gap-2 rounded-lg bg-surface-2 p-[min(0.75rem,var(--d-pad))]">
-      <p className="text-sm text-fg">{t("decideBody")}</p>
-      <Field label={t("note")}>
-        <Textarea value={note} maxLength={500} rows={2} onChange={(e) => setNote(e.target.value)} />
-      </Field>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="primary" disabled={!canAccept || review.isPending} disabledReason={canReview ? perms.reason(SETTINGS_UPDATE) : perms.reason(CALIBRATE)} loading={review.isPending && review.variables?.decision === "accepted"} onClick={() => go("accepted")}>
-          <Check aria-hidden className="size-4" />
-          {t("accept")}
-        </Button>
-        <Button disabled={!canReview || review.isPending} disabledReason={perms.reason(CALIBRATE)} loading={review.isPending && review.variables?.decision === "rejected"} onClick={() => go("rejected")}>
-          <X aria-hidden className="size-4" />
-          {t("reject")}
-        </Button>
+    <Panel id="cal-decide" title={t("calReviewTitle")}>
+      <div className="grid gap-[var(--d-gap)]">
+        <p className="text-sm text-fg-muted">{t("decideBody")}</p>
+        <Field label={t("note")}>
+          <Textarea value={note} maxLength={500} rows={2} onChange={(e) => setNote(e.target.value)} />
+        </Field>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" disabled={!canAccept || review.isPending} disabledReason={canReview ? perms.reason(SETTINGS_UPDATE) : perms.reason(CALIBRATE)} loading={review.isPending && review.variables?.decision === "accepted"} onClick={() => go("accepted")}>
+            <Check aria-hidden className="size-4" />
+            {t("accept")}
+          </Button>
+          <Button disabled={!canReview || review.isPending} disabledReason={perms.reason(CALIBRATE)} loading={review.isPending && review.variables?.decision === "rejected"} onClick={() => go("rejected")}>
+            <X aria-hidden className="size-4" />
+            {t("reject")}
+          </Button>
+        </div>
+        {review.error != null && <ErrorState error={review.error} />}
       </div>
-      {review.error != null && <ErrorState error={review.error} />}
-    </div>
+    </Panel>
   );
 }

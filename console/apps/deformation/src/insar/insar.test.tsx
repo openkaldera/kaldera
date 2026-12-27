@@ -79,9 +79,9 @@ describe("InSAR", () => {
   it("draws a profile through the summit and the series at a station beside GNSS", async () => {
     stub(VIEWER);
     mount(`/deformation/insar?dataset=${INSAR_ID}`);
-    fireEvent.click(await screen.findByRole("button", { name: "Profile west–east through the summit" }, { timeout: 8000 }));
+    fireEvent.click(await screen.findByRole("button", { name: "West–east through the summit" }, { timeout: 8000 }));
     expect(await screen.findByRole("img", { name: /profile of [\d.]+ km: 6 dates/i }, { timeout: 8000 })).toBeTruthy();
-    fireEvent.change(screen.getByRole("combobox", { name: "At station" }), { target: { value: "ST01" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Station" }), { target: { value: "ST01" } });
     expect(await screen.findByRole("img", { name: /^ST01: InSAR at 6 dates, GNSS ST01 projected on the line of sight\./ }, { timeout: 8000 })).toBeTruthy();
   });
 

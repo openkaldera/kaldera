@@ -2,9 +2,9 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type Keyboard
 import { useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { clsx } from "clsx";
-import { ArrowUp, ChevronDown, FilterX, Link2, PanelLeftClose, PanelLeftOpen, RefreshCw, SearchX, Settings2, ZoomOut } from "lucide-react";
+import { ArrowUp, ChevronDown, Ellipsis, FilterX, Link2, PanelLeftClose, PanelLeftOpen, RefreshCw, SearchX, ZoomOut } from "lucide-react";
 import { ApiError, LOG_LEVELS, useLogLines, useLogServices, useLogStations, useLogVolume, usePlatformPermissions, type LogLevel, type LogLine } from "@openkaldera/sdk";
-import { Button, Checkbox, Drawer, EmptyState, ErrorState, IconButton, Loading, PageHeader, SegmentedControl, StatusBadge, Toggle } from "@openkaldera/ui";
+import { Button, buttonClass, Drawer, EmptyState, ErrorState, IconButton, Loading, Menu, PageHeader, SegmentedControl, StatusBadge, Toggle } from "@openkaldera/ui";
 import { clampWidth, COLUMNS, DETAIL_MAX, DETAIL_MIN, lineId, seriesTotals, shownLines, zoomOut, type Column } from "./analysis";
 import { DetailBody, DetailHeader } from "./Detail";
 import { Facets } from "./Facets";
@@ -15,7 +15,7 @@ import { bucketRange, chartData, CLEARED, FOLLOW_MS, isFiltered, isLive, levelCo
 import { Patterns } from "./Patterns";
 import { levelLabel, rangePhrase, stepText, useLogsT } from "./text";
 import { useTail } from "./useTail";
-import { VolumeChart, VolumeLegend } from "./VolumeChart";
+import { ServiceLegend, VolumeChart } from "./VolumeChart";
 
 export function LogsPage() {
   const t = useLogsT();
@@ -43,7 +43,8 @@ export function useView() {
 
 const typing = (el: Element | null) => !!el && (el.matches("input, textarea, select, [contenteditable=''], [contenteditable='true']") || !!el.closest("[role=dialog][aria-modal=true]"));
 
-function ShareButton() {
+/** What is set once and left: the columns, wrapping, and a link to the view. */
+function MoreMenu({ hidden, wrap, onChange }: { hidden: Column[]; wrap: boolean; onChange: (p: { hidden?: Column[]; wrap?: boolean }) => void }) {
   const t = useLogsT();
   const [done, setDone] = useState<"" | "ok" | "failed">("");
   useEffect(() => {
@@ -51,60 +52,38 @@ function ShareButton() {
     const id = setTimeout(() => setDone(""), 2500);
     return () => clearTimeout(id);
   }, [done]);
+  const share = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setDone("ok");
+    } catch {
+      setDone("failed");
+    }
+  };
+  const names: Record<Column, string> = { time: t("colTime"), level: t("colLevel"), source: t("colSource") };
   return (
     <>
-      <IconButton
-        icon={Link2}
-        label={t("share")}
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(window.location.href);
-            setDone("ok");
-          } catch {
-            setDone("failed");
-          }
-        }}
-      />
       <span role="status" className={clsx("text-xs", done ? "text-fg-muted" : "sr-only")}>
         {done === "ok" ? t("shareDone") : done === "failed" ? t("shareFailed") : ""}
       </span>
+      <Menu
+        label={t("viewOptions")}
+        className={buttonClass("ghost", "sm", true)}
+        items={[
+          ...COLUMNS.map((c) => ({
+            key: c,
+            label: t("showColumn", { name: names[c] }),
+            toggle: true,
+            checked: !hidden.includes(c),
+            onSelect: () => onChange({ hidden: hidden.includes(c) ? hidden.filter((x) => x !== c) : [...hidden, c] }),
+          })),
+          { key: "wrap", label: t("wrap"), toggle: true, checked: wrap, onSelect: () => onChange({ wrap: !wrap }) },
+          { key: "share", label: t("share"), icon: Link2, rule: true, onSelect: share },
+        ]}
+      >
+        <Ellipsis aria-hidden className="size-4" />
+      </Menu>
     </>
-  );
-}
-
-function ViewOptions({ hidden, wrap, onChange }: { hidden: Column[]; wrap: boolean; onChange: (p: { hidden?: Column[]; wrap?: boolean }) => void }) {
-  const t = useLogsT();
-  const ref = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    const onDown = (e: PointerEvent) => {
-      if (ref.current?.open && !ref.current.contains(e.target as Node)) ref.current.open = false;
-    };
-    document.addEventListener("pointerdown", onDown);
-    return () => document.removeEventListener("pointerdown", onDown);
-  }, []);
-  const names: Record<Column, string> = { time: t("colTime"), level: t("colLevel"), source: t("colSource") };
-  return (
-    <details ref={ref} className="relative">
-      <summary className="inline-flex h-7 cursor-pointer list-none items-center gap-1.5 rounded-md px-2 text-xs text-fg-muted hover:bg-surface-2 hover:text-fg [&::-webkit-details-marker]:hidden">
-        <Settings2 aria-hidden className="size-4" />
-        {t("viewOptions")}
-      </summary>
-      <div className="absolute end-0 z-30 mt-1 flex w-56 flex-col gap-1 rounded-lg border border-line bg-surface p-[min(0.75rem,var(--d-pad))] shadow-float">
-        <fieldset className="flex flex-col gap-1">
-          <legend className="mb-1 text-xs font-semibold text-fg-muted">{t("columns")}</legend>
-          {COLUMNS.map((c) => (
-            <Checkbox key={c} checked={!hidden.includes(c)} onChange={(on) => onChange({ hidden: on ? hidden.filter((x) => x !== c) : [...hidden, c] })}>
-              {names[c]}
-            </Checkbox>
-          ))}
-        </fieldset>
-        <div className="mt-2 border-t border-line pt-2">
-          <Toggle checked={wrap} onChange={(w) => onChange({ wrap: w })}>
-            {t("wrap")}
-          </Toggle>
-        </div>
-      </div>
-    </details>
   );
 }
 
@@ -240,8 +219,12 @@ export function LogsView({ station, actions }: { station?: string; actions?: Rea
   }, []);
 
   const sidebarShown = wide ? prefs.sidebar : facetsOpen;
+  const requestField = (className: string) => (
+    <DebouncedField mono label={t("requestId")} placeholder={t("requestIdPlaceholder")} value={view.requestId} onCommit={(requestId) => set({ requestId }, true)} className={className} />
+  );
   const facets = (
     <Facets
+      request={requestField("w-full")}
       view={view}
       set={(patch) => set(patch)}
       levelCounts={counts}
@@ -251,9 +234,7 @@ export function LogsView({ station, actions }: { station?: string; actions?: Rea
   );
   const detail = view.line ? <DetailBody openId={view.line} loaded={openLine} view={view} set={set} fixedStation={embedded} onClose={closeDetail} /> : null;
 
-  const requestField = (className: string) => (
-    <DebouncedField mono label={t("requestId")} placeholder={t("requestIdPlaceholder")} value={view.requestId} onCommit={(requestId) => set({ requestId }, true)} className={className} />
-  );
+  const facetsBeside = wide && prefs.sidebar;
 
   const toolbar = (
     <div role="toolbar" aria-label={t("filtersLabel")} className="flex flex-wrap items-center gap-2 border-b border-line bg-surface px-[min(0.75rem,var(--d-pad))] py-2">
@@ -264,14 +245,15 @@ export function LogsView({ station, actions }: { station?: string; actions?: Rea
         aria-expanded={sidebarShown}
         onClick={() => (wide ? setPrefs({ sidebar: !prefs.sidebar }) : setFacetsOpen(!facetsOpen))}
       />
+      <DebouncedField ref={search} search shortcut="/" label={t("search")} placeholder={t("searchPlaceholder")} value={view.q} onCommit={(q) => set({ q }, true)} className="order-3 w-full sm:order-none sm:w-auto sm:min-w-52 sm:max-w-xl sm:flex-1" />
       <div className="order-2 sm:order-none">
         <RangePicker range={view.range} onChange={(r) => set({ range: r })} />
       </div>
-      <div className="hidden sm:block">
-        <LevelChips levels={view.levels} counts={counts} onChange={(levels) => set({ levels })} />
-      </div>
-      {!(wide && prefs.sidebar) && (
+      {!facetsBeside && (
         <>
+          <div className="hidden sm:block">
+            <LevelChips levels={view.levels} counts={counts} onChange={(levels) => set({ levels })} />
+          </div>
           <NamePicker
             className="hidden sm:block"
             all={services.data ?? []}
@@ -290,8 +272,7 @@ export function LogsView({ station, actions }: { station?: string; actions?: Rea
           )}
         </>
       )}
-      <DebouncedField ref={search} search shortcut="/" label={t("search")} placeholder={t("searchPlaceholder")} value={view.q} onCommit={(q) => set({ q }, true)} className="order-3 w-full sm:order-none sm:w-52 2xl:w-72" />
-      {requestField("hidden sm:block sm:w-44")}
+      {view.requestId && !facetsBeside && requestField("hidden sm:block sm:w-44")}
       {filtered && <IconButton icon={FilterX} label={t("clearFilters")} onClick={() => set(station ? CLEARED : { ...CLEARED, stations: view.stations })} />}
       <div className="order-1 ms-auto flex flex-wrap items-center gap-2 sm:order-none">
         {actions}
@@ -301,31 +282,35 @@ export function LogsView({ station, actions }: { station?: string; actions?: Rea
           </Toggle>
         </span>
         <IconButton icon={RefreshCw} label={t("refresh")} onClick={retry} />
-        <ShareButton />
+        <MoreMenu hidden={prefs.hidden} wrap={prefs.wrap} onChange={(p) => setPrefs(p)} />
       </div>
     </div>
   );
 
+  const quiet = chart?.max === 0;
   const histogram = (
     <section aria-label={t("volumeTitle")} className="border-b border-line bg-surface">
       <div className="flex flex-wrap items-center gap-x-[var(--d-gap-s)] gap-y-1 px-[min(0.75rem,var(--d-pad))] py-1">
-        <button
-          type="button"
-          aria-expanded={prefs.histogram}
-          onClick={() => setPrefs({ histogram: !prefs.histogram })}
-          className="inline-flex items-center gap-1 rounded text-xs font-semibold uppercase tracking-wide text-fg-muted hover:text-fg"
-        >
-          <ChevronDown aria-hidden className={clsx("size-4 transition-transform", !prefs.histogram && "-rotate-90")} />
-          {t("volumeTitle")}
-        </button>
+        {!quiet && (
+          <button
+            type="button"
+            aria-expanded={prefs.histogram}
+            aria-label={t("volumeTitle")}
+            title={t("volumeTitle")}
+            onClick={() => setPrefs({ histogram: !prefs.histogram })}
+            className="inline-flex size-6 items-center justify-center rounded text-fg-muted hover:bg-surface-2 hover:text-fg"
+          >
+            <ChevronDown aria-hidden className={clsx("size-4 transition-transform", !prefs.histogram && "-rotate-90")} />
+          </button>
+        )}
         <span role="status" className="contents">
           <StatusBadge status={verdict.status}>{t(verdict.key, { errors: verdict.errors, warnings: verdict.warnings, range })}</StatusBadge>
-          {counts && <span className="hidden text-xs tabular-nums text-fg-muted sm:inline">{t(filtered ? "totalFiltered" : "total", { total: verdict.total })}</span>}
+          {counts && verdict.total > 0 && <span className="hidden text-xs tabular-nums text-fg-muted sm:inline">{t(filtered ? "totalFiltered" : "total", { total: verdict.total })}</span>}
         </span>
-        {volume.data && <span className="hidden text-xs text-fg-subtle md:inline">{t("perStep", { step: stepText(volume.data.step_seconds) })}</span>}
-        {chart && prefs.histogram && !detail && (
-          <div className="hidden min-w-0 flex-1 xl:block">
-            <VolumeLegend chart={chart} by={view.by} labelOf={labelOf} />
+        {volume.data && !quiet && prefs.histogram && <span className="hidden text-xs text-fg-subtle md:inline">{t("perStep", { step: stepText(volume.data.step_seconds) })}</span>}
+        {chart && !quiet && prefs.histogram && view.by === "service" && (
+          <div className="hidden min-w-0 flex-1 lg:block">
+            <ServiceLegend chart={chart} labelOf={labelOf} />
           </div>
         )}
         <div className="ms-auto flex items-center gap-1">
@@ -347,7 +332,7 @@ export function LogsView({ station, actions }: { station?: string; actions?: Rea
           />
         </div>
       </div>
-      {prefs.histogram && (
+      {prefs.histogram && !quiet && (
         <div className="px-[min(0.75rem,var(--d-pad))] pb-1">
           {chart ? (
             <VolumeChart
@@ -390,9 +375,6 @@ export function LogsView({ station, actions }: { station?: string; actions?: Rea
           {tail.paused ? t("followPaused") : t("followLive")}
         </span>
       )}
-      <div className="ms-auto">
-        <ViewOptions hidden={prefs.hidden} wrap={prefs.wrap} onChange={(p) => setPrefs(p)} />
-      </div>
     </div>
   );
 
@@ -433,7 +415,7 @@ export function LogsView({ station, actions }: { station?: string; actions?: Rea
     <div
       className={clsx(
         "flex flex-col overflow-hidden bg-canvas",
-        embedded ? "h-[min(80vh,60rem)] min-h-[32rem] rounded-xl" : "-mx-4 -mb-10 -mt-4 h-[calc(100dvh-3rem)] sm:-mx-6 lg:m-0",
+        embedded ? "h-[min(80vh,60rem)] min-h-[32rem] rounded-xl" : "-mx-2 -mb-4 -mt-2 h-[calc(100dvh-3rem)] sm:-mx-3 lg:m-0",
       )}
     >
       {toolbar}
@@ -443,7 +425,7 @@ export function LogsView({ station, actions }: { station?: string; actions?: Rea
         </div>
       ) : (
         <div className="flex min-h-0 flex-1">
-          {wide && prefs.sidebar && (
+          {facetsBeside && (
             <aside aria-labelledby={facetsId} className="w-60 shrink-0 overflow-y-auto border-e border-line bg-surface">
               <h2 id={facetsId} className="sr-only">
                 {t("facets")}
@@ -486,7 +468,6 @@ export function LogsView({ station, actions }: { station?: string; actions?: Rea
       )}
       {!wide && (
         <Drawer open={facetsOpen} title={t("facets")} onClose={() => setFacetsOpen(false)} width="20rem">
-          <div className="px-[min(0.75rem,var(--d-pad))] pt-[min(0.75rem,var(--d-pad))] sm:hidden">{requestField("w-full")}</div>
           {facets}
         </Drawer>
       )}

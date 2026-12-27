@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router";
 import { useT } from "@openkaldera/app-sdk";
 import { WhoHasAccess } from "@openkaldera/registry";
 import { PLATFORM_NAME, useMe } from "@openkaldera/sdk";
-import { Container, PageHeader, Tabs } from "@openkaldera/ui";
+import { Card, PageHeader, Tabs } from "@openkaldera/ui";
 import { PrincipalBindings } from "./bindings";
 import { accessMessages } from "./messages";
 import { buildResource, normalisePrincipal, pickResource, type PickedResource } from "./model";
@@ -43,11 +43,11 @@ function ByResource({ initial }: { initial: string }) {
   const [picked, setPicked] = useState<PickedResource>(() => pickResource(initial) ?? { type: "platform", ids: {} });
   const result = buildResource(picked);
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-      <Container title={t("pickResource")}>
+    <div className="flex flex-col gap-[var(--d-gap-l)]">
+      <Card className="p-[var(--d-pad)]">
         <ResourcePicker value={picked} onChange={setPicked} />
-      </Container>
-      {"name" in result ? <WhoHasAccess key={result.name} resource={result.name} /> : <Container title={t("whoTitleShort")}><p className="text-sm text-fg-muted">{t("pickResourceFirst")}</p></Container>}
+      </Card>
+      {"name" in result ? <WhoHasAccess key={result.name} resource={result.name} /> : <p className="text-sm text-fg-muted">{t("pickResourceFirst")}</p>}
     </div>
   );
 }
@@ -58,12 +58,12 @@ function ByPrincipal({ initial }: { initial: string }) {
   const [text, setText] = useState(initial);
   const principal = normalisePrincipal(text) ?? (text.trim() === "" ? me.data?.principal : undefined);
   return (
-    <div className="flex flex-col gap-6">
-      <Container title={t("pickPrincipal")}>
+    <div className="flex flex-col gap-[var(--d-gap-l)]">
+      <Card className="p-[var(--d-pad)]">
         <div className="max-w-md">
-          <PrincipalField label={t("principal")} hint={t("principalHintSelf")} value={text} onChange={setText} error={text.trim() && !normalisePrincipal(text) ? t("principalInvalid") : null} />
+          <PrincipalField label={t("pickPrincipal")} hint={t("principalHintSelf")} value={text} onChange={setText} error={text.trim() && !normalisePrincipal(text) ? t("principalInvalid") : null} />
         </div>
-      </Container>
+      </Card>
       {principal && <PrincipalBindings key={principal} principal={principal} />}
     </div>
   );

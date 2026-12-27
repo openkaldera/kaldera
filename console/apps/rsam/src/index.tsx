@@ -24,7 +24,7 @@ export const app = defineApp({
       { title: "explainRsamTitle", body: "explainRsamBody", pages: [""] },
       { title: "explainFiTitle", body: "explainFiBody", pages: [""] },
       { title: "explainDsarTitle", body: "explainDsarBody", pages: [""] },
-      { title: "explainDrTitle", body: "explainDrBody", pages: [""] },
+      { title: "explainDrTitle", body: "explainDrBody", pages: ["", "sources"] },
       { title: "explainReadingTitle", body: "explainReadingBody", pages: [""] },
       { title: "explainSummaryTitle", body: "summaryDetail", pages: [""] },
       { title: "explainSourceTitle", body: "explainSourceBody", pages: ["sources"] },

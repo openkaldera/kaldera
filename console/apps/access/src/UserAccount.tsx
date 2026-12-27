@@ -1,8 +1,25 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { formatDateTime, useT } from "@openkaldera/app-sdk";
 import { useMe, usePlatformPermissions, useResetUserPassword, useUpdateIamUser, type IamUser, type TemporaryPassword } from "@openkaldera/sdk";
-import { Badge, Button, ConfirmDialog, Container, OneTimeSecret } from "@openkaldera/ui";
+import { Badge, Button, ConfirmDialog, OneTimeSecret } from "@openkaldera/ui";
 import { accessMessages } from "./messages";
+
+/** One subject of a person's account: a small heading and its action. */
+export function AccountPart({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="border-t border-line pt-4">
+      <h3 className="type-subheading mb-1 text-fg">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+/** Whether the person can sign in, in one badge. */
+export function AccountBadge({ user }: { user: IamUser }) {
+  const t = useT(accessMessages);
+  const ended = user.expires_at !== null && Date.parse(user.expires_at) <= Date.now();
+  return <Badge tone={user.disabled ? "bad" : ended ? "warn" : "ok"}>{user.disabled ? t("disabled") : ended ? t("statusEnded") : t("statusActive")}</Badge>;
+}
 
 /** Shuts a person out at once, and lets them back in. */
 export function AccountStatus({ user }: { user: IamUser }) {
@@ -14,16 +31,13 @@ export function AccountStatus({ user }: { user: IamUser }) {
   const [done, setDone] = useState("");
   const own = me.data?.kind === "user" && me.data.subject === user.email;
   const off = user.disabled;
-  const ended = user.expires_at !== null && Date.parse(user.expires_at) <= Date.now();
   return (
-    <Container title={t("statusTitle")}>
-      <div className="flex flex-col gap-3 text-sm">
-        <span>
-          <Badge tone={off ? "bad" : ended ? "warn" : "ok"}>{off ? t("disabled") : ended ? t("statusEnded") : t("statusActive")}</Badge>
-        </span>
+    <AccountPart title={t("statusTitle")}>
+      <div className="flex flex-col gap-2 text-sm">
         <p className="text-fg-muted">{off ? t("statusOffBody") : t("statusOnBody")}</p>
         <Button
           variant={off ? "secondary" : "danger"}
+          size="sm"
           className="self-start"
           disabledReason={perms.reason("iam.users.update") || (own && !off ? t("disableOwn") : undefined)}
           onClick={() => setOpen(true)}
@@ -58,7 +72,7 @@ export function AccountStatus({ user }: { user: IamUser }) {
           setOpen(false);
         }}
       />
-    </Container>
+    </AccountPart>
   );
 }
 
@@ -87,8 +101,8 @@ export function UserPassword({ user }: { user: IamUser }) {
   const until = user.password_temporary_until;
   const state = !until ? t("passwordOwn") : Date.parse(until) > Date.now() ? t("passwordTemporary", { time: formatDateTime(until) }) : t("passwordExpired", { time: formatDateTime(until) });
   return (
-    <Container title={t("passwordTitle")}>
-      <div className="flex flex-col gap-3 text-sm">
+    <AccountPart title={t("passwordTitle")}>
+      <div className="flex flex-col gap-2 text-sm">
         {issued ? (
           <TemporaryPasswordNote title={t("passwordOnce")} issued={issued} onHide={() => setIssued(null)} />
         ) : (
@@ -98,7 +112,7 @@ export function UserPassword({ user }: { user: IamUser }) {
           </>
         )}
         <Button
-          variant="danger"
+          size="sm"
           className="self-start"
           disabledReason={perms.reason("iam.users.passwordReset") || (own ? t("passwordOwnReset") : undefined)}
           onClick={() => setOpen(true)}
@@ -127,6 +141,6 @@ export function UserPassword({ user }: { user: IamUser }) {
           setOpen(false);
         }}
       />
-    </Container>
+    </AccountPart>
   );
 }

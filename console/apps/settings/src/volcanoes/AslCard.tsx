@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { defineMessages, useT } from "@openkaldera/app-sdk";
 import { Container, Field, Input, MultiSelect, Select, Toggle } from "@openkaldera/ui";
 import type { Band, VolcanoDoc } from "../api/volcanoSettings";
+import { MoreFields } from "./fields";
 
 export type Asl = {
   enabled: boolean;
@@ -200,20 +201,17 @@ export function AslCard({ d, set, disabled }: Props) {
               </div>
               <p className="text-xs text-fg-muted">{t("gridRule", { side, nodes: side * side })}</p>
             </section>
-            <section className="flex flex-col gap-2 border-t border-line pt-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 className="text-sm font-medium text-fg">{t("siteFactors")}</h3>
-                <Link to="/rsam/sources/calibration" className="text-sm text-link hover:underline">
-                  {t("calibrate")}
-                </Link>
-              </div>
+            <MoreFields label={t("siteFactors")} invalid={aslInvalid(s).includes("asl.site_factors")}>
+              <Link to="/rsam/sources/calibration" className="self-start text-sm text-link hover:underline">
+                {t("calibrate")}
+              </Link>
               <div className="grid max-h-72 grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-2 overflow-y-auto p-0.5">
                 {picked.map((c) => (
                   <Num key={c} label={c} value={s?.site_factors?.[c]} onChange={(v) => setFactor(c, v)} disabled={disabled} invalid={!within(s?.site_factors?.[c], 0.05, 20)} />
                 ))}
               </div>
               <p className="text-xs text-fg-muted">{t("factorHint")}</p>
-            </section>
+            </MoreFields>
             <section className="flex flex-col gap-3 border-t border-line pt-4">
               <h3 className="text-sm font-medium text-fg">{t("dr")}</h3>
               <div className="grid grid-cols-2 gap-3">

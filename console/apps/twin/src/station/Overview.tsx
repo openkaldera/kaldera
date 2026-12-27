@@ -1,9 +1,11 @@
-import { Link, useNavigate } from "react-router";
+import { clsx } from "clsx";
+import { ChevronRight } from "lucide-react";
+import { Link } from "react-router";
 import { useDesiredState, useStationStatus } from "@openkaldera/sdk";
 import type { NetworkDocument } from "@openkaldera/registry";
-import { Badge, Card, CardHeader, EmptyState, PipelineStrip, Table, Td, Th } from "@openkaldera/ui";
+import { Badge, Card, CardHeader, EmptyState, Table, Td, Th, TROUBLE_GROUND } from "@openkaldera/ui";
 import type { NodeState, Reported, TwinGraph } from "../api/schemas";
-import { FRESH, conditionText, nodeLabel, useTT } from "../shared/condition";
+import { ConditionGlyph, FRESH, conditionText, nodeLabel, useTT } from "../shared/condition";
 import { useBase } from "../shared/links";
 
 /** The data path from the station to the platform: its telemetry link, the post, the uplink, the office, the gateways. */
@@ -56,7 +58,7 @@ export function DesiredReported({ id, state, asOf }: { id: string; state: NodeSt
   const drift = rows.some((r) => r.drift);
   return (
     <Card className="min-w-0">
-      <CardHeader title={t("dsTitle")} description={asOf ? t("dsAsOf") : t("dsLive")} actions={rows.length ? <Badge tone={drift ? "warn" : "ok"}>{drift ? t("dsDrift") : t("dsInSync")}</Badge> : undefined} />
+      <CardHeader title={t("dsTitle")} description={asOf ? t("dsAsOf") : undefined} actions={rows.length ? <Badge tone={drift ? "warn" : "ok"}>{drift ? t("dsDrift") : t("dsInSync")}</Badge> : undefined} />
       {rows.length === 0 ? (
         <EmptyState title={t("dsNoAgent")} description={t("dsNoAgentHint")} />
       ) : (
@@ -102,7 +104,7 @@ export function Structure({ doc, siteId, states, graph }: { doc: NetworkDocument
       {empty ? (
         <EmptyState title={t("structureNone")} description={t("structureNoneHint")} />
       ) : (
-        <div className="grid gap-4 p-4 md:grid-cols-2">
+        <div className="grid gap-4 px-4 pb-4 md:grid-cols-2">
           {instruments.length > 0 && (
             <section>
               <h3 className="type-eyebrow mb-1.5">{t("structInstruments")}</h3>
@@ -144,16 +146,27 @@ export function Structure({ doc, siteId, states, graph }: { doc: NetworkDocument
   );
 }
 
-export function PathStrip({ graph, id, states }: { graph: TwinGraph; id: string; states: Map<string, NodeState> }) {
+/** The way the station's data takes to the platform, on one line: a healthy part is its name, trouble says what it is. */
+export function DataPath({ graph, id, states }: { graph: TwinGraph; id: string; states: Map<string, NodeState> }) {
   const t = useTT();
   const base = useBase();
-  const navigate = useNavigate();
   const byId = new Map(graph.nodes.map((n) => [n.id, n]));
-  const stages = dataPath(graph, id).map((nid) => {
-    const c = states.get(nid)?.condition ?? "unknown";
-    const n = byId.get(nid);
-    const href = `${base}?view=graph&node=${encodeURIComponent(nid)}`;
-    return { id: nid, label: nodeLabel(t, n, nid), sublabel: conditionText(t, c), status: FRESH[c], href, onActivate: () => navigate(href) };
-  });
-  return <PipelineStrip onPage label={t("pathLabel")} stages={stages} />;
+  const path = dataPath(graph, id);
+  return (
+    <ol aria-label={t("pathLabel")} className="flex flex-wrap items-center gap-x-1 gap-y-1 px-3 pb-3 pt-2 text-sm">
+      {path.map((nid, i) => {
+        const c = states.get(nid)?.condition ?? "unknown";
+        return (
+          <li key={nid} className="flex items-center gap-1">
+            <Link to={`${base}?view=graph&node=${encodeURIComponent(nid)}`} className={clsx("inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-fg hover:underline focus-visible:outline-2 focus-visible:outline-accent", TROUBLE_GROUND[FRESH[c]])}>
+              <ConditionGlyph condition={c} size={10} />
+              {nodeLabel(t, byId.get(nid), nid)}
+              <span className={c === "ok" ? "sr-only" : "text-xs text-fg-muted"}>{conditionText(t, c)}</span>
+            </Link>
+            {i < path.length - 1 && <ChevronRight aria-hidden className="size-3.5 text-fg-subtle" />}
+          </li>
+        );
+      })}
+    </ol>
+  );
 }

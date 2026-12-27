@@ -7,6 +7,7 @@ import { useT } from "@openkaldera/app-sdk";
 import { Button, Container, Field, Input, Select, Toggle } from "@openkaldera/ui";
 import type { Band, VolcanoDoc } from "../api/volcanoSettings";
 import { settingsMessages } from "../messages";
+import { MoreFields } from "./fields";
 
 export type Noise = {
   enabled: boolean;
@@ -226,12 +227,14 @@ export function NoiseCard({ d, set, disabled }: Props) {
               </div>
               <Pair2 label={t("nzCoda")} value={n.coda_s} fallback={D.coda_s} unit="s" disabled={disabled} invalid={bad.includes("noise.coda_s")} onChange={(v) => patch({ coda_s: v })} />
             </div>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <Num label={t("nzStackDays")} value={n.stack_days} placeholder={5} step="1" disabled={disabled} onChange={(v) => patch({ stack_days: v })} />
-              <Num label={t("nzReferenceDays")} value={n.reference_days} placeholder={0} step="1" disabled={disabled} onChange={(v) => patch({ reference_days: v })} />
-              <Num label={t("nzMaxStretch")} value={n.max_stretch} placeholder={0.02} step="0.001" disabled={disabled} onChange={(v) => patch({ max_stretch: v })} />
-              <Num label={t("nzLookbackDays")} value={n.lookback_days} placeholder={30} step="1" disabled={disabled} onChange={(v) => patch({ lookback_days: v })} />
-            </div>
+            <MoreFields label={t("nzMore")} invalid={["stack_days", "reference_days", "max_stretch", "lookback_days"].some((k) => bad.includes(`noise.${k}`))}>
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <Num label={t("nzStackDays")} value={n.stack_days} placeholder={5} step="1" disabled={disabled} onChange={(v) => patch({ stack_days: v })} />
+                <Num label={t("nzReferenceDays")} value={n.reference_days} placeholder={0} step="1" disabled={disabled} onChange={(v) => patch({ reference_days: v })} />
+                <Num label={t("nzMaxStretch")} value={n.max_stretch} placeholder={0.02} step="0.001" disabled={disabled} onChange={(v) => patch({ max_stretch: v })} />
+                <Num label={t("nzLookbackDays")} value={n.lookback_days} placeholder={30} step="1" disabled={disabled} onChange={(v) => patch({ lookback_days: v })} />
+              </div>
+            </MoreFields>
           </>
         )}
       </div>

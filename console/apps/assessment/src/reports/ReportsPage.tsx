@@ -71,21 +71,15 @@ export function ReportsPage() {
           </>
         }
       />
-      <div className="mb-4 flex flex-wrap items-end gap-3">
-        <label className="text-sm">
-          <span className="type-eyebrow mb-1 block">{t("filterKind")}</span>
-          <Select width="auto" value={kind} onChange={(e) => set("kind", e.target.value)} options={[{ value: "", label: t("anyKind") }, ...KINDS.map((k) => ({ value: k, label: t(KIND_KEY[k]) }))]} />
-        </label>
-        <label className="text-sm">
-          <span className="type-eyebrow mb-1 block">{t("filterStatus")}</span>
-          <Select width="auto" value={status} onChange={(e) => set("status", e.target.value)} options={[{ value: "", label: t("anyStatus") }, ...STATUSES.map((s) => ({ value: s, label: t(STATUS_KEY[s]) }))]} />
-        </label>
-        <label className="text-sm">
-          <span className="type-eyebrow mb-1 block">{t("filterFrom")}</span>
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <Select width="auto" aria-label={t("filterKind")} value={kind} onChange={(e) => set("kind", e.target.value)} options={[{ value: "", label: t("anyKind") }, ...KINDS.map((k) => ({ value: k, label: t(KIND_KEY[k]) }))]} />
+        <Select width="auto" aria-label={t("filterStatus")} value={status} onChange={(e) => set("status", e.target.value)} options={[{ value: "", label: t("anyStatus") }, ...STATUSES.map((s) => ({ value: s, label: t(STATUS_KEY[s]) }))]} />
+        <label className="flex items-center gap-2 text-sm">
+          <span className="text-fg-muted">{t("filterFrom")}</span>
           <input type="date" className={fieldClass} value={from} onChange={(e) => set("from", e.target.value)} />
         </label>
-        <label className="text-sm">
-          <span className="type-eyebrow mb-1 block">{t("filterTo")}</span>
+        <label className="flex items-center gap-2 text-sm">
+          <span className="text-fg-muted">{t("filterTo")}</span>
           <input type="date" className={fieldClass} value={to} min={from || undefined} onChange={(e) => set("to", e.target.value)} />
         </label>
       </div>

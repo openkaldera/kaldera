@@ -116,6 +116,7 @@ export function OperationDetail({ service, op }: { service: Service; op: Operati
       <Section title={t("permission")}>
         <PermissionPanel op={op} />
       </Section>
+      <TryIt service={service} op={op} />
       {params.length > 0 && (
         <Section title={t("parameters")}>
           <ul className="divide-y divide-line rounded-lg bg-surface px-3">
@@ -174,7 +175,6 @@ export function OperationDetail({ service, op }: { service: Service; op: Operati
           </ul>
         </Section>
       )}
-      <TryIt service={service} op={op} />
     </div>
   );
 }

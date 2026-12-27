@@ -13,7 +13,7 @@ export const GUIDES: Guide[] = [
       { en: "Switch the seismogram to Pick and drag across the event, from the first arrival to the end of the coda.", id: "Ubah seismogram ke Pilih dan seret melintasi peristiwa, dari kedatangan pertama hingga akhir coda." },
       { en: "Move the cursor to the first arrival on a track and press P; press S on a horizontal component where S is clear.", id: "Arahkan kursor ke kedatangan pertama pada satu jejak lalu tekan P; tekan S pada komponen horizontal bila S jelas." },
       { en: "Choose the event type in the form (see the event reference), set the status and certainty, and add a note of what you saw.", id: "Pilih jenis peristiwa di formulir (lihat referensi peristiwa), atur status dan kepastian, lalu tambahkan catatan." },
-      { en: "Save. The magnitude application measures amplitudes within seconds, and the locator places the event if there are enough picks.", id: "Simpan. Aplikasi magnitudo mengukur amplitudo dalam hitungan detik, dan lokator menentukan lokasi bila pilihan cukup." },
+      { en: "Choose Save event. The magnitude application measures amplitudes within seconds, and the locator places the event if there are enough picks.", id: "Pilih Simpan peristiwa. Aplikasi magnitudo mengukur amplitudo dalam hitungan detik, dan lokator menentukan lokasi bila pilihan cukup." },
     ],
     tips: [
       { en: "Use the filter and the spectrogram to see an emergent onset; Shift+↑/↓ zooms in time.", id: "Gunakan filter dan spektrogram untuk melihat awal emergen; Shift+↑/↓ memperbesar waktu." },
@@ -27,8 +27,8 @@ export const GUIDES: Guide[] = [
     summary: { en: "Turn AUTO events from the detector into classified events, or reject them.", id: "Mengubah peristiwa AUTO dari detektor menjadi peristiwa terklasifikasi, atau menolaknya." },
     where: { label: { en: "Events", id: "Peristiwa" }, path: "/seismic/events?mode=automatic&status=preliminary" },
     steps: [
-      { en: "Open Events and filter Mode: automatic, Status: preliminary. The 'awaiting review' tile counts them.", id: "Buka Peristiwa dan saring Mode: otomatis, Status: awal. Ubin 'menunggu tinjauan' menghitungnya." },
-      { en: "Click a row, then Open in the picker. The detector's window and P picks are loaded.", id: "Klik satu baris, lalu Buka di pemilih. Jendela dan pilihan P detektor dimuat." },
+      { en: "Open Events and choose Automatic and Preliminary under Filters. The figure Automatic, awaiting review counts them.", id: "Buka Peristiwa lalu pilih Otomatis dan Awal di bawah Filter. Angka Otomatis, menunggu tinjauan menghitungnya." },
+      { en: "Click a row, then Open in picker. The detector's window and P picks are loaded.", id: "Klik satu baris, lalu Buka di pemilih. Jendela dan pilihan P detektor dimuat." },
       { en: "Adjust the window and picks if needed, add S picks, choose the type, set the status to confirmed (or reviewed if you may), and save.", id: "Sesuaikan jendela dan pilihan bila perlu, tambahkan pilihan S, pilih jenis, atur status menjadi dikonfirmasi (atau ditinjau bila berwenang), lalu simpan." },
       { en: "Not an event? Set the status to rejected: it stays in the history but leaves the counts.", id: "Bukan peristiwa? Atur status menjadi ditolak: tetap di riwayat tetapi keluar dari hitungan." },
     ],
@@ -53,10 +53,10 @@ export const GUIDES: Guide[] = [
     summary: { en: "Rules on counts and energy fire alerts; routes send them to Telegram, e-mail, chat or a webhook.", id: "Aturan atas jumlah dan energi memicu peringatan; rute mengirimkannya ke Telegram, surel, obrolan, atau webhook." },
     where: { label: { en: "Alerts", id: "Peringatan" }, path: "/seismic/alerts" },
     steps: [
-      { en: "The Alerts page shows each rule as a gauge: its current value against its threshold.", id: "Halaman Peringatan menampilkan setiap aturan sebagai pengukur: nilai saat ini terhadap ambangnya." },
+      { en: "The Alerts page lists every rule as a bar, its current value against its threshold, with the firing ones first.", id: "Halaman Peringatan mencantumkan setiap aturan sebagai batang, nilai saat ini terhadap ambangnya, dengan yang aktif lebih dulu." },
       { en: "A firing alert lists who was notified, when, and any delivery that failed.", id: "Peringatan aktif mencantumkan siapa yang diberi tahu, kapan, dan pengiriman yang gagal." },
-      { en: "Acknowledge an alert to stop its escalation; it resolves by itself when the value falls back.", id: "Akui peringatan untuk menghentikan eskalasinya; peringatan selesai sendiri bila nilainya turun kembali." },
-      { en: "Administrators can send a test message to any channel from the routing section.", id: "Administrator dapat mengirim pesan uji ke kanal mana pun dari bagian perutean." },
+      { en: "Choose Acknowledge on a firing alert to stop its escalation; it resolves by itself when the value falls back.", id: "Pilih Tandai diketahui pada peringatan aktif untuk menghentikan eskalasinya; peringatan selesai sendiri bila nilainya turun kembali." },
+      { en: "Under Routing, administrators can choose Send test beside any channel.", id: "Di bagian Rute, administrator dapat memilih Kirim uji di samping kanal mana pun." },
     ],
   },
   {
@@ -68,7 +68,7 @@ export const GUIDES: Guide[] = [
     steps: [
       { en: "The locator places every event with at least four phases on three stations; more picks, and S picks, give better depths.", id: "Lokator menempatkan setiap peristiwa dengan minimal empat fase di tiga stasiun; lebih banyak pilihan, dan pilihan S, memberi kedalaman lebih baik." },
       { en: "Each point carries its uncertainty: a large ellipse or depth bar means the picks do not pin it down.", id: "Setiap titik membawa ketidakpastiannya: elips atau batang kedalaman besar berarti pilihan tidak cukup mengunci." },
-      { en: "Trust patterns (deepening, migration towards the summit) more than single absolute depths: depths are only as good as the velocity model, shown beside the depth chart.", id: "Percayai pola (mendalam, bermigrasi ke puncak) lebih dari kedalaman absolut tunggal: kedalaman hanya sebaik model kecepatannya, yang ditampilkan di samping grafik kedalaman." },
+      { en: "Trust patterns (deepening, migration towards the summit) more than single absolute depths: depths are only as good as the velocity model, drawn under Velocity model on the same page.", id: "Percayai pola (mendalam, bermigrasi ke puncak) lebih dari kedalaman absolut tunggal: kedalaman hanya sebaik model kecepatannya, yang digambar di panel Model kecepatan pada halaman yang sama." },
       { en: "Choose Preferred, Absolute or Relocated above the charts to see one kind of origin; each point's tooltip names its method and model.", id: "Pilih Utama, Absolut, atau Relokasi di atas grafik untuk melihat satu jenis origin; keterangan setiap titik menyebut metode dan modelnya." },
     ],
   },
@@ -98,8 +98,8 @@ export const GUIDES: Guide[] = [
     where: { label: { en: "Events", id: "Peristiwa" }, path: "/seismic/events" },
     steps: [
       { en: "Set the range and filters on the Events page.", id: "Atur rentang dan saringan di halaman Peristiwa." },
-      { en: "Use the QuakeML button: the file has the events the filters show, with their picks, amplitudes, magnitudes and locations.", id: "Gunakan tombol QuakeML: berkas berisi peristiwa sesuai saringan, dengan pilihan, amplitudo, magnitudo, dan lokasinya." },
-      { en: "One event can be exported from its own page.", id: "Satu peristiwa dapat diekspor dari halamannya sendiri." },
+      { en: "Choose Export QuakeML: the file has the events the filters show, with their picks, amplitudes, magnitudes and locations.", id: "Pilih Ekspor QuakeML: berkas berisi peristiwa sesuai saringan, dengan pilihan, amplitudo, magnitudo, dan lokasinya." },
+      { en: "For one event, open its page and choose Export QuakeML in the ⋯ menu.", id: "Untuk satu peristiwa, buka halamannya lalu pilih Ekspor QuakeML di menu ⋯." },
     ],
   },
   {
@@ -109,9 +109,9 @@ export const GUIDES: Guide[] = [
     summary: { en: "Find the lowest layer at fault: field, connectivity, acquisition, streams, services.", id: "Temukan lapisan terendah yang bermasalah: lapangan, konektivitas, akuisisi, aliran, layanan." },
     where: { label: { en: "Stream health", id: "Kesehatan aliran" }, path: "/stream-health" },
     steps: [
-      { en: "Start at the fault ladder: the lowest red layer explains the ones above it.", id: "Mulai dari tangga gangguan: lapisan merah terendah menjelaskan lapisan di atasnya." },
+      { en: "Start at the open incidents: the lowest layer, listed first, explains the ones above it.", id: "Mulai dari insiden terbuka: lapisan terendah, yang dicantumkan pertama, menjelaskan lapisan di atasnya." },
       { en: "Open incidents are grouped by cause; expand one to see the streams and the first evidence.", id: "Insiden terbuka dikelompokkan menurut penyebab; buka satu untuk melihat aliran dan bukti pertama." },
-      { en: "The station matrix shows where each stream stops: gateway, ingest or archive.", id: "Matriks stasiun menunjukkan di mana setiap aliran berhenti: gateway, ingest, atau arsip." },
+      { en: "The station list shows where each stream stops: gateway, ingest or archive.", id: "Daftar stasiun menunjukkan di mana setiap aliran berhenti: gateway, ingest, atau arsip." },
       { en: "Follow the runbook for that layer (see Runbooks).", id: "Ikuti runbook untuk lapisan itu (lihat Runbook)." },
     ],
   },
@@ -135,8 +135,8 @@ export const GUIDES: Guide[] = [
     summary: { en: "Charts of any stream or measurement over a chosen time range, raw rows on demand.", id: "Grafik aliran atau pengukuran apa pun pada rentang waktu pilihan, baris mentah bila diminta." },
     where: { label: { en: "Data explorer", id: "Penjelajah data" }, path: "/data" },
     steps: [
-      { en: "Choose the stream and the time range; the chart comes first.", id: "Pilih aliran dan rentang waktu; grafik tampil lebih dulu." },
-      { en: "Open the data rows only when you need the values themselves.", id: "Buka baris data hanya bila memerlukan nilainya." },
+      { en: "Choose the station, the channel and the time range, then Query; the chart comes first.", id: "Pilih stasiun, kanal, dan rentang waktu, lalu Kueri; grafik tampil lebih dulu." },
+      { en: "Open Samples as rows, under the chart, only when you need the values themselves; Export CSV has the full range.", id: "Buka Sampel sebagai baris, di bawah grafik, hanya bila memerlukan nilainya; Ekspor CSV memuat seluruh rentang." },
     ],
   },
   {
@@ -146,11 +146,11 @@ export const GUIDES: Guide[] = [
     summary: { en: "A place of your own to pick: nothing you save there changes the official catalogue.", id: "Tempat sendiri untuk memilih: apa pun yang Anda simpan di sana tidak mengubah katalog resmi." },
     where: { label: { en: "Catalogues", id: "Katalog" }, path: "/seismic/catalogues" },
     steps: [
-      { en: "Open Catalogues. Each card shows its kind (official, research or training), its volcanoes, how many events it holds and your role in it.", id: "Buka Katalog. Setiap kartu menunjukkan jenisnya (resmi, riset, atau pelatihan), gunung apinya, jumlah peristiwanya, dan peran Anda di dalamnya." },
+      { en: "Open Catalogues. Main is at the top; the separate ones are under it by kind, on the same 12 months, with how many events each holds and your role in it. Point at a week to read it in every catalogue; click it to open its events.", id: "Buka Katalog. Main ada di atas; katalog terpisah ada di bawahnya menurut jenis, pada 12 bulan yang sama, beserta jumlah peristiwa dan peran Anda. Arahkan ke satu minggu untuk membacanya di semua katalog; klik untuk membuka peristiwanya." },
       { en: "Choose Work here, or use the catalogue button: bottom right in the picker, beside the title on the other picker pages. It turns yellow and names the catalogue whenever it is not main.", id: "Pilih Bekerja di sini, atau gunakan tombol katalog: kanan bawah di picker, di samping judul pada halaman pemilih lainnya. Tombol berwarna kuning dan menyebut katalog bila bukan main." },
-      { en: "To start from real cases, an owner or analyst of the catalogue uses Copy from main… with the types, dates and statuses wanted. The originals are not changed.", id: "Untuk mulai dari kasus nyata, pemilik atau analis katalog memakai Salin dari main… dengan jenis, tanggal, dan status yang diinginkan. Aslinya tidak berubah." },
-      { en: "Pick as usual. To compare your work with the official picks, open the catalogue and choose Compare with main.", id: "Pilih seperti biasa. Untuk membandingkan hasil Anda dengan pilihan resmi, buka katalog lalu pilih Bandingkan dengan main." },
-      { en: "A reviewer of the catalogue can propose a good event to main: it arrives there as a preliminary event for the official analysts.", id: "Peninjau katalog dapat mengusulkan peristiwa yang baik ke main: peristiwa tiba di sana sebagai peristiwa awal untuk analis resmi." },
+      { en: "To start from real cases, an owner or analyst opens the catalogue and chooses Copy from main… with the types, dates and statuses wanted. The originals are not changed.", id: "Untuk mulai dari kasus nyata, pemilik atau analis membuka katalog itu dan memilih Salin dari main… dengan jenis, tanggal, dan status yang diinginkan. Aslinya tidak berubah." },
+      { en: "Pick as usual. To compare your work with the official picks, open the catalogue and choose the Compare tab.", id: "Pilih seperti biasa. Untuk membandingkan hasil Anda dengan pilihan resmi, buka katalog lalu pilih tab Bandingkan." },
+      { en: "A reviewer of the catalogue can open a good event and choose Propose to main: it arrives there as a preliminary event for the official analysts.", id: "Peninjau katalog dapat membuka peristiwa yang baik lalu memilih Usulkan ke main: peristiwa tiba di sana sebagai peristiwa awal untuk analis resmi." },
     ],
     tips: [
       { en: "Roles build on each other: viewer reads, analyst picks, reviewer reviews and proposes, owner manages members and settings. A catalogue always keeps at least one owner, and a member's role can end on a day.", id: "Peran saling melengkapi: pembaca membaca, analis memilih, peninjau meninjau dan mengusulkan, pemilik mengelola anggota dan pengaturan. Katalog selalu memiliki setidaknya satu pemilik, dan peran anggota dapat berakhir pada suatu hari." },
@@ -162,16 +162,16 @@ export const GUIDES: Guide[] = [
     area: "operations",
     title: { en: "Give people access with groups", id: "Memberi akses lewat grup" },
     summary: { en: "Put interns, guests or visiting researchers in a group with the apps and data they need, for as long as they need it.", id: "Masukkan peserta magang, tamu, atau peneliti tamu ke grup dengan aplikasi dan data yang mereka perlukan, selama yang diperlukan." },
-    where: { label: { en: "Access: Groups", id: "Akses: Grup" }, path: "/access/groups" },
+    where: { label: { en: "Identity & access: Groups", id: "Identitas & akses: Grup" }, path: "/access/groups" },
     steps: [
-      { en: "Open Access, then Groups, and choose New group. Give it a name and say what it is for.", id: "Buka Akses, lalu Grup, dan pilih Grup baru. Beri nama dan jelaskan kegunaannya." },
+      { en: "Open Identity & access, then Groups, and choose New group. Give it a name and say what it is for.", id: "Buka Identitas & akses, lalu Grup, dan pilih Grup baru. Beri nama dan jelaskan kegunaannya." },
       { en: "On the group's page, choose what members get: apply a preset such as Intern or External researcher, or grant roles one by one, on the data and on the apps they will see.", id: "Di halaman grup, pilih yang diterima anggota: terapkan preset seperti Magang atau Peneliti eksternal, atau beri peran satu per satu, pada data dan pada aplikasi yang akan mereka lihat." },
       { en: "Add the people. For a semester or a visit, set the day their membership ends; their account stays.", id: "Tambahkan orangnya. Untuk satu semester atau kunjungan, atur hari keanggotaan berakhir; akunnya tetap ada." },
       { en: "Open a person's page to see their roles by resource, and which come from a group. To be sure, ask Check access whether they can do something.", id: "Buka halaman seseorang untuk melihat perannya menurut sumber daya, dan mana yang berasal dari grup. Untuk memastikan, tanyakan ke Periksa akses apakah ia dapat melakukan sesuatu." },
     ],
     tips: [
       { en: "Hiding an app is a convenience, not a lock: what someone can read is still decided by their roles.", id: "Menyembunyikan aplikasi hanya kemudahan, bukan kunci: yang dapat dibaca seseorang tetap ditentukan perannya." },
-      { en: "The Access overview lists accounts and memberships that end within a week.", id: "Ringkasan Akses mencantumkan akun dan keanggotaan yang berakhir dalam seminggu." },
+      { en: "The overview of Identity & access lists, under Expiring soon, the accounts and memberships that end within a week.", id: "Ringkasan Identitas & akses mencantumkan, di bawah Segera berakhir, akun dan keanggotaan yang berakhir dalam seminggu." },
     ],
   },
   {
@@ -179,15 +179,15 @@ export const GUIDES: Guide[] = [
     area: "operations",
     title: { en: "Share a resource and check who has access", id: "Membagikan sumber daya dan memeriksa siapa yang punya akses" },
     summary: { en: "See who holds which role on a station, place, catalogue or program, give someone a role there, and ask whether a person can do something.", id: "Lihat siapa memegang peran apa pada stasiun, tempat, katalog, atau program, beri seseorang peran di sana, dan tanyakan apakah seseorang dapat melakukan sesuatu." },
-    where: { label: { en: "Access: Check access", id: "Akses: Periksa akses" }, path: "/access/check" },
+    where: { label: { en: "Identity & access: Check access", id: "Identitas & akses: Periksa akses" }, path: "/access/check" },
     steps: [
       { en: "Open the resource's page and find Who has access. Each role shows its holders, and each holder where the role comes from: given here, through a group, or from a place that contains this one.", id: "Buka halaman sumber daya dan temukan Siapa yang punya akses. Setiap peran menampilkan pemegangnya, dan tiap pemegang menunjukkan asal perannya: diberikan di sini, melalui grup, atau dari tempat yang memuat ini." },
       { en: "If you own the resource, choose Share. Pick a person or a group, a role and, for a visit or a semester, the last day. Remove a role given here from the same dialog.", id: "Jika Anda pemilik sumber daya, pilih Bagikan. Pilih orang atau grup, peran, dan, untuk kunjungan atau satu semester, hari terakhirnya. Hapus peran yang diberikan di sini dari dialog yang sama." },
-      { en: "To answer “can she read the precise location of this site?”, open Access, then Check access: give the person, the permission and the resource.", id: "Untuk menjawab “apakah ia dapat membaca lokasi tepat tempat ini?”, buka Akses, lalu Periksa akses: isi orangnya, izinnya, dan sumber dayanya." },
+      { en: "To answer “can she read the precise location of this site?”, open Identity & access, then Check access: give the person, the permission and the resource.", id: "Untuk menjawab “apakah ia dapat membaca lokasi tepat tempat ini?”, buka Identitas & akses, lalu Periksa akses: isi orangnya, izinnya, dan sumber dayanya." },
     ],
     tips: [
       { en: "A role given on a volcano reaches its stations; change it on the volcano, not on each station.", id: "Peran yang diberikan pada gunung api berlaku untuk stasiunnya; ubah pada gunung api, bukan pada tiap stasiun." },
-      { en: "Access, then Bindings, shows the same panel for any resource, and every role a person or group holds.", id: "Akses, lalu Binding, menampilkan panel yang sama untuk sumber daya apa pun, dan setiap peran yang dipegang seseorang atau grup." },
+      { en: "Identity & access, then Bindings, shows the same panel for any resource, and every role a person or group holds.", id: "Identitas & akses, lalu Binding, menampilkan panel yang sama untuk sumber daya apa pun, dan setiap peran yang dipegang seseorang atau grup." },
     ],
   },
 ];

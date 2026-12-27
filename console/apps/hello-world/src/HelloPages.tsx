@@ -2,7 +2,7 @@ import { useState } from "react";
 import { formatDateTime, formatNumber, useAppNavigate, useRich, useShell, useT } from "@openkaldera/app-sdk";
 import { helloWorldMessages } from "./messages";
 import { usePlatformPermissions, useStationStatus } from "@openkaldera/sdk";
-import { Button, Container, DataTable, Header, KeyValuePairs, SpaceBetween, StatusIndicator } from "@openkaldera/ui";
+import { Button, Container, DataTable, ErrorState, Header, KeyValuePairs, SpaceBetween, StatusIndicator } from "@openkaldera/ui";
 
 /**
  * Template pages: reading what the shell provides, calling the platform through the SDK, and building pages from
@@ -43,34 +43,38 @@ export function HelloHome() {
 
       <Container title={t("whatTheShellProvides")}>
         <KeyValuePairs
-          columns={4}
+          columns={3}
           items={[
             { label: t("project"), value: t("nameWithId", { name: project.name, id: project.id }) },
             { label: t("signedInAs"), value: user?.subject ?? "—" },
-            { label: t("principal"), value: user?.principal || "—" },
             { label: t("canReadNetwork"), value: answer("registry.network.read") },
             { label: t("canChangeSettings"), value: answer("iam.settings.update") },
             { label: t("now"), value: formatDateTime(new Date()) },
-            { label: t("stationCount"), value: t("stationsCount", { count: stations.data?.stations.length ?? 0 }) },
             { label: t("bigNumber"), value: formatNumber(1234567.891) },
           ]}
         />
       </Container>
 
-      <DataTable
-        label={t("stations")}
-        title={t("stationsThroughTheSdk")}
-        description={t("usestationstatusCallsTheDevice")}
-        items={stations.data?.stations ?? []}
-        loading={stations.isPending}
-        trackBy={(s) => s.station_id}
-        pageSize={5}
-        columns={[
-          { id: "id", header: t("colStation"), sortValue: (s) => s.station_id, cell: (s) => <span className="font-medium">{s.station_id}</span> },
-          { id: "status", header: t("colStatus"), sortValue: (s) => s.status, cell: (s) => <StatusIndicator status={s.status} /> },
-          { id: "channels", header: t("colChannels"), align: "right", sortValue: (s) => s.channels.length, cell: (s) => s.channels.length },
-        ]}
-      />
+      {stations.isError ? (
+        <ErrorState error={stations.error} onRetry={() => stations.refetch()} />
+      ) : (
+        <DataTable
+          label={t("stations")}
+          title={t("stationsThroughTheSdk")}
+          description={t("usestationstatusCallsTheDevice")}
+          items={stations.data?.stations ?? []}
+          loading={stations.isPending}
+          trackBy={(s) => s.station_id}
+          pageSize={5}
+          filterPlaceholder={t("findStation")}
+          filterValue={(s) => s.station_id}
+          columns={[
+            { id: "id", header: t("colStation"), sortValue: (s) => s.station_id, cell: (s) => <span className="font-medium">{s.station_id}</span> },
+            { id: "status", header: t("colStatus"), sortValue: (s) => s.status, cell: (s) => <StatusIndicator status={s.status} /> },
+            { id: "channels", header: t("colChannels"), align: "right", sortValue: (s) => s.channels.length, cell: (s) => s.channels.length },
+          ]}
+        />
+      )}
     </SpaceBetween>
   );
 }

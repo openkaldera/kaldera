@@ -8,6 +8,7 @@ export const commonMessages = {
     navTypes: "Event types",
     navVolcanoes: "Volcanoes",
     loading: "Loading settings",
+    notLoaded: "Could not be loaded",
     readOnlyTitle: "Read only",
     readOnlyBody: "Only an administrator can change platform settings. Ask your platform administrator for a change.",
     save: "Save changes",
@@ -22,7 +23,6 @@ export const commonMessages = {
     conflictLoad: "Load their version",
     conflictOverwrite: "Save mine over it",
     errorSave: "Not saved",
-    open: "Open",
   },
   id: {
     appName: "Pengaturan platform",
@@ -32,6 +32,7 @@ export const commonMessages = {
     navTypes: "Jenis peristiwa",
     navVolcanoes: "Gunung api",
     loading: "Memuat pengaturan",
+    notLoaded: "Tidak dapat dimuat",
     readOnlyTitle: "Hanya baca",
     readOnlyBody: "Hanya administrator yang dapat mengubah pengaturan platform. Minta perubahan kepada administrator platform Anda.",
     save: "Simpan perubahan",
@@ -46,6 +47,5 @@ export const commonMessages = {
     conflictLoad: "Muat versi mereka",
     conflictOverwrite: "Simpan milik saya",
     errorSave: "Tidak tersimpan",
-    open: "Buka",
   },
 } as const;

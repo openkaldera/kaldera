@@ -2,7 +2,6 @@
 export const overviewMessages = {
   en: {
     overviewTitle: "Activity assessment",
-    overviewDescription: "{volcano}: the alert level in force, today's report, and what is waiting for review.",
     levelCardTitle: "{volcano} alert level",
     levelCardDescription: "Changed only by publishing a reviewed report.",
     levelSince: "In force since {date} ({days, plural, one {# day} other {# days}})",
@@ -21,7 +20,6 @@ export const overviewMessages = {
     todayContinue: "Continue writing",
     todayOpen: "Open",
     queueTitle: "Awaiting review ({count})",
-    queueDescription: "Submitted reports a seismologist reviews and publishes.",
     queueEmpty: "Nothing is waiting for review.",
     latestTitle: "Latest published",
     latestEmpty: "No report has been published yet.",
@@ -29,7 +27,6 @@ export const overviewMessages = {
   },
   id: {
     overviewTitle: "Penilaian aktivitas",
-    overviewDescription: "{volcano}: tingkat aktivitas yang berlaku, laporan hari ini, dan yang menunggu pemeriksaan.",
     levelCardTitle: "Tingkat aktivitas {volcano}",
     levelCardDescription: "Hanya berubah melalui penerbitan laporan yang telah diperiksa.",
     levelSince: "Berlaku sejak {date} ({days, plural, other {# hari}})",
@@ -48,7 +45,6 @@ export const overviewMessages = {
     todayContinue: "Lanjutkan menulis",
     todayOpen: "Buka",
     queueTitle: "Menunggu pemeriksaan ({count})",
-    queueDescription: "Laporan yang diajukan, diperiksa dan diterbitkan oleh seismolog.",
     queueEmpty: "Tidak ada yang menunggu pemeriksaan.",
     latestTitle: "Terbit terakhir",
     latestEmpty: "Belum ada laporan yang terbit.",

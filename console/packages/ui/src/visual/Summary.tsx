@@ -75,18 +75,19 @@ export function ProportionBar({ label, items }: { label: string; items: { key: s
 }
 
 /** Ranked counts as horizontal bars (asset kinds, the most active people). A list, so it reads as text. */
-export function BarList({ label, items, max: limit = 8 }: { label: string; items: { key: string; label: string; count: number }[]; max?: number }) {
+export function BarList({ label, items, max: limit = 8 }: { label: string; items: { key: string; label: string; count: number; /** Shown in place of the count: a measure with its unit. */ text?: string }[]; max?: number }) {
   const shown = items.slice(0, limit);
   const top = Math.max(1, ...shown.map((x) => x.count));
+  const columns = shown.some((x) => x.text) ? "grid-cols-[minmax(0,1fr)_minmax(3rem,1fr)_5rem]" : "grid-cols-[minmax(0,1fr)_minmax(3rem,1fr)_2rem]";
   return (
     <ul aria-label={label} className="flex flex-col gap-1.5 text-sm">
       {shown.map((x) => (
-        <li key={x.key} className="grid grid-cols-[minmax(0,1fr)_minmax(3rem,1fr)_2rem] items-center gap-2">
+        <li key={x.key} className={`grid ${columns} items-center gap-2`}>
           <span className="truncate text-fg" title={x.label}>
             {x.label}
           </span>
           <span aria-hidden className="h-2 rounded-sm bg-accent/80" style={{ width: `${(100 * x.count) / top}%`, minWidth: 2 }} />
-          <span className="text-end tabular-nums text-fg-muted">{formatNumber(x.count)}</span>
+          <span className="text-end tabular-nums text-fg-muted">{x.text ?? formatNumber(x.count)}</span>
         </li>
       ))}
     </ul>

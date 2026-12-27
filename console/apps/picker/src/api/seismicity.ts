@@ -1,5 +1,5 @@
 /** Counts and energy per day or hour. */
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { apiFetch } from "@openkaldera/sdk";
 import { BASE } from "./base";
@@ -23,17 +23,23 @@ export type Seismicity = z.infer<typeof seismicitySchema>;
 
 export type SeismicityQuery = { volcano: string; catalogue?: string; start: number; end: number; bin: "day" | "hour"; types?: string[]; statuses?: string[]; mode?: string };
 
-export function useSeismicity(q: SeismicityQuery | null) {
-  return useQuery({
+export function seismicityQuery(q: SeismicityQuery) {
+  return queryOptions({
     queryKey: ["events", "seismicity", q],
     queryFn: () => {
-      const p = new URLSearchParams({ volcano: q!.volcano, start: new Date(q!.start).toISOString(), end: new Date(q!.end).toISOString(), bin: q!.bin });
-      if (q!.types?.length) p.set("type", q!.types.join(","));
-      if (q!.statuses?.length) p.set("status", q!.statuses.join(","));
-      if (q!.mode) p.set("mode", q!.mode);
-      withCatalogue(p, q!.catalogue);
+      const p = new URLSearchParams({ volcano: q.volcano, start: new Date(q.start).toISOString(), end: new Date(q.end).toISOString(), bin: q.bin });
+      if (q.types?.length) p.set("type", q.types.join(","));
+      if (q.statuses?.length) p.set("status", q.statuses.join(","));
+      if (q.mode) p.set("mode", q.mode);
+      withCatalogue(p, q.catalogue);
       return apiFetch(`${BASE}/seismicity?${p}`, seismicitySchema);
     },
+  });
+}
+
+export function useSeismicity(q: SeismicityQuery | null) {
+  return useQuery({
+    ...seismicityQuery(q ?? { volcano: "", start: 0, end: 0, bin: "day" }),
     enabled: !!q?.volcano,
     placeholderData: keepPreviousData,
     staleTime: 30_000,

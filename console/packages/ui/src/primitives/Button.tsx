@@ -27,7 +27,8 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   /** Spinner and busy while an action runs: the button keeps focus but ignores clicks and form submits. */
   loading?: boolean;
   /**
-   * Why the button cannot be used now. The button stays focusable (aria-disabled) so keyboard and screen reader
+   * Why the button cannot be used now. It disables the button by itself unless `disabled` is given, which then decides.
+   * The button stays focusable (aria-disabled) so keyboard and screen reader
    * users reach the reason, which is linked with aria-describedby and shown as a tooltip.
    */
   disabledReason?: string;
@@ -78,7 +79,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 ) {
   const reasonId = useId();
   const square = iconOnly ?? false;
-  const inert = Boolean(loading || (disabledReason && disabled));
+  const inert = Boolean(loading || (disabledReason && (disabled ?? true)));
   const describedBy = clsx(props["aria-describedby"], inert && disabledReason && reasonId) || undefined;
   const guard = (e: MouseEvent<HTMLButtonElement>) => {
     if (inert) {
@@ -129,7 +130,7 @@ export const IconButton = forwardRef<
       size={size}
       iconOnly
       aria-label={label}
-      title={props.title ?? (props.disabled && props.disabledReason ? props.disabledReason : shortcut ? shortcutTip(label, shortcut) : label)}
+      title={props.title ?? (props.disabledReason && (props.disabled ?? true) ? props.disabledReason : shortcut ? shortcutTip(label, shortcut) : label)}
       className={className}
     >
       <Icon aria-hidden className="size-4" />

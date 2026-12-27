@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { catalogMessages } from "./messages";
 import { Link } from "react-router";
+import { Trash2 } from "lucide-react";
 import { categoryLabel, useRich, useShell, useT, type AppSummary } from "@openkaldera/app-sdk";
-import { Alert, Badge, Button, Container, DataTable, FormField, Header, Input, Modal, SpaceBetween } from "@openkaldera/ui";
+import { Alert, Badge, Button, ConfirmDialog, DataTable, FormField, Header, IconButton, Input, Modal, SpaceBetween } from "@openkaldera/ui";
 
 /** Every app in this console, built-in and installed, and the place to install or remove third-party apps. */
 const code = (c: React.ReactNode[]) => <code className="font-mono text-xs">{c}</code>;
@@ -11,18 +12,21 @@ export function CatalogPage() {
   const t = useT(catalogMessages);
   const rich = useRich(catalogMessages);
   const { catalog, notify, navigate } = useShell();
-  const [selected, setSelected] = useState<AppSummary[]>([]);
   const [installOpen, setInstallOpen] = useState(false);
+  const [target, setTarget] = useState<AppSummary | null>(null);
   const [removing, setRemoving] = useState(false);
-  const target = selected[0];
+  const [error, setError] = useState<unknown>(null);
 
   const remove = async () => {
-    if (!target || target.kind !== "external") return;
+    if (!target) return;
     setRemoving(true);
+    setError(null);
     try {
       await catalog.uninstall(target.id);
       notify({ type: "success", header: t("removed", { name: target.name }) });
-      setSelected([]);
+      setTarget(null);
+    } catch (err) {
+      setError(err);
     } finally {
       setRemoving(false);
     }
@@ -32,16 +36,10 @@ export function CatalogPage() {
     <SpaceBetween size="l">
       <Header
         variant="h1"
-        description={t("builtInAppsShip")}
         actions={
-          <>
-            <Button disabled={!target || target.kind !== "external"} loading={removing} onClick={remove}>
-              {t("remove")}
-            </Button>
-            <Button variant="primary" onClick={() => setInstallOpen(true)}>
-              {t("installApp")}
-            </Button>
-          </>
+          <Button variant="primary" onClick={() => setInstallOpen(true)}>
+            {t("installApp")}
+          </Button>
         }
       >
         {t("appCatalog")}
@@ -49,12 +47,8 @@ export function CatalogPage() {
 
       <DataTable
         label={t("apps")}
-        title={t("apps")}
         items={catalog.apps}
         trackBy={(a) => a.id}
-        selectionType="single"
-        selectedItems={selected}
-        onSelectionChange={setSelected}
         filterPlaceholder={t("findAppsByName")}
         filterValue={(a) => `${a.name} ${a.id} ${categoryLabel(a.category)} ${a.description}`}
         defaultSort={{ columnId: "name", descending: false }}
@@ -74,7 +68,7 @@ export function CatalogPage() {
               </div>
             ),
           },
-          { id: "kind", header: t("colType"), sortValue: (a) => a.kind, cell: (a) => <Badge tone={a.kind === "builtin" ? "neutral" : "info"}>{a.kind === "builtin" ? t("builtIn") : t("installed")}</Badge> },
+          { id: "kind", header: t("colType"), sortValue: (a) => a.kind, cell: (a) => (a.kind === "builtin" ? <span className="text-fg-muted">{t("builtIn")}</span> : <Badge tone="info">{t("installed")}</Badge>) },
           { id: "category", header: t("colLayer"), sortValue: (a) => categoryLabel(a.category), cell: (a) => categoryLabel(a.category) },
           { id: "version", header: t("colVersion"), cell: (a) => <span className="font-mono text-xs">{a.version}</span> },
           {
@@ -94,25 +88,51 @@ export function CatalogPage() {
                 </span>
               ),
           },
+          ...(catalog.apps.some((a) => a.kind === "external")
+            ? [
+                {
+                  id: "actions",
+                  header: <span className="sr-only">{t("actions")}</span>,
+                  align: "right" as const,
+                  cell: (a: AppSummary) => a.kind === "external" && <IconButton icon={Trash2} label={t("removeNamed", { name: a.name })} onClick={() => setTarget(a)} />,
+                },
+              ]
+            : []),
         ]}
       />
 
-      <Container title={t("buildAnApp")} description={t("twoWaysToPut")}>
-        <div className="grid gap-6 md:grid-cols-2">
+      <details className="rounded-xl bg-surface">
+        <summary className="cursor-pointer rounded-xl px-[var(--d-pad)] py-3 text-sm font-medium text-fg hover:bg-surface-2">{t("buildAnApp")}</summary>
+        <div className="grid gap-[var(--d-gap-l)] px-[var(--d-pad)] pb-[var(--d-pad)] pt-2 md:grid-cols-2">
           <div className="text-sm">
-            <h3 className="type-subheading text-fg">{t("builtInAppPlatform")}</h3>
+            <h2 className="type-subheading text-fg">{t("builtInAppPlatform")}</h2>
             <p className="mt-1 text-fg-muted">
               {rich("builtInHowTo", { code })}
             </p>
           </div>
           <div className="text-sm">
-            <h3 className="type-subheading text-fg">{t("installedAppAnyDeveloper")}</h3>
+            <h2 className="type-subheading text-fg">{t("installedAppAnyDeveloper")}</h2>
             <p className="mt-1 text-fg-muted">
               {rich("installedHowTo", { code })}
             </p>
           </div>
         </div>
-      </Container>
+      </details>
+
+      <ConfirmDialog
+        open={target !== null}
+        title={t("removeTitle", { name: target?.name ?? "" })}
+        description={t("removeBody")}
+        confirmLabel={t("remove")}
+        cancelLabel={t("cancel")}
+        busy={removing}
+        error={error}
+        onConfirm={remove}
+        onCancel={() => {
+          setTarget(null);
+          setError(null);
+        }}
+      />
 
       <InstallModal
         open={installOpen}

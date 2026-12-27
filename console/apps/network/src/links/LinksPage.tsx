@@ -1,15 +1,17 @@
 import { useState } from "react";
-import { ArrowRight, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowRight, EllipsisVertical, Pencil, Plus, Trash2 } from "lucide-react";
 import { format, useT } from "@openkaldera/app-sdk";
 import { resourceName, usePermissions } from "@openkaldera/sdk";
-import { Button, Container, EmptyState, FilterBar, PageHeader, StatTile, Table, TableFooter, Td, TextLink, Th, IconButton } from "@openkaldera/ui";
+import { Button, buttonClass, Container, EmptyState, Menu, PageHeader, Pager, SegmentedControl, shortList, Table, TableFooter, Td, TextLink, Th, usePaged } from "@openkaldera/ui";
 import { DeleteDialog, LINK_KINDS, LinkDialog, registryMessages, removeLink, siteLabel, type Link as RegLink, type Site } from "@openkaldera/registry";
 import { networkMessages } from "../messages";
 import { probeText } from "../probeText";
 import { LinkDot } from "../places/LinkDot";
 import { WithNetwork, type NetworkData } from "../shared/data";
-import { FilterSelect, useUrlFilters } from "../shared/filters";
+import { FilterSelect, SearchField, useUrlFilters } from "../shared/filters";
 import { carriedBy, linkRows, type LinkFilter } from "../shared/model";
+
+const STATES = ["stopped", "unknown", "ok", "unprobed"] as const;
 
 /** Every communications link: its probe state, what it is checked with, and which stations depend on it. */
 export function LinksPage() {
@@ -27,6 +29,7 @@ function Links({ doc, probes, now }: NetworkData) {
   const [removing, setRemoving] = useState<RegLink | null>(null);
   const filter: LinkFilter = { q: f.q, kind: f.kind, state: f.state as LinkFilter["state"] };
   const rows = linkRows(doc, probes, filter);
+  const { rows: page, pager } = usePaged(rows, Object.values(f).join("|"), 25);
   const all = linkRows(doc, probes, { q: "", kind: "", state: "" });
   const linkName = (id: string) => doc.links.find((l) => l.id === id)?.name || resourceName("link", id);
   const linkPerms = usePermissions(rows.map((r) => linkName(r.link.id)), ["registry.links.update", "registry.links.delete"]);
@@ -47,7 +50,6 @@ function Links({ doc, probes, now }: NetworkData) {
     <>
       <PageHeader
         title={t("linksTitle")}
-        description={t("linksDescription")}
         actions={
           <Button variant="primary" onClick={() => setEditing("new")} disabled={!!createReason} disabledReason={createReason}>
             <Plus aria-hidden className="size-4" />
@@ -56,24 +58,21 @@ function Links({ doc, probes, now }: NetworkData) {
         }
       />
 
-      <div className="mb-[var(--d-gap-l)] grid grid-cols-2 gap-[var(--d-gap)] xl:grid-cols-4">
-        {(["stopped", "ok", "unknown", "unprobed"] as const).map((s) => (
-          <button key={s} type="button" onClick={() => setF("state", f.state === s ? "" : s)} aria-pressed={f.state === s} className="rounded-xl text-left focus-visible:outline-2 focus-visible:outline-accent aria-pressed:ring-2 aria-pressed:ring-accent">
-            <StatTile label={t(`linkTile_${s}`)} value={count(s)} hint={t(`linkTileHint_${s}`)} tone={s === "stopped" && count(s) > 0 ? "bad" : undefined} />
-          </button>
-        ))}
-      </div>
-
       <Container flush>
-        <FilterBar label={t("filterLinks")} value={f.q} onChange={(v) => setF("q", v)} placeholder={t("filterLinksPlaceholder")} count={rows.length} />
-        <div className="flex flex-wrap items-center gap-x-[min(1.25rem,var(--d-gap-l))] gap-y-2 px-[var(--d-pad)] py-2.5">
-          <FilterSelect label={t("kind")} value={f.kind} onChange={(v) => setF("kind", v)} options={[{ value: "", label: t("any") }, ...LINK_KINDS.map((k) => ({ value: k, label: kindLabel(k) }))]} />
-          <FilterSelect
+        <div className="flex flex-wrap items-center gap-2 px-[var(--d-pad)] py-3">
+          <SegmentedControl
             label={t("status")}
-            value={f.state}
+            value={filter.state}
             onChange={(v) => setF("state", v)}
-            options={[{ value: "", label: t("any") }, ...(["stopped", "ok", "unknown", "unprobed"] as const).map((s) => ({ value: s, label: t(`linkTile_${s}`) }))]}
+            options={[
+              { value: "" as LinkFilter["state"], label: t("allLinks"), count: all.length },
+              ...STATES.filter((s) => count(s) > 0 || filter.state === s).map((s) => ({ value: s as LinkFilter["state"], label: t(`linkTile_${s}`), title: t(`linkTileHint_${s}`), count: count(s) })),
+            ]}
           />
+          <div className="flex flex-wrap items-center gap-2 lg:ms-auto">
+            <FilterSelect label={t("kind")} value={f.kind} onChange={(v) => setF("kind", v)} options={LINK_KINDS.map((k) => ({ value: k, label: kindLabel(k) }))} />
+            <SearchField label={t("filterLinksPlaceholder")} value={f.q} onChange={(v) => setF("q", v)} />
+          </div>
         </div>
         {rows.length === 0 ? (
           <EmptyState title={t("noLinksMatch")} description={t("noMatchBody")} />
@@ -83,15 +82,14 @@ function Links({ doc, probes, now }: NetworkData) {
               <thead>
                 <tr>
                   <Th>{t("linkEnds")}</Th>
-                  <Th>{t("kind")}</Th>
                   <Th>{t("status")}</Th>
                   <Th>{t("probeCol")}</Th>
                   <Th>{t("carries")}</Th>
-                  {actionsCol && <Th align="right">{t("actions")}</Th>}
+                  {actionsCol && <Th><span className="sr-only">{t("actions")}</span></Th>}
                 </tr>
               </thead>
               <tbody>
-                {rows.map(({ link, from, to, probe, state, carries }) => (
+                {page.map(({ link, from, to, probe, state, carries }) => (
                   <tr key={link.id} className="hover:bg-surface-2/60">
                     <Td>
                       <span className="inline-flex flex-wrap items-center gap-1.5 font-medium">
@@ -99,31 +97,37 @@ function Links({ doc, probes, now }: NetworkData) {
                         <ArrowRight aria-label={t("towards")} className="size-3.5 text-fg-subtle" />
                         {place(to, link.to_site_id)}
                       </span>
-                      <div className="font-mono text-xs text-fg-subtle">{link.id}</div>
+                      <div className="text-xs text-fg-muted">
+                        {kindLabel(link.kind)} · <span className="font-mono">{link.id}</span>
+                      </div>
                     </Td>
-                    <Td>{kindLabel(link.kind)}</Td>
                     <Td>
-                      <LinkDot state={state} />
-                      {probe && <div className="text-xs text-fg-muted">{probeText(probe, now)}</div>}
+                      <LinkDot state={state} text={probeText(probe, now)} />
                     </Td>
                     <Td mono className="text-xs text-fg-muted">
                       {link.probe?.target ?? probe?.target ?? t("noProbe")}
                       {!link.probe && probe?.target && <div className="font-sans text-fg-subtle">{t("probeFromGateway")}</div>}
                     </Td>
-                    <Td>{carries.length ? carries.map((s) => s.code).join(", ") : <span className="text-fg-subtle">—</span>}</Td>
+                    <Td>{carries.length ? <span title={carries.map((s) => s.code).join(", ")}>{shortList(carries.map((s) => s.code), 6)}</span> : <span className="text-fg-subtle">—</span>}</Td>
                     {actionsCol && (
                       <Td align="right">
-                        <span className="inline-flex gap-1">
-                          {canLink("registry.links.update", link.id) && <IconButton variant="ghost" icon={Pencil} label={`${t("actionEdit")}: ${link.id}`} title={t("actionEdit")} onClick={() => setEditing(link)} />}
-                          {canLink("registry.links.delete", link.id) && <IconButton variant="ghost" icon={Trash2} label={`${t("actionRemove")}: ${link.id}`} title={t("actionRemove")} onClick={() => setRemoving(link)} />}
-                        </span>
+                        <Menu
+                          label={`${t("actions")}: ${link.id}`}
+                          className={buttonClass("ghost", "sm", true)}
+                          items={[
+                            ...(canLink("registry.links.update", link.id) ? [{ key: "edit", label: t("actionEdit"), icon: Pencil, onSelect: () => setEditing(link) }] : []),
+                            ...(canLink("registry.links.delete", link.id) ? [{ key: "remove", label: t("actionRemove"), icon: Trash2, danger: true, onSelect: () => setRemoving(link) }] : []),
+                          ]}
+                        >
+                          <EllipsisVertical aria-hidden className="size-4" />
+                        </Menu>
                       </Td>
                     )}
                   </tr>
                 ))}
               </tbody>
             </Table>
-            <TableFooter shown={rows.length} total={all.length} noun={t("linksNoun")} />
+            {rows.length > 25 ? <Pager {...pager} noun={t("linksNoun")} /> : <TableFooter shown={rows.length} total={all.length} noun={t("linksNoun")} />}
           </>
         )}
       </Container>

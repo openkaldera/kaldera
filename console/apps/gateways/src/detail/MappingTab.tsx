@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { formatDateTime, formatNumber, useT } from "@openkaldera/app-sdk";
 import { PLATFORM_NAME, resourceName, usePermissions, type GatewayReport } from "@openkaldera/sdk";
 import { usePutGatewaySource, useNetwork, type Gateway, type GatewaySource, type GatewaySourceInput, type NetworkDocument } from "@openkaldera/registry";
-import { ageSeconds, Alert, Button, Container, ErrorState, IconButton, inputClass, Loading, shortDuration, StatusBadge, Table, Td, Th } from "@openkaldera/ui";
+import { ageSeconds, Alert, Button, Container, ErrorState, IconButton, inputClass, ListFilter, Loading, Pager, shortDuration, StatusBadge, Table, Td, textMatches, Th, usePaged } from "@openkaldera/ui";
 import { gatewaysMessages } from "../messages";
 import {
   beginFromInput,
@@ -121,6 +121,9 @@ function SourceMapping({ r, src, canEdit, reason, busy, onSave }: { r: GatewayRe
   const body = (req = request): Body => (kind === SEEDLINK ? { kind: SEEDLINK, seedlink: requestBody(req) } : { kind: SCREAM });
   const save = (next: MappedStream[]) => onSave(next, body());
   const cols = columnsOf(kind);
+  const [query, setQuery] = useState("");
+  const found = streams.filter((s) => textMatches(query, `${streamKey(kind, s)} ${s.sid}`));
+  const { rows, pager } = usePaged(found, query, 25);
 
   return (
     <Container
@@ -129,15 +132,14 @@ function SourceMapping({ r, src, canEdit, reason, busy, onSave }: { r: GatewayRe
       actions={status && <StatusBadge status={sourceState(r, status, Date.now())}>{status.connected ? t("connected") : t("sourceDisconnected")}</StatusBadge>}
       flush
     >
-      {kind === SEEDLINK && (
-        <SeedLinkRequest key={JSON.stringify(request)} id={src.id} request={request} canEdit={canEdit} reason={reason} busy={busy} onSave={(req) => onSave(streams, body(req))} />
-      )}
       <Unmapped r={r} src={src} streams={streams} canEdit={canEdit} reason={reason} busy={busy} onMap={(s) => save(withStream(kind, streams, s))} />
-      <section aria-labelledby={`mapped-${src.id}`} className="border-t border-line">
-        <h3 id={`mapped-${src.id}`} className="type-subheading px-[var(--d-pad)] pt-[min(0.75rem,var(--d-pad))] text-fg">
-          {t("mappedOf", { source: src.id })}
-        </h3>
-        <p className="type-caption px-[var(--d-pad)] pb-2 text-fg-muted">{t("mappedDescription")}</p>
+      <div>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-[var(--d-pad)] py-2">
+          <h3 className="type-subheading text-fg">
+            {t("mappedStreams")}
+          </h3>
+          <ListFilter count={streams.length} value={query} onChange={setQuery} />
+        </div>
         {streams.length === 0 ? (
           <p className="px-[var(--d-pad)] pb-[var(--d-pad)] text-sm text-fg-muted">{t("noMapped")}</p>
         ) : (
@@ -152,7 +154,7 @@ function SourceMapping({ r, src, canEdit, reason, busy, onSave }: { r: GatewayRe
               </tr>
             </thead>
             <tbody>
-              {streams.map((s) => {
+              {rows.map((s) => {
                 const k = streamKey(kind, s);
                 return (
                   <tr key={k}>
@@ -171,8 +173,12 @@ function SourceMapping({ r, src, canEdit, reason, busy, onSave }: { r: GatewayRe
             </tbody>
           </Table>
         )}
+        {found.length > 25 && <Pager {...pager} noun={t("streamsNoun")} />}
         {canEdit && <AddStream kind={kind} streams={streams} busy={busy} onAdd={(s) => save(withStream(kind, streams, s))} />}
-      </section>
+      </div>
+      {kind === SEEDLINK && (
+        <SeedLinkRequest key={JSON.stringify(request)} id={src.id} request={request} canEdit={canEdit} reason={reason} busy={busy} onSave={(req) => onSave(streams, body(req))} />
+      )}
     </Container>
   );
 }
@@ -191,7 +197,7 @@ function SeedLinkRequest({ id, request, canEdit, reason, busy, onSave }: { id: s
   return (
     <form
       aria-labelledby={`request-${id}`}
-      className="flex flex-col gap-2 p-[min(1rem,var(--d-pad))]"
+      className="flex flex-col gap-2 border-t border-line p-[var(--d-pad)]"
       onSubmit={(e) => {
         e.preventDefault();
         if (!problem && changed) onSave(next);
@@ -228,83 +234,82 @@ function Unmapped({ r, src, streams, canEdit, reason, busy, onMap }: { r: Gatewa
   const kind = src.kind;
   const unmapped = unmappedOf(r, src);
   const cols = columnsOf(kind);
+  const { rows, pager } = usePaged(unmapped, "", 25);
+  if (unmapped.length === 0) return <p className="px-[var(--d-pad)] pb-2 text-sm text-fg-muted">{t("noUnmapped")}</p>;
   return (
-    <section aria-labelledby={`unmapped-${src.id}`} className="border-t border-line">
-      <h3 id={`unmapped-${src.id}`} className="type-subheading px-[var(--d-pad)] pt-[min(0.75rem,var(--d-pad))] text-fg">
-        {t("unmappedOf", { source: src.id })}
+    <div className="border-b border-line">
+      <h3 className="type-subheading px-[var(--d-pad)] text-fg">
+        {t("unmapped")}
       </h3>
       <p className="type-caption type-measure px-[var(--d-pad)] pb-2 text-fg-muted">{t("unmappedDescription")}</p>
-      {unmapped.length === 0 ? (
-        <p className="px-[var(--d-pad)] pb-[var(--d-pad)] text-sm text-fg-muted">{t("noUnmapped")}</p>
-      ) : (
-        <Table label={t("unmappedOf", { source: src.id })}>
-          <thead>
-            <tr>
-              {cols.map(([f, label]) => (
-                <Th key={f}>{t(label)}</Th>
-              ))}
-              <Th>{t("kind")}</Th>
-              <Th align="right">{t("sampleRate")}</Th>
-              <Th align="right">{t("blocks")}</Th>
-              <Th>{t("lastBlock")}</Th>
-              <Th>{t("sid")}</Th>
-              <Th align="right">{t("colActions")}</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {unmapped.map((u) => {
-              const k = streamKey(kind, u);
-              const sid = sids[k] ?? suggestSid(kind, streams, u);
-              const valid = isSid(sid);
-              return (
-                <tr key={k}>
-                  {cols.map(([f]) => (
-                    <Td key={f} mono>
-                      {shown(f, u[f])}
-                    </Td>
-                  ))}
-                  <Td>{u.kind}</Td>
-                  <Td align="right">{t("sampleRateHz", { rate: u.sample_rate })}</Td>
-                  <Td align="right">{formatNumber(u.blocks)}</Td>
-                  <Td>
-                    <span title={formatDateTime(u.last)}>{t("reportAge", { time: shortDuration(ageSeconds(u.last) ?? 0) })}</span>
+      <Table label={t("unmappedOf", { source: src.id })}>
+        <thead>
+          <tr>
+            {cols.map(([f, label]) => (
+              <Th key={f}>{t(label)}</Th>
+            ))}
+            <Th>{t("kind")}</Th>
+            <Th align="right">{t("sampleRate")}</Th>
+            <Th align="right">{t("blocks")}</Th>
+            <Th>{t("lastBlock")}</Th>
+            <Th>{t("sid")}</Th>
+            <Th align="right">{t("colActions")}</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((u) => {
+            const k = streamKey(kind, u);
+            const sid = sids[k] ?? suggestSid(kind, streams, u);
+            const valid = isSid(sid);
+            return (
+              <tr key={k}>
+                {cols.map(([f]) => (
+                  <Td key={f} mono>
+                    {shown(f, u[f])}
                   </Td>
-                  <Td>
-                    <input
-                      className={`${inputClass} min-w-56 font-mono`}
-                      aria-label={t("sidFor", { stream: k })}
-                      placeholder={t("sidExample")}
-                      value={sid}
-                      disabled={!canEdit}
-                      aria-invalid={sid !== "" && !valid}
-                      onChange={(e) => setSids((m) => ({ ...m, [k]: e.target.value.toUpperCase() }))}
-                    />
-                  </Td>
-                  <Td align="right">
-                    <Button
-                      size="sm"
-                      variant="primary"
-                      disabled={!canEdit || !valid}
-                      disabledReason={!canEdit ? reason : !valid ? t("sidInvalid") : undefined}
-                      loading={busy}
-                      onClick={() => onMap({ ...u, sid })}
-                    >
-                      {t("map")}
-                    </Button>
-                  </Td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </Table>
-      )}
-    </section>
+                ))}
+                <Td>{u.kind}</Td>
+                <Td align="right">{t("sampleRateHz", { rate: u.sample_rate })}</Td>
+                <Td align="right">{formatNumber(u.blocks)}</Td>
+                <Td>
+                  <span title={formatDateTime(u.last)}>{t("reportAge", { time: shortDuration(ageSeconds(u.last) ?? 0) })}</span>
+                </Td>
+                <Td>
+                  <input
+                    className={`${inputClass} min-w-56 font-mono`}
+                    aria-label={t("sidFor", { stream: k })}
+                    placeholder={t("sidExample")}
+                    value={sid}
+                    disabled={!canEdit}
+                    aria-invalid={sid !== "" && !valid}
+                    onChange={(e) => setSids((m) => ({ ...m, [k]: e.target.value.toUpperCase() }))}
+                  />
+                </Td>
+                <Td align="right">
+                  <Button
+                    size="sm"
+                    disabled={!canEdit || !valid}
+                    disabledReason={!canEdit ? reason : !valid ? t("sidInvalid") : undefined}
+                    loading={busy}
+                    onClick={() => onMap({ ...u, sid })}
+                  >
+                    {t("map")}
+                  </Button>
+                </Td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </Table>
+      {unmapped.length > 25 && <Pager {...pager} noun={t("streamsNoun")} />}
+    </div>
   );
 }
 
 /** A stream the gateway has not seen yet, mapped ahead of its installation. A SeedLink stream's SID defaults to its codes'. */
 function AddStream({ kind, streams, busy, onAdd }: { kind: string; streams: MappedStream[]; busy: boolean; onAdd: (s: MappedStream) => void }) {
   const t = useT(gatewaysMessages);
+  const [open, setOpen] = useState(false);
   const empty: MappedStream = { sid: "" };
   const [s, setS] = useState<MappedStream>(empty);
   const suggested = kind === SEEDLINK ? fdsnSid(s) : "";
@@ -317,9 +322,19 @@ function AddStream({ kind, streams, busy, onAdd }: { kind: string; streams: Mapp
       <input className={`${inputClass} ${width} font-mono`} value={s[k] ?? ""} placeholder={placeholder} onChange={(e) => setS({ ...s, [k]: e.target.value.toUpperCase().trim() })} />
     </label>
   );
+  if (!open) {
+    return (
+      <div className="px-[var(--d-pad)] py-3">
+        <Button size="sm" onClick={() => setOpen(true)}>
+          <Plus aria-hidden className="size-4" />
+          {t("addStream")}
+        </Button>
+      </div>
+    );
+  }
   return (
     <form
-      className="flex flex-wrap items-end gap-3 border-t border-line p-[min(1rem,var(--d-pad))]"
+      className="flex flex-wrap items-end gap-3 border-t border-line p-[var(--d-pad)]"
       onSubmit={(e) => {
         e.preventDefault();
         if (!valid) return;
@@ -332,6 +347,7 @@ function AddStream({ kind, streams, busy, onAdd }: { kind: string; streams: Mapp
       <Button type="submit" disabled={!valid} disabledReason={valid ? undefined : t(kind === SEEDLINK ? "addStreamHintSeedlink" : "addStreamHint")} loading={busy}>
         {taken ? t("replaceStream") : t("addStream")}
       </Button>
+      <Button variant="ghost" onClick={() => (setS(empty), setOpen(false))}>{t("cancel")}</Button>
     </form>
   );
 }
@@ -339,11 +355,20 @@ function AddStream({ kind, streams, busy, onAdd }: { kind: string; streams: Mapp
 /** A new SeedLink source by the id the gateway's local file gives its server, with the stations it requests. */
 function AddSeedLinkSource({ taken, busy, onAdd }: { taken: string[]; busy: boolean; onAdd: (id: string, stations: string[]) => void }) {
   const t = useT(gatewaysMessages);
+  const [open, setOpen] = useState(false);
   const [id, setId] = useState("");
   const [stations, setStations] = useState("");
   const codes = splitCodes(stations);
   const exists = taken.includes(id);
   const valid = SOURCE_ID_RE.test(id) && !exists && seedlinkProblem({ stations: codes, select: [], begin: "" }) === null;
+  if (!open) {
+    return (
+      <Button className="self-start" onClick={() => setOpen(true)}>
+        <Plus aria-hidden className="size-4" />
+        {t("addSourceTitle")}
+      </Button>
+    );
+  }
   return (
     <Container title={t("addSourceTitle")} description={t("addSourceDescription")}>
       <form
@@ -354,6 +379,7 @@ function AddSeedLinkSource({ taken, busy, onAdd }: { taken: string[]; busy: bool
           onAdd(id, codes);
           setId("");
           setStations("");
+          setOpen(false);
         }}
       >
         <label className="flex flex-col gap-1.5 text-sm">
@@ -367,6 +393,7 @@ function AddSeedLinkSource({ taken, busy, onAdd }: { taken: string[]; busy: bool
         <Button type="submit" disabled={!valid} disabledReason={valid ? undefined : exists ? t("sourceIdTaken", { id }) : t("addSourceHint")} loading={busy}>
           {t("addSource")}
         </Button>
+        <Button variant="ghost" onClick={() => setOpen(false)}>{t("cancel")}</Button>
       </form>
     </Container>
   );

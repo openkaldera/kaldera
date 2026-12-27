@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { Pencil, Trash2, UserPlus, Users } from "lucide-react";
+import { MoreHorizontal, Pencil, Trash2, UserPlus, Users } from "lucide-react";
 import { useNotify } from "@openkaldera/app-sdk";
-import { Button, ConfirmDialog, Container, EmptyState, ErrorState, Loading, PageHeader } from "@openkaldera/ui";
+import { Button, buttonClass, ConfirmDialog, Container, EmptyState, ErrorState, Loading, Menu, PageHeader, Pager, usePaged } from "@openkaldera/ui";
 import { useContacts, useDeleteOrganisation, useOrganisations } from "../api/hooks";
 import { ContactForm } from "../contacts/ContactForm";
 import { ReachIcons, ReachStrip } from "../contacts/consent";
@@ -11,7 +11,6 @@ import { usePerms } from "../shared/perms";
 import { Avatar } from "../shared/ui";
 import { useBT } from "../text";
 import { OrgForm } from "./OrgForm";
-import { ORG_ICON } from "./OrganisationsPage";
 
 export function OrganisationPage() {
   const t = useBT();
@@ -25,6 +24,8 @@ export function OrganisationPage() {
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const members = (contacts.data ?? []).filter((c) => c.organisation_id === id).sort((a, b) => a.display_name.localeCompare(b.display_name));
+  const { rows, pager } = usePaged(members, id);
   const failed = [orgs, contacts].find((x) => x.isError);
   if (failed)
     return (
@@ -42,8 +43,12 @@ export function OrganisationPage() {
         <EmptyState title={t("orgNotFound")} description={t("orgNotFoundBody")} headingLevel={2} />
       </>
     );
-  const members = contacts.data.filter((c) => c.organisation_id === o.id).sort((a, b) => a.display_name.localeCompare(b.display_name));
-  const Icon = ORG_ICON[o.type];
+  const details = [
+    [t("fOrgPhone"), o.phone ? displayAddress("sms", o.phone) : ""],
+    [t("fOrgEmail"), o.email],
+    [t("fWebsite"), o.website],
+    [t("fNotes"), o.notes],
+  ].filter(([, v]) => v);
   return (
     <>
       <PageHeader
@@ -64,49 +69,20 @@ export function OrganisationPage() {
               </>
             )}
             {perms.can("broadcast.contacts.delete") && (
-              <Button variant="danger" onClick={() => setDeleting(true)}>
-                <Trash2 aria-hidden className="size-4" />
-                {t("delete")}
-              </Button>
+              <Menu label={t("moreActions")} className={buttonClass("ghost", "md", true)} items={[{ key: "delete", label: t("delete"), icon: Trash2, danger: true, onSelect: () => setDeleting(true) }]}>
+                <MoreHorizontal aria-hidden className="size-4" />
+              </Menu>
             )}
           </>
         }
       />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <div className="flex min-w-0 flex-col gap-6">
-          <Container title={t("detailsTitle")}>
-            <div className="mb-4 flex items-center gap-3">
-              <span className="flex size-12 items-center justify-center rounded-xl bg-surface-2">
-                <Icon aria-hidden className="size-6 text-fg-muted" />
-              </span>
-              <span className="text-sm text-fg-muted">{t("contactsCount", { count: members.length })}</span>
-            </div>
-            <dl className="grid gap-3 text-sm">
-              {[
-                [t("fOrgPhone"), o.phone ? displayAddress("sms", o.phone) : "—"],
-                [t("fOrgEmail"), o.email || "—"],
-                [t("fWebsite"), o.website || "—"],
-                [t("fNotes"), o.notes || "—"],
-              ].map(([k, v]) => (
-                <div key={k} className="grid grid-cols-[8rem_minmax(0,1fr)] gap-2">
-                  <dt className="text-xs font-medium text-fg-muted">{k}</dt>
-                  <dd className="break-words text-fg">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          </Container>
-          {members.length > 0 && (
-            <Container title={t("reachTitle")}>
-              <ReachStrip contacts={members} />
-            </Container>
-          )}
-        </div>
+      <div className="grid items-start gap-[var(--d-gap)] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Container title={t("peopleTitle")} flush>
           {members.length === 0 ? (
             <EmptyState icon={Users} title={t("noPeople")} description={t("noPeopleBody")} />
           ) : (
             <ul className="divide-y divide-line">
-              {members.map((c) => (
+              {rows.map((c) => (
                 <li key={c.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
                   <Avatar name={c.display_name} />
                   <div className="min-w-0 flex-1">
@@ -120,7 +96,26 @@ export function OrganisationPage() {
               ))}
             </ul>
           )}
+          {members.length > 0 && <Pager {...pager} noun={t("contactsNoun")} />}
         </Container>
+        <div className="flex min-w-0 flex-col gap-[var(--d-gap)]">
+          <Container title={t("detailsTitle")}>
+            {details.length === 0 && <p className="text-sm text-fg-muted">{t("noOrgDetails")}</p>}
+            <dl className="grid gap-3 text-sm">
+              {details.map(([k, v]) => (
+                <div key={k} className="grid grid-cols-[8rem_minmax(0,1fr)] gap-2">
+                  <dt className="text-xs font-medium text-fg-muted">{k}</dt>
+                  <dd className="break-words text-fg">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </Container>
+          {members.length > 0 && (
+            <Container title={t("reachTitle")}>
+              <ReachStrip contacts={members} />
+            </Container>
+          )}
+        </div>
       </div>
       <OrgForm open={editing} org={o} onClose={() => setEditing(false)} />
       <ContactForm open={adding} contact={null} defaultOrganisation={o.id} onClose={() => setAdding(false)} />

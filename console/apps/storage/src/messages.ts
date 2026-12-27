@@ -17,7 +17,7 @@ export const storageMessages = defineMessages("app.storage", {
       "The health service was not given access to it: CLICKHOUSE_URL for ClickHouse and segments, STORAGE_POSTGRES_URL for PostgreSQL, or the archive and registry addresses in its configuration.",
 
     title: "Storage",
-    description: "Where the platform keeps its data, from the health service. Measured every {minutes, number} minutes; last at {at}.",
+    description: "Measured every {minutes, number} minutes; last at {at}.",
     refresh: "Refresh",
 
     verdictMeasuring: "Measuring the stores for the first time…",
@@ -59,7 +59,7 @@ export const storageMessages = defineMessages("app.storage", {
     kafkaTopics: "{count, plural, one {# topic} other {# topics}}",
     openEventStreams: "Event streams",
 
-    perDay: "+{bytes}/day",
+    perDay: "+{bytes}",
     growthUnknown: "Growth not known yet",
     noGrowth: "No growth by day",
     diskUsed: "{used} of {total} used",
@@ -85,10 +85,13 @@ export const storageMessages = defineMessages("app.storage", {
     colRetention: "Retention",
     keptForever: "kept until deleted",
     compressionRatio: "{ratio}×",
-    detailTitle: "{store}",
     close: "Close",
     select: "Show details of {store}",
     errorDetail: "Error: {error}",
+    storesLabel: "Stores",
+    colStore: "Store",
+    colGrowth: "Growth per day",
+    colDisk: "Disk",
   },
   id: {
     appName: "Penyimpanan",
@@ -106,7 +109,7 @@ export const storageMessages = defineMessages("app.storage", {
       "Layanan kesehatan tidak diberi akses: CLICKHOUSE_URL untuk ClickHouse dan segmen, STORAGE_POSTGRES_URL untuk PostgreSQL, atau alamat arsip dan registri di konfigurasinya.",
 
     title: "Penyimpanan",
-    description: "Tempat platform menyimpan datanya, dari layanan kesehatan. Diukur setiap {minutes, number} menit; terakhir pukul {at}.",
+    description: "Diukur setiap {minutes, number} menit; terakhir pukul {at}.",
     refresh: "Muat ulang",
 
     verdictMeasuring: "Mengukur penyimpanan untuk pertama kali…",
@@ -148,7 +151,7 @@ export const storageMessages = defineMessages("app.storage", {
     kafkaTopics: "{count, number} topik",
     openEventStreams: "Aliran peristiwa",
 
-    perDay: "+{bytes}/hari",
+    perDay: "+{bytes}",
     growthUnknown: "Pertumbuhan belum diketahui",
     noGrowth: "Tidak ada pertumbuhan per hari",
     diskUsed: "{used} dari {total} terpakai",
@@ -174,9 +177,12 @@ export const storageMessages = defineMessages("app.storage", {
     colRetention: "Masa simpan",
     keptForever: "disimpan sampai dihapus",
     compressionRatio: "{ratio}×",
-    detailTitle: "{store}",
     close: "Tutup",
     select: "Tampilkan rincian {store}",
     errorDetail: "Galat: {error}",
+    storesLabel: "Penyimpanan",
+    colStore: "Penyimpanan",
+    colGrowth: "Pertumbuhan per hari",
+    colDisk: "Disk",
   },
 });

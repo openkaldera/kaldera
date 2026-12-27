@@ -41,15 +41,14 @@ export function AssetPage() {
       />
     );
   }
-  const tone = LIFECYCLE_TONE[a.lifecycle] ?? "neutral";
   return (
     <>
       <PageHeader
         title={a.asset_tag}
         description={a.model}
+        meta={<Status tone={LIFECYCLE_TONE[a.lifecycle] ?? "neutral"}>{lifecycleLabel(a.lifecycle)}</Status>}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Status tone={tone === "bad" ? "bad" : tone === "ok" ? "ok" : tone === "info" ? "info" : "neutral"}>{lifecycleLabel(a.lifecycle)}</Status>
             {canUpdate && a.lifecycle !== "decommissioned" && (
               <Button onClick={() => setDialog("state")}>
                 <ArrowRightLeft aria-hidden className="size-4" />
@@ -96,10 +95,10 @@ export function AssetPage() {
           { id: "history", label: t("tabHistory") },
         ]}
       />
-      <div id="asset-panel" role="tabpanel" aria-labelledby={tabId("asset-panel", tab)} className="mt-6">
+      <div id="asset-panel" role="tabpanel" aria-labelledby={tabId("asset-panel", tab)} className="mt-[var(--d-gap-l)]">
       {tab === "overview" && (
-      <div className="grid gap-6 xl:grid-cols-[1fr_2fr]">
-        <div className="flex min-w-0 flex-col gap-6">
+      <div className="flex flex-col gap-[var(--d-gap-l)]">
+        <div className="grid gap-[var(--d-gap-l)] xl:grid-cols-[1fr_2fr]">
         <Container title={t("details")}>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
             <dt className="text-fg-muted">{t("kind")}</dt>
@@ -116,14 +115,14 @@ export function AssetPage() {
             <dd className="text-fg">{a.site_id ? siteLocation(doc, a.site_id) : a.placement.kind === "storage" ? t("storeLocation", { store: a.placement.store ?? "—" }) : "—"}</dd>
           </dl>
         </Container>
-        <MaintenancePanel asset={a.id} />
-        </div>
         <LocationPanel
           doc={doc}
           target={{ type: "asset", id: a.id }}
           name={a.asset_tag}
           onSelect={(x) => navigate(placePath(doc, x))}
         />
+        </div>
+        <MaintenancePanel asset={a.id} />
       </div>
       )}
       {tab === "maintenance" && (

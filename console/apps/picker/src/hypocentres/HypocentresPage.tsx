@@ -7,7 +7,7 @@ import { lazy, Suspense, useLayoutEffect, useMemo, useState, type CSSProperties 
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { formatNumber, useDisplayZone, useLocale, useT } from "@openkaldera/app-sdk";
 import { useChosenVolcano, VolcanoMissing } from "@openkaldera/registry";
-import { ChartPanel, ChartStack, EmptyState, ErrorState, FillHeight, Loading, SegmentedControl, Table, Td, Th, useLargeScreen, Workspace, type StackedChart } from "@openkaldera/ui";
+import { ChartPanel, ChartStack, EmptyState, ErrorState, FillHeight, Loading, Menu, Pager, SegmentedControl, Table, Td, Th, useLargeScreen, usePaged, Workspace, type StackedChart } from "@openkaldera/ui";
 import { zoneLabel } from "@openkaldera/wavecharts";
 import {
   median,
@@ -25,6 +25,7 @@ import {
   useHypocenters,
   useStationPositions,
   useVolcanoes,
+  type EventType,
   type Hypocenter,
   type OriginView,
 } from "../api";
@@ -45,8 +46,8 @@ import { RelocatePanel, type SelectMode } from "./relocate/RelocatePanel";
 import type { Pt } from "./relocate/selection";
 import { Section } from "./DepthSection";
 import { Placed } from "./marks";
-import { CompareLegend, CompareTable, MethodsInView } from "./OriginViews";
-import { VelocityBadge, VelocityCard, VelocityProfile } from "./VelocityProfile";
+import { CompareLegend, CompareTable, KindsInView } from "./OriginViews";
+import { VelocityCard, VelocityHint, VelocityProfile } from "./VelocityProfile";
 import { velocityModel } from "./velocity";
 import type { ColourBy, Hypocentres3DProps } from "./three/Hypocentres3D";
 
@@ -66,6 +67,8 @@ const RANGES: Preset[] = [
   { id: "90d", days: 90, label: "range90d" },
   { id: "365d", days: 365, label: "range365d" },
 ];
+/** Types shown as chips; the rest are in a menu. */
+const CHIPS = 6;
 /** Two years: every located event is drawn (the service returns at most 50 000). */
 const MAX_DAYS = 731;
 /** A panel's title bar, bottom padding and border, around its chart. */
@@ -144,7 +147,12 @@ export function HypocentresPage() {
     };
   }, [q.data, summit, types.data, locale, view, preference, tz]); // `t` is new at every render; `locale` stands for it
   const stationKm = useMemo(() => (summit ? (stationsQ.data ?? []).map((s) => ({ ...s, ...toKm(s, summit) })) : []), [stationsQ.data, summit?.latitude, summit?.longitude]);
-  const presentTypes = useMemo(() => [...new Set((q.data ?? []).map((h) => h.type))], [q.data]);
+  const presentTypes = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const h of q.data ?? []) counts.set(h.type, (counts.get(h.type) ?? 0) + 1);
+    return [...counts].sort((a, b) => b[1] - a[1]).map(([code]) => code);
+  }, [q.data]);
+  const typeCodes = [...new Set([...presentTypes, ...typeFilter])];
 
   if (volcanoes.isPending) return <Loading label={t("loading")} />;
   if (volcanoes.isError) return <ErrorState error={volcanoes.error} onRetry={() => volcanoes.refetch()} />;
@@ -165,13 +173,12 @@ export function HypocentresPage() {
   const depths = shown.map((p) => p.depth_km);
   const deepest = depths.length ? Math.max(...depths) : null;
   const med = median(depths);
-  const latest = shown.length ? shown[shown.length - 1]! : null;
   const km1 = (n: number, signed = false) => t("km", { n: `${signed && n > 0 ? "+" : ""}${formatNumber(n, { maximumFractionDigits: 1 })}` });
   const shift = median(links.map(([a, r]) => Math.hypot(r.x - a.x, r.y - a.y)));
   const depthChange = median(links.map(([a, r]) => r.depth_km - a.depth_km));
   const noRelocated = q.isSuccess && (q.data ?? []).length > 0 && (view === "relocated" ? placed.length === 0 : compare && links.length === 0);
   const vm = velocityModel(volcano, t("uniformModel"));
-  const axes = { east: t("axisEast"), north: t("axisNorth"), depth: t("axisDepth"), distance: t("axisDistance"), summit: t("summit"), km: (n: string) => t("km", { n }) };
+  const axes = { summit: t("summit"), km: (n: string) => t("km", { n }) };
   const common = { placed, links, compare, hover, setHover, open: (id: string) => navigate(`../events/${id}`), tz, start, end, axes };
   const located = (q.data ?? []).length > 0;
   const empty = !q.isSuccess ? null
@@ -216,7 +223,7 @@ export function HypocentresPage() {
   const velocity: StackedChart | null = vm && {
     id: "velocity",
     title: t("velocityModel"),
-    actions: <VelocityBadge model={vm} />,
+    footer: vm.uniform || !vm.calibrated ? <VelocityHint model={vm} /> : undefined,
     minHeight: 150,
     fallback: 268,
     render: (h) => <VelocityProfile model={vm} maxDepthKm={volcano.location?.max_depth_km} summitKm={summitKm} height={h} />,
@@ -261,47 +268,6 @@ export function HypocentresPage() {
   const beside = large && !!velocity && rowWidth >= VELOCITY_BESIDE;
   const squareWidth = (h: number) => `min(${beside ? `calc((100% - ${VELOCITY_WIDTH}px) / 2)` : "50%"}, calc(${h - PANEL_BAR}px + 2 * min(1rem, var(--d-pad)) + 1px))`;
 
-  const eventsTable = (
-    <>
-      <p className="pb-2 text-xs text-fg-muted">{t("locatedEventsDescription")}</p>
-      <Table label={t("locatedEvents")}>
-        <thead>
-          <tr>
-            <Th>{t("colTime", { zone: zoneLabel(tz) })}</Th>
-            <Th>{t("colType")}</Th>
-            <Th align="right">{t("latitude")}</Th>
-            <Th align="right">{t("longitude")}</Th>
-            <Th align="right">{t("depthKm")}</Th>
-            <Th align="right">{t("magnitude")}</Th>
-            <Th align="right">{t("rms")}</Th>
-            <Th>{t("colOrigin")}</Th>
-          </tr>
-        </thead>
-        <tbody>
-          {[...placed].reverse().slice(0, 200).map((p) => (
-            <tr key={p.key} className={clsx(hover === p.id && "bg-accent-soft")} onMouseEnter={() => setHover(p.id)} onMouseLeave={() => setHover(null)}>
-              <Td>
-                <Link className="font-mono text-sm tabular-nums text-link hover:underline" to={`../events/${p.id}`}>{localTime(p.t, tz)}</Link>
-              </Td>
-              <Td>
-                <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: p.color }} />{p.type}</span>
-              </Td>
-              <Td align="right"><span className="font-mono tabular-nums">{p.latitude.toFixed(4)}</span></Td>
-              <Td align="right"><span className="font-mono tabular-nums">{p.longitude.toFixed(4)}</span></Td>
-              <Td align="right"><span className="font-mono tabular-nums">
-                {p.depth_km.toFixed(2)}
-                {p.depth_uncertainty_km !== null && <span className="text-fg-muted"> ±{p.depth_uncertainty_km.toFixed(2)}</span>}
-              </span></Td>
-              <Td align="right"><span className="tabular-nums">{formatMagnitude(p.magnitude)}</span></Td>
-              <Td align="right"><span className="tabular-nums">{p.rms_s === null ? "–" : `${p.rms_s.toFixed(3)} s`}</span></Td>
-              <Td><span className="text-xs text-fg-muted" title={p.desc || undefined}>{p.method ? `${t(`kind_${p.kind}`)} · ${originModel(p) || p.method}` : "–"}</span></Td>
-            </tr>
-          ))}
-        </tbody>
-      </Table>
-    </>
-  );
-
   return (
     <Workspace
       title={t("hypocentresTitle")}
@@ -309,12 +275,6 @@ export function HypocentresPage() {
         <>
           <CatalogueSwitcher current={current} />
           <DateRangePicker bare range={range} presets={RANGES} maxDays={MAX_DAYS} tz={tz} onPreset={setPreset} onCustom={setCustom} />
-          <SegmentedControl<OriginView>
-            label={t("originViewLabel")}
-            value={view}
-            options={ORIGIN_VIEWS.map((v) => ({ value: v, label: t(`view_${v}`) }))}
-            onChange={(v) => set({ origin: v === "preferred" ? "" : v })}
-          />
         </>
       }
       actions={
@@ -355,37 +315,25 @@ export function HypocentresPage() {
         compare && pairs.length > 0 && !noRelocated
           ? { label: t("compareTable"), children: <CompareTable pairs={pairs} tz={tz} hover={hover} setHover={setHover} />, defaultOpen: false, storageKey: "picker.hypocentres.table" }
           : !compare && placed.length > 0
-            ? { label: t("locatedEvents"), children: eventsTable, defaultOpen: false, storageKey: "picker.hypocentres.table" }
+            ? { label: t("locatedEvents"), children: <LocatedTable placed={placed} tz={tz} hover={hover} setHover={setHover} />, defaultOpen: false, storageKey: "picker.hypocentres.table" }
             : undefined
       }
     >
       <div className="empty:hidden lg:p-2"><FiringAlertsBanner volcano={volcano.id} href="../alerts" /></div>
       <div className="flex shrink-0 flex-wrap items-center gap-x-[var(--d-gap-l)] gap-y-1.5 text-xs lg:border-b lg:border-line lg:bg-surface lg:px-[min(1rem,var(--d-pad))] lg:py-1.5">
-        <div role="group" aria-label={t("eventType")} className="flex flex-wrap gap-1.5">
-          {[...new Set([...presentTypes, ...typeFilter])].map((code) => {
-            const on = typeFilter.includes(code);
-            const info = typeInfo(types.data, code, locale);
-            return (
-              <button
-                key={code}
-                type="button"
-                aria-pressed={on}
-                title={info.name}
-                onClick={() => set({ type: (on ? typeFilter.filter((x) => x !== code) : [...typeFilter, code]).join(",") })}
-                className={clsx("inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold", !on && "bg-tonal text-fg hover:bg-tonal-hover")}
-                style={on ? { backgroundColor: info.color, color: labelColor(info.color) } : undefined}
-              >
-                {!on && <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: info.color }} />}
-                {code}
-              </button>
-            );
-          })}
-          {typeFilter.length > 0 && (
-            <button type="button" className="h-7 rounded-full px-2.5 text-xs font-semibold text-accent hover:underline" onClick={() => set({ type: "" })}>
-              {t("allTypes")}
-            </button>
-          )}
-        </div>
+        <SegmentedControl<OriginView>
+          size="xs"
+          label={t("originViewLabel")}
+          value={view}
+          options={ORIGIN_VIEWS.map((v) => ({ value: v, label: t(`view_${v}`) }))}
+          onChange={(v) => set({ origin: v === "preferred" ? "" : v })}
+        />
+        <TypeChips
+          codes={typeCodes}
+          chosen={typeFilter}
+          types={types.data}
+          onChange={(codes) => set({ type: codes.join(",") })}
+        />
         <dl className="flex flex-wrap items-baseline gap-x-[var(--d-gap-l)] gap-y-1">
           <Stat label={t("located")} value={formatNumber(shown.length)} />
           {compare ? (
@@ -398,11 +346,10 @@ export function HypocentresPage() {
             <>
               <Stat label={t("medianDepth")} value={med === null ? "–" : km1(med)} />
               <Stat label={t("deepest")} value={deepest === null ? "–" : km1(deepest)} />
-              <Stat label={t("latestLocated")} value={latest ? localTime(latest.t, tz).slice(5, 16) : "–"} hint={latest ? `${latest.type} · ${km1(latest.depth_km)}` : undefined} />
             </>
           )}
         </dl>
-        {compare ? <CompareLegend /> : <span className="text-fg-muted"><MethodsInView placed={placed} /></span>}
+        {compare ? <CompareLegend /> : <div className="lg:ms-auto"><KindsInView placed={placed} /></div>}
       </div>
 
       {q.isError && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
@@ -441,6 +388,52 @@ export function HypocentresPage() {
   );
 }
 
+function LocatedTable({ placed, tz, hover, setHover }: { placed: Placed[]; tz: string; hover: string | null; setHover: (id: string | null) => void }) {
+  const t = useT(pickerMessages);
+  const { rows, pager } = usePaged(useMemo(() => [...placed].reverse(), [placed]), "", 50);
+  return (
+    <>
+      <p className="pb-2 text-xs text-fg-muted">{t("locatedEventsDescription")}</p>
+      <Table label={t("locatedEvents")}>
+        <thead>
+          <tr>
+            <Th>{t("colTime", { zone: zoneLabel(tz) })}</Th>
+            <Th>{t("colType")}</Th>
+            <Th align="right">{t("latitude")}</Th>
+            <Th align="right">{t("longitude")}</Th>
+            <Th align="right">{t("depthKm")}</Th>
+            <Th align="right">{t("magnitude")}</Th>
+            <Th align="right">{t("rms")}</Th>
+            <Th>{t("colOrigin")}</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((p) => (
+            <tr key={p.key} className={clsx(hover === p.id && "bg-accent-soft")} onMouseEnter={() => setHover(p.id)} onMouseLeave={() => setHover(null)}>
+              <Td>
+                <Link className="font-mono text-sm tabular-nums text-link hover:underline" to={`../events/${p.id}`}>{localTime(p.t, tz)}</Link>
+              </Td>
+              <Td>
+                <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: p.color }} />{p.type}</span>
+              </Td>
+              <Td align="right"><span className="font-mono tabular-nums">{p.latitude.toFixed(4)}</span></Td>
+              <Td align="right"><span className="font-mono tabular-nums">{p.longitude.toFixed(4)}</span></Td>
+              <Td align="right"><span className="font-mono tabular-nums">
+                {p.depth_km.toFixed(2)}
+                {p.depth_uncertainty_km !== null && <span className="text-fg-muted"> ±{p.depth_uncertainty_km.toFixed(2)}</span>}
+              </span></Td>
+              <Td align="right"><span className="tabular-nums">{formatMagnitude(p.magnitude)}</span></Td>
+              <Td align="right"><span className="tabular-nums">{p.rms_s === null ? "–" : `${p.rms_s.toFixed(3)} s`}</span></Td>
+              <Td><span className="text-xs text-fg-muted" title={p.desc || undefined}>{p.method ? `${t(`kind_${p.kind}`)} · ${originModel(p) || p.method}` : "–"}</span></Td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+      {placed.length > 25 && <Pager {...pager} noun={t("eventsNoun")} />}
+    </>
+  );
+}
+
 /** The width of a row that is drawn only once there are events, so it is measured when it appears. */
 function useRowWidth() {
   const [el, setEl] = useState<HTMLElement | null>(null);
@@ -456,12 +449,55 @@ function useRowWidth() {
   return [setEl, width] as const;
 }
 
-function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+/** The colour legend and the type filter in one: the most frequent types, the others in a menu. */
+function TypeChips({ codes, chosen, types, onChange }: { codes: string[]; chosen: string[]; types: EventType[] | undefined; onChange: (codes: string[]) => void }) {
+  const t = useT(pickerMessages);
+  const locale = useLocale();
+  const toggle = (code: string) => onChange(chosen.includes(code) ? chosen.filter((x) => x !== code) : [...chosen, code]);
+  const rest = codes.slice(CHIPS);
+  return (
+    <div role="group" aria-label={t("eventType")} className="flex flex-wrap items-center gap-1">
+      {codes.slice(0, CHIPS).map((code) => {
+        const on = chosen.includes(code);
+        const info = typeInfo(types, code, locale);
+        return (
+          <button
+            key={code}
+            type="button"
+            aria-pressed={on}
+            title={info.name}
+            onClick={() => toggle(code)}
+            className={clsx("inline-flex h-7 items-center gap-1.5 rounded-full px-2 text-xs font-semibold", !on && "text-fg hover:bg-tonal")}
+            style={on ? { backgroundColor: info.color, color: labelColor(info.color) } : undefined}
+          >
+            {!on && <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: info.color }} />}
+            {code}
+          </button>
+        );
+      })}
+      {rest.length > 0 && (
+        <Menu
+          label={t("moreTypes", { n: rest.length })}
+          className="h-7 rounded-full px-2 text-xs font-semibold text-fg-muted hover:bg-tonal"
+          items={rest.map((code) => ({ key: code, label: `${code} · ${typeInfo(types, code, locale).name}`, checked: chosen.includes(code), toggle: true, onSelect: () => toggle(code) }))}
+        >
+          {t("moreTypes", { n: rest.length })}
+        </Menu>
+      )}
+      {chosen.length > 0 && (
+        <button type="button" className="h-7 rounded-full px-2 text-xs font-semibold text-accent hover:underline" onClick={() => onChange([])}>
+          {t("allTypes")}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline gap-1.5">
       <dt className="text-fg-muted">{label}</dt>
       <dd className="text-sm font-semibold tabular-nums text-fg">{value}</dd>
-      {hint && <dd className="text-fg-muted">{hint}</dd>}
     </div>
   );
 }

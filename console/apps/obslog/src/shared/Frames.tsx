@@ -51,6 +51,11 @@ export function FramePicker({ at, frames, onChange, preferred }: { at: string; f
         <div className="mt-3 flex flex-wrap items-center gap-3">
           {near.isPending ? (
             <span className="text-sm text-fg-muted">{t("findingFrame")}</span>
+          ) : near.isError ? (
+            <>
+              <span role="alert" className="text-sm text-bad">{t("framesUnread")}</span>
+              <Button size="sm" onClick={() => void near.refetch()}>{t("tryAgain")}</Button>
+            </>
           ) : seg ? (
             <>
               <Thumb frame={{ sid: seg.sid, sha256: seg.sha256, start: seg.start, station: cam?.station ?? "" }} />

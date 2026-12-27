@@ -1,17 +1,17 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Activity, RefreshCw, Server, ShieldAlert, Users } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { formatNumber } from "@openkaldera/i18n";
 import { useEventStreams, type EventStreams as View } from "@openkaldera/sdk";
-import { Button, Container, ErrorState, Loading, PageHeader, StatTile, Verdict, type Freshness } from "@openkaldera/ui";
+import { Button, Container, ErrorState, Loading, PageHeader, Verdict, type Freshness } from "@openkaldera/ui";
 import { ConsumersTable } from "./ConsumersTable";
 import { Detail } from "./Detail";
 import { FlowDiagram } from "./FlowDiagram";
-import { groupState, LATE_AFTER_S, totalRate, verdict, worst } from "./model";
+import { LATE_AFTER_S, totalRate, verdict, worst } from "./model";
 import { useSelection } from "./selection";
 import { TopicsTable } from "./TopicsTable";
 import { useStreamText } from "./text";
 
-/** Event streams: verdict → tiles → flow → selected topic or consumer → topics and consumers. */
+/** Event streams: verdict → flow → consumers and topics, one of them open beside the page. */
 export function EventStreams() {
   const x = useStreamText();
   const { t } = x;
@@ -25,6 +25,7 @@ export function EventStreams() {
       <PageHeader
         title={t("title")}
         description={t("description", { seconds: v?.interval_seconds || 15 })}
+        meta={v?.at ? <ClusterFacts v={v} /> : undefined}
         actions={
           <Button onClick={() => qc.invalidateQueries({ queryKey: ["event-streams"] })}>
             <RefreshCw aria-hidden className="size-4" />
@@ -39,6 +40,19 @@ export function EventStreams() {
       ) : (
         <Body v={v} sel={sel} onSelect={setSel} />
       )}
+    </>
+  );
+}
+
+function ClusterFacts({ v }: { v: View }) {
+  const { t } = useStreamText();
+  const rate = totalRate(v.topics);
+  const controller = v.brokers.find((b) => b.controller);
+  return (
+    <>
+      <span className="tabular-nums">{rate === null ? t("factRateUnknown") : t("factRate", { rate: formatNumber(rate, { maximumFractionDigits: rate < 10 ? 1 : 0 }) })}</span>
+      <span className="tabular-nums">{t("factPartitions", { count: v.topics.reduce((s, tp) => s + tp.partitions, 0) })}</span>
+      <span className="tabular-nums">{controller ? t("factBrokersController", { count: v.brokers.length, host: controller.host }) : t("factBrokers", { count: v.brokers.length })}</span>
     </>
   );
 }
@@ -60,12 +74,6 @@ function Body({ v, sel, onSelect }: { v: View; sel: ReturnType<typeof useSelecti
               ? ["ok", t("verdictOk", { consumers: r.consumers, topics: r.topics }), t("verdictRateDetail", { seconds: LATE_AFTER_S })]
               : [worst(r.problems.map((p) => p.status)), t("verdictProblems", { count: r.problems.length, first: x.problem(r.problems[0]!) }), r.problems.slice(1, 4).map(x.problem).join(" · ")];
 
-  const controller = v.brokers.find((b) => b.controller);
-  const keepingUp = v.groups.filter((g) => groupState(g) === "ok").length;
-  const partitions = v.topics.reduce((s, tp) => s + tp.partitions, 0);
-  const missing = v.topics.reduce((s, tp) => s + tp.under_replicated, 0);
-  const rate = totalRate(v.topics);
-
   return (
     <>
       <Verdict status={status} detail={detail || undefined}>
@@ -73,26 +81,16 @@ function Body({ v, sel, onSelect }: { v: View; sel: ReturnType<typeof useSelecti
       </Verdict>
       {v.at && (
         <>
-          <div className="mb-[var(--d-gap-l)] grid gap-[var(--d-gap)] sm:grid-cols-2 xl:grid-cols-4">
-            <StatTile label={t("tileBrokers")} value={v.brokers.length} hint={controller ? t("tileBrokersHint", { host: controller.host }) : undefined} icon={Server} />
-            <StatTile label={t("tileThroughput")} value={rate === null ? "—" : formatNumber(rate, { maximumFractionDigits: 0 })} hint={t("tileThroughputHint")} icon={Activity} />
-            <StatTile label={t("tileConsumers")} value={`${keepingUp}`} hint={t("tileConsumersHint", { total: v.groups.length })} tone={keepingUp < v.groups.length ? "bad" : undefined} icon={Users} />
-            <StatTile label={t("tileReplicas")} value={missing} hint={t("tileReplicasHint", { partitions })} tone={missing > 0 ? "bad" : undefined} icon={ShieldAlert} />
-          </div>
           <Container title={t("flowTitle")} description={t("flowDescription")}>
             <FlowDiagram v={v} onSelect={onSelect} />
           </Container>
-          {sel && (
-            <div className="mt-[var(--d-gap-l)]">
-              <Detail v={v} sel={sel} onSelect={onSelect} />
-            </div>
-          )}
           <div className="mt-[var(--d-gap-l)]">
             <ConsumersTable groups={v.groups} selected={sel} onSelect={onSelect} />
           </div>
           <div className="mt-[var(--d-gap-l)]">
             <TopicsTable topics={v.topics} selected={sel} onSelect={onSelect} />
           </div>
+          {sel && <Detail v={v} sel={sel} onClose={() => onSelect(null)} />}
         </>
       )}
     </>

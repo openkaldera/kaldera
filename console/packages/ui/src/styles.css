@@ -92,8 +92,8 @@
 }
 
 /*
- * Compact density for analysis and monitoring pages: 28 px controls and panel headers, 24 px icon buttons and
- * table rows, 8 px padding with 4 px gaps. Text stays at 12 px or more, contrast and focus rings are unchanged,
+ * Compact density for analysis and monitoring pages: 28 px controls and table rows, 24 px icon buttons, 36 px panel
+ * headers. The controls are small; the room between sections is not (14 px padding, 12 px gaps). Text stays at 12 px or more, contrast and focus rings are unchanged,
  * and the coarse-pointer rule below still lifts every control to 44 px.
  */
 [data-density="compact"] {
@@ -102,15 +102,15 @@
   --d-icon: 1.5rem;
   --d-field-x: 0.5rem;
   --d-button-x: 0.625rem;
-  --d-header: 1.75rem;
-  --d-header-y: 0rem;
-  --d-pad: 0.5rem;
-  --d-gap: 0.5rem;
-  --d-gap-l: 0.5rem;
-  --d-gap-s: 0.25rem;
-  --d-label-gap: 0.125rem;
-  --d-cell-x: 0.5rem;
-  --d-cell-y: 0.1875rem;
+  --d-header: 2.25rem;
+  --d-header-y: 0.25rem;
+  --d-pad: 0.875rem;
+  --d-gap: 0.75rem;
+  --d-gap-l: 1rem;
+  --d-gap-s: 0.5rem;
+  --d-label-gap: 0.25rem;
+  --d-cell-x: 0.625rem;
+  --d-cell-y: 0.3125rem;
   --d-leading: 1.125rem;
   --d-tab-top: 0.125rem;
   --d-tab-bottom: 0.375rem;
@@ -461,13 +461,13 @@ select:not([multiple]):not([size]):hover {
 
 /*
  * Small screens.
- * - Tile grids of two columns become one below 480 px.
+ * - Tile grids of two columns become one below 480 px; short facts (dl) keep both.
  * - Controls are at least 44 × 44 px on small or touch screens (WCAG 2.5.8 needs 24; we aim for 44). Dense
  *   grids opt out with data-compact: their cells have an equivalent action in the list beside them.
  * - A table that scrolls sideways keeps its first column in view.
  */
 @media (max-width: 480px) {
-  .grid-cols-2 {
+  .grid-cols-2:not(dl) {
     grid-template-columns: minmax(0, 1fr);
   }
 }

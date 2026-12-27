@@ -35,11 +35,11 @@ function useGate(): { allowed: boolean; instead: ReactNode } {
 }
 
 /** A scrolling page: the question it answers in the header, then the answer, for people who may read the lahar watch. */
-export function LaharPage({ title, description, actions, children }: { title: string; description?: string; actions?: ReactNode; children: ReactNode }) {
+export function LaharPage({ title, description, meta, actions, children }: { title: string; description?: string; meta?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   const { allowed, instead } = useGate();
   return (
     <>
-      <PageHeader title={title} description={allowed ? description : undefined} actions={allowed ? actions : undefined} />
+      <PageHeader title={title} description={allowed ? description : undefined} meta={allowed ? meta : undefined} actions={allowed ? actions : undefined} />
       {instead ?? children}
     </>
   );

@@ -15,7 +15,6 @@ import { ap } from "../shared/paths";
 import { fromObservation, fromRegistry, prefill } from "./prefill";
 import { fromDraft } from "./draft";
 import { Preview } from "./Preview";
-import { PlumeProfile } from "../shared/PlumeProfile";
 import { ActivitySection, CloudSection, CodeSection, EvidenceList, MessageSection, VolcanoSection } from "./sections";
 
 const DAY = 86_400_000;
@@ -138,6 +137,7 @@ function Composer({ draft, initial, initialObs, notice, prefilled }: { draft: No
   const jump = (field: string) => {
     const box = formRef.current?.querySelector<HTMLElement>(`[data-section="${sectionOf(field)}"]`);
     const el = box?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? box?.querySelector<HTMLElement>("input, select, textarea");
+    el?.closest("details")?.setAttribute("open", "");
     box?.scrollIntoView({ block: "start", behavior: "smooth" });
     el?.focus({ preventScroll: true });
   };
@@ -203,23 +203,17 @@ function Composer({ draft, initial, initialObs, notice, prefilled }: { draft: No
     <>
       <PageHeader
         title={draft ? t("editDraftTitle") : t("composeTitle")}
-        description={t("composeDescription")}
-        breadcrumbs={
-          <Link to={ap("notices")} className="text-link hover:underline">
-            {t("navNotices")}
-          </Link>
-        }
       />
-      {notice && <div className="mb-4">{notice}</div>}
+      {notice && <div className="mb-[var(--d-gap)]">{notice}</div>}
       {draft?.return_comment && (
-        <div className="mb-4">
+        <div className="mb-[var(--d-gap)]">
           <Flashbar tone="warn" title={t("returnedTitle")}>
             {draft.return_comment}
           </Flashbar>
         </div>
       )}
       {draft?.corrects && (
-        <div className="mb-4">
+        <div className="mb-[var(--d-gap)]">
           <Flashbar tone="info" title={t("correctionTitle")}>
             <Link to={ap(`notices/${draft.corrects}`)} className="font-medium text-link hover:underline">
               {t("openCorrected")}
@@ -227,8 +221,8 @@ function Composer({ draft, initial, initialObs, notice, prefilled }: { draft: No
           </Flashbar>
         </div>
       )}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
-        <div ref={formRef} className="flex min-w-0 flex-col gap-4">
+      <div className="grid grid-cols-1 gap-[var(--d-gap)] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div ref={formRef} className="flex min-w-0 flex-col gap-[var(--d-gap)]">
           <div data-section="volcano">
             <VolcanoSection f={f} set={set} problem={problem} volcanoes={vols.data ?? []} onVolcano={onVolcano} onReset={resetRegistry} />
           </div>
@@ -252,27 +246,8 @@ function Composer({ draft, initial, initialObs, notice, prefilled }: { draft: No
           </div>
           <EvidenceList observations={obs.data ?? []} ids={obsIds} onRemove={(id) => (setDirty(true), setObsIds((x) => x.filter((y) => y !== id)))} />
         </div>
-        <div className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-4 xl:self-start">
-          <section aria-labelledby="vona-drawing-title" className="min-w-0 rounded-xl bg-surface p-4">
-            <h2 id="vona-drawing-title" className="type-subheading mb-2 text-fg">
-              {t("plumeLiveTitle")}
-            </h2>
-            <PlumeProfile
-              summitM={f.source_elev_m}
-              code={f.current_code}
-              showFL
-              height={260}
-              caption={t("plumeLiveCaption")}
-              column={{
-                kind: f.cloud_kind === "height" && f.cloud_height_m === null ? "unknown" : f.cloud_kind,
-                topM: f.cloud_height_m === null ? null : f.cloud_ref === "abv_source" ? f.cloud_height_m + (f.source_elev_m ?? 0) : f.cloud_height_m,
-                above: f.cloud_above,
-                movement: f.movement,
-              }}
-            />
-          </section>
-          <Preview text={text} subject={subj} problems={problems} aftn={aftn} problemText={problemText} onJump={jump} />
-          <div className="flex flex-wrap items-center gap-2 rounded-xl bg-surface p-4">
+        <div className="min-w-0 xl:sticky xl:top-4 xl:self-start">
+          <Preview text={text} subject={subj} problems={problems} aftn={aftn} problemText={problemText} onJump={jump}>
             <p className="w-full text-xs text-fg-muted">{twoPerson ? t("twoPersonOn", { count: active.length }) : t("twoPersonOff", { count: active.length })}</p>
             <Button variant="primary" onClick={() => setConfirm("issue")} disabled={busy || !canIssue || !!blockReason} disabledReason={!canIssue ? t("noIssuePermission") : blockReason}>
               {twoPerson ? <ShieldCheck aria-hidden className="size-4" /> : <Send aria-hidden className="size-4" />}
@@ -288,7 +263,7 @@ function Composer({ draft, initial, initialObs, notice, prefilled }: { draft: No
                 {t("deleteDraft")}
               </Button>
             )}
-          </div>
+          </Preview>
         </div>
       </div>
       <ConfirmDialog

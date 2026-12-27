@@ -2,18 +2,19 @@
  * Where is the ground moving, between the GNSS stations? An InSAR dataset as a map over the stations with a time
  * slider, a profile drawn across it, and the series at a point or station beside GNSS on the line of sight.
  */
-import { useEffect, useMemo, useState, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { Lock, Pause, Play, Trash2, Upload } from "lucide-react";
 import { formatDateTime, formatNumber, useNotify } from "@openkaldera/app-sdk";
-import { Button, ConfirmDialog, EmptyState, ErrorState, Loading, Select } from "@openkaldera/ui";
+import { Button, ConfirmDialog, EmptyState, ErrorState, FigureButton, IconButton, Loading, SegmentedControl, Select } from "@openkaldera/ui";
 import { useSolutions, useStations } from "../api/client";
 import type { Station } from "../api/schemas";
 import { timeTicks } from "../model/ticks";
-import { DfmWorkspace, Segmented } from "../shared/frame";
+import { DfmWorkspace } from "../shared/frame";
 import { useWorkspace } from "../shared/useWorkspace";
 import { losVector, toMm, useDatasets, useDeleteDataset, useGrids, useInsarPermissions, usePoint, useProfile, type Dataset, type Grid, type LonLat, type Profile } from "./api";
 import { ImportDialog } from "./ImportDialog";
 import { useIT } from "./messages";
+
 type Tool = "point" | "profile";
 
 const fmt = (v: number, d = 1) => formatNumber(Number(v.toFixed(d)) || 0, { maximumFractionDigits: d });
@@ -104,33 +105,22 @@ export function InsarPage() {
     const lat = stations.data.volcano.lat;
     ws.set({ tool: "profile", a: llText([d.bbox[0], lat]), b: llText([d.bbox[2], lat]) });
   };
-  const toolbar = d ? (
+  const date = d?.epochs[epoch]?.date ?? "—";
+  const controls = d ? (
     <>
-      <label className="flex min-w-0 flex-col gap-1.5">
-        <span className="text-xs font-medium text-fg">{t("dataset")}</span>
-        <Select width="auto" className="h-8" value={d.id} onChange={(e) => ws.set({ dataset: e.target.value, epoch: "" })} options={list.map((x) => ({ value: x.id, label: x.title || x.filename }))} />
-      </label>
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:min-w-64">
-        <span className="text-xs font-medium text-fg">{t("epoch")}: <span className="tabular-nums">{t("epochOf", { date: d.epochs[epoch]?.date ?? "—", n: epoch + 1, total: n })}</span></span>
-        <div className="flex items-center gap-2">
-          <Button size="sm" variant="ghost" aria-label={playing ? t("pause") : t("play")} onClick={() => setPlaying(!playing)} disabled={n < 2}>{playing ? <Pause aria-hidden className="size-4" /> : <Play aria-hidden className="size-4" />}</Button>
-          <input type="range" min={0} max={Math.max(0, n - 1)} step={1} value={epoch} aria-label={t("epoch")} aria-valuetext={d.epochs[epoch]?.date} disabled={n < 2}
-            onChange={(e) => { setPlaying(false); ws.set({ epoch: e.target.value }); }} className="h-8 min-w-32 flex-1 accent-[var(--c-accent)]" />
-        </div>
+      <Select width="auto" className="max-w-72" aria-label={t("dataset")} value={d.id} onChange={(e) => ws.set({ dataset: e.target.value, epoch: "" })} options={list.map((x) => ({ value: x.id, label: x.title || x.filename }))} />
+      <div className="flex w-80 max-w-full items-center gap-2">
+        <IconButton icon={playing ? Pause : Play} label={playing ? t("pause") : t("play")} onClick={() => setPlaying(!playing)} disabled={n < 2} />
+        <input type="range" min={0} max={Math.max(0, n - 1)} step={1} value={epoch} aria-label={t("epoch")} aria-valuetext={date} disabled={n < 2}
+          onChange={(e) => { setPlaying(false); ws.set({ epoch: e.target.value }); }} className="h-8 min-w-24 flex-1 accent-[var(--c-accent)]" />
+        <span className="shrink-0 text-sm tabular-nums text-fg">{date}</span>
       </div>
-      <Segmented label={t("tool")} value={tool} options={[{ id: "point", label: t("toolPoint") }, { id: "profile", label: t("toolProfile") }]} onChange={(v) => ws.set({ tool: v === "point" ? "" : v })} />
-      <Button size="sm" onClick={summitProfile}>{t("profileThroughSummit")}</Button>
-      <label className="flex min-w-0 flex-col gap-1.5">
-        <span className="text-xs font-medium text-fg">{t("atStation")}</span>
-        <Select width="auto" className="h-8" value={station?.code ?? ""} onChange={(e) => ws.set({ station: e.target.value, at: "" })}
-          options={[{ value: "", label: t("stationNone") }, ...(stations.data?.stations ?? []).filter((s) => s.role !== "reference").map((s) => ({ value: s.code, label: s.code }))]} />
-      </label>
     </>
   ) : undefined;
   const actions = can ? (
     <>
       {perms.can("thermal.insar.import") && <Button size="sm" onClick={() => setImporting(true)}><Upload aria-hidden className="size-4" />{t("importDataset")}</Button>}
-      {d && perms.can("thermal.insar.import") && <Button size="sm" variant="ghost" onClick={() => setConfirm(true)}><Trash2 aria-hidden className="size-4" />{t("deleteDataset")}</Button>}
+      {d && perms.can("thermal.insar.import") && <IconButton icon={Trash2} label={t("deleteDataset")} onClick={() => setConfirm(true)} />}
     </>
   ) : undefined;
 
@@ -144,6 +134,9 @@ export function InsarPage() {
     <EmptyState title={t("noDatasets")} description={t("noDatasetsBody")} headingLevel={2} />
   ) : (
     <InsarBody d={d} epoch={epoch} tool={tool} a={a} b={b} at={at} station={station} stations={stations.data?.stations ?? []}
+      onTool={(v) => ws.set({ tool: v === "point" ? "" : v })}
+      onSummitProfile={summitProfile}
+      onStation={(code) => ws.set({ station: code, at: "" })}
       summit={stations.data ? [stations.data.volcano.lon, stations.data.volcano.lat] : null}
       onMapClick={(q) => {
         if (tool === "profile") ws.set(a && !b ? { b: llText(q) } : { a: llText(q), b: "" });
@@ -151,7 +144,7 @@ export function InsarPage() {
       }} />
   );
   return (
-    <DfmWorkspace title={t("insarTitle")} about={{ question: t("insarQuestion"), body: t("insarDescription") }} actions={actions} toolbar={toolbar} busy={sets.isFetching && !!sets.data}>
+    <DfmWorkspace title={t("insarTitle")} about={{ question: t("insarQuestion"), body: t("insarDescription") }} actions={actions} controls={controls} busy={sets.isFetching && !!sets.data}>
       {body}
       {importing && <ImportDialog volcano={ws.volcano} onClose={(id) => { setImporting(false); if (id) ws.set({ dataset: id, epoch: "" }); }} />}
       {d && (
@@ -162,8 +155,9 @@ export function InsarPage() {
   );
 }
 
-function InsarBody({ d, epoch, tool, a, b, at, station, stations, summit, onMapClick }: {
+function InsarBody({ d, epoch, tool, a, b, at, station, stations, summit, onMapClick, onTool, onSummitProfile, onStation }: {
   d: Dataset; epoch: number; tool: Tool; a: LonLat | null; b: LonLat | null; at: LonLat | null; station: Station | null; stations: Station[]; summit: LonLat | null; onMapClick: (p: LonLat) => void;
+  onTool: (v: Tool) => void; onSummitProfile: () => void; onStation: (code: string) => void;
 }) {
   const t = useIT();
   const grids = useGrids(d);
@@ -174,35 +168,63 @@ function InsarBody({ d, epoch, tool, a, b, at, station, stations, summit, onMapC
   const point = usePoint(d, at);
   const failed = grids.find((q) => q.error);
   return (
-    <div className="grid gap-[var(--d-gap)] lg:h-full lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-0">
-      <section aria-label={t("insarTitle")} className="min-w-0 rounded-xl bg-surface p-[min(0.75rem,var(--d-pad))] lg:min-h-0 lg:overflow-y-auto lg:rounded-none lg:px-[min(1rem,var(--d-pad))] lg:py-[min(0.75rem,var(--d-pad))]">
-        <p className="mb-2 text-xs text-fg-muted">
-          <span className="font-medium text-fg">{d.title || d.filename}</span>
-          {" · "}
-          {t("meta", { kind: t(`kind_${d.kind}`), direction: t(`dir_${d.direction as "ascending"}`), epochs: d.epochs.length, w: d.width, h: d.height })}
-        </p>
+    <div className="grid gap-[var(--d-gap)] lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-0">
+      <section aria-label={t("insarTitle")} className="min-w-0 rounded-xl bg-surface p-[min(1rem,var(--d-pad))] lg:min-h-0 lg:overflow-y-auto lg:rounded-none">
+        <header className="mb-2 flex flex-wrap items-center gap-x-[var(--d-gap)] gap-y-2">
+          <h2 className="text-sm font-semibold text-fg">{t("mapTitle", { kind: t(`kind_${d.kind}`), unit: d.unit })}</h2>
+          <span className="text-xs text-fg-muted">
+            {t(`dir_${d.direction as "ascending"}`)}
+            {d.heading_deg !== null && d.incidence_deg !== null && ` · ${t("lookGeometry", { heading: fmt(d.heading_deg, 0), incidence: fmt(d.incidence_deg, 0) })}`}
+          </span>
+          <div data-figure-actions className="ms-auto flex items-center gap-2">
+            <SegmentedControl size="xs" label={t("tool")} value={tool} options={[{ value: "point", label: t("toolPoint") }, { value: "profile", label: t("toolProfile") }]} onChange={onTool} />
+            <FigureButton title={d.title || d.filename} />
+          </div>
+        </header>
         {failed ? <ErrorState error={failed.error} onRetry={() => failed.refetch()} /> : (
-          <><Legend d={d} s={s} />
-          <InsarMap d={d} epoch={epoch} raster={raster} loading={!g} stations={stations} summit={summit} a={a} b={b} at={at} tool={tool} onClick={onMapClick} /></>
+          <>
+            <InsarMap d={d} epoch={epoch} raster={raster} loading={!g} stations={stations} summit={summit} a={a} b={b} at={at} tool={tool} onClick={onMapClick} />
+            <Legend s={s} />
+          </>
         )}
       </section>
-      <aside aria-label={t("profileTitle")} className="flex min-w-0 flex-col gap-[var(--d-gap)] lg:min-h-0 lg:overflow-y-auto lg:border-s lg:border-line lg:bg-canvas lg:p-[min(0.75rem,var(--d-pad))]">
-        <div className="rounded-xl bg-surface p-[min(0.75rem,var(--d-pad))]">
-          <h2 className="mb-2 text-sm font-semibold text-fg">{t("profileTitle")}</h2>
-          {!a || !b ? <p className="text-sm text-fg-muted">{t("profileHint")}</p> : profile.error ? <ErrorState error={profile.error} onRetry={() => profile.refetch()} /> : !profile.data ? <Loading label={t("loading")} /> : (
-            <ProfileChart p={profile.data} epoch={epoch} />
-          )}
-        </div>
-        <div className="rounded-xl bg-surface p-[min(0.75rem,var(--d-pad))]">
-          <h2 className="mb-2 text-sm font-semibold text-fg">{t("pointTitle")}</h2>
+      <aside aria-label={t("readings")} className="flex min-w-0 flex-col gap-[var(--d-gap-l)] rounded-xl bg-surface p-[min(1rem,var(--d-pad))] lg:min-h-0 lg:overflow-y-auto lg:rounded-none lg:border-s lg:border-line">
+        <Reading title={t("pointTitle", { unit: toMm(d.unit) !== null ? "mm" : d.unit })} actions={
+          <Select width="auto" fieldSize="xs" aria-label={t("atStation")} value={station?.code ?? ""} onChange={(e) => onStation(e.target.value)}
+            options={[{ value: "", label: t("stationNone") }, ...stations.filter((x) => x.role !== "reference").map((x) => ({ value: x.code, label: x.code }))]} />
+        }>
           {!at ? <p className="text-sm text-fg-muted">{t("pointHint")}</p> : point.error ? <ErrorState error={point.error} onRetry={() => point.refetch()} /> : !point.data ? <Loading label={t("loading")} /> : !point.data.inside ? (
             <p className="text-sm text-fg-muted">{t("pointOutside")}</p>
+          ) : point.data.points.every((q) => q.value === null) ? (
+            <p className="text-sm text-fg-muted">{t("nodata")}</p>
           ) : (
             <PointChart d={d} pts={point.data.points} station={station} where={station ? station.code : t("atPoint", { lon: at[0].toFixed(4), lat: at[1].toFixed(4) })} epoch={epoch} />
           )}
-        </div>
+        </Reading>
+        <Reading title={t("profileTitle", { unit: d.unit })} actions={<Button size="xs" variant="ghost" onClick={onSummitProfile}>{t("profileThroughSummit")}</Button>}>
+          {!a || !b ? <p className="text-sm text-fg-muted">{t("profileHint")}</p> : profile.error ? <ErrorState error={profile.error} onRetry={() => profile.refetch()} /> : !profile.data ? <Loading label={t("loading")} /> : profile.data.values.flat().every((v) => v === null) ? (
+            <p className="text-sm text-fg-muted">{t("nodata")}</p>
+          ) : (
+            <ProfileChart p={profile.data} epoch={epoch} />
+          )}
+        </Reading>
       </aside>
     </div>
+  );
+}
+
+function Reading({ title, actions, children }: { title: string; actions: ReactNode; children: ReactNode }) {
+  return (
+    <section>
+      <header className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold text-fg">{title}</h2>
+        <div data-figure-actions className="flex items-center gap-2">
+          {actions}
+          <FigureButton title={title} />
+        </div>
+      </header>
+      {children}
+    </section>
   );
 }
 
@@ -233,7 +255,7 @@ function InsarMap({ d, epoch, raster, loading, stations, summit, a, b, at, tool,
   );
   return (
     // On a wide screen the whole map fits the window's height, so the summit and every station show without scrolling.
-    <div className="relative lg:max-w-(--fit)" style={{ "--fit": `max(20rem, calc((100dvh - 15.5rem) * ${(MW / H).toFixed(4)}))` } as CSSProperties}>
+    <div className="relative mx-auto lg:max-w-(--fit)" style={{ "--fit": `max(20rem, calc((100dvh - 11.5rem) * ${(MW / H).toFixed(4)}))` } as CSSProperties}>
       <svg role="img" aria-label={label} viewBox={`0 0 ${MW} ${H}`} width="100%" className={`block rounded-lg bg-surface-2 ${tool === "profile" ? "cursor-crosshair" : "cursor-pointer"}`} onClick={click}>
         {raster && <image href={raster} x={0} y={0} width={MW} height={H} preserveAspectRatio="none" style={{ imageRendering: "pixelated" }} />}
         {loading && <text x={MW / 2} y={H / 2} textAnchor="middle" fontSize={14 * u} fill="var(--c-fg-muted)">{t("mapLoading")}</text>}
@@ -260,17 +282,18 @@ function InsarMap({ d, epoch, raster, loading, stations, summit, a, b, at, tool,
   );
 }
 
-function Legend({ d, s }: { d: Dataset; s: ReturnType<typeof scaleOf> }) {
+function Legend({ s }: { s: ReturnType<typeof scaleOf> }) {
   const t = useIT();
   const stops = Array.from({ length: 11 }, (_, i) => css(colour(s.lo + ((s.hi - s.lo) * i) / 10, s)));
   return (
-    <div className="mb-2 flex flex-wrap items-center gap-x-[var(--d-gap-s)] gap-y-1 text-xs text-fg-muted">
-      <span className="tabular-nums">{s.kind === "cyclic" ? "−π" : `${fmt(s.lo)} ${d.unit}`}</span>
+    <div className="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-fg-muted">
+      {s.kind === "diverging" && <span>{t("away")}</span>}
+      <span className="tabular-nums text-fg">{s.kind === "cyclic" ? "−π" : fmt(s.lo)}</span>
       <span aria-hidden className="h-2.5 w-40 rounded-full" style={{ background: `linear-gradient(90deg, ${stops.join(", ")})` }} />
-      <span className="tabular-nums">{s.kind === "cyclic" ? "π" : `${fmt(s.hi)} ${d.unit}`}</span>
-      {s.kind === "diverging" && <span>{t("away")} ← → {t("toward")}</span>}
+      <span className="tabular-nums text-fg">{s.kind === "cyclic" ? "π" : fmt(s.hi)}</span>
+      {s.kind === "diverging" && <span>{t("toward")}</span>}
       {s.kind === "cyclic" && <span>{t("legendCyclic")}</span>}
-      <span className="inline-flex items-center gap-1"><span aria-hidden className="size-2.5 rounded-sm border border-line bg-surface-2" />{t("nodata")}</span>
+      <span className="ms-2 inline-flex items-center gap-1"><span aria-hidden className="size-2.5 rounded-sm border border-control bg-surface-2" />{t("nodata")}</span>
     </div>
   );
 }
@@ -285,7 +308,7 @@ function niceTicks(lo: number, hi: number, n = 4): number[] {
   return out;
 }
 
-function Axes({ W, H, L, B, T, R, yt, y, xt, x, xl }: { W: number; H: number; L: number; B: number; T: number; R: number; yt: number[]; y: (v: number) => number; xt: { v: number; label: string }[]; x: (v: number) => number; xl?: string }) {
+function Axes({ W, H, L, B, R, yt, y, xt, x }: { W: number; H: number; L: number; B: number; R: number; yt: number[]; y: (v: number) => number; xt: { v: number; label: string }[]; x: (v: number) => number }) {
   return (
     <g>
       {yt.map((v) => (
@@ -295,7 +318,6 @@ function Axes({ W, H, L, B, T, R, yt, y, xt, x, xl }: { W: number; H: number; L:
         </g>
       ))}
       {xt.map((v) => <text key={v.v} x={x(v.v)} y={H - B + 14} textAnchor="middle" fontSize={12} fill="var(--c-fg-muted)">{v.label}</text>)}
-      {xl && <text x={W - R} y={T + 10} textAnchor="end" fontSize={12} fill="var(--c-fg-muted)">{xl}</text>}
     </g>
   );
 }
@@ -319,13 +341,13 @@ function ProfileChart({ p, epoch }: { p: Profile; epoch: number }) {
   return (
     <div>
       <svg role="img" aria-label={t("profileLabel", { km: fmt(km, 1), n: p.dates.length })} viewBox={`0 0 ${W} ${H}`} width="100%">
-        <Axes W={W} H={H} L={L} B={B} T={T} R={R} yt={yt} y={y} xt={xt} x={x} xl={p.unit} />
+        <Axes W={W} H={H} L={L} B={B} R={R} yt={yt} y={y} xt={xt} x={x} />
         {p.values.map((vals, i) => i !== epoch && <path key={i} d={path(vals)} fill="none" stroke="var(--c-fg-subtle)" strokeWidth={1} strokeOpacity={0.3 + (0.5 * i) / Math.max(1, p.values.length)} />)}
         {p.values[epoch] && <path d={path(p.values[epoch]!)} fill="none" stroke="var(--c-accent)" strokeWidth={2.5} />}
-        <text x={L + 2} y={H - B - 4} fontSize={12} fontWeight={700} fill="var(--c-fg)">A</text>
-        <text x={W - R - 2} y={H - B - 4} textAnchor="end" fontSize={12} fontWeight={700} fill="var(--c-fg)">B</text>
+        <text x={L + 2} y={T + 10} fontSize={12} fontWeight={700} fill="var(--c-fg)">A</text>
+        <text x={W - R - 2} y={T + 10} textAnchor="end" fontSize={12} fontWeight={700} fill="var(--c-fg)">B</text>
       </svg>
-      <p className="text-xs text-fg-muted">{t("distanceKm")} · {p.dates[epoch] ?? ""}</p>
+      <p className="text-center text-xs text-fg-muted">{t("distanceKm")}</p>
     </div>
   );
 }
@@ -364,12 +386,11 @@ function PointChart({ d, pts, station, where, epoch }: { d: Dataset; pts: { date
     return { v, label: formatDateTime(v, { timeZone: "UTC", month: "short", ...(days ? { day: "numeric" } : {}), ...(year ? { year: "numeric" } : {}) }) };
   });
   const line = (q: { t: number; v: number | null }[]) => q.filter((z) => z.v !== null).map((z, i) => `${i ? "L" : "M"}${x(z.t).toFixed(1)},${y(z.v!).toFixed(1)}`).join("");
-  const unit = mm !== null ? "mm" : d.unit;
   const label = t("pointLabel", { where, n: insar.filter((q) => q.v !== null).length, gnss: gnss.length ? t("pointGnss", { station: station!.code }) : "" });
   return (
     <div>
       <svg role="img" aria-label={label} viewBox={`0 0 ${W} ${H}`} width="100%">
-        <Axes W={W} H={H} L={L} B={B} T={T} R={R} yt={yt} y={y} xt={dates} x={x} xl={unit} />
+        <Axes W={W} H={H} L={L} B={B} R={R} yt={yt} y={y} xt={dates} x={x} />
         {gnss.length > 0 && <path d={line(gnss)} fill="none" stroke="var(--c-fg-muted)" strokeWidth={1.2} />}
         <path d={line(insar)} fill="none" stroke="var(--c-accent)" strokeWidth={2} />
         {insar.map((q, i) => q.v !== null && <circle key={q.t} cx={x(q.t)} cy={y(q.v)} r={i === epoch ? 5 : 3} fill={i === epoch ? "var(--c-accent)" : "var(--c-surface)"} stroke="var(--c-accent)" strokeWidth={1.5} />)}
@@ -378,7 +399,7 @@ function PointChart({ d, pts, station, where, epoch }: { d: Dataset; pts: { date
         <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-0.5 w-4 bg-accent" />{t("keyInsar")}</span>
         {gnss.length > 0 && <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-0.5 w-4 bg-fg-muted" />{geo ? t("keyGnss", { station: station!.code }) : t("keyGnssUp", { station: station!.code })}</span>}
       </p>
-      {gnss.length > 0 && <p className="mt-1 text-xs text-fg-muted">{geo ? t("losNote", { heading: fmt(d.heading_deg!, 0), incidence: fmt(d.incidence_deg!, 0) }) : t("upNote")}</p>}
+      {gnss.length > 0 && !geo && <p className="mt-1 text-xs text-fg-muted">{t("upNote")}</p>}
     </div>
   );
 }

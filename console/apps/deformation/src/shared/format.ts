@@ -15,3 +15,5 @@ export const dayTime = (t: string | number) => formatDateTime(t, { day: "numeric
 export const isoDay = (t: string | number) => new Date(t).toISOString().slice(0, 10);
 export const volume = (m3: number) => formatNumber(m3 / 1e6, { maximumFractionDigits: 2, minimumFractionDigits: 2, signDisplay: "exceptZero" });
 export const ms = (t: string) => Date.parse(t);
+/** The radial rate's uncertainty: the mean of the two horizontal ones. */
+export const radialSigma = (v: { se: number; sn: number }) => Math.hypot(v.se, v.sn) / Math.SQRT2;

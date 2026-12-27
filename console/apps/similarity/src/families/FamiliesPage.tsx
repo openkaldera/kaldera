@@ -1,14 +1,15 @@
+/** The families of repeating events: one row each, its events on a shared time axis beside the numbers they are judged by. */
 import { displayZone, zoneName } from "@openkaldera/app-sdk";
 import { useState } from "react";
 import { Link } from "react-router";
-import { Activity, AudioWaveform, BellRing, Layers, Repeat } from "lucide-react";
-import { EmptyState, ErrorState, Flashbar, Loading, Select, StatTile } from "@openkaldera/ui";
+import { EmptyState, ErrorState, FigureButton, FigureStrip, Flashbar, ListFilter, Loading, Pager, Select, usePaged } from "@openkaldera/ui";
 import { useAlarms, useFamilies, useSummary } from "../api/client";
-import type { Alarm, FamilySummary, Summary } from "../api/schemas";
+import type { Alarm, Families, Settings, Summary } from "../api/schemas";
 import { familyName, num, short, SimPage, useST, useVolcano } from "../shared/frame";
-import { FamilyTimeline } from "../visual/FamilyTimeline";
+import { FamilyTimeline, TimelineLegend } from "../visual/FamilyTimeline";
 
 const SPANS = [1, 7, 30, 90] as const;
+const PAGE = 25;
 
 export function FamiliesPage() {
   const t = useST();
@@ -22,33 +23,20 @@ export function FamiliesPage() {
     if (sum.error || fams.error) return <ErrorState error={sum.error ?? fams.error} onRetry={() => { void sum.refetch(); void fams.refetch(); }} />;
     if (!sum.data || !fams.data || !volcano) return <Loading label={t("loading")} />;
     if (!sum.data.enabled) return <EmptyState title={t("offTitle")} description={t("offBody", { volcano: volcano.display_name })} headingLevel={2} action={<Link to="/settings/volcanoes?section=repeating" className="text-link hover:underline">{t("openSettings")}</Link>} />;
-    const f = fams.data;
+    const alarms = al.data?.alarms ?? [];
+    const data = fams.data;
     return (
       <div className="flex flex-col gap-[var(--d-gap)]">
-        <AlarmStrip alarms={al.data?.alarms ?? []} families={f.families} volcano={volcano.id} />
-        <Tiles s={sum.data} unclustered={f.unclustered} />
-        <section aria-labelledby="sm-timeline" className="min-w-0 rounded-xl bg-surface p-[min(0.75rem,var(--d-pad))]">
-          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="sm-timeline" className="type-heading text-fg">
-              {t("timelineTitle")}
-            </h2>
-            <span className="text-xs text-fg-muted">{t("timelineSpan", { start: short(f.start), end: short(f.end), zone: zoneName(displayZone()) })}</span>
-          </div>
-          {f.families.length === 0 ? (
-            <p className="py-[var(--d-gap-l)] text-center text-sm text-fg-muted">{t("noFamilies", { cc: num(sum.data.settings.cc_threshold, 2) })}</p>
-          ) : (
-            <FamilyTimeline families={f.families} detections={f.detections} start={f.start} end={f.end} volcano={volcano.id} />
-          )}
-        </section>
-        {f.families.length > 0 && <FamilyTable families={f.families} volcano={volcano.id} />}
-        <p className="text-xs text-fg-muted">{t("linkRule", { cc: num(sum.data.settings.cc_threshold, 2), n: sum.data.settings.min_stations, stations: sum.data.settings.stations.join(", "), lo: sum.data.settings.band_hz[0], hi: sum.data.settings.band_hz[1] })}</p>
+        <OtherAlarms alarms={alarms.filter((a) => !data.families.some((f) => f.id === a.family_id))} volcano={volcano.id} />
+        <Figures s={sum.data} />
+        <FamilyList data={data} alarms={alarms} settings={sum.data.settings} volcano={volcano.id} span={String(days ?? "")} />
       </div>
     );
   })();
   return (
     <SimPage
       title={t("familiesTitle")}
-      description={volcano ? t("familiesDescription", { volcano: volcano.display_name }) : undefined}
+      description={t("familiesDescription")}
       actions={
         <Select
           aria-label={t("span")}
@@ -64,77 +52,80 @@ export function FamiliesPage() {
   );
 }
 
-function AlarmStrip({ alarms, families, volcano }: { alarms: Alarm[]; families: FamilySummary[]; volcano: string }) {
+/** Alarms of families outside the time span on the page; the others show in their family's row. */
+function OtherAlarms({ alarms, volcano }: { alarms: Alarm[]; volcano: string }) {
   const t = useST();
   if (alarms.length === 0) return null;
   return (
-    <section aria-label={t("alarmsNow")} className="grid gap-2 lg:grid-cols-2 2xl:grid-cols-3">
-      {alarms.map((a) => {
-        const f = families.find((x) => x.id === a.family_id);
-        return (
-          <Flashbar key={a.id} tone="warn" title={t("alarmTitle", { name: f ? familyName(f) : a.family_id })}>
-            <span>{t("alarmBody", { n: a.value, h: a.window_h, base: num(a.baseline, 1), thr: num(a.threshold, 1) })} </span>
-            <Link to={`/similarity/families/${encodeURIComponent(a.family_id)}?volcano=${encodeURIComponent(volcano)}`} className="text-link hover:underline">
-              {t("openFamily")}
-            </Link>
-          </Flashbar>
-        );
-      })}
+    <section aria-label={t("alarmsNow")} className="flex flex-col gap-2">
+      {alarms.map((a) => (
+        <Flashbar key={a.id} tone="warn" title={t("alarmTitle", { name: a.family_id })}>
+          <span>{t("alarmBody", { n: a.value, h: a.window_h, base: num(a.baseline, 1), thr: num(a.threshold, 1) })} </span>
+          <Link to={`/similarity/families/${encodeURIComponent(a.family_id)}?volcano=${encodeURIComponent(volcano)}`} className="text-link hover:underline">
+            {t("openFamily")}
+          </Link>
+        </Flashbar>
+      ))}
     </section>
   );
 }
 
-function Tiles({ s, unclustered }: { s: Summary; unclustered: number }) {
+function Figures({ s }: { s: Summary }) {
   const t = useST();
-  const share = s.events ? Math.round((100 * s.in_families) / s.events) : 0;
+  const share = s.events ? Math.round((100 * s.in_families) / s.events) : null;
   return (
-    <section aria-label={t("tilesLabel")} className="grid grid-cols-2 gap-[var(--d-gap-s)] md:grid-cols-3 xl:grid-cols-5">
-      <StatTile icon={Repeat} label={t("tileFamilies")} value={String(s.families)} hint={t("tileFamiliesHint", { cc: num(s.settings.cc_threshold, 2) })} />
-      <StatTile icon={Layers} label={t("tileInFamilies")} value={`${share}%`} hint={t("tileInFamiliesHint", { n: s.in_families, total: s.events, single: unclustered })} />
-      <StatTile icon={AudioWaveform} label={t("tileTemplates")} value={String(s.active_templates)} hint={t("tileTemplatesHint", { n: s.templates })} />
-      <StatTile icon={Activity} label={t("tileDetections")} value={String(s.detections_24h)} hint={s.continuous?.cursor ? t("tileDetectionsHint", { when: short(s.continuous.cursor) }) : t("tileDetectionsIdle")} />
-      <StatTile icon={BellRing} label={t("tileAlarms")} value={String(s.alarms)} tone={s.alarms ? "warn" : "neutral"} hint={t("tileAlarmsHint", { f: num(s.settings.alarm.factor, 1), h: s.settings.alarm.window_h })} />
-    </section>
+    <FigureStrip
+      label={t("tilesLabel")}
+      items={[
+        { label: t("tileAlarms"), value: String(s.alarms), tone: s.alarms ? "warn" : "neutral", hint: t("tileAlarmsHint", { f: num(s.settings.alarm.factor, 1), h: s.settings.alarm.window_h }), lead: true },
+        { label: t("tileFamilies"), value: String(s.families), hint: t("tileFamiliesHint", { cc: num(s.settings.cc_threshold, 2) }) },
+        { label: t("tileInFamilies"), value: share === null ? "—" : `${share}%`, hint: t("tileInFamiliesHint", { n: s.in_families, total: s.events }) },
+        {
+          label: t("tileDetections"),
+          value: String(s.detections_24h),
+          hint: `${t("tileTemplatesHint", { active: s.active_templates, n: s.templates })}; ${s.continuous?.cursor ? t("tileDetectionsHint", { when: short(s.continuous.cursor) }) : t("tileDetectionsIdle")}`,
+          href: "/similarity/matching",
+        },
+      ]}
+    />
   );
 }
 
-function FamilyTable({ families, volcano }: { families: FamilySummary[]; volcano: string }) {
+function FamilyList({ data, alarms, settings, volcano, span }: { data: Families; alarms: Alarm[]; settings: Settings; volcano: string; span: string }) {
   const t = useST();
+  const [query, setQuery] = useState("");
+  const firing = new Set([...alarms.map((a) => a.family_id), ...data.families.filter((f) => f.rate?.firing).map((f) => f.id)]);
+  const q = query.trim().toLowerCase();
+  const found = data.families.filter((f) => !q || `${familyName(f)} ${f.id} ${Object.keys(f.types).join(" ")}`.toLowerCase().includes(q));
+  const sorted = [...found.filter((f) => firing.has(f.id)), ...found.filter((f) => !firing.has(f.id))];
+  const { rows, pager } = usePaged(sorted, `${volcano} ${span} ${q}`, PAGE);
   return (
-    <div className="overflow-x-auto rounded-xl bg-surface">
-      <table className="w-full text-sm">
-        <caption className="sr-only">{t("familyTable")}</caption>
-        <thead className="border-b border-line text-xs text-fg-muted">
-          <tr>
-            <th className="px-[min(0.75rem,var(--d-pad))] py-1.5 text-start font-normal">{t("colFamily")}</th>
-            <th className="px-[min(0.75rem,var(--d-pad))] py-1.5 text-end font-normal">{t("colSize")}</th>
-            <th className="px-[min(0.75rem,var(--d-pad))] py-1.5 text-start font-normal">{t("colFirst")}</th>
-            <th className="px-[min(0.75rem,var(--d-pad))] py-1.5 text-start font-normal">{t("colLast")}</th>
-            <th className="px-[min(0.75rem,var(--d-pad))] py-1.5 text-end font-normal">{t("colMeanCc")}</th>
-            <th className="px-[min(0.75rem,var(--d-pad))] py-1.5 text-start font-normal">{t("colMagnitude")}</th>
-            <th className="px-[min(0.75rem,var(--d-pad))] py-1.5 text-start font-normal">{t("colTypes")}</th>
-            <th className="px-[min(0.75rem,var(--d-pad))] py-1.5 text-end font-normal">{t("colRecent")}</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line/60">
-          {families.map((f) => (
-            <tr key={f.id}>
-              <td className="px-[min(0.75rem,var(--d-pad))] py-1">
-                <Link to={`/similarity/families/${encodeURIComponent(f.id)}?volcano=${encodeURIComponent(volcano)}`} className="text-link hover:underline">
-                  {familyName(f)}
-                </Link>
-              </td>
-              <td className="px-[min(0.75rem,var(--d-pad))] py-1 text-end tabular-nums">{f.size}</td>
-              <td className="px-[min(0.75rem,var(--d-pad))] py-1 whitespace-nowrap">{f.first ? short(f.first) : "—"}</td>
-              <td className="px-[min(0.75rem,var(--d-pad))] py-1 whitespace-nowrap">{f.last ? short(f.last) : "—"}</td>
-              <td className="px-[min(0.75rem,var(--d-pad))] py-1 text-end tabular-nums">{num(f.mean_cc, 2)}</td>
-              <td className="px-[min(0.75rem,var(--d-pad))] py-1 tabular-nums whitespace-nowrap">{f.magnitude ? `${num(f.magnitude.min, 1)} – ${num(f.magnitude.max, 1)}` : "—"}</td>
-              <td className="px-[min(0.75rem,var(--d-pad))] py-1 text-xs">{Object.entries(f.types).map(([k, v]) => `${k} ${v}`).join(", ")}</td>
-              <td className={`px-[min(0.75rem,var(--d-pad))] py-1 text-end tabular-nums ${f.rate?.firing ? "font-semibold text-warn" : ""}`}>{f.rate ? `${f.rate.recent} / ${num(f.rate.threshold, 0)}` : "—"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <section data-figure-root aria-labelledby="sm-timeline" className="min-w-0 rounded-xl bg-surface py-[min(0.75rem,var(--d-pad))]">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-[min(1rem,var(--d-pad))]">
+        <div>
+          <h2 id="sm-timeline" className="type-heading text-fg">{t("timelineTitle")}</h2>
+          <p className="text-xs text-fg-muted">{t("timelineSpan", { start: short(data.start), end: short(data.end), zone: zoneName(displayZone()) })}</p>
+        </div>
+        <div data-figure-actions className="flex items-center gap-2">
+          <ListFilter count={data.families.length} value={query} onChange={setQuery} label={t("findFamily")} />
+          <FigureButton title={t("timelineTitle")} />
+        </div>
+      </div>
+      {data.families.length === 0 ? (
+        <p className="py-[var(--d-gap-l)] text-center text-sm text-fg-muted">{t("noFamilies", { cc: num(settings.cc_threshold, 2) })}</p>
+      ) : rows.length === 0 ? (
+        <p className="py-[var(--d-gap-l)] text-center text-sm text-fg-muted">{t("noMatch")}</p>
+      ) : (
+        <>
+          <FamilyTimeline families={rows} firing={firing} detections={data.detections} start={data.start} end={data.end} windowH={settings.alarm.window_h} volcano={volcano} />
+          <TimelineLegend families={rows} />
+        </>
+      )}
+      {sorted.length > PAGE && <Pager {...pager} noun={t("familiesNoun")} />}
+      <details className="mt-2 px-[min(1rem,var(--d-pad))] text-xs text-fg-muted">
+        <summary className="w-fit cursor-pointer font-medium text-fg">{t("linkRuleTitle")}</summary>
+        <p className="mt-1 max-w-prose">{t("linkRule", { cc: num(settings.cc_threshold, 2), n: settings.min_stations, stations: settings.stations.join(", "), lo: settings.band_hz[0], hi: settings.band_hz[1] })}</p>
+      </details>
+    </section>
   );
 }

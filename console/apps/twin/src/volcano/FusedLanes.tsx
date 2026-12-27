@@ -1,17 +1,29 @@
 import type { ReactNode } from "react";
-import { formatDateTime, formatNumber } from "@openkaldera/app-sdk";
+import { clsx } from "clsx";
+import { formatNumber } from "@openkaldera/app-sdk";
 import type { PartStatus, VolcanoState } from "./api";
 import { LEVEL_COLOR, levelText, partText, SERIES_COLORS } from "./words";
 import { useTT } from "../shared/condition";
+import { DayAxis } from "../shared/DayAxis";
 
 const VW = 1000;
 const OTHERS = "var(--c-line)";
+const GRID = "grid grid-cols-[9rem_minmax(0,1fr)_2.5rem] items-center gap-x-2 max-sm:grid-cols-[minmax(0,1fr)_2.5rem]";
+
+const peak = (vals: (number | null)[]) => vals.reduce<number>((m, v) => (v !== null && Math.abs(v) > m ? Math.abs(v) : m), -1);
+
+/** One colour per station in every lane: the strongest in tremor and in uplift take them in turn, the rest are grey. */
+function stationColors(...lists: { station: string; vals: (number | null)[] }[][]): Map<string, string> {
+  const orders = lists.map((l) => [...l].sort((a, b) => peak(b.vals) - peak(a.vals)).map((r) => r.station));
+  const names = new Set<string>();
+  for (let i = 0; i < Math.max(0, ...orders.map((o) => o.length)); i++) for (const o of orders) if (o[i]) names.add(o[i]!);
+  return new Map([...names].map((s, i) => [s, SERIES_COLORS[i] ?? OTHERS]));
+}
 
 /** The strongest take the colours and the rest are drawn in grey under them, so that many stations stay readable. */
 function ranked<T>(rows: T[], valuesOf: (r: T) => (number | null)[]): { row: T; color: string }[] {
-  const peak = (r: T) => valuesOf(r).reduce<number>((m, v) => (v !== null && Math.abs(v) > m ? Math.abs(v) : m), -1);
   const n = SERIES_COLORS.length;
-  const order = rows.length > n ? [...rows].sort((a, b) => peak(b) - peak(a)) : rows;
+  const order = rows.length > n ? [...rows].sort((a, b) => peak(valuesOf(b)) - peak(valuesOf(a))) : rows;
   return order.map((row, i) => ({ row, color: i < n ? SERIES_COLORS[i]! : OTHERS })).reverse();
 }
 
@@ -47,7 +59,13 @@ export function FusedLanes({ state, index, onIndex }: { state: VolcanoState; ind
     const hi = Math.max(...all);
     return { lo: lo === hi ? lo - 1 : lo, hi: lo === hi ? hi + 1 : hi };
   };
-  const last = (vals: (number | null)[]) => [...vals].reverse().find((v) => v !== null) ?? null;
+  const pick = (f: number) => onIndex(Math.min(n - 1, Math.floor(f * n)));
+  const num = (v: number, digits: number) => formatNumber(v, { maximumFractionDigits: digits });
+  const reading = (vals: (number | null)[] | undefined, digits: number) => {
+    const v = latestOf(vals ?? [], index);
+    return v === null ? "—" : num(v, digits);
+  };
+  const span = (r: { lo: number; hi: number } | null, digits: number): [string, string] | undefined => (r ? [num(r.lo, digits), num(r.hi, digits)] : undefined);
 
   const legendOf = <T,>(rows: { row: T; color: string }[], nameOf: (r: T) => string) => {
     const named = rows.filter((r) => r.color !== OTHERS).reverse().map((r) => ({ label: nameOf(r.row), color: r.color }));
@@ -56,52 +74,61 @@ export function FusedLanes({ state, index, onIndex }: { state: VolcanoState; ind
   const s = state.seismicity;
   const maxCount = Math.max(1, ...s.total);
   const types = s.types.slice(0, SERIES_COLORS.length);
-  const rsam = ranked(state.rsam.stations, (r) => r.level);
-  const fi = ranked(state.spectral.stations, (r) => r.level);
+  const typed = types.reduce<number[]>((sum, ty) => sum.map((v, i) => v + (s.counts[ty]?.[i] ?? 0)), s.total.map(() => 0));
+  const ups = state.deformation.stations;
+  const colors = stationColors(state.rsam.stations.map((r) => ({ station: r.station, vals: r.level })), ups.map((u) => ({ station: u.station, vals: u.up_mm })));
+  const colorOf = (station: string) => colors.get(station) ?? OTHERS;
+  const coloured = <T extends { station: string }>(rows: T[]) => [...rows].sort((a, b) => Number(colorOf(a.station) !== OTHERS) - Number(colorOf(b.station) !== OTHERS));
+  const named = [...colors].filter(([, c]) => c !== OTHERS);
   const rsamRange = range(state.rsam.stations.map((r) => r.level));
   const fiRange = range(state.spectral.stations.map((r) => r.level));
   const rate = state.deformation.radial_rate_mm_yr;
   const rateRange = range([rate, [0]]);
-  const ups = state.deformation.stations;
-  const upLines = ranked(ups, (u) => u.up_mm);
   const upRange = range(ups.map((u) => u.up_mm));
   const bs = state.b_value.series;
+  const shownAt = Date.parse(state.from) + ((index + 1) / Math.max(1, n)) * (Date.parse(state.to) - Date.parse(state.from));
+  const b = index >= n - 1 ? state.b_value : [...bs].reverse().find((v) => Date.parse(v.t) <= shownAt);
+  const level = state.alert.levels[index] ?? (index >= n - 1 ? state.alert.current : null);
+  const first = state.rsam.stations[0];
+  const strongUp = [...ups].sort((p, q) => peak(q.up_mm) - peak(p.up_mm))[0];
   const rois = state.thermal.cameras.flatMap((c) => c.rois.map((r) => ({ ...r, key: `${c.sid}/${r.id}`, name: `${c.station || c.label} ${r.label || r.id}` })));
   const roiLines = ranked(rois, (r) => r.peak_c);
   const thRange = range([...rois.map((r) => r.peak_c), ...rois.map((r) => (r.threshold_c !== null ? [r.threshold_c] : []))]);
   const hottest = rois.reduce<number | null>((m, r) => {
-    const v = r.peak_c[index] ?? null;
+    const v = latestOf(r.peak_c, index);
     return v !== null && (m === null || v > m) ? v : m;
   }, null);
   const vrp = state.thermal.hotspots.vrp_mw;
   const maxVrp = Math.max(0, ...vrp.filter((v): v is number => v !== null));
 
   return (
-    <div role="group" aria-label={t("vLanesLabel")} className="flex flex-col divide-y divide-line">
-      <Lane title={t("vLaneAlert")} value={state.alert.current ? levelText(t, state.alert.current) : t("vLevelNone")} status={state.alert.status} cursor={cursor} onPick={(f) => onIndex(Math.min(n - 1, Math.floor(f * n)))} h={22}>
+    <div role="group" aria-label={t("vLanesLabel")} className="flex flex-col">
+      <Lane title={t("vLaneAlert")} value={level ? levelText(t, level) : t("vLevelNone")} status={state.alert.status} cursor={cursor} onPick={pick} h={22}>
         {state.alert.levels.map((l, i) => (l ? <rect key={i} x={x(i)} y={3} width={bw + 0.5} height={16} fill={LEVEL_COLOR[l] ?? "var(--c-fg-muted)"} opacity={0.85} /> : null))}
       </Lane>
-      <Lane title={t("vLaneEvents", { step })} value={formatNumber(s.total[index] ?? 0)} status={s.status} cursor={cursor} onPick={(f) => onIndex(Math.min(n - 1, Math.floor(f * n)))} h={56}
-        legend={types.map((ty, i) => ({ label: ty, color: SERIES_COLORS[i]! }))}>
-        {s.total.map((_, i) => {
+      <Lane title={t("vLaneEvents", { step })} value={formatNumber(s.total[index] ?? 0)} status={s.status} cursor={cursor} onPick={pick} h={56} span={["0", formatNumber(maxCount)]}
+        legend={[...types.map((ty, i) => ({ label: ty, color: SERIES_COLORS[i]! })), ...(s.types.length > types.length ? [{ label: t("vOthers", { count: s.types.length - types.length }), color: OTHERS }] : [])]}>
+        {s.total.map((total, i) => {
           let y0 = 56;
-          return types.map((ty, j) => {
-            const c = s.counts[ty]?.[i] ?? 0;
+          return [...types, null].map((ty, j) => {
+            const c = ty === null ? Math.max(0, total - typed[i]!) : (s.counts[ty]?.[i] ?? 0);
             if (!c) return null;
             const hh = (c / maxCount) * 50;
             y0 -= hh;
-            return <rect key={`${i}-${ty}`} x={x(i) + bw * 0.1} y={y0} width={Math.max(0.6, bw * 0.8)} height={hh} fill={SERIES_COLORS[j]} />;
+            return <rect key={`${i}-${j}`} x={x(i) + bw * 0.1} y={y0} width={Math.max(0.6, bw * 0.8)} height={hh} fill={ty === null ? OTHERS : SERIES_COLORS[j]} />;
           });
         })}
       </Lane>
       <Lane
         title={t("vLaneB")}
-        value={state.b_value.b !== null ? formatNumber(state.b_value.b, { maximumFractionDigits: 2 }) : t("vBNone")}
+        value={b && b.b !== null ? `${num(b.b, 2)}${b.b_uncertainty !== null ? ` ± ${num(b.b_uncertainty, 2)}` : ""}` : t("vBNone")}
         note={state.b_value.b === null && state.b_value.status === "ok" ? state.b_value.reason : undefined}
         status={state.b_value.status}
         cursor={cursor}
-        onPick={(f) => onIndex(Math.min(n - 1, Math.floor(f * n)))}
+        onPick={pick}
         h={44}
+        span={[num(0.4, 1), num(2, 1)]}
+        empty={bs.length === 0 && state.b_value.b === null}
       >
         {bs.map((b, i) => {
           const yy = (v: number) => 40 - ((Math.min(2, Math.max(0.4, v)) - 0.4) / 1.6) * 36;
@@ -113,31 +140,29 @@ export function FusedLanes({ state, index, onIndex }: { state: VolcanoState; ind
           );
         })}
       </Lane>
-      <Lane title={t("vLaneRsam")} value={rsamRange ? formatNumber(last(rsam.at(-1)?.row.level ?? []) ?? 0, { maximumFractionDigits: 0 }) : "—"} status={state.rsam.status} cursor={cursor} onPick={(f) => onIndex(Math.min(n - 1, Math.floor(f * n)))} h={56}
-        legend={legendOf(rsam, (r) => r.station)} empty={!rsamRange}>
-        {rsamRange && rsam.map(({ row: r, color }) => <path key={r.station} d={line(r.level, rsamRange.lo, rsamRange.hi, 56)} fill="none" stroke={color} strokeWidth={1.6} vectorEffect="non-scaling-stroke" />)}
+      <Lane title={t("vLaneRsam")} value={reading(first?.level, 0)} whose={first?.station} status={state.rsam.status} cursor={cursor} onPick={pick} h={56} span={span(rsamRange, 0)} empty={!rsamRange}>
+        {rsamRange && coloured(state.rsam.stations).map((r) => <path key={r.station} d={line(r.level, rsamRange.lo, rsamRange.hi, 56)} fill="none" stroke={colorOf(r.station)} strokeWidth={1.6} vectorEffect="non-scaling-stroke" />)}
       </Lane>
-      <Lane title={t("vLaneFi")} value={fiRange ? formatNumber(last(fi.at(-1)?.row.level ?? []) ?? 0, { maximumFractionDigits: 2 }) : "—"} status={state.spectral.status} cursor={cursor} onPick={(f) => onIndex(Math.min(n - 1, Math.floor(f * n)))} h={44} empty={!fiRange}>
-        {fiRange && fi.map(({ row: r, color }) => <path key={r.station} d={line(r.level, fiRange.lo, fiRange.hi, 44)} fill="none" stroke={color} strokeWidth={1.4} vectorEffect="non-scaling-stroke" opacity={0.85} />)}
+      <Lane title={t("vLaneFi")} value={reading(state.spectral.stations[0]?.level, 2)} whose={state.spectral.stations[0]?.station} status={state.spectral.status} cursor={cursor} onPick={pick} h={44} span={span(fiRange, 2)} empty={!fiRange}>
+        {fiRange && coloured(state.spectral.stations).map((r) => <path key={r.station} d={line(r.level, fiRange.lo, fiRange.hi, 44)} fill="none" stroke={colorOf(r.station)} strokeWidth={1.4} vectorEffect="non-scaling-stroke" />)}
       </Lane>
-      <Lane title={t("vLaneRadial")} value={last(rate) !== null ? t("vMmYr", { v: formatNumber(last(rate)!, { maximumFractionDigits: 1 }) }) : "—"} status={state.deformation.status} cursor={cursor} onPick={(f) => onIndex(Math.min(n - 1, Math.floor(f * n)))} h={48} empty={!rateRange || rate.every((v) => v === null)}>
+      <Lane title={t("vLaneRadial")} value={reading(rate, 1)} status={state.deformation.status} cursor={cursor} onPick={pick} h={48} span={span(rateRange, 1)} empty={!rateRange || rate.every((v) => v === null)}>
         {rateRange && (
           <>
             <line x1={0} x2={VW} y1={44 - ((0 - rateRange.lo) / (rateRange.hi - rateRange.lo)) * 40} y2={44 - ((0 - rateRange.lo) / (rateRange.hi - rateRange.lo)) * 40} stroke="var(--c-line)" vectorEffect="non-scaling-stroke" />
-            <path d={line(rate, rateRange.lo, rateRange.hi, 48)} fill="none" stroke="var(--c-bad)" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+            <path d={line(rate, rateRange.lo, rateRange.hi, 48)} fill="none" stroke="var(--c-fg)" strokeWidth={1.8} vectorEffect="non-scaling-stroke" />
           </>
         )}
-        {state.deformation.models.map((m) => (tx(m.created_at) >= 0 && tx(m.created_at) <= VW ? <line key={m.id} x1={tx(m.created_at)} x2={tx(m.created_at)} y1={0} y2={48} stroke="var(--c-bad)" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" /> : null))}
+        {state.deformation.models.map((m) => (tx(m.created_at) >= 0 && tx(m.created_at) <= VW ? <line key={m.id} x1={tx(m.created_at)} x2={tx(m.created_at)} y1={0} y2={48} stroke="var(--c-fg-muted)" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" /> : null))}
       </Lane>
-      <Lane title={t("vLaneUp")} value={upLines.length ? t("vMm", { v: formatNumber(last(upLines.at(-1)!.row.up_mm) ?? 0, { maximumFractionDigits: 1 }) }) : "—"} status={state.deformation.status} cursor={cursor} onPick={(f) => onIndex(Math.min(n - 1, Math.floor(f * n)))} h={48}
-        legend={legendOf(upLines, (u) => u.station)} empty={!upRange}>
-        {upRange && upLines.map(({ row: u, color }) => {
+      <Lane title={t("vLaneUp")} value={reading(strongUp?.up_mm, 1)} whose={strongUp?.station} status={state.deformation.status} cursor={cursor} onPick={pick} h={48} span={span(upRange, 1)} empty={!upRange}>
+        {upRange && coloured(ups).map((u) => {
           const pts = u.up_mm.map((v, j) => (v === null ? null : `${x(j) + bw / 2},${44 - ((v - upRange.lo) / (upRange.hi - upRange.lo)) * 40}`)).filter(Boolean);
-          return <polyline key={u.station} points={pts.join(" ")} fill="none" stroke={color} strokeWidth={1.4} vectorEffect="non-scaling-stroke" />;
+          return <polyline key={u.station} points={pts.join(" ")} fill="none" stroke={colorOf(u.station)} strokeWidth={1.4} vectorEffect="non-scaling-stroke" />;
         })}
       </Lane>
       <Lane title={t("vLaneGas")} value="" status={state.gas.status} cursor={cursor} h={22} />
-      <Lane title={t("vLaneThermal")} value={hottest !== null ? t("vC", { v: formatNumber(hottest, { maximumFractionDigits: 1 }) }) : "—"} status={state.thermal.status} cursor={cursor} onPick={(f) => onIndex(Math.min(n - 1, Math.floor(f * n)))} h={56}
+      <Lane title={t("vLaneThermal")} value={hottest !== null ? num(hottest, 1) : "—"} status={state.thermal.status} cursor={cursor} onPick={pick} h={56} span={span(thRange, 0)}
         legend={legendOf(roiLines, (r) => r.name)} empty={!thRange || rois.every((r) => r.peak_c.every((v) => v === null))}>
         {thRange && roiLines.map(({ row: r, color }) => {
           const yy = (v: number) => 52 - ((v - thRange.lo) / (thRange.hi - thRange.lo)) * 48;
@@ -150,13 +175,21 @@ export function FusedLanes({ state, index, onIndex }: { state: VolcanoState; ind
           );
         })}
       </Lane>
-      <Lane title={t("vLaneHotspots")} value={latestOf(vrp, index) !== null ? t("vMW", { v: formatNumber(latestOf(vrp, index)!, { maximumFractionDigits: 1 }) }) : "—"} status={state.thermal.status} cursor={cursor} onPick={(f) => onIndex(Math.min(n - 1, Math.floor(f * n)))} h={36} empty={maxVrp <= 0}>
-        {vrp.map((v, i) => (v ? <rect key={i} x={x(i) + bw * 0.1} y={34 - (v / maxVrp) * 30} width={Math.max(1, bw * 0.8)} height={(v / maxVrp) * 30} fill="#d97706" /> : null))}
+      <Lane title={t("vLaneHotspots")} value={reading(vrp, 1)} status={state.thermal.status} cursor={cursor} onPick={pick} h={36} span={["0", num(maxVrp, 0)]} empty={maxVrp <= 0}>
+        {vrp.map((v, i) => (v ? <rect key={i} x={x(i) + bw * 0.1} y={34 - (v / maxVrp) * 30} width={Math.max(1, bw * 0.8)} height={(v / maxVrp) * 30} fill="var(--c-warn)" /> : null))}
       </Lane>
-      <div className="flex justify-between gap-2 py-1.5 ps-[9.5rem] text-xs text-fg-muted max-sm:ps-0">
-        <span>{formatDateTime(state.from, { dateStyle: "medium" })}</span>
-        <span>{formatDateTime(state.to, { dateStyle: "medium", timeStyle: "short" })}</span>
+      <div className={GRID}>
+        <span className="max-sm:hidden" />
+        <DayAxis from={Date.parse(state.from)} to={Date.parse(state.to)} />
       </div>
+      {named.length > 0 && (
+        <ul aria-label={t("vLanesStations")} className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-fg-muted">
+          {named.map(([station, color]) => (
+            <li key={station} className="inline-flex items-center gap-1"><span aria-hidden className="inline-block size-2 rounded-full" style={{ background: color }} />{station}</li>
+          ))}
+          {colors.size > named.length && <li className="inline-flex items-center gap-1"><span aria-hidden className="inline-block size-2 rounded-full" style={{ background: OTHERS }} />{t("vOthers", { count: colors.size - named.length })}</li>}
+        </ul>
+      )}
     </div>
   );
 }
@@ -166,14 +199,18 @@ function latestOf(xs: (number | null)[], index: number): number | null {
   return null;
 }
 
-function Lane({ title, value, note, status, cursor, onPick, h, legend, empty, children }: {
+function Lane({ title, value, whose, note, status, cursor, onPick, h, span, legend, empty, children }: {
   title: string;
   value: string;
+  /** Whose reading the value is. */
+  whose?: string;
   note?: string;
   status: PartStatus;
   cursor: number;
   onPick?: (fraction: number) => void;
   h: number;
+  /** The bottom and top of the drawing. */
+  span?: [string, string];
   legend?: { label: string; color: string }[];
   empty?: boolean;
   children?: ReactNode;
@@ -181,10 +218,15 @@ function Lane({ title, value, note, status, cursor, onPick, h, legend, empty, ch
   const t = useTT();
   const drawn = status === "ok" && !empty && children;
   return (
-    <div className="grid grid-cols-[9rem_minmax(0,1fr)] items-center gap-2 py-1.5 max-sm:grid-cols-1">
-      <div className="min-w-0">
-        <div className="truncate text-xs font-medium text-fg-muted">{title}</div>
-        <div className="truncate text-sm font-semibold tabular-nums text-fg">{status === "ok" ? value : partText(t, status)}</div>
+    <div className={clsx(GRID, "py-1")}>
+      <div className="min-w-0 max-sm:col-span-2">
+        <div className="truncate text-xs font-medium text-fg-muted" title={title}>{title}</div>
+        {drawn && (
+          <div className="truncate text-sm font-semibold tabular-nums text-fg">
+            {value}
+            {whose && <span className="text-xs font-normal text-fg-muted"> {whose}</span>}
+          </div>
+        )}
       </div>
       <div className="min-w-0">
         {drawn ? (
@@ -203,9 +245,7 @@ function Lane({ title, value, note, status, cursor, onPick, h, legend, empty, ch
             <line x1={cursor} x2={cursor} y1={0} y2={h} stroke="var(--c-accent)" strokeWidth={2} vectorEffect="non-scaling-stroke" />
           </svg>
         ) : (
-          <div className="flex items-center rounded border border-dashed border-line px-3 text-xs text-fg-muted" style={{ height: Math.max(22, h) }}>
-            {status === "ok" ? note || t("vNoData") : partText(t, status)}
-          </div>
+          <p className="text-xs text-fg-muted">{status === "ok" ? note || t("vNoData") : partText(t, status)}</p>
         )}
         {drawn && legend && legend.length > 1 && (
           <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-fg-muted">
@@ -218,6 +258,12 @@ function Lane({ title, value, note, status, cursor, onPick, h, legend, empty, ch
           </div>
         )}
       </div>
+      {drawn && span && (
+        <div aria-hidden className="flex flex-col justify-between self-start text-xs leading-none tabular-nums text-fg-muted" style={{ height: h }}>
+          <span>{span[1]}</span>
+          <span>{span[0]}</span>
+        </div>
+      )}
     </div>
   );
 }

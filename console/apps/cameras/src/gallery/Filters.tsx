@@ -1,8 +1,8 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { inputZone, useDisplayZone } from "@openkaldera/app-sdk";
 import type { MediaStream } from "@openkaldera/sdk";
-import { Checkbox, inputClass, SegmentedControl } from "@openkaldera/ui";
+import { Checkbox, inputClass, ListFilter, SegmentedControl, textMatches } from "@openkaldera/ui";
 import { cameraName, PRESETS } from "../model";
 import { useCamerasT } from "../text";
 import { KINDS, toggleCam, type GalleryQuery, type KindFilter } from "./query";
@@ -42,20 +42,22 @@ export function Filters({
         onChange={(h) => preset(Number(h))}
         options={PRESETS.map((h) => ({ value: String(h), label: h < 24 ? t("presetHours", { count: h }) : t("presetDays", { count: h / 24 }) }))}
       />
-      <label className={stacked ? "flex flex-col gap-1 text-sm" : "flex items-center gap-1 text-xs text-fg-muted"}>
-        <span className={stacked ? "font-medium text-fg" : ""}>{zone.label(t("from"))}</span>
-        <input type="datetime-local" className={`${inputClass} h-8 w-auto py-0 text-xs`} value={zone.show(win.from)} onChange={(e) => zone.iso(e.target.value) && onChange({ from: zone.iso(e.target.value) })} />
+      <label className={stacked ? "flex flex-col gap-1 text-sm" : "contents"}>
+        <span className={stacked ? "font-medium text-fg" : "sr-only"}>{zone.label(t("from"))}</span>
+        <input type="datetime-local" className={`${inputClass} h-8 py-0 text-xs ${stacked ? "" : "!w-auto"}`} value={zone.show(win.from)} onChange={(e) => zone.iso(e.target.value) && onChange({ from: zone.iso(e.target.value) })} />
       </label>
-      <label className={stacked ? "flex flex-col gap-1 text-sm" : "flex items-center gap-1 text-xs text-fg-muted"}>
-        <span className={stacked ? "font-medium text-fg" : ""}>{zone.label(t("to"))}</span>
+      {!stacked && <span aria-hidden className="-mx-1 text-xs text-fg-muted">–</span>}
+      <label className={stacked ? "flex flex-col gap-1 text-sm" : "contents"}>
+        <span className={stacked ? "font-medium text-fg" : "sr-only"}>{zone.label(t("to"))}</span>
         <input
           type="datetime-local"
           aria-invalid={invalid || undefined}
-          className={`${inputClass} h-8 w-auto py-0 text-xs`}
+          className={`${inputClass} h-8 py-0 text-xs ${stacked ? "" : "!w-auto"}`}
           value={zone.show(win.to)}
           onChange={(e) => zone.iso(e.target.value) && onChange({ to: zone.iso(e.target.value) })}
         />
       </label>
+      {!stacked && <span aria-hidden className="-ms-1 text-xs text-fg-muted">{zone.name}</span>}
       {invalid && (
         <p role="alert" className="text-xs text-bad">
           {t("fromAfterTo")}
@@ -85,6 +87,7 @@ export function Filters({
 
 function CameraChecks({ all, q, onChange }: { all: MediaStream[]; q: GalleryQuery; onChange: (patch: Partial<GalleryQuery>) => void }) {
   const t = useCamerasT();
+  const [find, setFind] = useState("");
   const sids = all.map((s) => s.sid);
   return (
     <div className="flex flex-col gap-1">
@@ -96,7 +99,8 @@ function CameraChecks({ all, q, onChange }: { all: MediaStream[]; q: GalleryQuer
           {t("selectNone")}
         </button>
       </div>
-      {all.map((s) => (
+      <ListFilter count={all.length} value={find} onChange={setFind} label={t("findCamera")} className="mb-1 w-full" />
+      {all.filter((s) => textMatches(find, `${cameraName(s)} ${s.station}`)).map((s) => (
         <Checkbox key={s.sid} checked={q.cams === null || q.cams.includes(s.sid)} onChange={() => onChange({ cams: toggleCam(sids, q.cams, s.sid) })}>
           {cameraName(s)} <span className="text-fg-muted">· {s.station}</span>
         </Checkbox>
@@ -130,7 +134,7 @@ function Popover({ label, children }: { label: string; children: React.ReactNode
         {label}
         <ChevronDown aria-hidden className="size-3.5" />
       </summary>
-      <div className="absolute start-0 z-30 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-line bg-surface p-3 shadow-float">{children}</div>
+      <div className="absolute end-0 z-30 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-line bg-surface p-3 shadow-float">{children}</div>
     </details>
   );
 }

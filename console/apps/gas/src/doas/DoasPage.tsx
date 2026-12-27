@@ -1,13 +1,14 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { formatDateTime, formatRelative, useNotify } from "@openkaldera/app-sdk";
-import { Button, ChartStack, ConfirmDialog, EmptyState, ErrorState, Field, KeyValuePairs, Loading, SegmentedControl, Select, Textarea, useNow, type StackedChart } from "@openkaldera/ui";
+import { Button, ChartStack, ConfirmDialog, EmptyState, ErrorState, Field, KeyValuePairs, Loading, Pager, SegmentedControl, Select, Textarea, useNow, usePaged, type StackedChart } from "@openkaldera/ui";
 import { useDailyFlux, useDeleteTraverse, useInstruments, useReviewScan, useScan, useScans, useThresholds, useTraverse, useTraverses } from "../api/client";
-import { QUALITIES, type Quality, type Scan, type Traverse } from "../api/schemas";
+import { QUALITIES, type Quality, type Traverse } from "../api/schemas";
 import { FormDialog } from "../shared/FormDialog";
 import { GasWorkspace, useGasPermissions, useGT, useVolcano } from "../shared/frame";
-import { bearingText, num, QUALITY_COLOR, QualityBadge, SampleBadge, td, useWidth } from "../shared/ui";
+import { bearingText, num, QualityBadge, SampleBadge, useWidth } from "../shared/ui";
 import { ScanFan } from "../visual/ScanFan";
+import { ScanKey, ScanSeries } from "../visual/ScanSeries";
 import { TimeStack } from "../visual/TimeStack";
 import { TraversePath } from "../visual/TraversePath";
 
@@ -30,6 +31,8 @@ function SourceSwitch({ value }: { value: Tab }) {
   return <SegmentedControl<Tab> label={t("doasTabs")} value={value} onChange={set} options={[{ value: "scans", label: t("tabScans") }, { value: "traverses", label: t("tabTraverses") }]} />;
 }
 
+const PERIODS = [14, 30, 90];
+
 function Scans() {
   const t = useGT();
   const { volcano } = useVolcano();
@@ -41,95 +44,52 @@ function Scans() {
   const from = useMemo(() => new Date(Math.floor(now / 600_000) * 600_000 - 24 * 3600_000).toISOString(), [now]);
   const scans = useScans(instrument?.id ?? null, from);
   const chosen = params.get("scan") ?? scans.data?.[0]?.id ?? null;
+  const days = PERIODS.find((d) => String(d) === params.get("days")) ?? null;
   const [enlarged, setEnlarged] = useState<string | null>(null);
-  const [days, setDays] = useState(30);
-  const set = (k: string, v: string) => {
+  const set = (k: string, v: string | null) => {
     const p = new URLSearchParams(params);
-    p.set(k, v);
+    if (v === null) p.delete(k);
+    else p.set(k, v);
     if (k === "instrument") p.delete("scan");
     setParams(p, { replace: true });
   };
-  const strip = useScanStrip(scans.data ?? [], chosen, (id) => set("scan", id));
-  const scan = useScanChart(chosen, now);
-  const daily: StackedChart = {
-    id: "daily",
-    title: t("dailyTitle"),
-    weight: 1.2,
-    minHeight: 180,
-    fallback: 300,
-    actions: <Select aria-label={t("period")} width="auto" value={String(days)} onChange={(e) => setDays(Number(e.target.value))} options={[14, 30, 90].map((n) => ({ value: String(n), label: t("lastDays", { n }) }))} />,
-    footer: t("monthKey"),
-    render: (h) => volcano && <Daily volcano={volcano.id} days={days} height={h} />,
-  };
-  const charts = [...(scans.data?.length ? [strip, ...(scan ? [scan] : [])] : []), daily];
+  const scan = useScanChart(days === null ? chosen : null, now);
+  const body = (() => {
+    if (ins.error) return <ErrorState error={ins.error} onRetry={() => void ins.refetch()} />;
+    if (!ins.data || !volcano) return <Loading label={t("loading")} />;
+    if (days !== null)
+      return (
+        <ChartStack enlarged={null} onEnlarge={() => undefined} charts={[{
+          id: "daily", title: t("dailyTitle"), minHeight: 400, fallback: 440, render: (h) => <Daily volcano={volcano.id} days={days} height={h} />,
+        }]} />
+      );
+    if (!instrument) return <EmptyState title={t("noScanners")} description={t("noScannersBody")} headingLevel={2} />;
+    if (scans.error) return <ErrorState error={scans.error} onRetry={() => void scans.refetch()} />;
+    if (!scans.data) return <Loading label={t("loading")} />;
+    if (scans.data.length === 0) return <EmptyState title={t("noScans")} description={t("noScansBody")} headingLevel={2} action={<Button onClick={() => set("days", "30")}>{t("showDaily")}</Button>} />;
+    const list = scans.data;
+    const series: StackedChart = {
+      id: "strip", title: t("stripTitle"), weight: 0.8, minHeight: 170, fallback: 200, actions: <ScanKey scans={list} />,
+      render: (h) => <ScanSeries scans={list} chosen={chosen} onChoose={(id) => set("scan", id)} height={h} />,
+    };
+    return <ChartStack charts={scan ? [series, scan] : [series]} enlarged={enlarged} onEnlarge={setEnlarged} />;
+  })();
   return (
     <GasWorkspace
       title={t("doasTitle")}
+      about={{ question: t("doasQuestion"), body: t("fluxMethod") }}
       controls={
         <>
           <SourceSwitch value="scans" />
-          {instrument && <Select aria-label={t("instrument")} width="auto" value={instrument.id} onChange={(e) => set("instrument", e.target.value)} options={scanners.map((s) => ({ value: s.id, label: s.display_name }))} />}
-          {instrument?.origin === "sample" && <SampleBadge />}
-          {instrument?.scan && <span className="text-xs text-fg-muted">{t("geometryLine", { bearing: bearingText(instrument.scan.plane_bearing_deg), from: num(instrument.scan.min_angle_deg), to: num(instrument.scan.max_angle_deg), step: num(instrument.scan.step_deg, 1) })}</span>}
+          <Select aria-label={t("period")} width="auto" value={days === null ? "" : String(days)} onChange={(e) => set("days", e.target.value || null)} options={[{ value: "", label: t("last24h") }, ...PERIODS.map((n) => ({ value: String(n), label: t("lastDays", { n }) }))]} />
+          {instrument && days === null && <Select aria-label={t("instrument")} width="auto" value={instrument.id} onChange={(e) => set("instrument", e.target.value)} options={scanners.map((s) => ({ value: s.id, label: s.display_name }))} />}
         </>
       }
+      actions={instrument?.origin === "sample" ? <SampleBadge /> : undefined}
     >
-      {ins.error ? <ErrorState error={ins.error} onRetry={() => void ins.refetch()} /> : !ins.data ? <Loading label={t("loading")} /> : !instrument ? (
-        <EmptyState title={t("noScanners")} description={t("noScannersBody")} headingLevel={2} />
-      ) : (
-        <>
-          {scans.error ? <ErrorState error={scans.error} onRetry={() => void scans.refetch()} /> : !scans.data ? <Loading label={t("loading")} /> : scans.data.length === 0 && <EmptyState title={t("noScans")} description={t("noScansBody")} headingLevel={2} />}
-          <ChartStack charts={charts} enlarged={enlarged} onEnlarge={setEnlarged} />
-        </>
-      )}
+      {body}
     </GasWorkspace>
   );
-}
-
-/** The last day's scans as a row of bars, one per scan, its height the flux and its colour the quality. */
-function useScanStrip(scans: Scan[], chosen: string | null, onChoose: (id: string) => void): StackedChart {
-  const t = useGT();
-  const list = [...scans].reverse();
-  const max = Math.max(1, ...list.map((s) => s.flux_t_d + s.flux_err_t_d));
-  const at = (s: Scan) => formatDateTime(s.started_at, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-  return {
-    id: "strip",
-    title: t("stripTitle", { n: scans.length }),
-    weight: 0.6,
-    minHeight: 76,
-    fallback: 130,
-    actions: (
-      <div className="flex flex-wrap items-center gap-x-[var(--d-gap-s)] gap-y-1 text-xs text-fg-muted">
-        <span>{t("stripKey")}</span>
-        <ul className="flex items-center gap-[var(--d-gap-s)]" aria-label={t("stripQuality")}>
-          {QUALITIES.map((q) => (
-            <li key={q} className="inline-flex items-center gap-1.5">
-              <span aria-hidden className="inline-block size-2.5 rounded-sm" style={{ background: QUALITY_COLOR[q], opacity: q === "poor" ? 0.55 : 0.9 }} />
-              {t(`q_${q}`)}
-            </li>
-          ))}
-        </ul>
-      </div>
-    ),
-    render: (h) => (
-      <>
-      <div style={{ height: h - 20 }} className="flex items-end gap-px overflow-x-auto p-0.5" role="list" aria-label={t("stripTitle", { n: scans.length })}>
-        {list.map((s) => (
-          <div role="listitem" key={s.id} className="flex h-full min-w-2 flex-1 items-end">
-            <button type="button" onClick={() => onChoose(s.id)} aria-pressed={chosen === s.id}
-              aria-label={t("scanButton", { time: formatDateTime(s.started_at, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }), flux: num(s.flux_t_d), quality: t(`q_${s.quality}`) })}
-              className={`w-full rounded-t-sm focus-visible:outline-2 focus-visible:outline-accent ${chosen === s.id ? "ring-2 ring-accent" : ""}`}
-              style={{ height: `${Math.max(4, (s.flux_t_d / max) * 100)}%`, background: QUALITY_COLOR[s.quality], opacity: s.quality === "poor" ? 0.55 : 0.9 }} />
-          </div>
-        ))}
-      </div>
-      <div className="flex justify-between text-xs text-fg-subtle">
-        <span>{at(list[0]!)}</span>
-        <span>{at(list[list.length - 1]!)}</span>
-      </div>
-      </>
-    ),
-  };
 }
 
 /** The chosen scan as a chart: its fan and profile beside its numbers. */
@@ -139,40 +99,56 @@ function useScanChart(id: string | null, now: number): StackedChart | null {
   const perms = useGasPermissions();
   const [review, setReview] = useState(false);
   if (!id) return null;
-  const base = { id: "scan", weight: 2, minHeight: 260, fallback: 452 };
+  const base = { id: "scan", weight: 2, minHeight: 360, fallback: 452 };
   if (q.error) return { ...base, title: t("scan"), render: () => <ErrorState error={q.error} onRetry={() => void q.refetch()} /> };
   if (!q.data) return { ...base, title: t("scan"), render: () => <Loading label={t("loading")} /> };
   const { scan, profile, geometry } = q.data;
+  const across = geometry ? crossing(scan.plume_direction_deg, geometry.plane_bearing_deg) : null;
   return {
     ...base,
     title: t("scanTitle", { time: formatDateTime(scan.started_at, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) }),
     actions: (
-        <div className="flex flex-wrap items-center gap-2">
-          <QualityBadge q={scan.quality} />
-          {perms.can("gas.data.review") && <Button size="sm" onClick={() => setReview(true)}>{t("reviewQuality")}</Button>}
-        </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <QualityBadge q={scan.quality} />
+        {perms.can("gas.data.review") && <Button size="sm" onClick={() => setReview(true)}>{t("reviewQuality")}</Button>}
+      </div>
     ),
     render: (h) => (
-      <div className="grid gap-[var(--d-gap-l)] lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid gap-x-8 gap-y-[var(--d-gap)] lg:grid-cols-[minmax(0,1fr)_18rem]">
         {scan.has_profile ? <ScanFan height={h} scan={scan} profile={profile} geometry={geometry} /> : <p className="text-sm text-fg-muted">{t("noProfile")}</p>}
-        <div style={{ maxHeight: h }} className="flex flex-col gap-[var(--d-gap-s)] overflow-y-auto">
-          <KeyValuePairs columns={2} items={[
-            { label: t("so2Flux"), value: `${num(scan.flux_t_d)} ± ${num(scan.flux_err_t_d)} t/d` },
-            { label: t("fluxKgs"), value: `${num(scan.flux_kg_s, 2)} kg/s` },
-            { label: t("plumeSpeed"), value: `${num(scan.plume_speed_ms, 1)} m/s · ${t(`ss_${scan.speed_source}` as "ss_wind_model")}` },
-            { label: t("plumeDirection"), value: bearingText(scan.plume_direction_deg) },
-            { label: t("plumeHeight"), value: `${num(scan.plume_height_m)} m` },
-            { label: t("completeness"), value: `${num(scan.completeness * 100)} %` },
-            { label: t("peakColumn"), value: scan.peak_column_ppmm === null ? "—" : `${num(scan.peak_column_ppmm)} ppm·m` },
-            { label: t("autoQuality"), value: t(`q_${scan.auto_quality}`) },
-          ]} />
-          {scan.review && <p className="rounded-md bg-surface-2 px-[min(0.75rem,var(--d-pad))] py-2 text-sm text-fg">{t("reviewedBy", { by: scan.review.by, when: formatRelative(scan.review.at, now), note: scan.review.note || "—" })}</p>}
-          <p className="text-xs text-fg-muted">{t("fluxMethod")}</p>
+        <div style={{ maxHeight: h }} className="flex flex-col gap-3 overflow-y-auto">
+          <p>
+            <span className="type-figure block text-2xl text-fg">{`${num(scan.flux_t_d)} ± ${num(scan.flux_err_t_d)}`} <span className="text-sm font-normal text-fg-muted">t/d</span></span>
+            <span className="text-xs text-fg-muted">{`${num(scan.flux_kg_s, 2)} kg/s`}</span>
+          </p>
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+            <Row label={t("completeness")} value={`${num(scan.completeness * 100)} %`} />
+            {across !== null && <Row label={t("crossingAngle")} value={`${num(across)}°`} warn={across < 30} />}
+            <Row label={t("plumeSpeed")} value={`${num(scan.plume_speed_ms, 1)} m/s, ${t(`ss_${scan.speed_source}` as "ss_wind_model")}`} />
+            <Row label={t("plumeTo")} value={bearingText(scan.plume_direction_deg)} />
+            <Row label={t("plumeHeight")} value={`${num(scan.plume_height_m)} m`} />
+            <Row label={t("peakColumn")} value={scan.peak_column_ppmm === null ? "—" : `${num(scan.peak_column_ppmm)} ppm·m`} />
+            {geometry && <Row label={t("scanAngles")} value={t("scanAnglesValue", { from: num(geometry.min_angle_deg), to: num(geometry.max_angle_deg), step: num(geometry.step_deg, 1) })} />}
+            {scan.auto_quality !== scan.quality && <Row label={t("autoQuality")} value={t(`q_${scan.auto_quality}`)} />}
+          </dl>
+          {scan.review && <p className="rounded-md bg-surface-2 px-3 py-2 text-sm text-fg">{t("reviewedBy", { by: scan.review.by, when: formatRelative(scan.review.at, now), note: scan.review.note || "—" })}</p>}
         </div>
         {review && <ReviewDialog open onClose={() => setReview(false)} id={scan.id} current={scan.quality} />}
       </div>
     ),
   };
+}
+
+/** The angle at which the scan plane cuts the plume: near 0 the plume runs along it and the flux is unreliable. */
+const crossing = (plume: number, plane: number) => (Math.asin(Math.min(1, Math.abs(Math.sin(((plume - plane) * Math.PI) / 180)))) * 180) / Math.PI;
+
+function Row({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
+  return (
+    <>
+      <dt className="text-fg-muted">{label}</dt>
+      <dd className={`text-end tabular-nums ${warn ? "font-medium text-warn" : "text-fg"}`}>{value}</dd>
+    </>
+  );
 }
 
 function ReviewDialog({ open, onClose, id, current }: { open: boolean; onClose: () => void; id: string; current: Quality }) {
@@ -199,9 +175,9 @@ function Daily({ volcano, days, height }: { volcano: string; days: number; heigh
   if (!d.data) return <Loading label={t("loading")} />;
   return (
     <TimeStack height={height} label={t("dailyTitle")} days={d.data.map((x) => x.day)} panels={[
-          { id: "flux", kind: "bars", label: t("so2Flux"), unit: "t/d", color: "var(--gs-so2)", values: d.data.map((x) => x.mean_t_d), err: d.data.map((x) => x.err_t_d), dots: d.data.map((x) => x.traverse_t_d),
+          { id: "flux", kind: "bars", size: 280, label: t("so2Flux"), unit: "t/d", color: "var(--gs-so2)", values: d.data.map((x) => x.mean_t_d), err: d.data.map((x) => x.err_t_d), dots: d.data.map((x) => x.traverse_t_d),
             thresholds: th.data ? [{ value: th.data.flux_watch_t_d, label: t("level_watch"), tone: "warn" }, { value: th.data.flux_warning_t_d, label: t("level_warning"), tone: "bad" }] : [] },
-          { id: "n", kind: "bars", label: t("scansUsed"), unit: "", color: "var(--c-fg-subtle)", values: d.data.map((x) => x.used) },
+          { id: "n", kind: "bars", size: 110, label: t("scansUsed"), unit: "", color: "var(--c-fg-subtle)", values: d.data.map((x) => x.used) },
         ]} />
   );
 }
@@ -212,6 +188,7 @@ function Traverses() {
   const list = useTraverses(volcano?.id ?? null);
   const [params, setParams] = useSearchParams();
   const chosen = params.get("traverse") ?? list.data?.[0]?.id ?? null;
+  const paged = usePaged(list.data ?? [], "");
   const pick = (id: string) => {
     const p = new URLSearchParams(params);
     p.set("traverse", id);
@@ -225,17 +202,20 @@ function Traverses() {
         label: t("tabTraverses"),
         storageKey: "gas.doas.traverses",
         children: (
-          <ul className="flex flex-col gap-2" aria-label={t("tabTraverses")}>
-            {list.data.map((x) => (
-              <li key={x.id}>
-                <button type="button" aria-pressed={chosen === x.id} onClick={() => pick(x.id)}
-                  className={`w-full rounded-lg p-[min(0.75rem,var(--d-pad))] text-start ${chosen === x.id ? "bg-accent-soft" : "bg-surface-2 hover:bg-tonal-hover"}`}>
-                  <span className="block text-sm font-semibold text-fg">{formatDateTime(x.started_at, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}</span>
-                  <span className="block text-sm text-fg-muted">{`${td(x.flux_t_d)} · ${t("km", { v: num(x.length_km, 1) })}`}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className="-mx-2 flex flex-col gap-0.5" aria-label={t("tabTraverses")}>
+              {paged.rows.map((x) => (
+                <li key={x.id}>
+                  <button type="button" aria-pressed={chosen === x.id} onClick={() => pick(x.id)}
+                    className={`flex w-full flex-wrap items-baseline justify-between gap-x-3 rounded-lg px-2 py-2 text-start text-sm focus-visible:outline-2 focus-visible:outline-accent ${chosen === x.id ? "bg-accent-soft" : "hover:bg-surface-2"}`}>
+                    <span className="font-medium text-fg">{formatDateTime(x.started_at, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}</span>
+                    <span className="tabular-nums text-fg-muted">{`${num(x.flux_t_d)} ± ${num(x.flux_err_t_d)} t/d`}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {(list.data?.length ?? 0) > 25 && <Pager page={paged.pager.page} pageSize={paged.pager.pageSize} total={paged.pager.total} onPage={paged.pager.onPage} noun={t("traversesNoun")} />}
+          </>
         ),
       } : undefined}
     >
@@ -269,14 +249,14 @@ function TraverseDetail({ id, volcano }: { id: string; volcano: { lon: number; l
           actions: (
             <>
               {x.origin === "sample" && <SampleBadge />}
-              {perms.can("gas.data.import") && <Button size="sm" variant="danger" onClick={() => setConfirm(true)}>{t("delete")}</Button>}
+              {perms.can("gas.data.import") && <Button size="sm" variant="ghost" onClick={() => setConfirm(true)}>{t("delete")}</Button>}
             </>
           ),
           footer: (
             <>
               <KeyValuePairs columns={4} items={[
                 { label: t("plumeSpeed"), value: `${num(x.plume_speed_ms, 1)} m/s` },
-                { label: t("plumeDirection"), value: bearingText(x.plume_direction_deg) },
+                { label: t("plumeTo"), value: bearingText(x.plume_direction_deg) },
                 { label: t("length"), value: `${num(x.length_km, 1)} km` },
                 { label: t("points"), value: String(x.points?.length ?? 0) },
               ]} />

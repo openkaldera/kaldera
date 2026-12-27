@@ -12,7 +12,7 @@ import { CHANNEL_HUE, CHANNEL_ICON } from "../shared/ui";
 import { fmt, useBT } from "../text";
 import { OrgForm } from "./OrgForm";
 
-export const ORG_ICON: Record<OrgType, LucideIcon> = {
+const ORG_ICON: Record<OrgType, LucideIcon> = {
   disaster_management: Siren,
   local_government: Landmark,
   village: Home,
@@ -48,7 +48,6 @@ export function OrganisationsPage() {
     <>
       <PageHeader
         title={t("orgsTitle")}
-        description={t("orgsDescription")}
         actions={
           perms.can("broadcast.contacts.update") && (
             <Button variant="primary" onClick={() => setCreating(true)}>

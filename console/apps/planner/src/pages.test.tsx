@@ -67,7 +67,7 @@ describe("planner pages", () => {
   it("quick add reads the line and creates the task", async () => {
     stub(() => true);
     const { notify } = mount("/planner", [["/planner", <TodayPage />]]);
-    await screen.findByRole("list", { name: "Work at a glance" });
+    await screen.findByRole("heading", { name: "My day" });
     fireEvent.click(await screen.findByRole("button", { name: "New task" }));
     const dialog = await screen.findByRole("dialog", { name: "Quick add" });
     fireEvent.change(within(dialog).getByRole("textbox", { name: /^Task/ }), { target: { value: "Clean solar panel ST06 tomorrow @fajar !high" } });

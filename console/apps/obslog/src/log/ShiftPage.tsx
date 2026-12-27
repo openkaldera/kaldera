@@ -1,10 +1,10 @@
 /** One shift at one post: its observations in time order, each drawn, and signing it, after which nothing in it changes. */
 import { useState } from "react";
 import { Link, useParams } from "react-router";
-import { ArrowLeft, Lock, PenLine, Plus } from "lucide-react";
+import { Lock, PenLine, Plus } from "lucide-react";
 import { useNotify } from "@openkaldera/app-sdk";
 import { useRecordVolcano } from "@openkaldera/registry";
-import { Alert, Badge, Button, buttonClass, Card, ConfirmDialog, EmptyState, ErrorState, FormField, Loading, PageHeader, Textarea, useNow } from "@openkaldera/ui";
+import { Badge, Button, buttonClass, Card, ConfirmDialog, EmptyState, ErrorState, FormField, Loading, PageHeader, Textarea, useNow } from "@openkaldera/ui";
 import { usePosts, useShift, useSignShift, useVolcanoes } from "../api/hooks";
 import { op } from "../shared/paths";
 import { usePerms } from "../shared/perms";
@@ -25,8 +25,9 @@ export function ShiftPage() {
   const [open, setOpen] = useState(false);
   const [comment, setComment] = useState("");
 
-  if (q.isPending) return <Loading label={t("loading")} />;
+  if (q.isPending || volcanoes.isPending) return <Loading label={t("loading")} />;
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
+  if (volcanoes.isError) return <ErrorState error={volcanoes.error} onRetry={() => volcanoes.refetch()} />;
   const s = q.data;
   const post = (posts.data ?? []).find((p) => p.id === s.post_id);
   const tz = volcanoes.data?.find((v) => v.id === s.volcano)?.timezone ?? "UTC";
@@ -41,12 +42,6 @@ export function ShiftPage() {
       <PageHeader
         title={t("shiftTitle", { post: name, date: fmt.date(s.start, tz) })}
         description={t("shiftRange", { from: fmt.dateTime(s.start, tz), to: fmt.time(s.end, tz) })}
-        breadcrumbs={
-          <Link to={op(`log?volcano=${encodeURIComponent(s.volcano)}`)} className="inline-flex items-center gap-1 text-link hover:underline">
-            <ArrowLeft aria-hidden className="size-3.5" />
-            {t("backToShifts")}
-          </Link>
-        }
         actions={
           canWrite &&
           !signed && (
@@ -62,24 +57,30 @@ export function ShiftPage() {
             </>
           )
         }
+        meta={
+          <>
+            {signed ? (
+              <span className="inline-flex min-w-0 items-start gap-1.5 font-medium text-ok">
+                <Lock aria-hidden className="mt-0.5 size-4 shrink-0" />
+                <span className="min-w-0 break-words">{t("shiftSignedAt", { who: s.signed_by, time: fmt.dateTime(s.signed_at ?? s.end, tz) })}</span>
+              </span>
+            ) : (
+              <Badge tone={Date.parse(s.end) < now ? "warn" : "info"}>{t(Date.parse(s.end) < now ? "shiftUnsigned" : "shiftOpen")}</Badge>
+            )}
+            <span className="text-fg-muted">{t("entryCount", { count: entries.length })}</span>
+            {s.observers.length > 0 && <span className="text-fg-muted">{t("observersList", { names: s.observers.join(", ") })}</span>}
+          </>
+        }
       />
-      <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
-        {signed ? (
-          <Badge tone="ok">
-            <Lock aria-hidden className="size-3" />
-            {t("shiftSignedAt", { who: s.signed_by, time: fmt.dateTime(s.signed_at ?? s.end, tz) })}
-          </Badge>
-        ) : (
-          <Badge tone={Date.parse(s.end) < now ? "warn" : "info"}>{t(Date.parse(s.end) < now ? "shiftUnsigned" : "shiftOpen")}</Badge>
-        )}
-        <span className="text-fg-muted">{t("entryCount", { count: entries.length })}</span>
-        {s.observers.length > 0 && <span className="text-fg-muted">{t("observersList", { names: s.observers.join(", ") })}</span>}
-      </div>
       {signed && s.sign_comment && (
-        <div className="mb-4">
-          <Alert type="info" header={t("signCommentTitle")}>
-            {s.sign_comment}
-          </Alert>
+        <section className="mb-[var(--d-gap)] rounded-xl bg-surface p-4">
+          <h2 className="text-sm font-semibold text-fg">{t("signCommentTitle")}</h2>
+          <p className="type-measure mt-1 whitespace-pre-wrap text-sm text-fg">{s.sign_comment}</p>
+        </section>
+      )}
+      {posts.isError && (
+        <div className="mb-[var(--d-gap)]">
+          <ErrorState error={posts.error} onRetry={() => posts.refetch()} />
         </div>
       )}
       <Card>
@@ -89,7 +90,7 @@ export function ShiftPage() {
           <ol className="divide-y divide-line">
             {entries.map((e) => (
               <li key={e.id}>
-                <EntryRow entry={e} postName={name} azimuth={post?.view_azimuth_deg} tz={tz} canWrite={canWrite} />
+                <EntryRow entry={e} postName={name} azimuth={post?.view_azimuth_deg} tz={tz} canWrite={canWrite} inShift />
               </li>
             ))}
           </ol>

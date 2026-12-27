@@ -3,7 +3,7 @@ import { Button, Dialog, ErrorNote } from "@openkaldera/ui";
 import { useGT } from "./frame";
 
 /** A dialog holding one form: submit and cancel in the footer, the service's refusal above them. */
-export function FormDialog({ open, title, description, submitLabel, pending, error, onClose, onSubmit, children, tone = "primary" }: {
+export function FormDialog({ open, title, description, submitLabel, pending, error, onClose, onSubmit, children, tone = "primary", extra }: {
   open: boolean;
   title: string;
   description?: string;
@@ -14,6 +14,8 @@ export function FormDialog({ open, title, description, submitLabel, pending, err
   onSubmit: () => void;
   children: ReactNode;
   tone?: "primary" | "destructive";
+  /** Another action on the same thing, such as deleting it, at the start of the footer. */
+  extra?: ReactNode;
 }) {
   const t = useGT();
   const id = useId();
@@ -25,6 +27,7 @@ export function FormDialog({ open, title, description, submitLabel, pending, err
     <Dialog open={open} title={title} description={description} onClose={onClose}
       footer={
         <>
+          {extra && <div className="me-auto">{extra}</div>}
           <Button variant="ghost" onClick={onClose}>{t("cancel")}</Button>
           <Button type="submit" form={id} variant={tone} loading={pending}>{submitLabel}</Button>
         </>

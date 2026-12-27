@@ -3,7 +3,7 @@ import { ChevronRight, Cpu, Database, FileText, Gauge, Radio, Server } from "luc
 import { clsx } from "clsx";
 import { format } from "@openkaldera/app-sdk";
 import { osLabel, outputLabel, registryMessages, siteLocation, type Acquisition, type NetworkDocument } from "@openkaldera/registry";
-import { TROUBLE_GROUND, StatusGlyph, type Freshness } from "@openkaldera/ui";
+import { FRESHNESS_TEXT, TROUBLE_GROUND, StatusGlyph, type Freshness } from "@openkaldera/ui";
 import { chainOf, type Live } from "../model";
 import { useAcquisitionT } from "../text";
 
@@ -11,24 +11,32 @@ type HopProps = { icon: typeof Cpu; title: string; sub?: string; status: Freshne
 
 function Hop({ icon: Icon, title, sub, status, large }: HopProps) {
   const t = useAcquisitionT();
+  if (!large) {
+    const trouble = status === "stopped" || status === "late";
+    return (
+      <span title={sub} className={clsx("inline-flex min-w-0 items-center gap-1 text-xs", trouble ? FRESHNESS_TEXT[status] : "text-fg-muted")}>
+        {trouble && <StatusGlyph status={status} size={10} />}
+        <span className="truncate">{title}</span>
+        <span className="sr-only">{t(`hop_${status}`)}</span>
+      </span>
+    );
+  }
   return (
-    <span
-      className={clsx("flex min-w-0 items-center gap-2 rounded-lg", TROUBLE_GROUND[status] ?? "bg-surface-2", large ? "px-3 py-2" : "px-2 py-1")}
-    >
-      <Icon aria-hidden className={clsx("shrink-0 text-fg-muted", large ? "size-5" : "size-4")} />
+    <span className={clsx("flex min-w-0 items-center gap-2 rounded-lg px-3 py-2", TROUBLE_GROUND[status] ?? "bg-surface-2")}>
+      <Icon aria-hidden className="size-5 shrink-0 text-fg-muted" />
       <span className="min-w-0">
-        <span className={clsx("block truncate font-medium text-fg", large ? "text-sm" : "text-xs")}>{title}</span>
+        <span className="block truncate text-sm font-medium text-fg">{title}</span>
         {sub && <span className="block truncate text-xs text-fg-muted">{sub}</span>}
       </span>
-      <StatusGlyph status={status} size={large ? 14 : 10} />
+      <StatusGlyph status={status} size={14} />
       <span className="sr-only">{t(`hop_${status}`)}</span>
     </span>
   );
 }
 
-const Arrow = () => <ChevronRight aria-hidden className="size-4 shrink-0 text-fg-subtle" />;
+const Arrow = () => <ChevronRight aria-hidden className="size-3.5 shrink-0 text-fg-subtle" />;
 
-/** The acquisition as its path: instruments → links → computer → destination, each hop coloured by its state. */
+/** The acquisition as its path: instruments → links → computer → destination. Large: a box per hop; otherwise one line of words, only the troubled hops coloured. */
 export function Chain({ doc, acquisition: a, live, large = false }: { doc: NetworkDocument; acquisition: Acquisition; live: Live; large?: boolean }) {
   const t = useAcquisitionT();
   const c = chainOf(doc, a, live);
@@ -74,7 +82,7 @@ export function Chain({ doc, acquisition: a, live, large = false }: { doc: Netwo
     />,
   );
   return (
-    <span className={clsx("flex flex-wrap items-center", large ? "gap-2" : "gap-1.5")}>
+    <span className={clsx("flex flex-wrap items-center", large ? "gap-2" : "gap-x-1 gap-y-0.5")}>
       {hops.map((h, i) => (
         <Fragment key={i}>
           {i > 0 && <Arrow />}

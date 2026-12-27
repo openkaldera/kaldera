@@ -157,7 +157,8 @@ function RuleRoutes({ volcano, rule }: { volcano: string; rule: Rule }) {
   const t = useT(settingsMessages);
   const docs = useSettingsDocs(ROUTING_BASE);
   const doc = docs.data?.get(ROUTING_SCOPE)?.doc as RoutingDoc | undefined;
-  if (!docs.data) return null;
+  if (docs.isLoadingError) return <span className="text-bad">{t("ruleRoutesFailed")}</span>;
+  if (!docs.data) return <span>{t("loading")}</span>;
   const matching = (doc?.routes ?? []).filter((r) => routeMatches(r, volcano, rule.id, rule.severity));
   if (matching.length === 0) return <Link to="../alert-routing" relative="path" className="text-warn hover:underline">{t("ruleNoRoute")}</Link>;
   return (

@@ -1,6 +1,6 @@
 /**
  * Seismicity: counts per type and energy, binned by the events service in the volcano's zone, or the catalogue's size
- * statistics. The charts fill the page; the totals are in the pane under them.
+ * statistics. The charts share one time axis and fill the page; the totals are in the pane under them.
  */
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
@@ -81,7 +81,6 @@ export function SeismicityPage() {
       return { key: code, label: info.name, color: info.color, values: q.data!.counts[code] ?? bins.map(() => 0) };
     });
   }, [q.data, types.data, locale, bins]);
-  const colors = readChartThemeColors();
 
   if (volcanoes.isPending) return <Loading label={t("loading")} />;
   if (volcanoes.isError) return <ErrorState error={volcanoes.error} onRetry={() => volcanoes.refetch()} />;
@@ -92,46 +91,66 @@ export function SeismicityPage() {
   const totalEnergy = (q.data?.total.energy_j ?? []).reduce((a, b) => a + b, 0);
   const shown = series.filter((s) => s.values.some((v) => v > 0));
 
-  const charts: StackedChart[] = q.data
-    ? [
-        {
-          id: "counts",
-          title: t("countsTitle"),
-          weight: 1.6,
-          minHeight: shown.length ? shown.length * MIN_ROW + 18 : 160,
-          fallback: shown.length * 46 + 18,
-          render: (h) =>
-            shown.length === 0 ? (
-              <EmptyState title={t("noSeismicity")} description={t("noEventsBody")} />
-            ) : (
-              <SmallMultiples
-                bins={bins}
-                series={shown}
-                bin={bin}
-                tz={tz}
-                rowHeight={Math.min(140, Math.max(MIN_ROW, Math.floor((h - 18) / shown.length)))}
-                describe={(s, total, max) => t("countsChart", { type: s.label, total, max, bin: binWord })}
-                maxLabel={(max) => t("maxShort", { max })}
-              />
-            ),
-        },
-        {
-          id: "energy",
-          title: t("energyTitle"),
-          minHeight: 150,
-          fallback: 220,
-          footer: (
-            <div className="flex flex-wrap gap-x-4 gap-y-1">
-              <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-2.5 rounded-sm" style={{ backgroundColor: colors.accent }} />{t("energyLegendBars", { bin: binWord })}</span>
-              <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-0.5 w-4" style={{ backgroundColor: colors.warn }} />{t("energyLegendCumulative")}</span>
-            </div>
-          ),
-          render: (h) => (
-            <EnergyChart label={t("energyChart", { total: formatEnergy(totalEnergy) })} bins={bins} energyJ={q.data.total.energy_j} bin={bin} tz={tz} color={colors.accent} lineColor={colors.warn} unit={t("unitMJ")} height={h} />
-          ),
-        },
-      ]
-    : [];
+  const axisAlone = (id: string) => (enlarged === id ? zoneLabel(tz) : undefined);
+  const accent = readChartThemeColors().accent;
+  const perBin = (q.data?.total.energy_j ?? []).map((j) => j / 1e6);
+  let sum = 0;
+  const running = perBin.map((v) => (sum += v));
+
+  const counts: StackedChart = {
+    id: "counts",
+    title: t("countsPerBin", { bin: binWord }),
+    weight: Math.min(3, Math.max(1.6, shown.length * 0.6)),
+    minHeight: shown.length ? shown.length * MIN_ROW + 18 : 160,
+    fallback: shown.length * 48 + 18,
+    actions: (
+      <SegmentedControl
+        size="xs"
+        label={t("binLabel")}
+        value={bin}
+        onChange={(b) => set({ bin: b, range: DEFAULT[b], from: "", to: "" })}
+        options={[
+          { value: "day", label: t("binDay") },
+          { value: "hour", label: t("binHour") },
+        ]}
+      />
+    ),
+    render: (h) =>
+      shown.length === 0 ? (
+        <EmptyState title={t("noSeismicity")} description={t("noEventsBody")} />
+      ) : (
+        <SmallMultiples
+          bins={bins}
+          series={shown}
+          bin={bin}
+          tz={tz}
+          axis={totalEnergy > 0 ? axisAlone("counts") : zoneLabel(tz)}
+          height={h}
+          minRow={MIN_ROW}
+          describe={(s, total, max) => t("countsChart", { type: s.label, total, max, bin: binWord })}
+          totalLabel={t("sum")}
+        />
+      ),
+  };
+  const energy: StackedChart[] = [
+    {
+      id: "energy",
+      title: t("energyPerBin", { bin: binWord }),
+      weight: 0.75,
+      minHeight: 100,
+      fallback: 140,
+      render: (h) => <EnergyChart label={t("energyPerBinChart", { bin: binWord, max: formatEnergy(Math.max(0, ...perBin) * 1e6) })} bins={bins} bin={bin} tz={tz} axis={axisAlone("energy")} values={perBin} kind="bars" color={accent} unit={t("unitMJ")} height={h} />,
+    },
+    {
+      id: "cumulative",
+      title: t("energyCumulative"),
+      weight: 0.8,
+      minHeight: 118,
+      fallback: 158,
+      render: (h) => <EnergyChart label={t("energyChart", { total: formatEnergy(totalEnergy) })} bins={bins} bin={bin} tz={tz} axis={zoneLabel(tz)} values={running} kind="line" color={accent} unit={t("unitMJ")} height={h} />,
+    },
+  ];
+  const charts = totalEnergy > 0 ? [counts, ...energy] : [counts];
 
   const totals = (
     <Table label={t("totalsTitle")}>
@@ -140,7 +159,7 @@ export function SeismicityPage() {
           <Th>{t("colType")}</Th>
           <Th align="right">{t("sum")}</Th>
           <Th align="right">{t("max")}</Th>
-          <Th align="right">{t("mean")}</Th>
+          <Th align="right">{t("meanPerBin", { bin: binWord })}</Th>
           <Th align="right">{t("energy")}</Th>
         </tr>
       </thead>
@@ -159,7 +178,7 @@ export function SeismicityPage() {
               </Td>
               <Td align="right"><span className="tabular-nums">{formatNumber(sum)}</span></Td>
               <Td align="right"><span className="tabular-nums">{formatNumber(Math.max(0, ...s.values))}</span></Td>
-              <Td align="right"><span className="tabular-nums">{t("perBinMean", { mean: formatNumber(sum / Math.max(1, bins.length), { maximumFractionDigits: 1 }), bin: binWord })}</span></Td>
+              <Td align="right"><span className="tabular-nums">{formatNumber(sum / Math.max(1, bins.length), { maximumFractionDigits: 1 })}</span></Td>
               <Td align="right"><span className="tabular-nums">{formatEnergy(energy)}</span></Td>
             </tr>
           );
@@ -176,15 +195,6 @@ export function SeismicityPage() {
           <CatalogueSwitcher current={current} />
           <DateRangePicker bare range={range} presets={RANGES[bin]} maxDays={MAX_DAYS[bin]} tz={zone} onPreset={setPreset} onCustom={setCustom} />
           <SegmentedControl
-            label={t("binLabel")}
-            value={bin}
-            onChange={(b) => set({ bin: b, range: DEFAULT[b], from: "", to: "" })}
-            options={[
-              { value: "day", label: t("binDay") },
-              { value: "hour", label: t("binHour") },
-            ]}
-          />
-          <SegmentedControl
             label={t("viewCharts")}
             value={view}
             onChange={(v) => {
@@ -196,7 +206,6 @@ export function SeismicityPage() {
               { value: "size", label: t("sizeStatsTitle") },
             ]}
           />
-          <span className="text-xs text-fg-muted">{zoneLabel(tz)}</span>
         </>
       }
       bottom={q.data ? { label: t("totalsTitle"), children: totals, defaultOpen: false, storageKey: "picker.seismicity.totals" } : undefined}
@@ -209,7 +218,10 @@ export function SeismicityPage() {
       ) : q.isPending ? (
         <Loading label={t("loading")} />
       ) : (
-        <ChartStack charts={charts} enlarged={enlarged} onEnlarge={setEnlarged} />
+        <>
+          <ChartStack charts={charts} enlarged={enlarged} onEnlarge={setEnlarged} />
+          {shown.length > 0 && totalEnergy === 0 && <p className="shrink-0 px-[min(1rem,var(--d-pad))] py-3 text-sm text-fg-muted">{t("noEnergy")}</p>}
+        </>
       )}
     </Workspace>
   );

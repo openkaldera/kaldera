@@ -16,6 +16,7 @@ export function Equipment({ plan, canEdit }: { plan: Plan; canEdit: boolean }) {
   const save = (equipment: Item[]) => patch.mutate({ id: plan.id, patch: { equipment } });
   return (
     <Container
+      className="max-w-4xl"
       title={t("equipment")}
       description={plan.equipment.length ? t("packedCount", { packed, total: plan.equipment.length }) : undefined}
       actions={plan.equipment.length > 0 ? <span className="w-32"><Meter value={packed / plan.equipment.length} label={t("equipment")} /></span> : undefined}

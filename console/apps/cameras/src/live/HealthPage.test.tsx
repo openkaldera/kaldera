@@ -85,13 +85,14 @@ describe("live feed health", () => {
     const table = await screen.findByRole("table");
     const rows = within(table).getAllByRole("row");
     expect(rows).toHaveLength(3);
-    expect(within(rows[1]!).getByText("Always on")).toBeTruthy();
-    expect(within(rows[1]!).getByText("1,100 kbit/s")).toBeTruthy();
-    expect(within(rows[1]!).getByText("median 0.2 s, 95% within 0.9 s")).toBeTruthy();
-    expect(within(rows[2]!).getByText("Every 4 s: slow")).toBeTruthy();
-    expect(within(rows[2]!).getByText(/Set the camera's I-frame \(GOP\) interval to 1 s/)).toBeTruthy();
-    expect(within(rows[2]!).getByText("No picture for 15 minutes")).toBeTruthy();
+    expect(within(rows[2]!).getByText("Always on")).toBeTruthy();
+    expect(within(rows[2]!).getByText("1,100 kbit/s")).toBeTruthy();
+    expect(within(rows[2]!).getByText("median 0.2 s, 95% within 0.9 s")).toBeTruthy();
+    expect(within(rows[1]!).getByText("Every 4 s: slow")).toBeTruthy();
+    expect(screen.getByText(/Set the camera's I-frame \(GOP\) interval to 1 s/)).toBeTruthy();
+    expect(within(rows[1]!).getByText("No picture for 15 minutes")).toBeTruthy();
     expect(screen.getByText("1,350 kbit/s all the time")).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Live settings" }));
     expect(await screen.findByText("Only platform operators change these.")).toBeTruthy();
     expect((screen.getByLabelText("Videos per page") as HTMLInputElement).disabled).toBe(true);
   });
@@ -99,6 +100,7 @@ describe("live feed health", () => {
   it("lets a platform operator change the live settings", async () => {
     const writes = stub(["live.settings.read", "live.settings.update"]);
     const notify = mount(<HealthPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Live settings" }));
     const input = (await screen.findByLabelText("Always-on cameras per place")) as HTMLInputElement;
     await waitFor(() => expect(input.disabled).toBe(false));
     fireEvent.change(input, { target: { value: "3" } });

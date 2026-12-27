@@ -52,6 +52,7 @@ export function TaskFormDialog({ task, initial, templateId = "", onClose, onCrea
   const patch = usePatchTask();
   const [d, setD] = useState<Draft>(() => draftOf(task ?? initial));
   const [tried, setTried] = useState(false);
+  const [more, setMore] = useState(() => d.stations.length + d.sites.length + d.assets.length > 0 || d.milestone || !!d.estimate || !!d.repeat);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
 
   const errors = {
@@ -65,6 +66,7 @@ export function TaskFormDialog({ task, initial, templateId = "", onClose, onCrea
 
   const submit = () => {
     setTried(true);
+    if (errors.estimate || errors.every || (d.repeat && errors.due)) setMore(true);
     if (!valid) return;
     const body: TaskInput = {
       title: d.title.trim(), description: d.description, kind: d.kind, priority: d.priority, assignees: d.assignees, stations: d.stations, sites: d.sites, assets: d.assets, plan_id: d.plan_id, milestone: d.milestone,
@@ -123,6 +125,7 @@ export function TaskFormDialog({ task, initial, templateId = "", onClose, onCrea
                 onChange={(e) => {
                   setTemplate(e.target.value);
                   const tpl = templates.data?.find((x) => x.id === e.target.value);
+                  if (tpl?.estimate_hours || tpl?.recurrence) setMore(true);
                   if (tpl)
                     setD((x) => ({
                       ...x, title: x.title || tpl.title, description: x.description || tpl.description, kind: tpl.kind, priority: tpl.priority,
@@ -165,31 +168,36 @@ export function TaskFormDialog({ task, initial, templateId = "", onClose, onCrea
         <div className="sm:col-span-2">
           <ChipSelect label={t("fieldAssignees")} addLabel={t("addAssignee")} value={d.assignees} onChange={(v) => set("assignees", v)} options={people.list.map((p) => ({ value: p.email, label: p.display_name }))} />
         </div>
-        <div className="sm:col-span-2">
-          <ChipSelect label={t("fieldStations")} addLabel={t("addStation")} value={d.stations} onChange={(v) => set("stations", v)} options={stations.codes.map((c) => ({ value: c, label: stations.label(c) }))} />
-        </div>
-        <div className="sm:col-span-2">
-          <ChipSelect label={t("fieldPlaces")} addLabel={t("addPlace")} value={d.sites} onChange={(v) => set("sites", v)} options={infra.places} />
-        </div>
-        <div className="sm:col-span-2">
-          <ChipSelect label={t("fieldEquipmentRefs")} addLabel={t("addEquipment")} value={d.assets} onChange={(v) => set("assets", v)} options={infra.equipment()} />
-        </div>
-        <FormField label={t("fieldEstimate")} errorText={tried ? errors.estimate : null} stretch>
-          <Input type="number" min={0} max={1000} step={0.5} inputMode="decimal" value={d.estimate} onChange={(e) => set("estimate", e.target.value)} />
-        </FormField>
-        <div className="flex items-end pb-1.5">
-          <Checkbox checked={d.milestone} onChange={(v) => set("milestone", v)}>
-            {t("fieldMilestone")}
-          </Checkbox>
-        </div>
-        <FormField label={t("fieldRepeat")} stretch>
-          <Select value={d.repeat} onChange={(e) => set("repeat", e.target.value as Draft["repeat"])} options={[{ value: "", label: t("repeatNever") }, ...INTERVAL_UNITS.map((u) => ({ value: u, label: t(`repeat_${u}`) }))]} />
-        </FormField>
-        {d.repeat && (
-          <FormField label={t("fieldEvery")} errorText={tried ? errors.every : null} stretch>
-            <Input type="number" min={1} max={365} value={d.every} onChange={(e) => set("every", e.target.value)} />
-          </FormField>
-        )}
+        <details open={more} onToggle={(e) => setMore(e.currentTarget.open)} className="sm:col-span-2">
+          <summary className="w-fit cursor-pointer rounded text-sm font-medium text-link">{t("moreFields")}</summary>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <ChipSelect label={t("fieldStations")} addLabel={t("addStation")} value={d.stations} onChange={(v) => set("stations", v)} options={stations.codes.map((c) => ({ value: c, label: stations.label(c) }))} />
+            </div>
+            <div className="sm:col-span-2">
+              <ChipSelect label={t("fieldPlaces")} addLabel={t("addPlace")} value={d.sites} onChange={(v) => set("sites", v)} options={infra.places} />
+            </div>
+            <div className="sm:col-span-2">
+              <ChipSelect label={t("fieldEquipmentRefs")} addLabel={t("addEquipment")} value={d.assets} onChange={(v) => set("assets", v)} options={infra.equipment()} />
+            </div>
+            <FormField label={t("fieldEstimate")} errorText={tried ? errors.estimate : null} stretch>
+              <Input type="number" min={0} max={1000} step={0.5} inputMode="decimal" value={d.estimate} onChange={(e) => set("estimate", e.target.value)} />
+            </FormField>
+            <div className="flex items-end pb-1.5">
+              <Checkbox checked={d.milestone} onChange={(v) => set("milestone", v)}>
+                {t("fieldMilestone")}
+              </Checkbox>
+            </div>
+            <FormField label={t("fieldRepeat")} stretch>
+              <Select value={d.repeat} onChange={(e) => set("repeat", e.target.value as Draft["repeat"])} options={[{ value: "", label: t("repeatNever") }, ...INTERVAL_UNITS.map((u) => ({ value: u, label: t(`repeat_${u}`) }))]} />
+            </FormField>
+            {d.repeat && (
+              <FormField label={t("fieldEvery")} errorText={tried ? errors.every : null} stretch>
+                <Input type="number" min={1} max={365} value={d.every} onChange={(e) => set("every", e.target.value)} />
+              </FormField>
+            )}
+          </div>
+        </details>
         <button type="submit" hidden />
       </form>
       {mutation.isError && (

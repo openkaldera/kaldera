@@ -1,7 +1,10 @@
 /** A depth section through the summit (west–east or south–north), stations at their elevation. */
 import { type StationPosition } from "../api";
 import { markerRadius, ticks } from "./geometry";
-import { Common, DEPTH_M as M, DEPTH_TITLE_Y, Dot, Links, useWidth } from "./marks";
+import { Common, Dot, Links, M as MAP_M, useWidth } from "./marks";
+
+/** The map's side margins, and room under the ticks for the two ends of the section. */
+const M = { ...MAP_M, b: 34 };
 
 export function Section(
   c: Common & {
@@ -38,9 +41,7 @@ export function Section(
           <text key={v} x={sx(v)} y={M.t + ih + 16} textAnchor="middle" className="fill-fg-muted text-xs tabular-nums">{v}</text>
         ))}
         <text x={M.l} y={h - 2} className="fill-fg-muted text-xs">{c.ends[0]}</text>
-        <text x={M.l + iw / 2} y={h - 2} textAnchor="middle" className="fill-fg-muted text-xs">{c.axes.distance}</text>
         <text x={M.l + iw} y={h - 2} textAnchor="end" className="fill-fg-muted text-xs">{c.ends[1]}</text>
-        <text x={4} y={DEPTH_TITLE_Y} className="fill-fg-muted text-xs">{c.axes.depth}</text>
         {/* Sea level and the summit's height */}
         <text x={M.l + iw - 4} y={sd(0) - 4} textAnchor="end" className="fill-fg-subtle text-xs">0 m</text>
         <line x1={M.l} x2={M.l + iw} y1={sd(-c.summitKm)} y2={sd(-c.summitKm)} stroke="var(--c-fg-muted)" strokeDasharray="2 4" strokeWidth={1} />

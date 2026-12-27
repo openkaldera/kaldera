@@ -26,7 +26,7 @@ export function VolcanoLevelCard({ volcano }: { volcano: Volcano }) {
       ) : q.isPending ? (
         <Loading />
       ) : (
-        <div className="flex flex-col gap-5 p-4">
+        <div className="flex flex-col gap-5 px-4 pb-4 pt-1">
           <div className="flex flex-wrap items-center gap-5">
             <LevelBadge level={cur?.level ?? null} size="lg" />
             <div className="text-sm">

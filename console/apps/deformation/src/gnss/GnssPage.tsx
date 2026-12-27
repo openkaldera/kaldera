@@ -1,24 +1,26 @@
-import { displayZone, zoneLabel } from "@openkaldera/app-sdk";
 /**
  * How has each station moved? North, east and up on one time axis for up to four stations, with the fitted
  * trajectory, outliers and every event; the velocity over the window beside it. All processing (reference frame,
  * trend and offset removal, outlier flags, fits) is the service's; the page chooses and draws.
  */
 import { useMemo, useRef, useState } from "react";
-import { Flag } from "lucide-react";
-import { Badge, Button, Card, EmptyState, ErrorState, Loading } from "@openkaldera/ui";
+import { Flag, SlidersHorizontal } from "lucide-react";
+import { displayZone, zoneLabel } from "@openkaldera/app-sdk";
+import { Button, buttonClass, EmptyState, ErrorState, FigureButton, Loading, Menu, PanelSection, Table, Td, Th } from "@openkaldera/ui";
 import { useEvents, useSolutionsMany, useVelocities } from "../api/client";
-import { REMOVABLE, type DeformationEvent, type Removable, type Solutions, type Velocity } from "../api/schemas";
+import { REMOVABLE, type DeformationEvent, type Removable, type Solutions, type VelocitiesResponse, type Velocity } from "../api/schemas";
 import { EventDialog } from "../events/EventDialog";
-import { day, dayTime, MAX_COMPARE, pm, plain, signed, STATION_COLORS } from "../shared/format";
+import { day, dayTime, MAX_COMPARE, plain, pm, radialSigma, signed, STATION_COLORS } from "../shared/format";
 import { DfmWorkspace, ExportMenu, RangeControl, ReferenceControl, StationPicker, useDfmPermissions, useDT } from "../shared/frame";
-import { downloadCsv, downloadPng, downloadSvg, figure } from "../shared/exportFigure";
+import { downloadCsv } from "../shared/csv";
 import { TimePanels, type Panel, type TimeMark } from "../shared/TimePanels";
 import { useDfmNetwork } from "../shared/useNetwork";
 import { useWorkspace } from "../shared/useWorkspace";
 
 const SHOW = ["sigma", "outliers", "fit"] as const;
 type Show = (typeof SHOW)[number];
+const SHOW_KEY = { sigma: "showSigma", outliers: "showOutliers", fit: "showFit" } as const;
+const PART_KEY = { trend: "removeTrend", seasonal: "removeSeasonal", steps: "removeSteps" } as const;
 
 /** Colours follow stations, not their position in the list: a station keeps its colour while others come and go. */
 function useStableColors(selected: string[]) {
@@ -87,13 +89,23 @@ export function GnssPage() {
   const marks = marksFor(events.data, [...selected, ws.reference]);
   const toggleList = (key: string, list: string[], item: string) => ws.set({ [key]: (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]).join(",") });
 
-  const toolbar = (
+  const part = (r: Removable) => t(PART_KEY[r]).toLowerCase();
+  const controls = (
     <>
       <RangeControl />
       {net.data && <ReferenceControl stations={net.data.stations} />}
       <StationPicker label={t("stations")} stations={all} selected={selected} onChange={(s) => ws.set({ stations: s.join(",") })} max={MAX_COMPARE} colorOf={colorOf} />
-      <PressGroup label={t("remove")} items={REMOVABLE.map((r) => ({ id: r, label: t(r === "trend" ? "removeTrend" : r === "seasonal" ? "removeSeasonal" : "removeSteps"), on: remove.includes(r) }))} onToggle={(id) => toggleList("remove", remove, id)} />
-      <PressGroup label={t("show")} items={SHOW.map((s) => ({ id: s, label: t(s === "sigma" ? "showSigma" : s === "outliers" ? "showOutliers" : "showFit"), on: show(s) }))} onToggle={(id) => toggleList("hide", [...hidden], id)} />
+      <Menu
+        label={t("display")}
+        className={buttonClass("ghost", "sm")}
+        items={[
+          ...SHOW.map((s) => ({ key: s, label: t(SHOW_KEY[s]), checked: show(s), toggle: true, onSelect: () => toggleList("hide", [...hidden], s) })),
+          ...REMOVABLE.map((r, i) => ({ key: r, label: t("removePart", { part: part(r) }), checked: remove.includes(r), toggle: true, rule: i === 0, onSelect: () => toggleList("remove", remove, r) })),
+        ]}
+      >
+        <SlidersHorizontal aria-hidden className="size-4" />
+        {t("display")}
+      </Menu>
     </>
   );
   const actions = (
@@ -108,29 +120,30 @@ export function GnssPage() {
         items={[
           { label: t("exportSeriesCsv"), disabled: data.length === 0, run: () => downloadCsv(`gnss-${selected.join("-")}-${ws.reference}.csv`, seriesRows(data)) },
           { label: t("exportVelocitiesCsv"), disabled: !vel.data, run: () => vel.data && downloadCsv(`velocities-${ws.reference}.csv`, [["station", "ve_mm_yr", "vn_mm_yr", "vu_mm_yr", "se", "sn", "su", "radial", "from", "to", "reference"], ...vel.data.velocities.map((v) => [v.station, v.ve, v.vn, v.vu, v.se, v.sn, v.su, v.radial, vel.data!.from, vel.data!.to, vel.data!.reference])]) },
-          { label: t("exportFigureSvg"), run: () => { const f = figure("gnss"); if (f) downloadSvg(`gnss-${selected.join("-")}.svg`, f); } },
-          { label: t("exportFigurePng"), run: () => { const f = figure("gnss"); if (f) downloadPng(`gnss-${selected.join("-")}.png`, f); } },
         ]}
       />
     </>
   );
+  const velocities = vel.data?.velocities ?? [];
   const busy = sols.some((q) => q.isFetching) || vel.isFetching;
   const chartTitle = t("gnssChartTitle", { stations: selected.join(", "), reference: ws.reference });
 
   return (
-    <DfmWorkspace title={t("navGnss")} about={{ question: t("gnssQuestion"), body: t("gnssDescription") }} actions={actions} toolbar={toolbar} busy={busy}>
+    <DfmWorkspace title={t("navGnss")} about={{ question: t("gnssQuestion"), body: t("gnssDescription") }} actions={actions} controls={controls} busy={busy}>
       {net.isPending ? (
         <Loading label={t("loading")} />
       ) : net.error ? (
         <ErrorState error={net.error} onRetry={() => net.refetch()} />
       ) : (
-        <div className="grid gap-[var(--d-gap)] lg:h-full lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-0">
-          <section aria-label={chartTitle} className="min-w-0 rounded-xl bg-surface p-[min(0.75rem,var(--d-pad))] lg:flex lg:min-h-0 lg:flex-col lg:rounded-none lg:px-[min(1rem,var(--d-pad))] lg:py-[min(0.75rem,var(--d-pad))]">
-            <p className="mb-2 text-xs text-fg-muted">
-              <span className="font-medium text-fg">{chartTitle}</span>
-              {" · "}
-              {remove.length ? t("gnssRemoved", { parts: remove.map((r) => t(r === "trend" ? "removeTrend" : r === "seasonal" ? "removeSeasonal" : "removeSteps").toLowerCase()).join(", ") }) : t("gnssChartHint")}
-            </p>
+        <div className="grid gap-[var(--d-gap)] lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-0">
+          <section aria-label={chartTitle} className="min-w-0 rounded-xl bg-surface p-[min(1rem,var(--d-pad))] lg:flex lg:min-h-0 lg:flex-col lg:rounded-none">
+            <header className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <h2 className="text-sm font-semibold text-fg">{chartTitle}</h2>
+              {remove.length > 0 && <p className="text-xs text-fg-muted">{t("gnssRemoved", { parts: remove.map(part).join(", ") })}</p>}
+              <div data-figure-actions className="ms-auto">
+                <FigureButton title={chartTitle} />
+              </div>
+            </header>
             <div className="min-w-0 lg:min-h-0 lg:flex-1">
               {failed ? (
                 <ErrorState error={failed.error} onRetry={() => failed.refetch()} />
@@ -139,15 +152,32 @@ export function GnssPage() {
               ) : data.every((d) => d.t.length === 0) ? (
                 <EmptyState title={t("noSolutions")} description={t("noSolutionsHint")} />
               ) : (
-                <TimePanels title={chartTitle} figureId="gnss" panels={panels} marks={marks} start={start} end={end} onZoom={ws.setSpan} panelHeight={190} showSigma={show("sigma")} showOutliers={show("outliers")} fill />
+                <TimePanels title={chartTitle} panels={panels} marks={marks} start={start} end={end} onZoom={ws.setSpan} panelHeight={190} showSigma={show("sigma")} showOutliers={show("outliers")} fill />
               )}
             </div>
           </section>
-          <aside aria-label={t("velocitiesTitle")} className="flex min-w-0 flex-col gap-[var(--d-gap-s)] lg:min-h-0 lg:overflow-y-auto lg:border-s lg:border-line lg:bg-canvas lg:p-[min(0.75rem,var(--d-pad))]">
-            {vel.isError && <ErrorState error={vel.error} onRetry={() => vel.refetch()} />}
-            {selected.map((s) => (
-              <VelocityCard key={s} station={s} color={colorOf(s)} v={vel.data?.velocities.find((x) => x.station === s) ?? null} skipped={vel.data?.skipped.find((x) => x.station === s)?.reason ?? null} events={events.data ?? []} sol={data.find((d) => d.station === s) ?? null} loading={vel.isPending} />
-            ))}
+          <aside aria-label={t("velocitiesTitle")} className="min-w-0 rounded-xl bg-surface lg:min-h-0 lg:overflow-y-auto lg:rounded-none lg:border-s lg:border-line">
+            {vel.isError ? (
+              <div className="p-[min(1rem,var(--d-pad))]"><ErrorState error={vel.error} onRetry={() => vel.refetch()} /></div>
+            ) : !vel.data ? (
+              <Loading label={t("loading")} />
+            ) : (
+              <>
+                <VelocityTable stations={selected} vel={vel.data} colorOf={colorOf} />
+                {data.some((d) => d.processing.simulated) && <p className="px-[var(--d-pad)] pb-2 text-xs font-medium text-warn">{t("simulatedNote")}</p>}
+                {selected.map((s) => {
+                  const v = velocities.find((x) => x.station === s) ?? null;
+                  const sol = data.find((d) => d.station === s) ?? null;
+                  return (
+                    <PanelSection key={`${s}-${selected.length === 1}`} title={t("detailsOf", { station: s })} defaultOpen={selected.length === 1}>
+                      {v && <VelocityDetails v={v} events={events.data ?? []} />}
+                      {sol && sol.t.length > 0 && <Quality sol={sol} />}
+                      {!v && !sol?.t.length && <p className="text-xs text-fg-muted">{t("noData")}</p>}
+                    </PanelSection>
+                  );
+                })}
+              </>
+            )}
           </aside>
         </div>
       )}
@@ -156,104 +186,114 @@ export function GnssPage() {
   );
 }
 
+const FACTS = "grid grid-cols-[auto_minmax(0,1fr)] gap-x-[var(--d-gap)] gap-y-1.5 text-xs [&_dd]:text-end [&_dd]:tabular-nums [&_dt]:text-fg-muted";
+
+function VelocityTable({ stations, vel, colorOf }: { stations: string[]; vel: VelocitiesResponse; colorOf: (s: string) => string | undefined }) {
+  const t = useDT();
+  return (
+    <div className="py-[min(1rem,var(--d-pad))]">
+      <h2 className="px-[var(--d-pad)] pb-1 text-sm font-semibold text-fg">{t("velocityHeading")}</h2>
+      <Table label={t("velocityHeading")}>
+        <thead>
+          <tr>
+            <Th>{t("colStation")}</Th>
+            <Th align="right">{t("north")}</Th>
+            <Th align="right">{t("east")}</Th>
+            <Th align="right">{t("up")}</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {stations.map((s) => {
+            const v = vel.velocities.find((x) => x.station === s);
+            const why = vel.skipped.find((x) => x.station === s)?.reason;
+            return (
+              <tr key={s}>
+                <Td>
+                  <span className="inline-flex items-center gap-1.5 font-medium">
+                    <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: colorOf(s) }} />
+                    {s}
+                  </span>
+                </Td>
+                {v ? (
+                  <>
+                    <Rate v={v.vn} sigma={v.sn} />
+                    <Rate v={v.ve} sigma={v.se} />
+                    <Rate v={v.vu} sigma={v.su} />
+                  </>
+                ) : (
+                  <Td colSpan={3} align="right"><span className="text-xs text-fg-muted">{t(why === "reference_station" ? "skippedReference" : why === "too_few_epochs" ? "skippedFew" : "noData")}</span></Td>
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+      </Table>
+    </div>
+  );
+}
+
+function Rate({ v, sigma }: { v: number; sigma: number }) {
+  return (
+    <Td align="right">
+      <span className="font-semibold">{signed(v)}</span>
+      <span className="block text-xs text-fg-muted">{`± ${plain(sigma)}`}</span>
+    </Td>
+  );
+}
+
+function VelocityDetails({ v, events }: { v: Velocity; events: DeformationEvent[] }) {
+  const t = useDT();
+  const az = ((Math.atan2(v.ve, v.vn) * 180) / Math.PI + 360) % 360;
+  return (
+    <>
+      <dl className={FACTS}>
+        <dt>{t("horizontal")}</dt>
+        <dd>{t("speedAz", { speed: plain(Math.hypot(v.ve, v.vn)), az: Math.round(az) })}</dd>
+        <dt>{t("colRadial")}</dt>
+        <dd>{pm(v.radial, radialSigma(v))}</dd>
+        <dt>{t("wrmsNeu")}</dt>
+        <dd>{t("wrmsValue", { e: plain(v.wrms_e), n: plain(v.wrms_n), u: plain(v.wrms_u) })}</dd>
+        <dt>{t("colCoverage")}</dt>
+        <dd>{t("coverageDays", { value: Math.round(v.coverage * 100), count: v.n_epochs })}</dd>
+      </dl>
+      {v.steps.length > 0 && (
+        <>
+          <h4 className="mt-[var(--d-gap)] text-xs font-medium text-fg">{t("stepsEstimated")}</h4>
+          <ul className="mt-1 space-y-1 text-xs">
+            {v.steps.map((s) => (
+              <li key={s.at}>
+                <span className="text-fg">{events.find((e) => e.id === s.event_id)?.title ?? day(s.at)}</span>
+                <span className="block tabular-nums text-fg-muted">{t("stepValue", { e: signed(s.e), n: signed(s.n), u: signed(s.u) })}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </>
+  );
+}
+
 function Quality({ sol }: { sol: Solutions }) {
   const t = useDT();
   const median = (a: number[]) => [...a].sort((x, y) => x - y)[a.length >> 1] ?? 0;
-  const rapid = sol.product.filter((p) => p === "rapid").length;
   const p = sol.processing;
   return (
-    <div className="mt-[var(--d-gap-s)] border-t border-line pt-[min(0.75rem,var(--d-pad))] text-xs">
-      <h3 className="font-medium text-fg">{t("qualityTitle")}</h3>
-      <dl className="mt-1 grid grid-cols-2 gap-x-[var(--d-gap-s)] gap-y-1">
-        <dt className="text-fg-muted">{t("fixRate")}</dt>
-        <dd className="tabular-nums">{t("percent", { value: Math.round(median(sol.fix_rate) * 100) })}</dd>
-        <dt className="text-fg-muted">{t("phaseRms")}</dt>
-        <dd className="tabular-nums">{t("mmValue", { value: plain(median(sol.rms_mm)) })}</dd>
-        <dt className="text-fg-muted">{t("satellites")}</dt>
-        <dd className="tabular-nums">{median(sol.satellites)}</dd>
+    <>
+      <h4 className="mt-[var(--d-gap)] text-xs font-medium text-fg">{t("qualityTitle")}</h4>
+      <dl className={`mt-1.5 ${FACTS}`}>
+        <dt>{t("fixRate")}</dt>
+        <dd>{t("percent", { value: Math.round(median(sol.fix_rate) * 100) })}</dd>
+        <dt>{t("phaseRms")}</dt>
+        <dd>{t("mmValue", { value: plain(median(sol.rms_mm)) })}</dd>
+        <dt>{t("satellites")}</dt>
+        <dd>{median(sol.satellites)}</dd>
       </dl>
-      {rapid > 0 && <p className="mt-2 text-fg-muted">{t("rapidDays", { count: rapid })}</p>}
-      {p.simulated && <p className="mt-2 font-medium text-warn">{t("simulatedNote")}</p>}
-      <p className="mt-2 text-fg-muted">{t("provenance", { engine: p.engine, version: p.engine_version, hours: p.session_hours, frame: p.reference_frame, orbits: p.products.orbits, at: dayTime(p.processed_at), zone: zoneLabel(displayZone(), Date.parse(p.processed_at)) })}</p>
-    </div>
+      <p className="mt-[var(--d-gap)] text-xs text-fg-muted">{t("provenance", { engine: p.engine, version: p.engine_version, hours: p.session_hours, frame: p.reference_frame, orbits: p.products.orbits, at: dayTime(p.processed_at), zone: zoneLabel(displayZone(), Date.parse(p.processed_at)) })}</p>
+    </>
   );
 }
 
 function seriesRows(data: Solutions[]): unknown[][] {
   const head = ["date", "station", "reference", "east_mm", "north_mm", "up_mm", "sigma_east_mm", "sigma_north_mm", "sigma_up_mm", "outlier", "product", "fix_rate", "rms_mm", "satellites", "fitted_east_mm", "fitted_north_mm", "fitted_up_mm", "removed", "engine"];
   return [head, ...data.flatMap((d) => d.t.map((tm, i) => [tm.slice(0, 10), d.station, d.reference, d.e[i], d.n[i], d.u[i], d.se[i], d.sn[i], d.su[i], d.outlier[i] ? 1 : 0, d.product[i], d.fix_rate[i], d.rms_mm[i], d.satellites[i], d.fitted_e[i] ?? "", d.fitted_n[i] ?? "", d.fitted_u[i] ?? "", d.removed.join(" "), `${d.processing.engine} ${d.processing.engine_version}`]))];
-}
-
-function PressGroup({ label, items, onToggle }: { label: string; items: { id: string; label: string; on: boolean }[]; onToggle: (id: string) => void }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <span className="text-xs font-medium text-fg">{label}</span>
-      <div role="group" aria-label={label} className="inline-flex w-fit gap-0.5 rounded-lg bg-surface-2 p-0.5">
-        {items.map((it) => (
-          <button key={it.id} type="button" aria-pressed={it.on} onClick={() => onToggle(it.id)} className={`h-7 rounded-md px-2.5 text-sm focus-visible:outline-2 focus-visible:outline-accent ${it.on ? "bg-chosen font-semibold text-fg" : "text-fg-muted hover:text-fg"}`}>
-            {it.label}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function VelocityCard({ station, color, v, skipped, events, sol, loading }: { station: string; color?: string; v: Velocity | null; skipped: string | null; events: DeformationEvent[]; sol: Solutions | null; loading: boolean }) {
-  const t = useDT();
-  const speed = v ? Math.hypot(v.ve, v.vn) : 0;
-  const az = v ? ((Math.atan2(v.ve, v.vn) * 180) / Math.PI + 360) % 360 : 0;
-  return (
-    <Card>
-      <header className="flex items-center justify-between gap-2 px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))]">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-fg">
-          {color && <span aria-hidden className="inline-block size-3 rounded-full" style={{ background: color }} />}
-          {t("velocityOf", { station })}
-        </h2>
-        {v && <Badge tone="neutral">{t("epochsCount", { count: v.n_epochs })}</Badge>}
-      </header>
-      {loading ? (
-        <Loading label={t("loading")} />
-      ) : !v ? (
-        <p className="px-[min(1rem,var(--d-pad))] pb-[min(0.75rem,var(--d-pad))] text-sm text-fg-muted">{skipped === "reference_station" ? t("skippedReference") : skipped === "too_few_epochs" ? t("skippedFew") : t("noData")}</p>
-      ) : (
-        <div className="px-[min(1rem,var(--d-pad))] pb-[min(0.75rem,var(--d-pad))] text-sm">
-          <dl className="grid grid-cols-3 gap-2">
-            {(["ve", "vn", "vu"] as const).map((k) => (
-              <div key={k}>
-                <dt className="text-xs text-fg-muted">{t(k === "ve" ? "east" : k === "vn" ? "north" : "up")}</dt>
-                <dd className="font-semibold tabular-nums">{signed(v[k])}</dd>
-                <dd className="text-xs tabular-nums text-fg-muted">{`± ${plain(v[k === "ve" ? "se" : k === "vn" ? "sn" : "su"])}`}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-1 text-xs text-fg-muted">{t("unitMmYr")}</p>
-          <dl className="mt-[var(--d-gap-s)] grid grid-cols-2 gap-x-[var(--d-gap-s)] gap-y-2 border-t border-line pt-[min(0.75rem,var(--d-pad))] text-xs">
-            <dt className="text-fg-muted">{t("horizontal")}</dt>
-            <dd className="tabular-nums">{t("speedAz", { speed: plain(speed), az: Math.round(az) })}</dd>
-            <dt className="text-fg-muted">{t("colRadial")}</dt>
-            <dd className="tabular-nums">{pm(v.radial, Math.hypot(v.se, v.sn) / Math.SQRT2)}</dd>
-            <dt className="text-fg-muted">{t("wrms")}</dt>
-            <dd className="tabular-nums">{t("wrmsValue", { e: plain(v.wrms_e), n: plain(v.wrms_n), u: plain(v.wrms_u) })}</dd>
-            <dt className="text-fg-muted">{t("colCoverage")}</dt>
-            <dd className="tabular-nums">{t("percent", { value: Math.round(v.coverage * 100) })}</dd>
-          </dl>
-          {v.steps.length > 0 && (
-            <div className="mt-[var(--d-gap-s)] border-t border-line pt-[min(0.75rem,var(--d-pad))]">
-              <h3 className="text-xs font-medium text-fg">{t("stepsEstimated")}</h3>
-              <ul className="mt-1 space-y-1 text-xs">
-                {v.steps.map((s) => (
-                  <li key={s.at}>
-                    <span className="text-fg">{events.find((e) => e.id === s.event_id)?.title ?? day(s.at)}</span>
-                    <span className="block tabular-nums text-fg-muted">{t("stepValue", { e: signed(s.e), n: signed(s.n), u: signed(s.u) })}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {sol && sol.t.length > 0 && <Quality sol={sol} />}
-        </div>
-      )}
-    </Card>
-  );
 }

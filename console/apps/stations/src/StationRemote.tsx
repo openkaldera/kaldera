@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
-import { KeyRound, Network, Timer, UserRound } from "lucide-react";
+import { KeyRound } from "lucide-react";
 import { formatDateTime, useT } from "@openkaldera/app-sdk";
 import {
   ApiError,
@@ -30,21 +30,21 @@ import {
   EmptyState,
   ErrorState,
   FormField,
+  type Freshness,
   Loading,
   OneTimeSecret,
   Select,
   shortDuration,
-  StatTile,
+  StatusGlyph,
   Textarea,
   useNow,
-  type Tone,
 } from "@openkaldera/ui";
 import { countdown, REMOTE_DURATIONS, remoteLive, type RemoteLive } from "./model";
 import { stationsMessages } from "./messages";
 
 type KeyProblem = Exclude<KeyCheck, "ok">;
 
-const LIVE_TONE: Record<RemoteLive, Tone> = { waiting: "neutral", joining: "info", connected: "ok", failed: "bad", refused: "warn" };
+const LIVE_STATUS: Record<RemoteLive, Freshness> = { waiting: "unknown", joining: "unknown", connected: "ok", failed: "stopped", refused: "late" };
 
 /** A time-limited shell on the station through the private network, for those who may open one. */
 export function StationRemotePanel({ station, resource }: { station: StationRow; resource: string | undefined }) {
@@ -68,7 +68,7 @@ export function StationRemotePanel({ station, resource }: { station: StationRow;
   const result = open.data?.session.station === station.station_id && Date.parse(open.data.session.until) > now ? open.data : null;
   const active = (sessions.data ?? []).find((s) => s.state === "active" && Date.parse(s.until) > now) ?? result?.session ?? null;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-[var(--d-gap-l)]">
       {active ? (
         <LiveSession session={active} station={station} now={now} onEnded={() => open.reset()} />
       ) : (
@@ -98,39 +98,34 @@ function LiveSession({ session, station, now, onEnded }: { session: StationSessi
         </Button>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-3">
-        <StatTile
-          label={t("raStateLabel")}
-          value={<span role="status">{t(`raState_${live}`, { until })}</span>}
-          hint={live === "failed" ? t("raFailedHint", { detail }) : t(`raStateHint_${live}`)}
-          tone={LIVE_TONE[live]}
-          icon={Network}
-        />
-        <StatTile
-          label={t("raTimeLeft")}
-          value={
-            <span role="timer" aria-label={t("raLeftLabel", { time: countdown(left) })} className="font-mono tabular-nums">
+      <div className="grid gap-x-10 gap-y-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-1">
+          <p className="flex items-center gap-2 text-lg font-semibold text-fg">
+            <StatusGlyph status={LIVE_STATUS[live]} />
+            <span role="status">{t(`raState_${live}`, { until })}</span>
+          </p>
+          <p className="text-sm text-fg-muted">{live === "failed" ? t("raFailedHint", { detail }) : t(`raStateHint_${live}`)}</p>
+          <p className="text-sm text-fg-muted">{t("raJoins", { count: session.joins })}</p>
+        </div>
+        <div className="flex flex-col gap-2">
+          <p className="flex items-baseline justify-between gap-3">
+            <span className="text-sm text-fg-muted">{t("raTimeLeft")}</span>
+            <span role="timer" aria-label={t("raLeftLabel", { time: countdown(left) })} className="font-mono text-lg font-semibold tabular-nums text-fg">
               {countdown(left)}
             </span>
-          }
-          hint={
-            <span className="flex flex-col gap-1">
-              <span
-                role="meter"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round((left / total) * 100)}
-                aria-label={t("raShareLeft")}
-                className="block h-1.5 overflow-hidden rounded-full bg-surface-2"
-              >
-                <span className={left <= 300_000 ? "block h-full rounded-full bg-warn" : "block h-full rounded-full bg-ok"} style={{ width: `${Math.max(2, (left / total) * 100)}%` }} />
-              </span>
-              {t("raEndsAt", { until, total: shortDuration(total / 1000) })}
-            </span>
-          }
-          icon={Timer}
-        />
-        <StatTile label={t("raOpenedBy")} value={<span className="break-all text-base">{session.subject}</span>} hint={t("raJoins", { count: session.joins })} icon={UserRound} />
+          </p>
+          <span
+            role="meter"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round((left / total) * 100)}
+            aria-label={t("raShareLeft")}
+            className="block h-1.5 overflow-hidden rounded-full bg-surface-2"
+          >
+            <span className={left <= 300_000 ? "block h-full rounded-full bg-warn" : "block h-full rounded-full bg-ok"} style={{ width: `${Math.max(2, (left / total) * 100)}%` }} />
+          </span>
+          <p className="text-xs text-fg-muted">{t("raEndsAt", { until, total: shortDuration(total / 1000) })}</p>
+        </div>
       </div>
       <ConfirmDialog
         open={confirm}

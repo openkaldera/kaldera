@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { useQueries } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { categoryLabel, formatNumber, useT, type AppCategory } from "@openkaldera/app-sdk";
 import {
   ApiError,
@@ -13,12 +13,13 @@ import {
   useStreams,
   type HealthReport,
   type Poll,
+  type StreamInfo,
 } from "@openkaldera/sdk";
 import { hasGeo, siteLabel, useNetwork, type NetworkDocument } from "@openkaldera/registry";
 import { ChevronRight } from "lucide-react";
-import { ageSeconds, ageText, Container, ErrorState, type Freshness, FRESHNESS_TEXT, GeoMap, ListFilter, Loading, type MapLink, type MapPoint, PageHeader, Pager, PipelineStrip, shortDuration, Sparkline, StatusBadge, StatusGlyph, StatusLegend, Table, Td, textMatches, Th, Timeline, TROUBLE_GROUND, useNow, usePaged, Verdict } from "@openkaldera/ui";
+import { ageSeconds, ageText, Container, ErrorState, type Freshness, FRESHNESS_TEXT, GeoMap, ListFilter, Loading, type MapLink, type MapPoint, PageHeader, Pager, shortDuration, Sparkline, StatusBadge, StatusGlyph, StatusLegend, Table, Td, textMatches, Th, Timeline, TROUBLE_GROUND, useNow, usePaged, Verdict } from "@openkaldera/ui";
 import { overviewMessages } from "./messages";
-import { incidentSpans, LAYER_APP, layerStates, siteStates, stationStates, verdict, type LayerId, type StationState } from "./situation";
+import { incidentSpans, LAYER_APP, layerStates, siteStates, stationStates, verdict, type StationState } from "./situation";
 
 type T = ReturnType<typeof useT<keyof (typeof overviewMessages)["en"]>>;
 
@@ -30,7 +31,6 @@ function layerName(layer: string): string {
   }
 }
 
-
 function verdictText(t: T, v: ReturnType<typeof verdict>): string {
   if (v.status === "unknown") return t("verdictUnknown");
   if (v.blind > 0) return t("verdictBlind", { blind: v.blind, stations: v.stations });
@@ -41,7 +41,7 @@ function verdictText(t: T, v: ReturnType<typeof verdict>): string {
 
 const forbidden = (err: unknown) => err instanceof ApiError && err.status === 403;
 
-/** The situation board: verdict → layers → map → last 24 h → trends → stations. ?wall=1 for screens. */
+/** The situation board: verdict → map beside layers and last 24 h → stations. ?wall=1 for screens. */
 export function Overview() {
   const t = useT(overviewMessages);
   const [params] = useSearchParams();
@@ -53,7 +53,7 @@ export function Overview() {
   if (health.isPending) return <Loading label={t("loading")} />;
   return (
     <>
-      <PageHeader title={t("title")} description={wall ? undefined : t("description")} actions={wall ? undefined : <Link to="?wall=1" className="text-sm font-medium text-link hover:underline">{t("wall")}</Link>} />
+      <PageHeader title={t("title")} actions={wall ? undefined : <Link to="?wall=1" className="text-sm font-medium text-link hover:underline">{t("wall")}</Link>} />
       {forbidden(health.error) ? (
         <Verdict status="unknown">{t("healthForbidden")}</Verdict>
       ) : health.isError ? (
@@ -73,8 +73,8 @@ function Board({ report, doc, now, wall }: { report: HealthReport; doc: NetworkD
   const stations = useMemo(() => stationStates(report, now), [report, now]);
   const v = verdict(report, stations);
   return (
-    <>
-      <div className={wall ? "sticky top-0 z-10 bg-canvas pt-1" : undefined}>
+    <div className="flex flex-col gap-[var(--d-gap-l)]">
+      <div className={wall ? "sticky top-0 z-10 bg-canvas pt-1 [&>*]:mb-0" : "[&>*]:mb-0"}>
         <Verdict
           status={v.status}
           detail={v.lowest ? t("verdictDetailLayer", { layer: layerName(v.lowest) }) : t("verdictDetailNone", { time: shortDuration(ageSeconds(report.at, now) ?? 0) })}
@@ -82,47 +82,40 @@ function Board({ report, doc, now, wall }: { report: HealthReport; doc: NetworkD
           {verdictText(t, v)}
         </Verdict>
       </div>
-      <Container title={t("layers")} description={wall ? undefined : t("layersDescription")}>
-        <LayerPipeline report={report} />
-      </Container>
-      <div className={`mt-6 grid gap-6 ${wall ? "xl:grid-cols-[3fr_2fr]" : "xl:grid-cols-[3fr_2fr]"}`}>
-        <Container title={t("map")} description={wall ? undefined : t("mapDescription")}>
+      <div className="grid gap-[var(--d-gap-l)] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Container title={t("map")}>
           <SituationMap doc={doc} report={report} stations={stations} now={now} />
         </Container>
-        <div className="flex flex-col gap-6">
-          <Container title={t("incidents")} description={wall ? undefined : t("incidentsDescription")}>
-            <IncidentTimeline report={report} now={now} />
+        <div className="flex min-w-0 flex-col gap-[var(--d-gap-l)]">
+          <Container title={t("layers")}>
+            <LayerList report={report} />
           </Container>
-          <Container title={t("trends")} description={wall ? undefined : t("trendsDescription")}>
-            <Trends />
+          <Container title={t("incidents")} className="flex-1">
+            <IncidentTimeline report={report} now={now} />
+            <ArchiveRate />
           </Container>
         </div>
       </div>
-      {!wall && (
-        <div className="mt-6">
-          <StationList stations={[...stations.values()]} />
-        </div>
-      )}
-    </>
+      {wall ? <RsamStrip /> : <StationList stations={[...stations.values()]} />}
+    </div>
   );
 }
 
-/** The six layers left to right, each with its open incidents; a layer opens the app that owns it. */
-export function LayerPipeline({ report }: { report: HealthReport }) {
+/** The six layers from the field up, each with its open incidents; a layer opens the app that owns it. */
+function LayerList({ report }: { report: HealthReport }) {
   const t = useT(overviewMessages);
-  const navigate = useNavigate();
   return (
-    <PipelineStrip
-      label={t("layers")}
-      stages={layerStates(report).map((l) => ({
-        id: l.layer,
-        label: layerName(l.layer),
-        sublabel: t("layerOpen", { count: l.open }),
-        status: l.status,
-        href: LAYER_APP[l.layer as LayerId],
-        onActivate: () => navigate(LAYER_APP[l.layer as LayerId]),
-      }))}
-    />
+    <ol aria-label={t("layers")} className="-mx-2">
+      {layerStates(report).map((l) => (
+        <li key={l.layer}>
+          <Link to={LAYER_APP[l.layer]} className="flex items-center gap-3 rounded-md px-2 py-1.5 text-sm hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent">
+            <StatusGlyph status={l.status} />
+            <span className="min-w-0 flex-1 text-fg">{layerName(l.layer)}</span>
+            <span className={l.status === "ok" ? "text-fg-muted" : `font-medium ${FRESHNESS_TEXT[l.status]}`}>{t("layerOpen", { count: l.open })}</span>
+          </Link>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -160,10 +153,12 @@ function SituationMap({ doc, report, stations, now }: { doc: NetworkDocument | u
   return (
     <div className="flex flex-col gap-3">
       <GeoMap label={t("mapLabel")} points={points} links={links} hiddenCount={0} onSelect={(id) => navigate(doc?.volcanoes.some((v) => v.id === id) ? "/network" : `/network/sites/${encodeURIComponent(id)}`)} />
-      <StatusLegend label={t("map")} items={(["ok", "late", "stopped", "unknown"] as Freshness[]).map((s) => ({ status: s, text: t(LEGEND[s]) }))} />
+      <StatusLegend label={t("map")} items={(["ok", "late", "stopped", "unknown"] as Freshness[]).filter((s) => points.some((p) => p.freshness === s)).map((s) => ({ status: s, text: t(LEGEND[s]) }))} />
     </div>
   );
 }
+
+const LANES = 8;
 
 function IncidentTimeline({ report, now }: { report: HealthReport; now: number }) {
   const t = useT(overviewMessages);
@@ -171,30 +166,33 @@ function IncidentTimeline({ report, now }: { report: HealthReport; now: number }
   const spans = incidentSpans(report.open, history.data ?? [], now);
   if (spans.length === 0) return <p className="text-sm text-fg-muted">{t("noIncidents")}</p>;
   return (
-    <Timeline
-      label={t("incidents")}
-      from={now - 24 * 3600_000}
-      to={now}
-      lanes={spans.slice(0, 12).map((s) => ({
-        key: s.key,
-        label: t("incidentLabel", { kind: s.incident.root.kind, id: s.incident.root.id }),
-        segments: [
-          {
-            start: s.start,
-            end: s.end,
-            status: s.open ? "stopped" : "late",
-            label: s.open
-              ? t("incidentOpen", { time: shortDuration((now - s.start) / 1000), reason: s.incident.reason })
-              : t("incidentResolved", { time: shortDuration((now - (s.end ?? now)) / 1000), duration: shortDuration(((s.end ?? now) - s.start) / 1000), reason: s.incident.reason }),
-          },
-        ],
-      }))}
-    />
+    <>
+      <Timeline
+        label={t("incidents")}
+        from={now - 24 * 3600_000}
+        to={now}
+        lanes={spans.slice(0, LANES).map((s) => ({
+          key: s.key,
+          label: t("incidentLabel", { kind: s.incident.root.kind, id: s.incident.root.id }),
+          segments: [
+            {
+              start: s.start,
+              end: s.end,
+              status: s.open ? "stopped" : "late",
+              label: s.open
+                ? t("incidentOpen", { time: shortDuration((now - s.start) / 1000), reason: s.incident.reason })
+                : t("incidentResolved", { time: shortDuration((now - (s.end ?? now)) / 1000), duration: shortDuration(((s.end ?? now) - s.start) / 1000), reason: s.incident.reason }),
+            },
+          ],
+        }))}
+      />
+      {spans.length > LANES && <p className="mt-1 text-xs text-fg-muted">{t("moreIncidents", { count: spans.length - LANES })}</p>}
+    </>
   );
 }
 
-/** Archive throughput (from the archive's cumulative counter, polled) and RSAM per station over 6 h. */
-function Trends() {
+/** Records archived per second, from the archive's cumulative counter since the page opened. */
+function ArchiveRate() {
   const t = useT(overviewMessages);
   const archive = useArchiveWatermarks();
   const polls = useRef<Poll[]>([]);
@@ -207,49 +205,64 @@ function Trends() {
       bump((n) => n + 1);
     }
   }, [archive.data, archive.dataUpdatedAt]);
-  const archiveRates = rates(polls.current, "added").map((r) => r.perSecond);
+  const values = rates(polls.current, "added").map((r) => r.perSecond);
+  return (
+    <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
+      <span className="text-fg-muted">{t("archiveRate")}</span>
+      {values.length > 0 ? (
+        <span className="flex items-center gap-3">
+          <Sparkline values={values} label={t("archiveRate")} width={96} height={24} />
+          <span className="font-medium tabular-nums text-fg">{formatNumber(values.at(-1) ?? 0, { maximumFractionDigits: 1 })}</span>
+        </span>
+      ) : (
+        <span className="text-xs text-fg-muted">{t("collecting")}</span>
+      )}
+    </div>
+  );
+}
 
+type Window = { start: string; end: string };
+
+function useRsam(): { streams: StreamInfo[]; win: Window } {
   const streams = useStreams();
-  const rsam = (streams.data ?? []).filter((s) => s.location === "RS" && s.channel === "UXZ").slice(0, 8);
   const [win] = useState(() => {
     const end = new Date();
     return { start: new Date(end.getTime() - 6 * 3600_000).toISOString(), end: end.toISOString() };
   });
-  const series = useQueries({
-    queries: rsam.map((s) => ({ queryKey: ["situation-rsam", s.sid, win.start], queryFn: () => fetchSeries({ sid: s.sid, start: win.start, end: win.end, maxPoints: 72 }), staleTime: 60_000 })),
-  });
+  return { streams: (streams.data ?? []).filter((s) => s.location === "RS" && s.channel === "UXZ"), win };
+}
 
+/** A station's RSAM over the window as a small line with its newest value. */
+function RsamTrend({ stream: s, win }: { stream: StreamInfo; win: Window }) {
+  const t = useT(overviewMessages);
+  const q = useQuery({ queryKey: ["situation-rsam", s.sid, win.start], queryFn: () => fetchSeries({ sid: s.sid, start: win.start, end: win.end, maxPoints: 72 }), staleTime: 60_000 });
+  const values = (q.data?.points ?? []).map((p) => (p.min + p.max) / 2);
+  const text = (v: number) => formatNumber(v, { notation: "compact", maximumFractionDigits: 1 });
+  if (values.length === 0) return <span className="text-fg-muted">–</span>;
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <p className="mb-1 flex items-baseline justify-between gap-2 text-xs text-fg-muted">
-          <span>{t("archiveRate")}</span>
-          {archiveRates.length > 0 && <span className="font-medium tabular-nums text-fg">{formatNumber(archiveRates.at(-1) ?? 0, { maximumFractionDigits: 1 })}</span>}
-        </p>
-        {archiveRates.length > 0 ? <Sparkline values={archiveRates} label={t("archiveRate")} width={320} /> : <p className="text-xs text-fg-muted">{t("collecting")}</p>}
-      </div>
-      {rsam.length === 0 ? (
-        <p className="text-xs text-fg-muted">{t("rsamNone")}</p>
-      ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {rsam.map((s, i) => {
-            const pts = series[i]?.data?.points ?? [];
-            const values = pts.map((p) => (p.min + p.max) / 2);
-            return (
-              <li key={s.sid}>
-                <Link to={`/rsam?station=${encodeURIComponent(s.station)}`} className="block rounded-md p-1 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent">
-                  <span className="mb-1 flex items-baseline justify-between gap-2 text-xs text-fg-muted">
-                    <span>{t("rsam", { station: s.station })}</span>
-                    {values.length > 0 && <span className="font-medium tabular-nums text-fg">{formatNumber(values.at(-1)!, { notation: "compact", maximumFractionDigits: 1 })}</span>}
-                  </span>
-                  <Sparkline values={values} label={t("rsam", { station: s.station })} width={150} formatValue={(v) => formatNumber(v, { notation: "compact", maximumFractionDigits: 1 })} />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </div>
+    <Link to={`/rsam?station=${encodeURIComponent(s.station)}`} className="inline-flex items-center gap-3 rounded-md hover:underline focus-visible:outline-2 focus-visible:outline-accent">
+      <Sparkline values={values} label={t("rsam", { station: s.station })} width={120} height={24} formatValue={text} />
+      <span className="w-12 text-end tabular-nums text-fg">{text(values.at(-1)!)}</span>
+    </Link>
+  );
+}
+
+/** On a wall the station table gives way to the RSAM lines, which are read from across the room. */
+function RsamStrip() {
+  const t = useT(overviewMessages);
+  const { streams, win } = useRsam();
+  if (streams.length === 0) return null;
+  return (
+    <Container title={t("rsamTitle")}>
+      <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
+        {streams.slice(0, 8).map((s) => (
+          <li key={s.sid} className="flex items-center justify-between gap-3 text-sm">
+            <span className="text-fg-muted">{s.station}</span>
+            <RsamTrend stream={s} win={win} />
+          </li>
+        ))}
+      </ul>
+    </Container>
   );
 }
 
@@ -260,9 +273,10 @@ function StationList({ stations }: { stations: StationState[] }) {
   const order: Freshness[] = ["stopped", "unknown", "late", "ok"];
   const rows = [...stations].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || a.key.localeCompare(b.key));
   const [query, setQuery] = useState("");
+  const rsam = useRsam();
   const { rows: shown, pager } = usePaged(rows.filter((s) => textMatches(query, `${s.key} ${s.rootCause ?? ""}`)), query);
   return (
-    <Container title={t("stations")} description={t("stationsDescription")} actions={<ListFilter count={rows.length} value={query} onChange={setQuery} />} flush>
+    <Container title={t("stations")} actions={<ListFilter count={rows.length} value={query} onChange={setQuery} />} flush>
       <Table label={t("stations")}>
         <thead>
           <tr>
@@ -270,25 +284,31 @@ function StationList({ stations }: { stations: StationState[] }) {
             <Th>{t("state")}</Th>
             <Th>{t("newest")}</Th>
             <Th>{t("stopsAt")}</Th>
-            <Th>{t("rootCause")}</Th>
+            <Th>{t("rsamTitle")}</Th>
           </tr>
         </thead>
         <tbody>
-          {shown.map((s) => (
-            <tr key={s.key}>
-              <Td>
-                <Link to={`/stations/${encodeURIComponent(s.station)}`} className="font-mono font-medium text-link hover:underline">
-                  {s.key}
-                </Link>
-              </Td>
-              <Td>
-                <StatusBadge status={s.status} />
-              </Td>
-              <Td>{ageText(s.age, s.status)}</Td>
-              <Td>{s.stopsAt ? t(HOP_KEY[s.stopsAt as keyof typeof HOP_KEY] ?? "hop_archive") : ""}</Td>
-              <Td mono>{s.rootCause ?? ""}</Td>
-            </tr>
-          ))}
+          {shown.map((s) => {
+            const stream = rsam.streams.find((x) => x.network === s.network && x.station === s.station);
+            return (
+              <tr key={s.key}>
+                <Td>
+                  <Link to={`/stations/${encodeURIComponent(s.station)}`} className="font-mono font-medium text-link hover:underline">
+                    {s.key}
+                  </Link>
+                </Td>
+                <Td>
+                  <StatusBadge status={s.status} />
+                </Td>
+                <Td>{ageText(s.age, s.status)}</Td>
+                <Td>
+                  {s.stopsAt && t(HOP_KEY[s.stopsAt as keyof typeof HOP_KEY] ?? "hop_archive")}
+                  {s.rootCause && <span className="block font-mono text-xs text-fg-muted">{s.rootCause}</span>}
+                </Td>
+                <Td>{stream && <RsamTrend stream={stream} win={rsam.win} />}</Td>
+              </tr>
+            );
+          })}
         </tbody>
       </Table>
       <Pager {...pager} noun={t("stationsNoun")} />

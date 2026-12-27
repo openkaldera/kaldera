@@ -148,14 +148,14 @@ export function VolumeChart({
   );
 }
 
-export function VolumeLegend({ chart, by, labelOf }: { chart: ChartData; by: LogVolumeBy; labelOf: (key: string) => string }) {
+export function ServiceLegend({ chart, labelOf }: { chart: ChartData; labelOf: (key: string) => string }) {
   const t = useLogsT();
   const totals = chart.keys.map((_, j) => chart.buckets.reduce((s, b) => s + (b.counts[j] ?? 0), 0));
   return (
-    <ul aria-label={by === "level" ? t("legendLevels") : t("legendServices")} className="flex min-w-0 items-center gap-x-[var(--d-gap-s)] overflow-hidden whitespace-nowrap text-xs text-fg-muted">
+    <ul aria-label={t("legendServices")} className="flex min-w-0 items-center gap-x-[var(--d-gap-s)] overflow-hidden whitespace-nowrap text-xs text-fg-muted">
       {chart.keys.map((k, j) => (
         <li key={k} className="inline-flex items-center gap-1">
-          <SeriesGlyph by={by} k={k} index={j} size={10} />
+          <SeriesGlyph by="service" k={k} index={j} size={10} />
           <span className="max-w-32 truncate text-fg">{labelOf(k)}</span>
           <span className="tabular-nums">{formatNumber(totals[j] ?? 0)}</span>
         </li>

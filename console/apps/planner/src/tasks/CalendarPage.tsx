@@ -1,14 +1,15 @@
 import { clsx } from "clsx";
 import { useMemo, useState, type DragEvent } from "react";
-import { Link } from "react-router";
-import { ChevronLeft, ChevronRight, Plus, Wrench } from "lucide-react";
+import { Link, useSearchParams } from "react-router";
+import { ChevronLeft, ChevronRight, Plus, TriangleAlert, Wrench } from "lucide-react";
 import { useCurrentApp, useNotify } from "@openkaldera/app-sdk";
-import { Button, Checkbox, errorSummary, FillHeight, IconButton, SegmentedControl } from "@openkaldera/ui";
+import { Button, errorSummary, FillHeight, IconButton, SegmentedControl } from "@openkaldera/ui";
 import { usePatchTask, usePlans, useSchedules } from "../api/client";
 import type { Plan, Schedule, Task } from "../api/schemas";
 import { addDays, addMonths, isDay, monthGrid, overlaps, weekDays, type Day } from "../model/dates";
 import { isOverdue, moveDue } from "../model/tasks";
 import { STATUS_ICON, STATUS_TEXT } from "../shared/bits";
+import { DisplayMenu } from "../shared/menus";
 import { TaskLink, useTaskActions, useTaskOrder } from "../shared/taskActions";
 import { fmt, usePT } from "../shared/text";
 import { useParam } from "../shared/useParam";
@@ -16,11 +17,37 @@ import { usePermissionsFor } from "../shared/usePlanner";
 import { TaskViews } from "./TaskViews";
 import type { TaskViewState } from "./useTaskView";
 
+type Layers = { tasks: boolean; plans: boolean; maintenance: boolean };
+type Mode = "month" | "week";
+
 export function CalendarPage() {
-  return <TaskViews view="calendar">{(v) => <Calendar {...v} />}</TaskViews>;
+  const t = usePT();
+  const [modeParam, setMode] = useParam("cal");
+  const mode: Mode = modeParam === "week" ? "week" : "month";
+  const [layers, setLayers] = useState<Layers>({ tasks: true, plans: true, maintenance: true });
+  return (
+    <TaskViews
+      view="calendar"
+      extra={() => (
+        <>
+          <DisplayMenu items={(["tasks", "plans", "maintenance"] as const).map((k) => ({ key: k, label: t(`layer_${k}`), checked: layers[k], toggle: true, onSelect: () => setLayers((l) => ({ ...l, [k]: !l[k] })) }))} />
+          <SegmentedControl
+            label={t("calendarMode")}
+            value={mode}
+            onChange={(m) => setMode(m === "week" ? "week" : "")}
+            options={[
+              { value: "month", label: t("mode_month") },
+              { value: "week", label: t("mode_week") },
+            ]}
+          />
+        </>
+      )}
+    >
+      {(v) => <Calendar {...v} mode={mode} layers={layers} />}
+    </TaskViews>
+  );
 }
 
-type Layers = { tasks: boolean; plans: boolean; maintenance: boolean };
 const PLAN_BAR: Record<Plan["status"], string> = {
   draft: "bg-surface-2 text-fg-muted border border-dashed border-line",
   proposed: "bg-warn-soft text-warn",
@@ -33,7 +60,7 @@ const PLAN_BAR: Record<Plan["status"], string> = {
 const ENTRY = 22;
 const DAY_HEAD = 30;
 
-function Calendar({ tasks, byId, todayDay }: TaskViewState) {
+function Calendar({ tasks, byId, todayDay, mode, layers }: TaskViewState & { mode: Mode; layers: Layers }) {
   const t = usePT();
   const plans = usePlans();
   const schedules = useSchedules();
@@ -41,11 +68,9 @@ function Calendar({ tasks, byId, todayDay }: TaskViewState) {
   const notify = useNotify();
   const patch = usePatchTask();
   const { add } = useTaskActions();
-  const [modeParam, setMode] = useParam("cal");
+  const [, setParams] = useSearchParams();
   const [dayParam, setDay] = useParam("day");
-  const mode = modeParam === "week" ? "week" : "month";
   const anchor = isDay(dayParam) ? dayParam : todayDay;
-  const [layers, setLayers] = useState<Layers>({ tasks: true, plans: true, maintenance: true });
   const days = mode === "month" ? monthGrid(anchor) : weekDays(anchor);
   const weeks = Array.from({ length: days.length / 7 }, (_, i) => days.slice(i * 7, i * 7 + 7));
   const step = (n: number) => setDay(mode === "month" ? addMonths(anchor, n) : addDays(anchor, 7 * n));
@@ -59,6 +84,7 @@ function Calendar({ tasks, byId, todayDay }: TaskViewState) {
   useTaskOrder(layers.tasks ? days.flatMap((d) => (byDay.get(d)?.tasks ?? []).map((x) => x.id)) : []);
   const spans = layers.plans ? (plans.data ?? []).filter((p) => p.status !== "cancelled").sort((a, b) => a.start.localeCompare(b.start)) : [];
   const title = mode === "month" ? fmt.month(anchor) : t("weekOf", { date: fmt.dayYear(weekDays(anchor)[0]!) });
+  const missing = [{ key: "plans" as const, query: plans }, { key: "maintenance" as const, query: schedules }].filter((x) => layers[x.key] && x.query.isError);
   const reschedule = (id: string, to: Day) => {
     const task = byId.get(id);
     if (!task || task.due === to) return;
@@ -73,33 +99,24 @@ function Calendar({ tasks, byId, todayDay }: TaskViewState) {
 
   return (
     <div className="flex min-w-0 flex-col lg:min-h-0 lg:flex-1">
-      <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-line px-3 py-1 lg:px-4">
+      <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 lg:px-4">
         <IconButton icon={ChevronLeft} label={mode === "month" ? t("prevMonth") : t("prevWeek")} onClick={() => step(-1)} />
         <IconButton icon={ChevronRight} label={mode === "month" ? t("nextMonth") : t("nextWeek")} onClick={() => step(1)} />
         <Button size="sm" variant="ghost" onClick={() => setDay("")}>
           {t("todayButton")}
         </Button>
-        <h2 aria-live="polite" className="text-sm font-semibold text-fg">
+        <h2 aria-live="polite" className="ms-1 text-base font-semibold text-fg">
           {title}
         </h2>
-        <div className="ms-auto flex flex-wrap items-center gap-x-4 gap-y-1">
-          <div role="group" aria-label={t("calendarLayers")} className="flex flex-wrap gap-x-4 gap-y-1">
-            {(["tasks", "plans", "maintenance"] as const).map((k) => (
-              <Checkbox key={k} checked={layers[k]} onChange={(on) => setLayers((l) => ({ ...l, [k]: on }))}>
-                {t(`layer_${k}`)}
-              </Checkbox>
-            ))}
-          </div>
-          <SegmentedControl
-            label={t("calendarMode")}
-            value={mode}
-            onChange={(m) => setMode(m === "week" ? "week" : "")}
-            options={[
-              { value: "month", label: t("mode_month") },
-              { value: "week", label: t("mode_week") },
-            ]}
-          />
-        </div>
+        {missing.length > 0 && (
+          <span role="status" className="ms-auto inline-flex flex-wrap items-center gap-x-2 text-sm text-warn">
+            <TriangleAlert aria-hidden className="size-4" />
+            {t("layersMissing", { layers: missing.map((m) => t(`layer_${m.key}`)).join(", ") })}
+            <Button size="sm" variant="ghost" onClick={() => missing.forEach((m) => void m.query.refetch())}>
+              {t("tryAgain")}
+            </Button>
+          </span>
+        )}
       </div>
       <FillHeight fallback={weeks.length * 150} className="overflow-x-auto [scrollbar-width:thin]">
         {(height) => (
@@ -121,10 +138,14 @@ function Calendar({ tasks, byId, todayDay }: TaskViewState) {
                 height={mode === "month" ? (height - 24) / weeks.length : null}
                 onCreate={perms.can("planner.tasks.create") ? (d) => add({ due: d }) : undefined}
                 onMove={perms.can("planner.tasks.update") ? reschedule : undefined}
-                onOpenWeek={(d) => {
-                  setDay(d);
-                  setMode("week");
-                }}
+                onOpenWeek={(d) =>
+                  setParams((p) => {
+                    const next = new URLSearchParams(p);
+                    next.set("day", d);
+                    next.set("cal", "week");
+                    return next;
+                  }, { replace: true })
+                }
               />
             ))}
           </div>
@@ -208,7 +229,7 @@ function Week({ week, spans, byDay, layers, todayDay, monthOf, height, onCreate,
                     </li>
                   ) : (
                     <li key={it.x.id}>
-                      <Link to={`${base}/maintenance/${encodeURIComponent(it.x.id)}`} title={t("maintenanceDueChip", { station: it.x.station, title: it.x.title })} className="flex items-center gap-1 rounded px-1 text-xs leading-[1.375rem] text-teal hover:bg-teal-soft">
+                      <Link to={`${base}/maintenance/${encodeURIComponent(it.x.id)}`} title={t("maintenanceDueChip", { station: it.x.station, title: it.x.title })} className={clsx("flex items-center gap-1 rounded px-1 text-xs leading-[1.375rem] hover:bg-surface-2", it.x.state === "overdue" ? "text-bad" : "text-fg-muted")}>
                         <Wrench aria-hidden className="size-3 shrink-0" />
                         <span className="truncate">{t("maintenanceDueChip", { station: it.x.station, title: it.x.title })}</span>
                       </Link>
@@ -233,7 +254,7 @@ function TaskChip({ task, late, wrap }: { task: Task; late: boolean; wrap: boole
   const { peek } = useTaskActions();
   const Icon = STATUS_ICON[task.status];
   return (
-    <TaskLink data-compact id={task.id} title={task.title} draggable={false} className={clsx("flex gap-1 rounded px-1 text-xs hover:bg-surface-2", wrap ? "items-start py-1 leading-4 [&>svg]:mt-0.5" : "items-center leading-[1.375rem]", peek === task.id && "bg-accent-soft", late ? "text-bad" : task.status === "done" ? "text-fg-muted line-through" : "text-fg")}>
+    <TaskLink data-compact id={task.id} title={task.title} draggable={false} className={clsx("flex gap-1 rounded px-1 text-xs hover:bg-surface-2", wrap ? "items-start py-1 leading-4 [&>svg]:mt-0.5" : "items-center leading-[1.375rem]", peek === task.id && "bg-accent-soft", late ? "text-bad" : task.status === "done" ? "text-fg-muted" : "text-fg")}>
       <Icon aria-hidden className={clsx("size-3 shrink-0", STATUS_TEXT[task.status])} />
       <span className={wrap ? "min-w-0 break-words" : "truncate"}>{task.title}</span>
     </TaskLink>

@@ -91,7 +91,7 @@ export function EditorPage() {
       {a.status === "in_review" && !actions.publish && !actions.return && <p className="mb-4 rounded-lg bg-surface-2 px-3 py-2 text-sm text-fg-muted">{t("inReviewNote")}</p>}
       {ed.error ? <div className="mb-4"><ErrorState error={ed.error} /></div> : null}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)]">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)]">
         <section aria-label={t("evidenceTitle")}>
           {a.snapshot ? (
             <Evidence s={a.snapshot} tz={tz} volcano={volcano} types={types.data} canRefresh={actions.refresh} refreshing={ed.busy === "refresh"} onRefresh={() => onStep("refresh")} frozen={a.status === "published" || a.status === "withdrawn"} period={{ volcano: a.volcano, from: a.period_start, to: a.period_end }} />
@@ -101,14 +101,14 @@ export function EditorPage() {
         </section>
         <div className="flex flex-col gap-4">
           <Card>
-            <CardHeader title={t("textTitle")} description={actions.edit ? t("textDescription") : t("textReadOnly")} />
-            <div className="p-4">
+            <CardHeader title={t("textTitle")} description={actions.edit ? undefined : t("textReadOnly")} />
+            <div className="px-4 pb-4 pt-1">
               <TextPanel text={ed.text} onField={ed.setField} readOnly={!actions.edit} currentLevel={current} />
             </div>
           </Card>
           <Card>
             <CardHeader title={t("historyTitle")} />
-            <div className="p-4">
+            <div className="px-4 pb-4 pt-1">
               <History items={a.transitions} tz={tz} />
             </div>
           </Card>

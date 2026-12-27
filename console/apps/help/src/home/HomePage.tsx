@@ -11,7 +11,8 @@ import { SearchResults } from "../search/SearchResults";
 import { useEntries } from "../shared/useEntries";
 import { useLibrary } from "../shared/useLibrary";
 import { FromAppCard } from "./FromAppCard";
-import { SectionTiles } from "./SectionTiles";
+import { GuidesByArea } from "./GuidesByArea";
+import { LookUp } from "./LookUp";
 
 export function HomePage() {
   const t = useT(helpMessages);
@@ -22,9 +23,7 @@ export function HomePage() {
   const entries = useEntries();
   const lib = useLibrary();
   const hits = useMemo(() => search(entries, q), [entries, q]);
-  const apps = shell.appHelp?.() ?? [];
-  const fromHelp = from ? apps.find((h) => h.app.id === from) : undefined;
-  const shortcuts = 4 + apps.reduce((n, h) => n + h.shortcuts.length, 0);
+  const fromHelp = from ? (shell.appHelp?.() ?? []).find((h) => h.app.id === from) : undefined;
 
   const setQ = (v: string) => {
     const next = new URLSearchParams(params);
@@ -35,8 +34,8 @@ export function HomePage() {
 
   return (
     <>
-      <PageHeader title={t("homeTitle")} description={t("homeLead")} />
-      <div className="relative mb-6 max-w-2xl">
+      <PageHeader title={t("homeTitle")} />
+      <div className="relative mb-[var(--d-gap-l)] max-w-3xl">
         <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-fg-muted" />
         <input
           type="search"
@@ -49,12 +48,15 @@ export function HomePage() {
         />
       </div>
       {q.trim() ? (
-        <SearchResults hits={hits} q={q} />
+        <SearchResults hits={hits} q={q} library={lib.status} />
       ) : (
-        <>
+        <div className="flex flex-col gap-[var(--d-gap)]">
           {fromHelp && <FromAppCard help={fromHelp} />}
-          <SectionTiles runbooks={lib.data?.runbooks.length ?? 0} shortcuts={shortcuts} />
-        </>
+          <div className="grid items-start gap-[var(--d-gap)] lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <GuidesByArea />
+            <LookUp />
+          </div>
+        </div>
       )}
     </>
   );

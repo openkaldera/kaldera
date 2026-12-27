@@ -1,10 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { clsx } from "clsx";
-import { Images, Pencil, Plus, Trash2 } from "lucide-react";
-import { useNotify } from "@openkaldera/app-sdk";
-import { formatDateTime } from "@openkaldera/app-sdk";
-import { Badge, Button, ConfirmDialog, EmptyState, ErrorState, Field, IconButton, Loading, Select, StatTile } from "@openkaldera/ui";
+import { Images, Plus } from "lucide-react";
+import { formatDateTime, useNotify } from "@openkaldera/app-sdk";
+import { Badge, Button, ConfirmDialog, DataTable, Drawer, EmptyState, ErrorState, FigureStrip, Loading, Select, type Column } from "@openkaldera/ui";
 import { useDeleteLahar, useLahars } from "../api/client";
 import { IMPACT_SEVERITIES, type ImpactSeverity, type Lahar } from "../api/schemas";
 import { galleryHref, nearestCamera, useCameras } from "../shared/cameras";
@@ -17,26 +15,26 @@ import { LaharDialog, type LaharDraft } from "./LaharDialog";
 const SEV_TONE = { none: "neutral", minor: "info", moderate: "warn", severe: "bad" } as const;
 const SEV_FILL: Record<ImpactSeverity, string> = { none: "var(--c-fg-subtle)", minor: "var(--c-info)", moderate: "var(--c-warn)", severe: "var(--c-bad)" };
 
+const clock = (iso: string) => formatDateTime(iso, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
 export function EventsPage() {
   const t = useLT();
   const q = useLaharData();
-  const body = q.noVolcano ? (
-    <EmptyState title={t("noVolcano")} description={t("noVolcanoBody")} headingLevel={2} />
-  ) : q.error ? (
-    <ErrorState error={q.error} onRetry={q.refetch} />
-  ) : q.pending || !q.data ? (
-    <Loading label={t("loading")} />
-  ) : (
-    <EventsBody d={q.data} />
-  );
+  if (!q.noVolcano && !q.error && q.data) return <Events d={q.data} />;
   return (
-    <LaharPage title={t("eventsTitle")} description={t("eventsDescription")}>
-      {body}
+    <LaharPage title={t("eventsTitle")}>
+      {q.noVolcano ? (
+        <EmptyState title={t("noVolcano")} description={t("noVolcanoBody")} headingLevel={2} />
+      ) : q.error ? (
+        <ErrorState error={q.error} onRetry={q.refetch} />
+      ) : (
+        <Loading label={t("loading")} />
+      )}
     </LaharPage>
   );
 }
 
-function EventsBody({ d }: { d: LaharData }) {
+function Events({ d }: { d: LaharData }) {
   const t = useLT();
   const perms = useLaharPermissions();
   const [params, setParams] = useSearchParams();
@@ -53,7 +51,9 @@ function EventsBody({ d }: { d: LaharData }) {
     setParams(p, { replace: true });
   };
   const riverIds = new Set(d.rivers.map((r) => r.id));
-  const list = (all.data?.lahars ?? []).filter((l) => riverIds.has(l.river_id) && (season === "all" || l.season === season) && (!riverFilter || l.river_id === riverFilter));
+  const known = (all.data?.lahars ?? []).filter((l) => riverIds.has(l.river_id));
+  const list = known.filter((l) => (season === "all" || l.season === season) && (!riverFilter || l.river_id === riverFilter));
+  const open = known.find((l) => l.id === params.get("open")) ?? null;
 
   // From a confirmed detection: the dialog opens prefilled with what the detection and the alarm know.
   const record = params.get("record");
@@ -77,62 +77,119 @@ function EventsBody({ d }: { d: LaharData }) {
     });
   }, [record, d, perms]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const counts = useMemo(() => {
-    const c: Record<ImpactSeverity, number> = { none: 0, minor: 0, moderate: 0, severe: 0 };
-    for (const l of list) c[l.impact.severity]++;
-    return c;
-  }, [list]);
+  const count = (s: ImpactSeverity) => list.filter((l) => l.impact.severity === s).length;
   const warned = list.filter((l) => l.warnings.length > 0).length;
   const detected = list.filter((l) => l.detected_at).length;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div role="group" aria-label={t("viewControls")} className="flex flex-wrap items-end gap-4 rounded-xl bg-surface px-4 py-3">
-        <div className="w-44">
-          <Field label={t("season")}>
-            <Select value={season} onChange={(e) => set("season", e.target.value)} options={[...seasons.map((s) => ({ value: s, label: t("seasonLabel", { s }) })), { value: "all", label: t("allSeasons") }]} />
-          </Field>
-        </div>
-        <div className="w-48">
-          <Field label={t("river")}>
-            <Select value={riverFilter} onChange={(e) => set("river", e.target.value)} options={[{ value: "", label: t("allRivers") }, ...d.rivers.map((r) => ({ value: r.id, label: r.display_name }))]} />
-          </Field>
-        </div>
-        {perms.can("lahar.lahars.update") && d.rivers.length > 0 && (
-          <Button variant="primary" className="ms-auto" onClick={() => setDialog({ river_id: riverFilter || d.rivers[0]!.id, started_at: new Date().toISOString(), impact: { severity: "none", kinds: [], summary: "" } })}>
-            <Plus aria-hidden className="size-4" />
-            {t("recordLahar")}
-          </Button>
-        )}
-      </div>
-
+    <LaharPage
+      title={t("eventsTitle")}
+      actions={
+        <>
+          <Select aria-label={t("season")} width="auto" value={season} onChange={(e) => set("season", e.target.value)} options={[...seasons.map((s) => ({ value: s, label: t("seasonLabel", { s }) })), { value: "all", label: t("allSeasons") }]} />
+          <Select aria-label={t("river")} width="auto" value={riverFilter} onChange={(e) => set("river", e.target.value)} options={[{ value: "", label: t("allRivers") }, ...d.rivers.map((r) => ({ value: r.id, label: r.display_name }))]} />
+          {perms.can("lahar.lahars.update") && d.rivers.length > 0 && (
+            <Button variant="primary" onClick={() => setDialog({ river_id: riverFilter || d.rivers[0]!.id, started_at: new Date().toISOString(), impact: { severity: "none", kinds: [], summary: "" } })}>
+              <Plus aria-hidden className="size-4" />
+              {t("recordLahar")}
+            </Button>
+          )}
+        </>
+      }
+    >
       {all.error ? (
         <ErrorState error={all.error} onRetry={() => all.refetch()} />
       ) : !all.data ? (
         <Loading />
+      ) : list.length === 0 ? (
+        <EmptyState title={t("noLahars")} description={t("noLaharsBody")} headingLevel={2} />
       ) : (
-        <>
-          <section aria-label={t("seasonSummary")} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatTile label={t("tileLahars")} value={list.length} hint={season === "all" ? t("allSeasons") : t("seasonLabel", { s: season })} />
-            <StatTile label={t("tileSevere")} value={counts.severe + counts.moderate} hint={t("tileSevereHint", { severe: counts.severe, moderate: counts.moderate })} tone={counts.severe ? "bad" : counts.moderate ? "warn" : "neutral"} />
-            <StatTile label={t("tileDetected")} value={`${detected}/${list.length}`} hint={t("tileDetectedHint")} />
-            <StatTile label={t("tileWarned")} value={`${warned}/${list.length}`} hint={t("tileWarnedHint")} tone={warned < list.length ? "warn" : "ok"} />
-          </section>
-          {list.length > 0 && season !== "all" && <SeasonStrip d={d} lahars={list} season={season} startMonth={all.data.season_start_month} />}
-          {list.length === 0 ? (
-            <EmptyState title={t("noLahars")} description={t("noLaharsBody")} headingLevel={2} />
-          ) : (
-            <>
-              <h2 id="lh-list" className="sr-only">{t("tileLahars")}</h2>
-              <ul className="flex flex-col gap-3" aria-labelledby="lh-list">
-                {list.map((l) => <LaharCard key={l.id} d={d} l={l} focused={params.get("open") === l.id} onEdit={() => setDialog(l)} />)}
-              </ul>
-            </>
-          )}
-        </>
+        <div className="flex flex-col gap-[var(--d-gap)]">
+          <FigureStrip
+            label={t("seasonSummary")}
+            items={[
+              { label: t("tileLahars"), value: list.length, lead: true },
+              { label: t("tileSevere"), value: count("severe") + count("moderate"), hint: t("tileSevereHint", { severe: count("severe"), moderate: count("moderate") }), tone: count("severe") ? "bad" : count("moderate") ? "warn" : "neutral" },
+              { label: t("tileDetected"), value: `${detected}/${list.length}` },
+              { label: t("tileWarned"), value: `${warned}/${list.length}`, tone: warned < list.length ? "warn" : "neutral" },
+            ]}
+          />
+          {season !== "all" && <SeasonStrip d={d} lahars={list} season={season} startMonth={all.data.season_start_month} />}
+          <LaharTable d={d} lahars={list} onOpen={(id) => set("open", id)} />
+        </div>
       )}
+      {open && <LaharDetail key={open.id} d={d} l={open} onClose={() => set("open", "")} onEdit={() => setDialog(open)} />}
       <LaharDialog open={dialog !== null} initial={dialog} rivers={d.rivers} onClose={() => { setDialog(null); if (record) set("record", ""); }} />
-    </div>
+    </LaharPage>
+  );
+}
+
+/** How long before or after the detection the first warning went out. */
+function useWarningText() {
+  const t = useLT();
+  const minutes = useMinutesText();
+  return (l: Lahar) => {
+    const first = l.warnings[0];
+    if (!first) return t("notWarned");
+    if (!l.detected_at) return t("warnedAt", { time: clock(first.at) });
+    const ms = Date.parse(first.at) - Date.parse(l.detected_at);
+    return t(ms >= 0 ? "warnedAfter" : "warnedBefore", { time: minutes(ms) });
+  };
+}
+
+function LaharTable({ d, lahars, onOpen }: { d: LaharData; lahars: Lahar[]; onOpen: (id: string) => void }) {
+  const t = useLT();
+  const warning = useWarningText();
+  const riverName = (l: Lahar) => d.rivers.find((r) => r.id === l.river_id)?.display_name ?? l.river_id;
+  const columns: Column<Lahar>[] = [
+    {
+      id: "started",
+      header: t("startedAt"),
+      sortValue: (l) => Date.parse(l.started_at),
+      cell: (l) => (
+        <button type="button" onClick={() => onOpen(l.id)} className="text-start font-medium text-link hover:underline">
+          {formatDateTime(l.started_at, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
+        </button>
+      ),
+    },
+    { id: "river", header: t("river"), sortValue: riverName, cell: riverName },
+    {
+      id: "impact",
+      header: t("impactSummary"),
+      width: "28%",
+      sortValue: (l) => IMPACT_SEVERITIES.indexOf(l.impact.severity),
+      cell: (l) => (
+        <div className="flex min-w-40 flex-col items-start gap-1">
+          <Badge tone={SEV_TONE[l.impact.severity]}>{t(`severity_${l.impact.severity}`)}</Badge>
+          {l.impact.summary && <span className="line-clamp-2 text-xs text-fg-muted">{l.impact.summary}</span>}
+        </div>
+      ),
+    },
+    { id: "storm", header: t("stormMm"), align: "right", sortValue: (l) => l.rain.event_mm ?? -1, cell: (l) => mm(l.rain.event_mm) },
+    { id: "peak", header: t("peakMmH"), align: "right", sortValue: (l) => l.rain.peak_mm_h ?? -1, cell: (l) => mm(l.rain.peak_mm_h) },
+    { id: "reach", header: t("reachKm"), align: "right", sortValue: (l) => l.furthest_km ?? -1, cell: (l) => km(l.furthest_km) },
+    { id: "volume", header: t("volumeM3"), align: "right", sortValue: (l) => l.volume_m3 ?? -1, cell: (l) => volume(l.volume_m3) },
+    {
+      id: "response",
+      header: t("response"),
+      cell: (l) => (
+        <>
+          <div>{l.detected_at ? t("detectedTime", { time: clock(l.detected_at) }) : t("notDetected")}</div>
+          <div className="text-xs text-fg-muted">{warning(l)}</div>
+        </>
+      ),
+    },
+  ];
+  return (
+    <DataTable
+      items={lahars}
+      columns={columns}
+      trackBy={(l) => l.id}
+      label={t("tileLahars")}
+      filterPlaceholder={t("findLahar")}
+      filterValue={(l) => [riverName(l), l.impact.summary, l.notes, ...l.impact.kinds.map((k) => t(`impact_${k}`))].join(" ")}
+      defaultSort={{ columnId: "started", descending: true }}
+    />
   );
 }
 
@@ -149,11 +206,11 @@ function SeasonStrip({ d, lahars, season, startMonth }: { d: LaharData; lahars: 
   const rh = 28;
   const h = rivers.length * rh + 24;
   return (
-    <section aria-labelledby="lh-strip" className="rounded-xl bg-surface p-4">
+    <section aria-labelledby="lh-strip" className="min-w-0 rounded-xl bg-surface p-4">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h2 id="lh-strip" className="type-heading text-fg">{t("stripTitle", { s: season })}</h2>
         <span className="flex flex-wrap gap-x-3 text-xs text-fg-muted">
-          {IMPACT_SEVERITIES.map((s) => (
+          {IMPACT_SEVERITIES.filter((s) => lahars.some((l) => l.impact.severity === s)).map((s) => (
             <span key={s} className="inline-flex items-center gap-1"><span aria-hidden className="inline-block size-2.5 rounded-full" style={{ background: SEV_FILL[s] }} />{t(`severity_${s}`)}</span>
           ))}
         </span>
@@ -185,59 +242,82 @@ function SeasonStrip({ d, lahars, season, startMonth }: { d: LaharData; lahars: 
   );
 }
 
-function LaharCard({ d, l, focused, onEdit }: { d: LaharData; l: Lahar; focused: boolean; onEdit: () => void }) {
+/** One lahar in full, beside the table. */
+function LaharDetail({ d, l, onClose, onEdit }: { d: LaharData; l: Lahar; onClose: () => void; onEdit: () => void }) {
   const t = useLT();
   const perms = useLaharPermissions();
   const notify = useNotify();
   const del = useDeleteLahar();
-  const minutes = useMinutesText();
   const cams = useCameras();
+  const warning = useWarningText();
   const [confirm, setConfirm] = useState(false);
   const river = d.rivers.find((r) => r.id === l.river_id);
   const lowest = d.detectors.filter((x) => x.river_id === l.river_id).sort((a, b) => b.distance_km - a.distance_km)[0];
   const cam = l.camera ? { key: l.camera } : lowest ? nearestCamera(cams, lowest) : null;
-  const lead = l.detected_at && l.warnings[0] ? Date.parse(l.warnings[0].at) - Date.parse(l.detected_at) : null;
+  const canEdit = perms.can("lahar.lahars.update");
+  const facts: [string, string][] = [
+    [t("stormMm"), mm(l.rain.event_mm)],
+    [t("peakMmH"), mm(l.rain.peak_mm_h)],
+    [t("antecedentMm"), mm(l.rain.antecedent_7d_mm)],
+    [t("furthestKm"), km(l.furthest_km)],
+    [t("volumeM3"), volume(l.volume_m3)],
+    ...(l.ended_at ? [[t("endedAt"), formatDateTime(l.ended_at, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })] as [string, string]] : []),
+  ];
   return (
-    <li id={`lahar-${l.id}`} className={clsx("rounded-xl bg-surface p-4", focused && "ring-2 ring-accent")}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h3 className="type-subheading text-fg">{t("laharHeading", { river: river?.display_name ?? l.river_id, when: formatDateTime(l.started_at, { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) })}</h3>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            <Badge tone={SEV_TONE[l.impact.severity]}>{t(`severity_${l.impact.severity}`)}</Badge>
-            {l.impact.kinds.map((k) => <Badge key={k}>{t(`impact_${k}`)}</Badge>)}
-            <span className="text-xs text-fg-muted">{t("seasonLabel", { s: l.season })}</span>
+    <>
+      <Drawer
+        open
+        title={t("laharHeading", { river: river?.display_name ?? l.river_id, when: formatDateTime(l.started_at, { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) })}
+        description={t("seasonLabel", { s: l.season })}
+        onClose={onClose}
+        footer={
+          canEdit ? (
+            <>
+              <Button variant="danger" onClick={() => setConfirm(true)}>{t("deleteLahar")}</Button>
+              <Button onClick={onEdit}>{t("editLahar")}</Button>
+            </>
+          ) : undefined
+        }
+      >
+        <div className="flex flex-col gap-5 px-5 py-4 text-sm">
+          <div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Badge tone={SEV_TONE[l.impact.severity]}>{t(`severity_${l.impact.severity}`)}</Badge>
+              {l.impact.kinds.map((k) => <Badge key={k}>{t(`impact_${k}`)}</Badge>)}
+            </div>
+            {l.impact.summary && <p className="mt-2 text-fg">{l.impact.summary}</p>}
+            {l.notes && <p className="mt-1 text-fg-muted">{l.notes}</p>}
           </div>
+          <dl className="divide-y divide-line">
+            {facts.map(([label, value]) => (
+              <div key={label} className="flex items-baseline justify-between gap-3 py-2">
+                <dt className="text-fg-muted">{label}</dt>
+                <dd className="tabular-nums text-fg">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <section>
+            <h3 className="font-semibold text-fg">{t("response")}</h3>
+            <p className="mt-1 text-fg">
+              {!l.detected_at ? t("notDetected") : l.flow_event_id ? <Link to={`/lahar/flow/events/${l.flow_event_id}`} className="text-link hover:underline">{t("detectedTime", { time: clock(l.detected_at) })}</Link> : t("detectedTime", { time: clock(l.detected_at) })}
+              <span className="text-fg-muted"> · {warning(l)}</span>
+            </p>
+            {l.warnings.length > 0 && (
+              <ul className="mt-1 flex flex-col gap-1 text-fg-muted">
+                {l.warnings.map((w) => (
+                  <li key={w.at}>
+                    {clock(w.at)} · {w.broadcast_id && perms.can("broadcast.messages.list") ? <Link to={`/broadcast/broadcasts/${encodeURIComponent(w.broadcast_id)}`} className="text-link hover:underline">{w.summary}</Link> : w.summary}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Link to={galleryHref(l.started_at, cam?.key)} className="mt-3 inline-flex items-center gap-1 text-link hover:underline">
+              <Images aria-hidden className="size-4" />
+              {t("photosAround")}
+            </Link>
+          </section>
         </div>
-        {perms.can("lahar.lahars.update") && (
-          <div className="flex gap-1">
-            <IconButton label={t("editLahar")} icon={Pencil} onClick={onEdit} />
-            <IconButton label={t("deleteLahar")} icon={Trash2} onClick={() => setConfirm(true)} />
-          </div>
-        )}
-      </div>
-      {l.impact.summary && <p className="mt-2 text-sm text-fg">{l.impact.summary}</p>}
-      <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
-        <div><dt className="text-xs text-fg-muted">{t("rainBefore")}</dt><dd className="tabular-nums text-fg">{t("rainBeforeValue", { mm: mm(l.rain.event_mm), peak: mm(l.rain.peak_mm_h), ante: mm(l.rain.antecedent_7d_mm) })}</dd></div>
-        <div><dt className="text-xs text-fg-muted">{t("detection")}</dt><dd className="text-fg">{l.detected_at ? (l.flow_event_id ? <Link to={`/lahar/flow/events/${l.flow_event_id}`} className="text-link hover:underline">{formatDateTime(l.detected_at, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}</Link> : formatDateTime(l.detected_at, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })) : t("notDetected")}</dd></div>
-        <div><dt className="text-xs text-fg-muted">{t("reach")}</dt><dd className="tabular-nums text-fg">{t("reachValue", { km: km(l.furthest_km), v: volume(l.volume_m3) })}</dd></div>
-        <div><dt className="text-xs text-fg-muted">{t("warningsSent")}</dt><dd className="text-fg">{l.warnings.length === 0 ? t("noWarnings") : lead !== null ? t("warningsLead", { n: l.warnings.length, lead: minutes(lead) }) : t("warningsCount", { n: l.warnings.length })}</dd></div>
-      </dl>
-      {l.warnings.length > 0 && (
-        <ul className="mt-2 flex flex-col gap-0.5 text-xs text-fg-muted">
-          {l.warnings.map((w) => (
-            <li key={w.at}>
-              {formatDateTime(w.at, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })} · {w.broadcast_id && perms.can("broadcast.messages.list") ? <Link to={`/broadcast/broadcasts/${encodeURIComponent(w.broadcast_id)}`} className="text-link hover:underline">{w.summary}</Link> : w.summary}
-            </li>
-          ))}
-        </ul>
-      )}
-      {l.notes && <p className="mt-2 text-xs text-fg-muted">{l.notes}</p>}
-      <div className="mt-3">
-        <Link to={galleryHref(l.started_at, cam?.key)} className="inline-flex items-center gap-1 text-sm text-link hover:underline">
-          <Images aria-hidden className="size-4" />
-          {t("photosAround")}
-        </Link>
-      </div>
+      </Drawer>
       <ConfirmDialog
         open={confirm}
         title={t("deleteLaharTitle")}
@@ -246,8 +326,8 @@ function LaharCard({ d, l, focused, onEdit }: { d: LaharData; l: Lahar; focused:
         busy={del.isPending}
         error={del.error}
         onCancel={() => setConfirm(false)}
-        onConfirm={() => del.mutate(l.id, { onSuccess: () => { setConfirm(false); notify({ type: "success", header: t("laharDeleted") }); } })}
+        onConfirm={() => del.mutate(l.id, { onSuccess: () => { setConfirm(false); onClose(); notify({ type: "success", header: t("laharDeleted") }); } })}
       />
-    </li>
+    </>
   );
 }

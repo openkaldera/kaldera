@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import clsx from "clsx";
 import { Lock, ShieldAlert } from "lucide-react";
 import { formatDateTime, formatInZone, formatNumber, useT, zoneTicks } from "@openkaldera/app-sdk";
 import { useChosenVolcano, VolcanoMissing } from "@openkaldera/registry";
@@ -55,15 +56,11 @@ function useGate(rules: boolean): { allowed: boolean; instead: ReactNode } {
 }
 
 /** Every scrolling page: the question in the header and the answer below. */
-export function FcPage({ title, description, actions, children, rules = false }: { title: string; description?: string; actions?: ReactNode; children: ReactNode; rules?: boolean }) {
+export function FcPage({ title, meta, actions, children, rules = false }: { title: string; meta?: ReactNode; actions?: ReactNode; children: ReactNode; rules?: boolean }) {
   const { allowed, instead } = useGate(rules);
   return (
     <div className="min-w-0">
-      <PageHeader
-        title={title}
-        description={allowed ? description : undefined}
-        actions={allowed ? actions : undefined}
-      />
+      <PageHeader title={title} meta={allowed ? meta : undefined} actions={allowed ? actions : undefined} />
       {instead ?? children}
     </div>
   );
@@ -80,27 +77,32 @@ export function FcWorkspace({ title, actions, side, bottom, children }: { title:
   );
 }
 
-/** The notice every forecast carries: a trend of one precursor, not a prediction to act on alone. */
+/** The notice every forecast carries: a trend of one precursor, not a prediction to act on alone. `text` is the
+ * service's own wording. */
 export function DecisionNotice({ text }: { text?: string }) {
   const t = useFT();
   return (
-    <div role="note" className="flex items-start gap-2 rounded-lg bg-warn-soft px-[min(0.75rem,var(--d-pad))] py-2 text-sm text-fg">
+    <p role="note" className="flex items-start gap-2 text-sm text-fg">
       <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-warn" />
-      <p>
-        <strong className="font-semibold">{t("decisionSupport")}</strong> {text ?? t("decisionBody")}
-      </p>
-    </div>
+      {text ? (
+        <span>{text}</span>
+      ) : (
+        <span>
+          <strong className="font-semibold">{t("decisionSupport")}</strong> {t("decisionBody")}
+        </span>
+      )}
+    </p>
   );
 }
 
 export function Panel({ title, actions, children, id, className }: { title: string; actions?: ReactNode; children: ReactNode; id: string; className?: string }) {
   return (
-    <section aria-labelledby={id} className={`min-w-0 rounded-xl bg-surface p-[min(0.75rem,var(--d-pad))] ${className ?? ""}`}>
-      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id={id} className="type-heading text-fg">
+    <section aria-labelledby={id} className={clsx("min-w-0 rounded-xl bg-surface p-[min(1rem,var(--d-pad))]", className)}>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 id={id} className="type-heading min-w-0 flex-[1_1_10rem] text-fg">
           {title}
         </h2>
-        <div data-figure-actions className="flex flex-wrap items-center gap-2 empty:hidden">
+        <div data-figure-actions className="flex flex-wrap items-center gap-3 empty:hidden">
           {actions}
           <FigureButton title={title} />
         </div>

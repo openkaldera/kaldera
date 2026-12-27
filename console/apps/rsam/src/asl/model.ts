@@ -52,6 +52,12 @@ export function fromSummit(l: Pick<Location, "e_m" | "n_m">): { metres: number; 
   return { metres: Math.hypot(l.e_m, l.n_m), dir: COMPASS[Math.round(deg / 45) % 8]! };
 }
 
+/** Half the length (m) of a source's uncertainty ellipse along the line to the summit. */
+export function radialExtent(l: Pick<Location, "e_m" | "n_m" | "semi_major_m" | "semi_minor_m" | "azimuth_deg">): number {
+  const d = (l.azimuth_deg * Math.PI) / 180 - Math.atan2(l.e_m, l.n_m);
+  return Math.hypot(l.semi_major_m * Math.cos(d), l.semi_minor_m * Math.sin(d));
+}
+
 /** The shortest distance (m) from a position to a river's channel, with the nearest river. */
 export function nearestRiver(rivers: River[], p: { lat: number; lon: number }): { river: River; metres: number } | null {
   let best: { river: River; metres: number } | null = null;
@@ -97,4 +103,28 @@ export function median(v: (number | null)[]): number | null {
   if (!s.length) return null;
   const m = s.length >> 1;
   return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
+}
+
+/** Round values between two ends: 1, 2 or 5 × 10ⁿ apart, about n of them. */
+export function niceTicks(lo: number, hi: number, n: number): number[] {
+  if (!(hi > lo)) return [lo];
+  const raw = (hi - lo) / n;
+  const p = 10 ** Math.floor(Math.log10(raw));
+  const f = raw / p;
+  const step = (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p;
+  const out: number[] = [];
+  for (let i = Math.ceil(lo / step - 1e-9) + 0; i * step <= hi + step * 1e-9; i++) out.push(i * step);
+  return out;
+}
+
+/** Ticks of a log axis whose ends are given as log₁₀: decades, or finer values when it spans little. */
+export function logTicks(lo: number, hi: number): number[] {
+  const steps = hi - lo > 1.5 ? [1] : [1, 2, 5];
+  const out: number[] = [];
+  for (let d = Math.floor(lo); d <= hi; d++)
+    for (const s of steps) {
+      const at = d + Math.log10(s);
+      if (at >= lo && at <= hi) out.push(s * 10 ** d);
+    }
+  return out.length > 1 ? out : niceTicks(10 ** lo, 10 ** hi, 2);
 }

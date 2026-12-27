@@ -122,6 +122,17 @@ func TestRespondingToAnAlarm(t *testing.T) {
 	fx.refused(404, "alarm al-x not found", "GET", "/v1/alarms/al-x", viewerTok, nil)
 }
 
+func TestALimitedListKeepsTheMostSevere(t *testing.T) {
+	fx := newFixture(t)
+	for _, sev := range []string{"low", "critical", "low", "medium", "low"} {
+		fx.must(201, "POST", "/v1/alarms", analystTok, map[string]any{"title": "A " + sev + " one", "severity": sev})
+	}
+	got := objs(fx.must(200, "GET", "/v1/alarms?limit=2", viewerTok, nil)["alarms"])
+	if len(got) != 2 || got[0]["severity"] != "critical" || got[1]["severity"] != "medium" {
+		t.Fatalf("limit=2 gave %v", got)
+	}
+}
+
 func TestResolvedWhileActiveStaysResolvedUntilTheConditionClears(t *testing.T) {
 	fx := newFixture(t)
 	id := alarmOf(fx.must(200, "POST", "/v1/signals", feederTok, signal("ST06", "medium")))["id"].(string)

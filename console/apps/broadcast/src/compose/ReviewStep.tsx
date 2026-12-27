@@ -10,8 +10,9 @@ import { validAddress } from "../model/address";
 import { blocking, needsApproval, sendChecks, type Check } from "../model/checks";
 import { epochToZoned, zonedToEpoch } from "../model/time";
 import { usePerms } from "../shared/perms";
-import { ChannelName, PriorityBadge } from "../shared/ui";
+import { ChannelName } from "../shared/ui";
 import { fmt, useBT, type BT } from "../text";
+import { StepBar } from "./StepBar";
 
 export function checkText(t: BT, c: Check): string {
   const ch = c.channel ? t(`ch_${c.channel}`) : "";
@@ -39,18 +40,23 @@ export function ReviewStep({
   draft,
   onChange,
   preview,
+  countFailed,
   template,
   persist,
   existing,
   dirty,
+  onBack,
 }: {
   draft: BroadcastInput;
   onChange: (d: BroadcastInput) => void;
   preview: AudiencePreview | null;
+  /** The recipients could not be counted: sending stays possible, since a warning must not wait for a number. */
+  countFailed: boolean;
   template: Template | null;
   persist: (quiet?: boolean) => Promise<string | null>;
   existing: Broadcast | undefined;
   dirty: boolean;
+  onBack: () => void;
 }) {
   const t = useBT();
   const perms = usePerms();
@@ -89,122 +95,125 @@ export function ReviewStep({
   };
 
   const reason = (list: Check[]) => (list.length ? checkText(t, list[0]!) : undefined);
-  const sendReason = !perms.can("broadcast.messages.send") ? perms.reason("broadcast.messages.send") : reason(errors);
+  const sendReason = !perms.can("broadcast.messages.send") ? perms.reason("broadcast.messages.send") : (reason(errors) ?? (preview || countFailed ? undefined : t("counting")));
   const cost = Object.values(preview?.channels ?? {}).reduce((n, r) => n + (r?.cost ?? 0), 0);
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <div className="flex min-w-0 flex-col gap-6">
-        <Container title={t("reviewMatrix")} description={t("reviewMatrixHint")} flush>
-          <div className="overflow-x-auto">
-            <table aria-label={t("reviewMatrix")} className="w-full border-collapse text-sm">
-              <thead>
-                <tr className="text-xs text-fg-muted">
-                  {["colChannel", "colReach", "colLeftOut", "colMessages", "colQuota", "colCostCol"].map((k, i) => (
-                    <th key={k} scope="col" className={clsx("border-b border-line px-4 py-2.5 font-semibold", i === 0 ? "text-start" : "text-end")}>
-                      {t(k as "colChannel")}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {draft.channels.map((c: ChannelKind) => {
-                  const r = preview?.channels[c];
-                  const over = r && !scheduled && r.messages > r.quota_remaining;
-                  const ch = channels.data.find((x) => x.id === c);
+    <>
+      <div className="grid gap-[var(--d-gap)] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="flex min-w-0 flex-col gap-[var(--d-gap)]">
+          <Container title={t("checksTitle")}>
+            {checks.length === 0 && !preview ? (
+              <p className={clsx("text-sm", countFailed ? "text-warn" : "text-fg-muted")}>{t(countFailed ? "countUnknown" : "counting")}</p>
+            ) : checks.length === 0 ? (
+              <p className="flex items-center gap-2 text-sm text-ok">
+                <CheckCircle2 aria-hidden className="size-4" />
+                {t("checksClear")}
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {checks.map((c, i) => {
+                  const Icon = ICON[c.level];
                   return (
-                    <tr key={c}>
-                      <th scope="row" className="border-b border-line px-4 py-2.5 text-start font-normal">
-                        <ChannelName channel={c} />
-                      </th>
-                      <td className="border-b border-line px-4 py-2.5 text-end tabular-nums font-semibold text-fg">{r ? fmt.num(r.reachable) : "—"}</td>
-                      <td className="border-b border-line px-4 py-2.5 text-end tabular-nums text-fg-muted" title={r ? `${t("ex_no_address")} ${r.no_address} · ${t("ex_opted_out")} ${r.opted_out} · ${t("ex_no_opt_in")} ${r.no_opt_in} · ${t("ex_suppressed")} ${r.suppressed}` : undefined}>
-                        {r ? fmt.num(r.no_address + r.opted_out + r.no_opt_in + r.suppressed) : "—"}
-                      </td>
-                      <td className="border-b border-line px-4 py-2.5 text-end tabular-nums">{r ? fmt.num(r.messages) : "—"}</td>
-                      <td className={clsx("border-b border-line px-4 py-2.5 text-end tabular-nums", over ? "font-semibold text-bad" : "text-fg-muted")}>{r ? fmt.num(r.quota_remaining) : "—"}</td>
-                      <td className="border-b border-line px-4 py-2.5 text-end tabular-nums">{r && ch ? (r.cost ? fmt.money(r.cost, ch.currency) : t("free")) : "—"}</td>
-                    </tr>
+                    <li key={i} className="flex items-start gap-2 text-sm text-fg">
+                      <Icon aria-hidden className={clsx("mt-0.5 size-4 shrink-0", TONE[c.level])} />
+                      <span>{checkText(t, c)}</span>
+                    </li>
                   );
                 })}
-              </tbody>
-              <tfoot>
-                <tr className="font-semibold">
-                  <th scope="row" className="px-4 py-2.5 text-start">
-                    {t("total")}
-                  </th>
-                  <td className="px-4 py-2.5 text-end tabular-nums">{preview ? fmt.num(preview.recipients) : "—"}</td>
-                  <td />
-                  <td className="px-4 py-2.5 text-end tabular-nums">{preview ? fmt.num(Object.values(preview.channels).reduce((n, r) => n + (r?.messages ?? 0), 0)) : "—"}</td>
-                  <td />
-                  <td className="px-4 py-2.5 text-end tabular-nums">{cost ? fmt.money(cost, preview?.currency || "IDR") : t("free")}</td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        </Container>
-        <Container title={t("checksTitle")}>
-          {checks.length === 0 ? (
-            <p className="flex items-center gap-2 text-sm text-ok">
-              <CheckCircle2 aria-hidden className="size-4" />
-              {t("checksClear")}
-            </p>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {checks.map((c, i) => {
-                const Icon = ICON[c.level];
-                return (
-                  <li key={i} className="flex items-start gap-2 text-sm text-fg">
-                    <Icon aria-hidden className={clsx("mt-0.5 size-4 shrink-0", TONE[c.level])} />
-                    <span>{checkText(t, c)}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Container>
-      </div>
-      <div className="flex min-w-0 flex-col gap-6">
-        <Container title={t("whenTitle")}>
-          <fieldset className="flex flex-col gap-3">
-            <legend className="sr-only">{t("whenTitle")}</legend>
-            <label className="flex items-center gap-2 text-sm text-fg">
-              <input type="radio" name="when" className="size-4 accent-accent" checked={!scheduled} onChange={() => onChange({ ...draft, scheduled_at: null })} />
-              {t("sendNow")}
-            </label>
-            <label className="flex items-center gap-2 text-sm text-fg">
-              <input type="radio" name="when" className="size-4 accent-accent" checked={scheduled} onChange={() => setWhen(when.date, when.time)} />
-              {t("scheduleFor")}
-            </label>
-            {scheduled && (
-              <div className="grid gap-2 ps-6 sm:grid-cols-3">
-                <Field label={t("date")}>
-                  <Input type="date" value={when.date} onChange={(e) => e.target.value && setWhen(e.target.value, when.time)} />
-                </Field>
-                <Field label={t("time")}>
-                  <Input type="time" value={when.time} onChange={(e) => e.target.value && setWhen(when.date, e.target.value)} />
-                </Field>
-                <Field label={t("timezone")}>
-                  <Select
-                    value={tz}
-                    onChange={(e) => {
-                      const z = e.target.value;
-                      onChange({ ...draft, timezone: z, scheduled_at: new Date(zonedToEpoch(when.date, when.time, z)).toISOString() });
-                    }}
-                    options={zoneList(tz).map((z) => ({ value: z, label: z }))}
-                  />
-                </Field>
-              </div>
+              </ul>
             )}
-          </fieldset>
-        </Container>
-        <TestSend persist={persist} draft={draft} />
-        <section aria-label={t("finish")} className="flex flex-col gap-3 rounded-xl bg-surface p-5">
-          <div className="flex items-center gap-2">
-            <PriorityBadge priority={draft.priority} size="md" />
-            <span className="text-sm text-fg-muted">{approval ? (approved ? t("approvedBy", { who: existing!.review?.by ?? "" }) : t("needsApprovalNote")) : t("noApprovalNote")}</span>
-          </div>
-          {approval && !approved ? (
+          </Container>
+          <Container title={t("reviewMatrix")} description={`${preview ? `${t("contactsCount", { count: preview.contacts })}. ` : ""}${t("reviewMatrixHint")}`} flush>
+            <div className="overflow-x-auto">
+              <table aria-label={t("reviewMatrix")} className="w-full border-collapse text-sm">
+                <thead>
+                  <tr className="text-xs text-fg-muted">
+                    {["colChannel", "colReach", "colLeftOut", "colMessages", "colQuota", "colCostCol"].map((k, i) => (
+                      <th key={k} scope="col" className={clsx("border-b border-line px-4 py-2.5 font-semibold", i === 0 ? "text-start" : "text-end")}>
+                        {t(k as "colChannel")}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {draft.channels.map((c: ChannelKind) => {
+                    const r = preview?.channels[c];
+                    const over = r && !scheduled && r.messages > r.quota_remaining;
+                    const ch = channels.data.find((x) => x.id === c);
+                    return (
+                      <tr key={c}>
+                        <th scope="row" className="border-b border-line px-4 py-2.5 text-start font-normal">
+                          <ChannelName channel={c} />
+                        </th>
+                        <td className="border-b border-line px-4 py-2.5 text-end tabular-nums font-semibold text-fg">{r ? fmt.num(r.reachable) : "—"}</td>
+                        <td className="border-b border-line px-4 py-2.5 text-end tabular-nums text-fg-muted" title={r ? `${t("ex_no_address")} ${r.no_address} · ${t("ex_opted_out")} ${r.opted_out} · ${t("ex_no_opt_in")} ${r.no_opt_in} · ${t("ex_suppressed")} ${r.suppressed}` : undefined}>
+                          {r ? fmt.num(r.no_address + r.opted_out + r.no_opt_in + r.suppressed) : "—"}
+                        </td>
+                        <td className="border-b border-line px-4 py-2.5 text-end tabular-nums">{r ? fmt.num(r.messages) : "—"}</td>
+                        <td className={clsx("border-b border-line px-4 py-2.5 text-end tabular-nums", over ? "font-semibold text-bad" : "text-fg-muted")}>{r ? fmt.num(r.quota_remaining) : "—"}</td>
+                        <td className="border-b border-line px-4 py-2.5 text-end tabular-nums">{r && ch ? (r.cost ? fmt.money(r.cost, ch.currency) : t("free")) : "—"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                <tfoot>
+                  <tr className="font-semibold">
+                    <th scope="row" className="px-4 py-2.5 text-start">
+                      {t("total")}
+                    </th>
+                    <td className="px-4 py-2.5 text-end tabular-nums">{preview ? fmt.num(preview.recipients) : "—"}</td>
+                    <td />
+                    <td className="px-4 py-2.5 text-end tabular-nums">{preview ? fmt.num(Object.values(preview.channels).reduce((n, r) => n + (r?.messages ?? 0), 0)) : "—"}</td>
+                    <td />
+                    <td className="px-4 py-2.5 text-end tabular-nums">{!preview ? "—" : cost ? fmt.money(cost, preview.currency || "IDR") : t("free")}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </Container>
+        </div>
+        <div className="flex min-w-0 flex-col gap-[var(--d-gap)]">
+          <Container title={t("whenTitle")}>
+            <fieldset className="flex flex-col gap-3">
+              <legend className="sr-only">{t("whenTitle")}</legend>
+              <label className="flex items-center gap-2 text-sm text-fg">
+                <input type="radio" name="when" className="size-4 accent-accent" checked={!scheduled} onChange={() => onChange({ ...draft, scheduled_at: null })} />
+                {t("sendNow")}
+              </label>
+              <label className="flex items-center gap-2 text-sm text-fg">
+                <input type="radio" name="when" className="size-4 accent-accent" checked={scheduled} onChange={() => setWhen(when.date, when.time)} />
+                {t("scheduleFor")}
+              </label>
+              {scheduled && (
+                <div className="grid gap-2 ps-6 sm:grid-cols-3">
+                  <Field label={t("date")}>
+                    <Input type="date" value={when.date} onChange={(e) => e.target.value && setWhen(e.target.value, when.time)} />
+                  </Field>
+                  <Field label={t("time")}>
+                    <Input type="time" value={when.time} onChange={(e) => e.target.value && setWhen(when.date, e.target.value)} />
+                  </Field>
+                  <Field label={t("timezone")}>
+                    <Select
+                      value={tz}
+                      onChange={(e) => {
+                        const z = e.target.value;
+                        onChange({ ...draft, timezone: z, scheduled_at: new Date(zonedToEpoch(when.date, when.time, z)).toISOString() });
+                      }}
+                      options={zoneList(tz).map((z) => ({ value: z, label: z }))}
+                    />
+                  </Field>
+                </div>
+              )}
+            </fieldset>
+          </Container>
+          <TestSend persist={persist} draft={draft} />
+        </div>
+      </div>
+      <StepBar
+        onBack={onBack}
+        action={
+          approval && !approved ? (
             <Button
               variant="primary"
               size="lg"
@@ -219,23 +228,25 @@ export function ReviewStep({
           ) : (
             <Button variant="primary" size="lg" disabled={!!sendReason} disabledReason={sendReason} onClick={() => setConfirm(true)}>
               <Send aria-hidden className="size-5" />
-              {scheduled ? t("scheduleButton") : t("sendButton", { count: preview?.recipients ?? 0 })}
+              {scheduled ? t("scheduleButton") : preview ? t("sendButton", { count: preview.recipients }) : t("sendNow")}
             </Button>
-          )}
-        </section>
-      </div>
+          )
+        }
+      >
+        <p className="text-sm text-fg-muted">{approval ? (approved ? t("approvedBy", { who: existing!.review?.by ?? "" }) : t("needsApprovalNote")) : t("noApprovalNote")}</p>
+      </StepBar>
       <ConfirmDialog
         open={confirm}
         tone={draft.priority === "emergency" ? "destructive" : "primary"}
-        title={scheduled ? t("confirmScheduleTitle", { when: fmt.dateTime(draft.scheduled_at!) }) : t("confirmSendTitle", { count: preview?.recipients ?? 0 })}
-        description={t("confirmSendBody", { contacts: preview?.contacts ?? 0, channels: draft.channels.map((c) => t(`ch_${c}`)).join(", ") })}
+        title={scheduled ? t("confirmScheduleTitle", { when: fmt.dateTime(draft.scheduled_at!) }) : preview ? t("confirmSendTitle", { count: preview.recipients }) : t("confirmSendUnknown")}
+        description={preview ? t("confirmSendBody", { contacts: preview.contacts, channels: draft.channels.map((c) => t(`ch_${c}`)).join(", ") }) : t("countUnknown")}
         confirmLabel={scheduled ? t("scheduleButton") : t("sendNow")}
         busy={action.isPending}
         error={action.error}
         onCancel={() => setConfirm(false)}
         onConfirm={() => run("send")}
       />
-    </div>
+    </>
   );
 }
 

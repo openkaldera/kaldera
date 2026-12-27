@@ -1,8 +1,9 @@
 import { useId, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
-import { Ban, CheckCircle2, Copy, Download, FileCode2, Moon, Pencil, RotateCcw, Send, Trash2, XCircle } from "lucide-react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { clsx } from "clsx";
+import { Ban, CheckCircle2, Copy, Download, FileCode2, Moon, MoreHorizontal, Pencil, RotateCcw, Send, Trash2, XCircle } from "lucide-react";
 import { useNotify, zoneName } from "@openkaldera/app-sdk";
-import { Button, buttonClass, ConfirmDialog, Container, ErrorState, errorSummary, Flashbar, Loading, PageHeader, tabId, Tabs } from "@openkaldera/ui";
+import { Button, buttonClass, ConfirmDialog, Container, ErrorState, errorSummary, Flashbar, Loading, Menu, PageHeader, tabId, Tabs, type MenuItem } from "@openkaldera/ui";
 import { useBroadcast, useBroadcastAction, useChannels, useDeleteBroadcast, useGroups, useOrganisations, useRecipients, useSettings } from "../api/hooks";
 import type { Broadcast, Recipient } from "../api/schemas";
 import { capXml, reportCsv } from "../model/cap";
@@ -11,9 +12,9 @@ import { download } from "../model/csv";
 import { PreviewPanel } from "../previews/PreviewPanel";
 import { DecideDialog } from "../templates/TemplatePage";
 import { usePerms } from "../shared/perms";
-import { BroadcastStatusBadge, ChannelIcons, DeliveryBar, DeliveryLegend, GroupChip, PriorityBadge } from "../shared/ui";
+import { BroadcastStatusBadge, ChannelIcons, GroupChip, PriorityBadge } from "../shared/ui";
 import { fmt, useBT } from "../text";
-import { DeliveryOverTime, FailureReasons, Funnel, KeyFigures } from "./Analytics";
+import { ByChannel, DeliveryOverTime, FailureReasons, KeyFigures } from "./Analytics";
 import { RecipientsTable } from "./Recipients";
 
 type Tab = "delivery" | "recipients" | "message";
@@ -45,7 +46,6 @@ function Detail({ b }: { b: Broadcast }) {
   const del = useDeleteBroadcast();
   const settings = useSettings();
   const channels = useChannels();
-  const [tab, setTab] = useState<Tab>(launched && b.totals.total > 0 ? "delivery" : "message");
   const [confirm, setConfirm] = useState<null | "cancel" | "retry" | "send" | "delete">(null);
   const [deciding, setDeciding] = useState<null | "approve" | "reject">(null);
   const list: Recipient[] = recipients.data?.recipients ?? [];
@@ -67,18 +67,40 @@ function Detail({ b }: { b: Broadcast }) {
     ...(launched ? [{ id: "delivery" as const, label: t("tabDelivery") }, { id: "recipients" as const, label: t("tabRecipients", { count: b.recipient_count }) }] : []),
     { id: "message", label: t("tabMessageDetails") },
   ];
+  const [params, setParams] = useSearchParams();
+  const tab: Tab = tabs.find((x) => x.id === params.get("tab"))?.id ?? (launched && b.totals.total > 0 ? "delivery" : "message");
+  const setTab = (x: Tab) => setParams({ tab: x }, { replace: true });
   const canSend = perms.can("broadcast.messages.send");
   const approvalNeeded = settings.data ? needsApproval(b.priority, settings.data) : true;
   const emailSender = channels.data?.find((c) => c.id === "email")?.config.from_address ?? "";
+  const canWrite = perms.can("broadcast.messages.create");
+  const more: MenuItem[] = [
+    ...(launched && list.length > 0 ? [{ key: "report", label: t("exportReport"), icon: Download, onSelect: () => download(`broadcast-${b.id}-report.csv`, reportCsv(list)) }] : []),
+    ...(b.cap
+      ? [{ key: "cap", label: t("exportCap"), icon: FileCode2, onSelect: () => download(`broadcast-${b.id}.cap.xml`, capXml(b, emailSender || "observatory@example.org", channels.data?.find((c) => c.id === "email")?.config.from_name ?? ""), "application/xml") }]
+      : []),
+    ...(canWrite ? [{ key: "copy", label: t("duplicate"), icon: Copy, onSelect: () => navigate(`/broadcast/compose?copy=${b.id}`) }] : []),
+    ...(!launched && canWrite ? [{ key: "delete", label: t("delete"), icon: Trash2, danger: true, onSelect: () => setConfirm("delete") }] : []),
+  ];
 
   return (
     <>
       <PageHeader
         title={b.title}
+        meta={
+          <>
+            <PriorityBadge priority={b.priority} size="md" />
+            <BroadcastStatusBadge status={b.status} />
+            <ChannelIcons channels={b.channels} />
+            {b.review?.decision === "approved" && b.status !== "pending_approval" && <span>{t("approvedBanner", { who: b.review.by, when: fmt.dateTime(b.review.at) })}</span>}
+            {b.request_ack && <span>{t("ackRequested")}</span>}
+            {b.fallback_sms && <span>{t("fallbackOn")}</span>}
+          </>
+        }
         description={t("createdBy", { who: b.created_by || t("unknownPerson"), when: fmt.dateTime(b.created_at) })}
         actions={
           <>
-            {["draft", "pending_approval", "approved"].includes(b.status) && perms.can("broadcast.messages.create") && (
+            {["draft", "pending_approval", "approved"].includes(b.status) && canWrite && (
               <Link to={`/broadcast/compose/${b.id}`} className={buttonClass("secondary")}>
                 <Pencil aria-hidden className="size-4" />
                 {t("edit")}
@@ -102,49 +124,19 @@ function Detail({ b }: { b: Broadcast }) {
                 {t("retryFailed", { count: retryable })}
               </Button>
             )}
-            {launched && list.length > 0 && (
-              <Button variant="ghost" onClick={() => download(`broadcast-${b.id}-report.csv`, reportCsv(list))}>
-                <Download aria-hidden className="size-4" />
-                {t("exportReport")}
-              </Button>
-            )}
-            {b.cap && (
-              <Button variant="ghost" onClick={() => download(`broadcast-${b.id}.cap.xml`, capXml(b, emailSender || "observatory@example.org", channels.data?.find((c) => c.id === "email")?.config.from_name ?? ""), "application/xml")}>
-                <FileCode2 aria-hidden className="size-4" />
-                {t("exportCap")}
-              </Button>
-            )}
-            {perms.can("broadcast.messages.create") && (
-              <Link to={`/broadcast/compose?copy=${b.id}`} className={buttonClass("ghost")}>
-                <Copy aria-hidden className="size-4" />
-                {t("duplicate")}
-              </Link>
-            )}
-            {!launched && perms.can("broadcast.messages.create") && (
-              <Button variant="danger" onClick={() => setConfirm("delete")}>
-                <Trash2 aria-hidden className="size-4" />
-                {t("delete")}
-              </Button>
+            {more.length > 0 && (
+              <Menu label={t("moreActions")} className={buttonClass("ghost", "md", true)} items={more}>
+                <MoreHorizontal aria-hidden className="size-4" />
+              </Menu>
             )}
           </>
         }
       />
-      <div className="-mt-2 mb-5 flex flex-wrap items-center gap-3">
-        <PriorityBadge priority={b.priority} size="md" />
-        <BroadcastStatusBadge status={b.status} />
-        <ChannelIcons channels={b.channels} />
-        {b.request_ack && <span className="text-xs text-fg-muted">{t("ackRequested")}</span>}
-        {b.fallback_sms && <span className="text-xs text-fg-muted">{t("fallbackOn")}</span>}
-      </div>
       <Banners b={b} onDecide={setDeciding} />
       {launched && b.totals.total > 0 && (
-        <section aria-label={t("tabDelivery")} className="mb-5 flex flex-col gap-4 rounded-xl bg-surface px-5 py-4">
+        <div className="mb-[var(--d-gap)]">
           <KeyFigures b={b} />
-          <div className="flex flex-col gap-2">
-            <DeliveryBar stats={b.totals} label={b.title} height="h-2.5" />
-            <DeliveryLegend />
-          </div>
-        </section>
+        </div>
       )}
       {tabs.length > 1 && <Tabs label={t("broadcastSections")} tabs={tabs} value={tab} onChange={setTab} panelId={panel} />}
       <div {...(tabs.length > 1 ? { role: "tabpanel", id: panel, "aria-labelledby": tabId(panel, tab), className: "pt-5" } : {})}>
@@ -154,11 +146,11 @@ function Detail({ b }: { b: Broadcast }) {
           ) : recipients.isError ? (
             <ErrorState error={recipients.error} onRetry={() => recipients.refetch()} />
           ) : (
-            <div className="flex flex-col gap-6">
-              <Funnel b={b} />
-              <div className="grid gap-6 xl:grid-cols-2">
+            <div className="flex flex-col gap-[var(--d-gap)]">
+              <ByChannel b={b} />
+              <div className={clsx("grid gap-[var(--d-gap)]", list.some((r) => r.status === "failed") && "xl:grid-cols-2")}>
+                <FailureReasons id={b.id} recipients={list} />
                 <DeliveryOverTime recipients={list} start={start} />
-                <FailureReasons recipients={list} />
               </div>
               {b.status === "scheduled" && <p className="text-sm text-fg-muted">{t("scheduledNothingYet", { when: fmt.dateTime(start) })}</p>}
             </div>
@@ -246,9 +238,9 @@ function Banners({ b, onDecide }: { b: Broadcast; onDecide: (m: "approve" | "rej
         )}
       </Flashbar>,
     );
-  if (b.review && b.status !== "pending_approval")
+  if (b.review?.decision === "rejected" && b.status !== "pending_approval")
     out.push(
-      <Flashbar key="r" tone={b.review.decision === "approved" ? "ok" : "bad"} title={t(b.review.decision === "approved" ? "approvedBanner" : "returnedBanner", { who: b.review.by, when: fmt.dateTime(b.review.at) })}>
+      <Flashbar key="r" tone="bad" title={t("returnedBanner", { who: b.review.by, when: fmt.dateTime(b.review.at) })}>
         {b.review.comment || undefined}
       </Flashbar>,
     );
@@ -270,19 +262,21 @@ function Details({ b }: { b: Broadcast }) {
   const t = useBT();
   const groups = useGroups();
   const orgs = useOrganisations();
-  const row = (k: string, v: React.ReactNode) => (
+  const row = (k: string, v: React.ReactNode) => v && (
     <div className="grid gap-1 py-1.5 sm:grid-cols-[10rem_minmax(0,1fr)]">
       <dt className="text-xs font-medium text-fg-muted">{k}</dt>
       <dd className="min-w-0 break-words text-sm text-fg">{v}</dd>
     </div>
   );
-  const timeline = [
+  type Entry = { at: string; text: string; note?: string };
+  const entries: (Entry | "" | null)[] = [
     { at: b.created_at, text: t("evCreated", { who: b.created_by }) },
     b.submitted_at && { at: b.submitted_at, text: t("evSubmitted", { who: b.submitted_by }) },
-    b.review && { at: b.review.at, text: t(b.review.decision === "approved" ? "evApproved" : "evReturned", { who: b.review.by }) },
+    b.review && { at: b.review.at, text: t(b.review.decision === "approved" ? "evApproved" : "evReturned", { who: b.review.by }), note: b.review.comment },
     b.sent_at && { at: b.sent_at, text: t(b.scheduled_at ? "evScheduled" : "evSent", { who: b.sent_by }) },
     b.cancelled_at && { at: b.cancelled_at, text: t("evCancelled", { who: b.cancelled_by }) },
-  ].filter((x): x is { at: string; text: string } => !!x);
+  ];
+  const timeline = entries.filter((x): x is Entry => !!x);
   return (
     <div className="flex min-w-0 flex-col gap-5">
       <Container title={t("audienceTitle")}>
@@ -296,13 +290,11 @@ function Details({ b }: { b: Broadcast }) {
                   return grp ? <GroupChip key={g} name={grp.display_name} colour={grp.colour} dynamic={grp.kind === "dynamic"} /> : <span key={g}>{g}</span>;
                 })}
               </span>
-            ) : (
-              "—"
-            ),
+            ) : null,
           )}
-          {row(t("audOrgs"), b.audience.organisations.map((o) => orgs.data?.find((x) => x.id === o)?.display_name ?? o).join(", ") || "—")}
-          {row(t("audPeople"), b.audience.contacts.length ? t("contactsCount", { count: b.audience.contacts.length }) : "—")}
-          {row(t("leftOutByHand"), b.audience.exclude.length ? t("contactsCount", { count: b.audience.exclude.length }) : "—")}
+          {row(t("audOrgs"), b.audience.organisations.map((o) => orgs.data?.find((x) => x.id === o)?.display_name ?? o).join(", "))}
+          {row(t("audPeople"), b.audience.contacts.length ? t("contactsCount", { count: b.audience.contacts.length }) : null)}
+          {row(t("leftOutByHand"), b.audience.exclude.length ? t("contactsCount", { count: b.audience.exclude.length }) : null)}
           {row(t("fLanguageMode"), b.language_mode === "auto" ? t("lang_auto") : t(`lang_${b.language_mode}`))}
           {row(t("fTemplate"), b.template_id ? <Link to={`/broadcast/templates/${b.template_id}`} className="text-link hover:underline">{t("versionN", { n: b.template_version ?? 0 })}</Link> : t("noTemplate"))}
         </dl>
@@ -327,6 +319,7 @@ function Details({ b }: { b: Broadcast }) {
             .map((e, i) => (
               <li key={i} className="text-sm">
                 <span className="text-fg">{e.text}</span>
+                {e.note && <p className="text-fg-muted">{e.note}</p>}
                 <time dateTime={e.at} className="block text-xs text-fg-muted">
                   {fmt.dateTime(e.at)}
                 </time>

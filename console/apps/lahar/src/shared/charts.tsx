@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Table2, LineChart } from "lucide-react";
 import { formatDateTime, formatNumber, useDisplayZone, zoneTicks } from "@openkaldera/app-sdk";
-import { Button } from "@openkaldera/ui";
+import { IconButton } from "@openkaldera/ui";
 import type { Gap } from "../api/schemas";
 import { useLT } from "./frame";
 
@@ -57,10 +57,7 @@ export function TableButton({ on, onChange, label }: { on: boolean; onChange: (o
   const t = useLT();
   const text = on ? t("viewChart") : t("viewTable");
   return (
-    <Button variant="ghost" size="sm" onClick={() => onChange(!on)} aria-pressed={on} aria-label={label && `${text}: ${label}`}>
-      {on ? <LineChart aria-hidden className="size-4" /> : <Table2 aria-hidden className="size-4" />}
-      {text}
-    </Button>
+    <IconButton label={label ? `${text}: ${label}` : text} title={text} icon={on ? LineChart : Table2} aria-pressed={on} onClick={() => onChange(!on)} />
   );
 }
 
@@ -82,6 +79,11 @@ export function TimeChart({
   timeZone,
   digits = 1,
   table: shownAsTable,
+  axis = true,
+  labelRoom = false,
+  cursorAt,
+  onCursor,
+  zeroText,
 }: {
   label: string;
   unit: string;
@@ -98,22 +100,38 @@ export function TimeChart({
   digits?: number;
   /** Set when a chart panel carries the title, the key and the table switch (see useTableToggle): the chart draws none. */
   table?: boolean;
+  /** False when a chart under this one carries the time axis for both. */
+  axis?: boolean;
+  /** Keeps the room threshold labels take on the right, so that this chart lines up with one that has them. */
+  labelRoom?: boolean;
+  /** The time read on a set of charts, when they share one crosshair. */
+  cursorAt?: number | null;
+  onCursor?: (at: number | null) => void;
+  /** Said in place of an empty plot when every value is zero. */
+  zeroText?: string;
 }) {
   const t = useLT();
   const shown = useDisplayZone();
   const zone = timeZone ?? shown;
   const [ref, w] = useWidth<HTMLDivElement>();
-  const [cursor, setCursor] = useState<number | null>(null);
+  const [ownCursor, setOwnCursor] = useState<number | null>(null);
   const [ownTable, setTable] = useState(false);
   const table = shownAsTable ?? ownTable;
   const descId = useId();
   const n = Math.max(0, ...series.map((s) => s.values.length));
   const to = from + n * stepMs;
   const long = to - from > 36 * 3_600_000;
-  const pad = { l: 44, r: 12, t: 10, b: 24 };
+  const at = onCursor ? (cursorAt ?? null) : ownCursor;
+  const read = at === null ? -1 : Math.round((at - from) / stepMs);
+  const cursor = read >= 0 && read < n ? read : null;
+  const setCursor = (i: number | null) => (onCursor ?? setOwnCursor)(i === null ? null : from + i * stepMs);
+  const aside = w >= 480 && (labelRoom || thresholds.length > 0);
+  const pad = { l: 44, r: aside ? 100 : 12, t: 10, b: axis ? 24 : 8 };
   const iw = Math.max(10, w - pad.l - pad.r);
   const ih = height - pad.t - pad.b;
-  const vmax = Math.max(1, ...series.flatMap((s) => s.values.map((v) => v ?? 0)), ...thresholds.map((x) => x.value * 1.08));
+  const values = series.flatMap((s) => s.values);
+  const nothing = values.every((v) => v === null) ? t("noDataWindow") : zeroText && values.every((v) => !v) ? zeroText : null;
+  const vmax = Math.max(1, ...values.map((v) => v ?? 0), ...thresholds.map((x) => x.value * 1.08));
   const ticks = niceTicks(vmax);
   // The axis reaches past the largest value, so no line leaves the plot.
   if (ticks.length > 1 && ticks[ticks.length - 1]! < vmax) ticks.push(ticks[ticks.length - 1]! + ticks[1]! - ticks[0]!);
@@ -135,14 +153,17 @@ export function TimeChart({
   };
   const key = (e: KeyboardEvent) => {
     const step = e.shiftKey ? 6 : 1;
-    if (e.key === "ArrowRight") setCursor((c) => Math.min(n - 1, (c ?? n - 1) + step));
-    else if (e.key === "ArrowLeft") setCursor((c) => Math.max(0, (c ?? n - 1) - step));
+    if (e.key === "ArrowRight") setCursor(Math.min(n - 1, (cursor ?? n - 1) + step));
+    else if (e.key === "ArrowLeft") setCursor(Math.max(0, (cursor ?? n - 1) - step));
     else if (e.key === "Home") setCursor(0);
     else if (e.key === "End") setCursor(n - 1);
     else if (e.key === "Escape") setCursor(null);
     else return;
     e.preventDefault();
   };
+  const thresholdLabels = [...thresholds]
+    .sort((a, b) => b.value - a.value)
+    .reduce<{ th: Threshold; y: number }[]>((out, th) => [...out, { th, y: Math.max(y(th.value) + 4, (out[out.length - 1]?.y ?? -Infinity) + 14) }], []);
   const latest = [...(series[0]?.values ?? [])].reverse().find((v) => v !== null) ?? null;
   const readout = cursor !== null ? `${fmtTime(from + cursor * stepMs, true, zone)} · ${series.map((s) => `${series.length > 1 ? `${s.label} ` : ""}${fmt(s.values[cursor] ?? null)}`).join(" · ")}` : null;
 
@@ -184,7 +205,8 @@ export function TimeChart({
         </div>
       ) : (
         <div ref={ref} className="relative">
-          {w > 0 && (
+          {w > 0 && nothing && <p className="flex min-h-16 items-center text-sm text-fg-muted">{nothing}</p>}
+          {w > 0 && !nothing && (
             <svg
               width={w}
               height={height}
@@ -208,7 +230,7 @@ export function TimeChart({
                   <text x={pad.l - 6} y={y(v) + 4} textAnchor="end" fontSize={12} fill="var(--c-fg-muted)">{formatNumber(v)}</text>
                 </g>
               ))}
-              {timeTicks.map((v) => (
+              {axis && timeTicks.map((v) => (
                 <text key={v} x={x(v)} y={height - 6} textAnchor="middle" fontSize={12} fill="var(--c-fg-muted)">{fmtTime(v, long, zone)}</text>
               ))}
               {gaps.map((g) => {
@@ -233,24 +255,30 @@ export function TimeChart({
                     d={s.values.map((v, i) => (v === null ? "" : `${i === 0 || s.values[i - 1] === null ? "M" : "L"}${(x(from + i * stepMs) + bw / 2).toFixed(1)},${y(v).toFixed(1)}`)).join("")}
                     fill="none"
                     stroke={s.color}
-                    strokeWidth={2}
+                    strokeWidth={1.5}
                     strokeLinejoin="round"
                   />
                 ),
               )}
               {thresholds.map((th) => (
                 <g key={th.label}>
-                  <line x1={pad.l} x2={pad.l + iw} y1={y(th.value)} y2={y(th.value)} stroke={th.tone === "bad" ? "var(--c-bad)" : "var(--c-warn)"} strokeWidth={1.5} strokeDasharray="6 4" />
-                  <text x={pad.l + iw - 4} y={y(th.value) < pad.t + 12 ? y(th.value) + 14 : y(th.value) - 4} textAnchor="end" fontSize={12} fill={th.tone === "bad" ? "var(--c-bad)" : "var(--c-warn)"} stroke="var(--c-surface)" strokeWidth={3} paintOrder="stroke">
-                    {th.label}
-                  </text>
+                  <line x1={pad.l} x2={pad.l + iw} y1={y(th.value)} y2={y(th.value)} stroke={th.tone === "bad" ? "var(--c-bad)" : "var(--c-warn)"} strokeDasharray="6 4" />
+                  {!aside && (
+                    <text x={pad.l + iw - 4} y={y(th.value) < pad.t + 12 ? y(th.value) + 14 : y(th.value) - 4} textAnchor="end" fontSize={12} fill={th.tone === "bad" ? "var(--c-bad)" : "var(--c-warn)"} stroke="var(--c-surface)" strokeWidth={3} paintOrder="stroke">
+                      {th.label}
+                    </text>
+                  )}
                 </g>
+              ))}
+              {aside && thresholdLabels.map((l) => (
+                <text key={l.th.label} x={pad.l + iw + 8} y={l.y} fontSize={12} fill={l.th.tone === "bad" ? "var(--c-bad)" : "var(--c-warn)"}>{l.th.label}</text>
               ))}
               {markers.map((m) =>
                 m.at >= from && m.at <= to ? (
                   <g key={`${m.at}-${m.label}`}>
-                    <line x1={x(m.at)} x2={x(m.at)} y1={pad.t} y2={pad.t + ih} stroke="var(--c-fg)" strokeWidth={1.5} />
-                    <text x={x(m.at) + 4} y={pad.t + 12} fontSize={12} fill="var(--c-fg)" stroke="var(--c-surface)" strokeWidth={3} paintOrder="stroke">{m.label}</text>
+                    <title>{m.label}</title>
+                    <line x1={x(m.at)} x2={x(m.at)} y1={pad.t} y2={pad.t + ih} stroke="var(--c-accent)" strokeWidth={1.5} />
+                    <path d={`M${x(m.at) - 5},${pad.t - 8}h10l-5,8z`} fill="var(--c-accent)" />
                   </g>
                 ) : null,
               )}

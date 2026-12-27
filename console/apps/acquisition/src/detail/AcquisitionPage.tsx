@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { Archive, Pencil, Trash2 } from "lucide-react";
+import { Archive, EllipsisVertical, Pencil, Trash2 } from "lucide-react";
 import { formatRelative } from "@openkaldera/i18n";
 import {
   AcquisitionDialog,
@@ -19,7 +19,7 @@ import {
 } from "@openkaldera/registry";
 import { format } from "@openkaldera/app-sdk";
 import { resourceName, usePermissions } from "@openkaldera/sdk";
-import { Badge, Button, Container, EmptyState, Flashbar, KeyValuePairs, PageHeader, StatusGlyph, StatusIndicator, TextLink, Verdict, When } from "@openkaldera/ui";
+import { Badge, Button, buttonClass, Container, EmptyState, KeyValuePairs, Menu, PageHeader, StatusGlyph, StatusIndicator, TextLink, Verdict, When } from "@openkaldera/ui";
 import { gatewayFor, gatewayFresh, HEALTH_STATUS, healthOf, isAgentMethod, type Live } from "../model";
 import { Chain } from "../shared/Chain";
 import { WithAcquisitions } from "../shared/data";
@@ -78,6 +78,13 @@ function Detail({ doc, acquisition: a, live }: { doc: NetworkDocument; acquisiti
     { label: t("fieldLinks"), value: a.link_ids.length ? <ul>{a.link_ids.map((l) => <li key={l}>{linkName(l)}</li>)}</ul> : "—" },
     ...(a.notes ? [{ label: t("fieldNotes"), value: <span className="whitespace-pre-wrap">{a.notes}</span> }] : []),
   ];
+  const more = [
+    ...(canUpdate && !retired ? [{ key: "retire", label: t("retire"), icon: Archive, onSelect: () => setDialog("retire") }] : []),
+    ...(perms.can("registry.acquisitions.delete") && (a.state === "planned" || a.state === "legacy") ? [{ key: "delete", label: t("delete"), icon: Trash2, danger: true, onSelect: () => setDialog("delete") }] : []),
+  ];
+  const legacy = a.method === "legacy-script";
+  const detail = !retired && legacy ? (a.output_detail ? t("legacyWrites", { output: outputLabel(a.output), detail: a.output_detail }) : t("legacyWritesUnknown")) : retired ? undefined : t(`healthDetail_${health}`);
+  const reader = !retired && (isAgentMethod(a.method) || a.method === "gateway");
   return (
     <>
       <PageHeader
@@ -91,34 +98,29 @@ function Detail({ doc, acquisition: a, live }: { doc: NetworkDocument; acquisiti
                   {t("edit")}
                 </Button>
               )}
-              {canUpdate && !retired && (
-                <Button onClick={() => setDialog("retire")}>
-                  <Archive aria-hidden className="size-4" />
-                  {t("retire")}
-                </Button>
-              )}
               {/* The registry deletes only planned or legacy records never retired; others are retired. */}
-              {perms.can("registry.acquisitions.delete") && (a.state === "planned" || a.state === "legacy") && (
-                <Button variant="danger" onClick={() => setDialog("delete")}>
-                  <Trash2 aria-hidden className="size-4" />
-                  {t("delete")}
-                </Button>
+              {more.length > 0 && (
+                <Menu label={t("moreActions")} className={buttonClass("secondary", "md", true)} items={more}>
+                  <EllipsisVertical aria-hidden className="size-4" />
+                </Menu>
               )}
             </>
           ) : undefined
         }
       />
-      <div className="flex flex-col gap-6">
-        <Verdict status={retired ? "unknown" : HEALTH_STATUS[health]} detail={retired ? undefined : t(`healthDetail_${health}`)}>
+      <div className="flex flex-col gap-[var(--d-gap-l)]">
+        <Verdict status={retired ? "unknown" : HEALTH_STATUS[health]} detail={detail}>
           {retired ? t("retiredVerdict") : t(`health_${health}`)}
         </Verdict>
-        <Container title={t("pathTitle")} description={t("pathDescription")}>
+        <Container title={t("pathTitle")}>
           <Chain doc={doc} acquisition={a} live={live} large />
         </Container>
-        <LiveStatus acquisition={a} live={live} />
-        <Container title={t("detailsTitle")}>
-          <KeyValuePairs items={items} />
-        </Container>
+        <div className={reader ? "grid items-start gap-[var(--d-gap-l)] xl:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]" : ""}>
+          <Container title={t("detailsTitle")}>
+            <KeyValuePairs items={items} columns={reader ? 2 : 3} />
+          </Container>
+          {reader && <LiveStatus acquisition={a} live={live} />}
+        </div>
         <ChangeHistory doc={doc} objectType="acquisition" objectId={a.id} />
       </div>
       {dialog === "edit" && <AcquisitionDialog open onClose={() => setDialog(null)} doc={doc} acquisition={a} registerComputer={<RegisterComputerLink />} />}
@@ -147,19 +149,20 @@ function Detail({ doc, acquisition: a, live }: { doc: NetworkDocument; acquisiti
   );
 }
 
+function NoAccess({ title }: { title: string }) {
+  const t = useAcquisitionT();
+  return (
+    <Container title={title}>
+      <p className="text-sm text-fg-muted">{t("liveNoAccess")}</p>
+    </Container>
+  );
+}
+
 /** What the reader itself reports: the agent's heartbeat and components, or the gateway's push and conditions. */
 function LiveStatus({ acquisition: a, live }: { acquisition: Acquisition; live: Live }) {
   const t = useAcquisitionT();
-  if (a.state === "retired") return null;
-  if (a.method === "legacy-script") {
-    return (
-      <Flashbar tone="warn" title={t("legacyTitle")}>
-        {a.output_detail ? t("legacyWrites", { output: outputLabel(a.output), detail: a.output_detail }) : t("legacyWritesUnknown")}
-      </Flashbar>
-    );
-  }
   if (isAgentMethod(a.method)) {
-    if (!live.stations) return <Flashbar tone="info" title={t("liveNoAccess")} />;
+    if (!live.stations) return <NoAccess title={t("agentTitle", { code: a.station_code })} />;
     const st = live.stations.get(a.station_code);
     return (
       <Container title={t("agentTitle", { code: a.station_code })}>
@@ -168,7 +171,7 @@ function LiveStatus({ acquisition: a, live }: { acquisition: Acquisition; live: 
         ) : (
           <div className="flex flex-col gap-4">
             <KeyValuePairs
-              columns={4}
+              columns={2}
               items={[
                 { label: t("agentStatus"), value: <StatusIndicator status={st.status} /> },
                 { label: t("agentLastSeen"), value: neverSeen(st.last_seen) ? t("never") : <When at={st.last_seen} now={live.now} /> },
@@ -196,7 +199,7 @@ function LiveStatus({ acquisition: a, live }: { acquisition: Acquisition; live: 
     );
   }
   if (a.method === "gateway") {
-    if (!live.gateways) return <Flashbar tone="info" title={t("liveNoAccess")} />;
+    if (!live.gateways) return <NoAccess title={t("gatewayTitle")} />;
     const g = gatewayFor(a.station_code, live.gateways);
     return (
       <Container title={t("gatewayTitle")}>
@@ -205,7 +208,7 @@ function LiveStatus({ acquisition: a, live }: { acquisition: Acquisition; live: 
         ) : (
           <div className="flex flex-col gap-4">
             <KeyValuePairs
-              columns={3}
+              columns={2}
               items={[
                 { label: t("gatewayId"), value: <TextLink to={`/gateways/${encodeURIComponent(g.id)}`}>{g.id}</TextLink> },
                 { label: t("agentStatus"), value: <StatusIndicator status={gatewayFresh(g, live.now) ? "online" : "offline"} /> },

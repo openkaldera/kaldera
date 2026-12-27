@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { ArrowLeft, Camera, Maximize, Minimize, Monitor, PanelRightClose, PanelRightOpen } from "lucide-react";
-import { Button, EmptyState, ErrorState, IconButton, Loading, StatusGlyph, useNow, type Freshness } from "@openkaldera/ui";
+import { ArrowLeft, Camera, ChevronDown, Maximize, Minimize, Monitor, PanelRightClose, PanelRightOpen } from "lucide-react";
+import { Button, buttonClass, EmptyState, ErrorState, IconButton, Loading, Menu, StatusGlyph, useNow, type Freshness } from "@openkaldera/ui";
 import { groupByPlace, stillFor, type Cam } from "../cams";
-import { galleryHref, liveHref } from "../links";
+import { liveHref } from "../links";
 import { wallVerdict } from "../model";
 import { isShortcut, readStored, useCams, useStoredFlag, useWide, writeStored } from "../shared/hooks";
 import { Workspace } from "../shared/Workspace";
 import { KIND_ICON } from "../live/CameraList";
-import { useAppPath } from "../shared/ViewSwitch";
+import { useAppPath } from "../shared/path";
 import { useCamerasT } from "../text";
 import { assign, gridOf, LAYOUTS, parseWall, swap, tilePolicy, wallParams, wallQuery, type LayoutId, type WallState } from "./layout";
 import { DRAG_CAM, WallTile } from "./WallTile";
@@ -86,45 +86,32 @@ export function Wall() {
     update({ ...state, tiles: assign(tiles, empty >= 0 ? empty : tiles.length - 1, key) });
   };
 
-  const focusedCam = focus !== null && tiles[focus] ? byKey.get(tiles[focus]!) : undefined;
-  const hrefs = { live: liveHref(focusedCam?.key ?? tiles.find(Boolean) ?? null), wall: "", gallery: galleryHref(focusedCam, cams) };
   const shown = enlarged !== null ? [enlarged] : grid.places.map((_, i) => i);
 
   const toolbar = (
     <>
       <Headline cams={cams} now={now} />
-      <div role="radiogroup" aria-label={t("layout")} className="inline-flex gap-0.5 rounded-md bg-surface-2 p-0.5">
-        {LAYOUTS.map((l) => (
-          <button
-            key={l}
-            type="button"
-            role="radio"
-            aria-checked={l === layout}
-            aria-label={t(`layout_${l === "1+5" ? "focus" : l}`)}
-            title={t(`layout_${l === "1+5" ? "focus" : l}`)}
-            onClick={() => update({ ...state, layout: l, focus: null })}
-            className={`inline-flex h-6.5 min-w-9 items-center justify-center rounded px-2 text-xs tabular-nums focus-visible:relative focus-visible:outline-2 focus-visible:outline-accent ${l === layout ? "bg-chosen font-semibold text-fg" : "text-fg-muted hover:text-fg"}`}
-          >
-            <LayoutGlyph layout={l} />
-            <span className="sr-only sm:not-sr-only sm:ms-1">{LAYOUT_LABEL[l]}</span>
-          </button>
-        ))}
-      </div>
+      <Menu
+        label={`${t("layout")}: ${LAYOUT_LABEL[layout]}`}
+        className={buttonClass("secondary", "sm")}
+        items={LAYOUTS.map((l) => ({ key: l, label: t(`layout_${l === "1+5" ? "focus" : l}`), hint: LAYOUT_LABEL[l], checked: l === layout, onSelect: () => update({ ...state, layout: l, focus: null }) }))}
+      >
+        <LayoutGlyph layout={layout} />
+        {LAYOUT_LABEL[layout]}
+        <ChevronDown aria-hidden className="size-3.5" />
+      </Menu>
       {!kiosk && wide && (
         <IconButton icon={palette ? PanelRightClose : PanelRightOpen} label={palette ? t("hideCameraList") : t("showCameraList")} aria-expanded={palette} onClick={() => setPalette(!palette)} />
       )}
       {!kiosk && (
-        <Button size="sm" onClick={() => navigate({ search: `?${wallParams(params, { ...state, focus: null })}&wall=1` })} className="max-md:hidden">
-          <Monitor aria-hidden className="size-4" />
-          {t("wallDisplay")}
-        </Button>
+        <IconButton icon={Monitor} label={t("wallDisplay")} onClick={() => navigate({ search: `?${wallParams(params, { ...state, focus: null })}&wall=1` })} className="max-md:hidden" />
       )}
       <IconButton icon={fullscreen ? Minimize : Maximize} label={fullscreen ? t("exitFullscreen") : t("fullscreen")} onClick={toggleFullscreen} />
     </>
   );
 
   return (
-    <Workspace title={t("title")} view="wall" hrefs={hrefs} actions={toolbar} kiosk={kiosk}>
+    <Workspace title={t("title")} actions={toolbar} kiosk={kiosk}>
       {data.pending ? (
         <Loading />
       ) : data.error ? (
@@ -135,8 +122,8 @@ export function Wall() {
         <div className="flex min-h-0 flex-1">
           <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-black">
             {enlarged !== null && (
-              <div className="flex items-center gap-2 border-b border-white/10 bg-black px-2 py-1">
-                <Button size="sm" variant="ghost" className="text-white hover:bg-white/10" onClick={() => update({ ...state, focus: null })}>
+              <div className="flex items-center gap-2 bg-surface px-2 py-1">
+                <Button size="sm" variant="ghost" onClick={() => update({ ...state, focus: null })}>
                   <ArrowLeft aria-hidden className="size-4" />
                   {t("backToWall")}
                 </Button>
@@ -187,7 +174,7 @@ function Palette({ cams, onWall, onAdd }: { cams: Cam[]; onWall: Set<string>; on
       <div className="min-h-0 flex-1 overflow-y-auto py-1">
         {groupByPlace(cams).map(([place, list]) => (
           <section key={place} aria-label={place}>
-            <h2 className="px-[min(0.75rem,var(--d-pad))] pb-0.5 pt-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">{place}</h2>
+            <h2 className="px-[min(0.75rem,var(--d-pad))] pb-0.5 pt-2 text-xs font-semibold text-fg-muted">{place}</h2>
             <ul>
               {list.map((c) => {
                 const Icon = KIND_ICON[c.kind];

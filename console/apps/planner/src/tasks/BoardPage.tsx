@@ -1,14 +1,15 @@
 import { clsx } from "clsx";
 import { useMemo, useState, type DragEvent } from "react";
 import { Link, useSearchParams } from "react-router";
-import { CheckSquare, Diamond, Link2, MapPin, Plus } from "lucide-react";
+import { CheckSquare, Diamond, Link2, Plus } from "lucide-react";
 import { useCurrentApp } from "@openkaldera/app-sdk";
-import { Button, IconButton, Select } from "@openkaldera/ui";
+import { Button, IconButton } from "@openkaldera/ui";
 import type { Task } from "../api/schemas";
 import { addDays } from "../model/dates";
 import { TASK_STATUSES, type TaskStatus } from "../model/domain";
 import { checklistProgress, GROUP_ORDER, groupTasks, isOverdue, openBlockers, type GroupBy } from "../model/tasks";
 import { Avatar, AvatarStack, KIND_ICON, PriorityMark, STATUS_ICON, STATUS_TEXT } from "../shared/bits";
+import { DisplayMenu } from "../shared/menus";
 import { TaskLink, useTaskActions, useTaskOrder } from "../shared/taskActions";
 import { dueText, fmt, usePT } from "../shared/text";
 import { useParam } from "../shared/useParam";
@@ -29,7 +30,7 @@ export function BoardPage() {
   const [value, setLane] = useParam("lane");
   const lane = LANES.find((l) => l === value) ?? "none";
   return (
-    <TaskViews view="board" extra={() => <Select width="auto" className="max-w-52" aria-label={t("swimlanes")} value={lane} onChange={(e) => setLane(e.target.value === "none" ? "" : e.target.value)} options={LANES.map((l) => ({ value: l, label: t(`lane_${l}`) }))} />}>
+    <TaskViews view="board" extra={() => <DisplayMenu items={LANES.map((l) => ({ key: l, label: t(`lane_${l}`), checked: lane === l, onSelect: () => setLane(l === "none" ? "" : l) }))} />}>
       {(v) => <Board {...v} lane={lane} />}
     </TaskViews>
   );
@@ -51,7 +52,7 @@ function Board({ tasks, byId, todayDay, planTitle, lane }: TaskViewState & { lan
         const name = groupLabel(t, lane, g.key, { planTitle, nameOf: people.nameOf, station: stations.label });
         return (
           <section key={g.key} aria-label={name}>
-            <h2 className="sticky start-0 top-0 z-[2] flex items-center gap-2 border-b border-line bg-surface-2 px-4 py-1.5 text-xs font-semibold text-fg">
+            <h2 className="sticky start-0 top-0 z-[2] flex items-center gap-2 bg-surface px-4 py-2 text-sm font-semibold text-fg">
               {lane === "assignee" && g.key && <Avatar email={g.key} size="xs" decorative />}
               {name} <span className="font-normal tabular-nums text-fg-muted">{g.tasks.length}</span>
             </h2>
@@ -82,7 +83,7 @@ function Columns({ tasks, byId, todayDay, older = 0, fill = false }: { tasks: Ta
     if (task) setStatus(task, status);
   };
   return (
-    <div className={clsx("grid auto-cols-[minmax(14rem,1fr)] grid-flow-col gap-2 overflow-x-auto p-2 [scrollbar-width:thin] lg:px-4", fill && "lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)]")}>
+    <div className={clsx("grid auto-cols-[minmax(14rem,1fr)] grid-flow-col gap-3 overflow-x-auto p-3 [scrollbar-width:thin] lg:px-4", fill && "lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)]")}>
       {TASK_STATUSES.map((s) => {
         const col = tasks.filter((x) => x.status === s);
         const limit = limits[s] ?? COLUMN_PAGE;
@@ -104,8 +105,8 @@ function Columns({ tasks, byId, todayDay, older = 0, fill = false }: { tasks: Ta
               {hours > 0 && <span title={t("columnHours")} className="ms-auto text-xs tabular-nums text-fg-muted">{t("hoursShort", { hours: fmt.hours(hours) })}</span>}
               {fill && s !== "done" && perms.can("planner.tasks.create") && <IconButton icon={Plus} label={t("addInColumn", { status: t(`status_${s}`) })} className={hours > 0 ? undefined : "ms-auto"} onClick={() => add({ status: s })} />}
             </header>
-            <div className={clsx("px-1.5 pb-1.5", fill && "lg:min-h-0 lg:flex-1 lg:overflow-y-auto [scrollbar-width:thin]")}>
-              <ul className="flex flex-col gap-1.5">
+            <div className={clsx("px-2 pb-2", fill && "lg:min-h-0 lg:flex-1 lg:overflow-y-auto [scrollbar-width:thin]")}>
+              <ul className="flex flex-col gap-2">
                 {col.slice(0, limit).map((task) => (
                   <Card key={task.id} task={task} byId={byId} todayDay={todayDay} canMove={canMove} />
                 ))}
@@ -143,7 +144,7 @@ function Card({ task, byId, todayDay, canMove }: { task: Task; byId: Map<string,
         e.dataTransfer.setData("text/plain", task.id);
         e.dataTransfer.effectAllowed = "move";
       }}
-      className={clsx("relative rounded-lg py-1.5 pe-2.5 ps-1.5", canMove && "cursor-grab active:cursor-grabbing", task.status === "blocked" ? "bg-bad-soft hover:bg-bad-soft-2" : "bg-surface hover:bg-tonal-hover", peek === task.id && "ring-2 ring-accent")}
+      className={clsx("relative rounded-lg py-2 pe-3 ps-2", canMove && "cursor-grab active:cursor-grabbing", "bg-surface hover:bg-surface/60", peek === task.id && "ring-2 ring-accent")}
     >
       <div className="flex items-start gap-1">
         <span className="relative z-[1] inline-flex"><StatusMenu task={task} /></span>
@@ -160,8 +161,7 @@ function Card({ task, byId, todayDay, canMove }: { task: Task; byId: Map<string,
           <span className="sr-only">{t(`kind_${task.kind}`)}</span>
         </span>
         {task.stations.length > 0 && (
-          <span title={task.stations.join(", ")} className="inline-flex items-center gap-1">
-            <MapPin aria-hidden className="size-3" />
+          <span title={task.stations.join(", ")}>
             {task.stations.slice(0, 2).join(", ")}
             {task.stations.length > 2 && ` +${task.stations.length - 2}`}
           </span>

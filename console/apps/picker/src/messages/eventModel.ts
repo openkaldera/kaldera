@@ -18,7 +18,6 @@ export const eventModelMessages = {
     scTakePick: "Take the unassociated pick at the cursor into the event",
 
     ohTitle: "{count, plural, one {Origin history (# origin)} other {Origin history (# origins)}}",
-    ohBody: "Every location of this event, the preferred first. Dashed: the others.",
     ohByRule: "The preferred origin follows the volcano's rule.",
     ohChosenBy: "The preferred origin was chosen by {who}.",
     ohBackToRule: "Return to the rule",
@@ -33,9 +32,7 @@ export const eventModelMessages = {
     ohOrigin: "Origin",
     ohActions: "Actions",
     ohComputed: "Computed",
-    ohLatLon: "Lat, lon",
     ohDepthKm: "Depth (km)",
-    ohVersion: "For version",
     ohOlderVersion: "v{v} (older)",
     ohCurrentVersion: "v{v}",
     ohKind_manual: "Manual",
@@ -53,7 +50,6 @@ export const eventModelMessages = {
 
     dockMomentTensor: "Moment tensor",
     mtTitle: "Moment tensor",
-    mtBody: "Waveform inversions of the preferred origin: the full tensor, its parts and how well it fits the records.",
     mtNoEvent: "No event open",
     mtNoEventBody: "Open or save an event to see and invert its moment tensors.",
     mtNone: "No moment tensor yet.",
@@ -124,7 +120,6 @@ export const eventModelMessages = {
     scTakePick: "Masukkan pick tak terasosiasi di kursor ke kejadian",
 
     ohTitle: "{count, plural, other {Riwayat origin (# origin)}}",
-    ohBody: "Setiap lokasi kejadian ini, yang utama lebih dulu. Putus-putus: yang lain.",
     ohByRule: "Origin utama mengikuti aturan gunung api.",
     ohChosenBy: "Origin utama dipilih oleh {who}.",
     ohBackToRule: "Kembali ke aturan",
@@ -139,9 +134,7 @@ export const eventModelMessages = {
     ohOrigin: "Origin",
     ohActions: "Tindakan",
     ohComputed: "Dihitung",
-    ohLatLon: "Lintang, bujur",
     ohDepthKm: "Kedalaman (km)",
-    ohVersion: "Untuk versi",
     ohOlderVersion: "v{v} (lama)",
     ohCurrentVersion: "v{v}",
     ohKind_manual: "Manual",
@@ -159,7 +152,6 @@ export const eventModelMessages = {
 
     dockMomentTensor: "Tensor momen",
     mtTitle: "Tensor momen",
-    mtBody: "Inversi bentuk gelombang dari origin utama: tensor penuh, komponennya, dan kecocokannya dengan rekaman.",
     mtNoEvent: "Tidak ada kejadian terbuka",
     mtNoEventBody: "Buka atau simpan kejadian untuk melihat dan menginversi tensor momennya.",
     mtNone: "Belum ada tensor momen.",

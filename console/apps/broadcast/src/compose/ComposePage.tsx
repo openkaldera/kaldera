@@ -18,6 +18,7 @@ import { fromAssistantDraft } from "./assistantDraft";
 import { applyTemplate, blankDraft, emptyCap, fromBroadcast, toInput } from "./draft";
 import { MessageStep } from "./MessageStep";
 import { ReviewStep } from "./ReviewStep";
+import { StepBar } from "./StepBar";
 import { SummaryStrip } from "./SummaryStrip";
 
 export type Step = "audience" | "channels" | "message" | "review";
@@ -70,7 +71,7 @@ function Composer({ existing, tz, assistant }: { existing: Broadcast | undefined
   const [id, setId] = useState(existing?.id);
   const [d, setD] = useState<BroadcastInput>(() => (existing ? fromBroadcast(existing) : blankDraft(tz)));
   const [saved, setSaved] = useState(() => JSON.stringify(existing ? toInput(fromBroadcast(existing)) : null));
-  const [step, setStep] = useState<Step>("audience");
+  const [step, setStep] = useState<Step>(() => STEPS.find((s) => s === params.get("step")) ?? "audience");
   const [tried, setTried] = useState(false);
   const seeded = useRef(false);
 
@@ -104,6 +105,7 @@ function Composer({ existing, tz, assistant }: { existing: Broadcast | undefined
   const persist = async (quiet = false): Promise<string | null> => {
     setTried(true);
     if (!d.title.trim()) {
+      setStep("audience");
       notify({ type: "error", header: t("errTitle") });
       return null;
     }
@@ -113,7 +115,7 @@ function Composer({ existing, tz, assistant }: { existing: Broadcast | undefined
       setId(b.id);
       setSaved(JSON.stringify(input));
       if (!quiet) notify({ type: "success", header: t("draftSaved") });
-      if (!id) navigate(`/broadcast/compose/${b.id}`, { replace: true });
+      if (!id) navigate(`/broadcast/compose/${b.id}?step=${step}`, { replace: true });
       return b.id;
     } catch (e) {
       notify({ type: "error", header: errorSummary(e) });
@@ -126,8 +128,8 @@ function Composer({ existing, tz, assistant }: { existing: Broadcast | undefined
   return (
     <>
       <PageHeader
-        title={existing ? t("editBroadcast") : t("composeTitle")}
-        description={t("composeDescription")}
+        title={at > 0 && d.title.trim() ? d.title : existing ? t("editBroadcast") : t("composeTitle")}
+        meta={at > 0 && <PriorityBadge priority={d.priority} size="md" />}
         actions={
           <Button onClick={() => persist()} loading={save.isPending} disabled={!dirty && !!id}>
             <Save aria-hidden className="size-4" />
@@ -145,8 +147,14 @@ function Composer({ existing, tz, assistant }: { existing: Broadcast | undefined
       {existing?.review?.decision === "rejected" && existing.status === "draft" && (
         <p className="mb-4 rounded-lg bg-bad-soft px-4 py-2 text-sm text-fg">{t("returnedNote", { who: existing.review.by, comment: existing.review.comment })}</p>
       )}
-      <section aria-label={t("basics")} className="mb-5 rounded-xl bg-surface">
-        <div className="grid grid-cols-1 gap-x-8 gap-y-4 px-5 py-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <Stepper steps={STEPS.map((s) => ({ id: s, label: t(`step_${s}`) }))} current={step} onSelect={(s) => setStep(s as Step)} />
+      {preview.isError && (
+        <div className="mb-[var(--d-gap)]">
+          <ErrorState error={preview.error} onRetry={() => preview.refetch()} />
+        </div>
+      )}
+      {step === "audience" && (
+        <section aria-label={t("basics")} className="mb-[var(--d-gap)] grid grid-cols-1 gap-x-8 gap-y-4 rounded-xl bg-surface p-[var(--d-pad)] xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <Field label={t("fTitle")} hint={t("fTitleHint")} error={tried && !d.title.trim() ? t("errTitle") : null}>
             <Input value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })} />
           </Field>
@@ -164,11 +172,8 @@ function Composer({ existing, tz, assistant }: { existing: Broadcast | undefined
               {t(`prd_${d.priority}`)}
             </p>
           </fieldset>
-        </div>
-        <SummaryStrip draft={d} preview={preview.data ?? null} loading={preview.isFetching} />
-      </section>
-      <Stepper steps={STEPS.map((s) => ({ id: s, label: t(`step_${s}`) }))} current={step} onSelect={(s) => setStep(s as Step)} />
-      {preview.isError && <ErrorState error={preview.error} onRetry={() => preview.refetch()} />}
+        </section>
+      )}
       {step === "audience" ? (
         <AudienceStep draft={d} onChange={setD} />
       ) : step === "channels" ? (
@@ -176,18 +181,20 @@ function Composer({ existing, tz, assistant }: { existing: Broadcast | undefined
       ) : step === "message" ? (
         <MessageStep draft={d} onChange={setD} />
       ) : (
-        <ReviewStep draft={d} onChange={setD} preview={preview.data ?? null} template={template} persist={persist} existing={existing} dirty={dirty} />
+        <ReviewStep draft={d} onChange={setD} preview={preview.data ?? null} countFailed={preview.isError} template={template} persist={persist} existing={existing} dirty={dirty} onBack={() => setStep(STEPS[at - 1]!)} />
       )}
-      <div className="sticky bottom-0 z-10 mt-5 flex flex-wrap justify-between gap-3 rounded-t-xl border border-b-0 border-line bg-surface px-4 py-3 shadow-float">
-        <Button variant="ghost" disabled={at === 0} onClick={() => setStep(STEPS[at - 1]!)}>
-          {t("back")}
-        </Button>
-        {at < STEPS.length - 1 && (
-          <Button variant="primary" onClick={() => setStep(STEPS[at + 1]!)}>
-            {t("nextStep", { step: t(`step_${STEPS[at + 1]!}`) })}
-          </Button>
-        )}
-      </div>
+      {at < STEPS.length - 1 && (
+        <StepBar
+          onBack={at > 0 ? () => setStep(STEPS[at - 1]!) : undefined}
+          action={
+            <Button variant="primary" onClick={() => setStep(STEPS[at + 1]!)}>
+              {t("nextStep", { step: t(`step_${STEPS[at + 1]!}`) })}
+            </Button>
+          }
+        >
+          <SummaryStrip draft={d} preview={preview.data ?? null} loading={preview.isFetching} />
+        </StepBar>
+      )}
     </>
   );
 }

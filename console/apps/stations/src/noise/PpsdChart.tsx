@@ -141,7 +141,6 @@ export function PpsdChart({ data, height }: { data: NoisePpsd; height: number })
           )}
           {liveD && <path d={liveD} fill="none" stroke="var(--c-warn)" strokeWidth={2} strokeDasharray="5 3" strokeLinejoin="round" />}
           <text x={M.left + iw} y={height - 2} textAnchor="end" fontSize={12} fill="var(--c-fg-muted)">{t("axisPeriod")}</text>
-          <text x={4} y={height - 2} fontSize={12} fill="var(--c-fg-muted)">{t("axisDb")}</text>
           {cursor !== null && <line x1={cx} x2={cx} y1={M.top} y2={M.top + ih} stroke="var(--c-fg)" strokeOpacity={0.7} pointerEvents="none" />}
         </svg>
         {idx !== null && (

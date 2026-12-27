@@ -67,16 +67,17 @@ describe("similarity pages", () => {
     stub([]);
     mount("/similarity", <FamiliesPage />);
     expect(await screen.findByText("You can't see repeating events", undefined, { timeout: 8000 })).toBeTruthy();
-    expect(screen.queryByRole("list", { name: /families/ })).toBeNull();
+    expect(screen.queryByRole("table", { name: /families/ })).toBeNull();
   });
 
-  it("leads with the rate alarms, then a timeline row per family", async () => {
+  it("has one row per family, with its timeline and whether it is speeding up", async () => {
     stub(VIEWER);
     mount("/similarity", <FamiliesPage />);
-    expect(await screen.findByText("Summit VT A is speeding up", undefined, { timeout: 8000 })).toBeTruthy();
-    const rows = screen.getByRole("list", { name: "3 families" });
-    expect(within(rows).getAllByRole("listitem")).toHaveLength(3);
-    expect(within(rows).getByRole("img", { name: /^Summit VT A: 5 events and 3 further detections, mean CC 0\.99/ })).toBeTruthy();
+    const table = await screen.findByRole("table", { name: "3 families" }, { timeout: 8000 });
+    expect(within(table).getAllByRole("rowheader")).toHaveLength(3);
+    const row = within(table).getByRole("link", { name: "Summit VT A" }).closest("tr")!;
+    await waitFor(() => expect(within(row).getByText("speeding up")).toBeTruthy());
+    expect(within(row).getByRole("img", { name: /^Summit VT A: 5 events and 3 further detections, mean CC 0\.99/ })).toBeTruthy();
     expect(screen.getByText(/Single linkage: two events are linked/)).toBeTruthy();
   });
 
@@ -103,7 +104,7 @@ describe("similarity pages", () => {
     stub(VIEWER);
     mount("/similarity/matching", <TemplatesPage />);
     expect(await screen.findByRole("switch", { name: "Family A stack" }, { timeout: 8000 })).toBeTruthy();
-    expect(screen.getByText(/8 found/)).toBeTruthy();
+    expect(within(screen.getByRole("table", { name: "Runs" })).getByRole("cell", { name: "8" })).toBeTruthy();
     cleanup();
     stub(VIEWER);
     mount(`/similarity/runs/${IDS.run}`, <RunPage />, "/similarity/runs/:id");

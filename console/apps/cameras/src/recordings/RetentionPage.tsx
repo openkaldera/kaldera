@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { Archive, Ban, Film, Image, Pencil, Plus, RotateCcw, Star, Trash2 } from "lucide-react";
 import { useNotify } from "@openkaldera/app-sdk";
 import { useNetwork } from "@openkaldera/registry";
 import { useMediaStreams, usePlatformPermissions, type MediaStream } from "@openkaldera/sdk";
-import { Badge, Button, buttonClass, Checkbox, Container, ErrorState, Field, FieldError, IconButton, Input, Loading, MultiSelect, PageHeader, SegmentedControl, Select, tabId, Tabs, Toggle } from "@openkaldera/ui";
+import { Button, Checkbox, Container, ErrorState, Field, FieldError, IconButton, Input, ListFilter, Loading, MultiSelect, PageHeader, Pager, SegmentedControl, Select, tabId, Tabs, textMatches, Toggle, usePaged } from "@openkaldera/ui";
 import { cameraName } from "../model";
 import { fmt } from "../text";
 import { DELETION_STATES, SEVERITIES, useBuffers, useCancelDeletion, useDeletions, useResetOverride, useRetention, useRules, useSaveOverride, useSaveRules, type ClassPolicy, type DeletionState, type Override, type RetentionDefaults, type Rule } from "./api";
@@ -28,18 +28,9 @@ export function RetentionPage() {
   const can = perms.can(MANAGE);
   return (
     <>
-      <PageHeader
-        title={t("retTitle")}
-        description={t("retDescription")}
-        actions={
-          <Link to="../recordings" relative="path" className={buttonClass("secondary")}>
-            <Film aria-hidden className="size-4" />
-            {t("recTitle")}
-          </Link>
-        }
-      />
+      <PageHeader title={t("retTitle")} />
       <Tabs label={t("retTitle")} panelId="retention" value={tab} onChange={setTab} tabs={TABS.map((id) => ({ id, label: t(TAB_LABEL[id]) }))} />
-      <div role="tabpanel" id="retention" aria-labelledby={tabId("retention", tab)} className="mt-5 flex flex-col gap-6">
+      <div role="tabpanel" id="retention" aria-labelledby={tabId("retention", tab)} className="mt-5 flex flex-col gap-[var(--d-gap)]">
         {tab !== "keep" ? null : q.isPending ? (
           <Loading />
         ) : q.isError ? (
@@ -135,6 +126,7 @@ type Row = { sid: string; name: string; station: string; cls: StreamClass; o: Ov
 function Overrides({ defaults, overrides, streams, can }: { defaults: RetentionDefaults; overrides: Override[]; streams: MediaStream[]; can: boolean }) {
   const t = useRecT();
   const [editing, setEditing] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
   const rows: Row[] = useMemo(() => {
     const by = new Map(overrides.map((o) => [o.sid, o]));
     const known = new Set(streams.map((s) => s.sid));
@@ -143,35 +135,40 @@ function Overrides({ defaults, overrides, streams, can }: { defaults: RetentionD
       ...overrides.filter((o) => !known.has(o.sid)).map((o) => ({ sid: o.sid, name: o.sid.replace(/^FDSN:/, ""), station: "", cls: /_V_/.test(o.sid) ? ("clip" as const) : ("still" as const), o })),
     ];
   }, [streams, overrides]);
+  const found = rows.filter((r) => textMatches(query, `${r.name} ${r.station}`));
+  const { rows: shown, pager } = usePaged(found, query);
   const cell = "px-3 py-2 align-top";
   return (
-    <Container title={t("overridesTitle")} description={can ? t("overridesHint") : t("overridesReadOnly")} flush>
+    <Container title={t("overridesTitle")} description={can ? t("overridesHint") : t("overridesReadOnly")} actions={<ListFilter count={rows.length} value={query} onChange={setQuery} />} flush>
       {rows.length === 0 ? (
         <p className="px-[var(--d-pad)] py-4 text-sm text-fg-muted">{t("noCameras")}</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[40rem] text-sm">
-            <caption className="sr-only">{t("overridesTitle")}</caption>
-            <thead className="text-xs text-fg-muted">
-              <tr className="border-b border-line">
-                {(["colCamera", "colClass", "colCold", "colDelete", "colActions"] as const).map((k, i) => (
-                  <th key={k} scope="col" className={`py-2 text-start font-medium ${i === 0 ? "ps-4 pe-3" : "px-3"}`}>
-                    {k === "colActions" ? <span className="sr-only">{t(k)}</span> : t(k)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) =>
-                editing === r.sid ? (
-                  <EditRow key={r.sid} r={r} policy={defaults.classes[r.cls]} onDone={() => setEditing(null)} />
-                ) : (
-                  <ViewRow key={r.sid} r={r} defaults={defaults} can={can} onEdit={() => setEditing(r.sid)} cell={cell} />
-                ),
-              )}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[40rem] text-sm">
+              <caption className="sr-only">{t("overridesTitle")}</caption>
+              <thead className="text-xs text-fg-muted">
+                <tr className="border-b border-line">
+                  {(["colCamera", "colClass", "colCold", "colDelete", "colActions"] as const).map((k, i) => (
+                    <th key={k} scope="col" className={`py-2 text-start font-medium ${i === 0 ? "ps-4 pe-3" : "px-3"}`}>
+                      {k === "colActions" ? <span className="sr-only">{t(k)}</span> : t(k)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((r) =>
+                  editing === r.sid ? (
+                    <EditRow key={r.sid} r={r} policy={defaults.classes[r.cls]} onDone={() => setEditing(null)} />
+                  ) : (
+                    <ViewRow key={r.sid} r={r} defaults={defaults} can={can} onEdit={() => setEditing(r.sid)} cell={cell} />
+                  ),
+                )}
+              </tbody>
+            </table>
+          </div>
+          {found.length > 25 && <Pager {...pager} noun={t("camerasNoun")} />}
+        </>
       )}
     </Container>
   );
@@ -184,8 +181,8 @@ function ViewRow({ r, defaults, can, onEdit, cell }: { r: Row; defaults: Retenti
   const e = effective(defaults, r.o, r.cls);
   const days = (n: number, set: boolean) => (
     <>
-      <span className={set ? "font-medium text-fg" : "text-fg"}>{n > 0 ? t("days", { count: n }) : t("never")}</span>
-      <p className="text-xs text-fg-muted">{set ? t("overridden") : t("classDefault")}</p>
+      <span className={set ? "font-medium text-fg" : "text-fg-muted"}>{n > 0 ? t("days", { count: n }) : t("never")}</span>
+      {set && <p className="text-xs text-fg-muted">{t("overridden")}</p>}
     </>
   );
   return (
@@ -452,6 +449,7 @@ function Deletions({ streams, can }: { streams: MediaStream[]; can: boolean }) {
   const names = useMemo(() => new Map(streams.map((s) => [s.sid, cameraName(s)])), [streams]);
   const list = q.data ?? [];
   const total = list.reduce((n, d) => n + d.size, 0);
+  const { rows, pager } = usePaged(list, state);
   const cell = "px-3 py-2 align-top";
   return (
     <Container
@@ -474,14 +472,14 @@ function Deletions({ streams, can }: { streams: MediaStream[]; can: boolean }) {
               <thead className="text-xs text-fg-muted">
                 <tr className="border-b border-line">
                   {(["colDue", "colCamera", "colSize", "colClass", "colAction", "colState", "colActions"] as const).map((k, i) => (
-                    <th key={k} scope="col" className={`py-2 text-start font-medium ${i === 0 ? "ps-4 pe-3" : "px-3"}`}>
+                    <th key={k} scope="col" className={`py-2 font-medium ${k === "colSize" ? "text-end" : "text-start"} ${i === 0 ? "ps-4 pe-3" : "px-3"}`}>
                       {k === "colActions" ? <span className="sr-only">{t(k)}</span> : t(k)}
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {list.map((d) => {
+                {rows.map((d) => {
                   const Icon = ACTION_ICON[d.action];
                   const name = names.get(d.sid) ?? d.sid.replace(/^FDSN:/, "");
                   return (
@@ -496,7 +494,7 @@ function Deletions({ streams, can }: { streams: MediaStream[]; can: boolean }) {
                           {t("recordedAt", { time: fmt.dateTime(d.start) })}
                         </p>
                       </td>
-                      <td className={`${cell} tabular-nums`}>{fmt.bytes(d.size)}</td>
+                      <td className={`${cell} text-end tabular-nums`}>{fmt.bytes(d.size)}</td>
                       <td className={cell}>{t(`class_${d.class}`)}</td>
                       <td className={cell}>
                         <span className="inline-flex items-center gap-1.5">
@@ -505,7 +503,7 @@ function Deletions({ streams, can }: { streams: MediaStream[]; can: boolean }) {
                         </span>
                       </td>
                       <td className={cell}>
-                        <Badge tone={d.state === "pending" ? "warn" : d.state === "done" ? "neutral" : "info"}>{t(`del_${d.state}`)}</Badge>
+                        {t(`del_${d.state}`)}
                         {(d.by || d.reason) && <p className="max-w-56 text-xs text-fg-muted">{[who(d.by), d.reason].filter(Boolean).join(" · ")}</p>}
                       </td>
                       <td className={`${cell} pe-4 text-end`}>
@@ -528,6 +526,7 @@ function Deletions({ streams, can }: { streams: MediaStream[]; can: boolean }) {
               </tbody>
             </table>
           </div>
+          {list.length > 25 && <Pager {...pager} noun={t("deletionsNoun")} />}
           <p className="border-t border-line px-4 py-2 text-xs text-fg-muted">{t("deletionsTotal", { count: list.length, bytes: fmt.bytes(total) })}</p>
         </>
       )}

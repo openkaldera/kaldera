@@ -20,14 +20,18 @@ export function AddData({ spec, targets, names, can, onAdd }: { spec: Spec; targ
     const list = (targets.get(s.id)?.targets ?? []).map((x, slot) => ({ ...x, slot, name: names.name({ source: s.id, target: x.id }) }));
     return { s, list: q.trim() ? list.filter((x) => textMatches(q, `${t(`group_${s.group}`)} ${t(s.label)} ${x.name}`)) : list, state: targets.get(s.id) };
   });
-  const groups = GROUPS.map((g) => ({ g, rows: found.filter((f) => f.s.group === g && (!q.trim() || f.list.length > 0)) })).filter((x) => x.rows.length);
+  const groups = GROUPS.map((g) => {
+    const mine = found.filter((f) => f.s.group === g);
+    const absent = (f: (typeof mine)[number]) => f.list.length === 0 && !f.state?.pending && !f.state?.error;
+    return { g, rows: mine.filter((f) => (q.trim() ? f.list.length > 0 : !absent(f))), absent: q.trim() ? [] : mine.filter(absent) };
+  }).filter((x) => x.rows.length || x.absent.length);
   const add = (s: Source, x: { id: string; slot: number }) => onAdd({ source: s.id, target: x.id, slot: x.slot, style: s.style, scale: s.scale });
   return (
     <div className="flex flex-col gap-3">
       <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label={t("searchData")} placeholder={t("searchData")} />
       {full && <p className="text-xs text-warn">{t("boardFull", { n: MAX_LANES })}</p>}
       {groups.length === 0 && <p className="text-sm text-fg-muted">{t("nothingFound")}</p>}
-      {groups.map(({ g, rows }) => (
+      {groups.map(({ g, rows, absent }) => (
         <section key={g} aria-labelledby={`correlate-${g}`}>
           <h2 id={`correlate-${g}`} className="mb-1 text-xs font-semibold text-fg-muted">
             {t(`group_${g}`)}
@@ -38,9 +42,9 @@ export function AddData({ spec, targets, names, can, onAdd }: { spec: Spec; targ
               const shown = more ? list.slice(0, SHOWN) : list;
               const single = list.length === 1 && list[0]!.id === "";
               return (
-                <li key={s.id} className="border-b border-line py-1.5 last:border-b-0">
+                <li key={s.id} className="py-1.5">
                   {!single && s.id !== "scalar" && <div className="text-sm font-medium text-fg">{t(s.label)}</div>}
-                  {list.length === 0 && <p className="text-xs text-fg-muted">{state?.pending ? t("loading") : state?.error ? t("sourceFailed") : t("notHere")}</p>}
+                  {list.length === 0 && <p className="text-xs text-fg-muted">{state?.pending ? t("loading") : t("sourceFailed")}</p>}
                   <ul className={single || s.id === "scalar" ? "flex flex-col gap-1" : "mt-1 flex flex-wrap gap-1"}>
                     {shown.map((x) => {
                       const has = on.has(`${s.id} ${x.id}`);
@@ -73,6 +77,7 @@ export function AddData({ spec, targets, names, can, onAdd }: { spec: Spec; targ
               );
             })}
           </ul>
+          {absent.length > 0 && <p className="text-xs text-fg-muted">{t("notHereList", { names: absent.map((f) => t(f.s.label)).join(", ") })}</p>}
         </section>
       ))}
     </div>

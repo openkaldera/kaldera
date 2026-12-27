@@ -6,16 +6,16 @@
 import { useMemo, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { useObservations } from "@openkaldera/sdk";
-import { Button, ChartStack, EmptyState, ErrorState, Loading, Select, type StackedChart } from "@openkaldera/ui";
+import { ChartStack, EmptyState, ErrorState, FigureButton, IconButton, Loading, SegmentedControl, Select, type StackedChart } from "@openkaldera/ui";
 import { useEvents, useTilt, useTiltStations } from "../api/client";
 import type { TiltSeries, TiltStation } from "../api/schemas";
 import { marksFor } from "../gnss/GnssPage";
 import { clearSpot } from "../model/clearSpot";
 import { extent, valueTicks } from "../model/ticks";
 import { day, pm, plain, signed } from "../shared/format";
-import { DfmWorkspace, ExportMenu, RangeControl, Segmented, useDT } from "../shared/frame";
-import { downloadCsv, downloadPng, downloadSvg, figure } from "../shared/exportFigure";
-import { TimePanels, type Panel } from "../shared/TimePanels";
+import { DfmWorkspace, ExportMenu, RangeControl, useDT } from "../shared/frame";
+import { downloadCsv } from "../shared/csv";
+import { panelHeightFor, TimePanels, type Panel } from "../shared/TimePanels";
 import { useWorkspace } from "../shared/useWorkspace";
 
 type Axes = "radial" | "xy";
@@ -49,23 +49,14 @@ export function TiltPage() {
     <ExportMenu
       items={[
         { label: t("exportSeriesCsv"), disabled: !q.data, run: () => q.data && downloadCsv(`tilt-${q.data.station}.csv`, [["date", "station", "x_urad", "y_urad", "east_urad", "north_urad", "radial_urad", "tangential_urad", "temperature_c"], ...q.data.t.map((tm, i) => [tm.slice(0, 10), q.data!.station, q.data!.x[i], q.data!.y[i], q.data!.east[i], q.data!.north[i], q.data!.radial[i], q.data!.tangential[i], q.data!.temperature[i]])]) },
-        { label: t("exportFigureSvg"), run: () => { const f = figure("tilt"); if (f) downloadSvg(`tilt-${station?.station}.svg`, f); } },
-        { label: t("exportFigurePng"), run: () => { const f = figure("tilt"); if (f) downloadPng(`tilt-${station?.station}.png`, f); } },
-        { label: t("exportHodogramSvg"), run: () => { const f = figure("hodogram"); if (f) downloadSvg(`tilt-vector-${station?.station}.svg`, f); } },
       ]}
     />
   );
 
-  const toolbar = (
+  const controls = (
     <>
       <RangeControl />
-      {st.data && st.data.length > 0 && (
-        <label className="flex min-w-0 flex-col gap-1.5">
-          <span className="text-xs font-medium text-fg">{t("tiltStation")}</span>
-          <Select width="auto" className="h-8" value={station?.station ?? ""} options={st.data.map((s) => ({ value: s.station, label: s.station }))} onChange={(e) => ws.set({ station: e.target.value })} />
-        </label>
-      )}
-      <Segmented label={t("tiltAxes")} value={axes} options={[{ id: "radial", label: t("axesRadial") }, { id: "xy", label: t("axesXy") }]} onChange={(v) => ws.set({ axes: v === "radial" ? "" : v })} />
+      {st.data && st.data.length > 0 && <Select width="auto" aria-label={t("tiltStation")} value={station?.station ?? ""} options={st.data.map((s) => ({ value: s.station, label: s.station }))} onChange={(e) => ws.set({ station: e.target.value })} />}
     </>
   );
 
@@ -75,15 +66,16 @@ export function TiltPage() {
     weight: 2,
     minHeight: 260,
     fallback: 480,
+    actions: <SegmentedControl size="xs" label={t("tiltAxes")} value={axes} options={[{ value: "radial", label: t("axesRadial") }, { value: "xy", label: t("axesXy") }]} onChange={(v) => ws.set({ axes: v === "radial" ? "" : v })} />,
     footer: t("tiltChartHint", { coefficient: plain(station.temperature_coefficient, 2) }),
     render: (h) =>
       q.isError ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !q.data ? <Loading label={t("loading")} /> : q.data.t.length === 0 ? <EmptyState title={t("noData")} description={t("noSolutionsHint")} /> : (
-        <TimePanels title={t("tiltChartTitle", { station: station.station })} figureId="tilt" panels={panels} marks={marksFor(events.data, [station.station])} start={start} end={end} onZoom={ws.setSpan} digits={2} panelHeight={panelHeight(h, panels.length)} />
+        <TimePanels title={t("tiltChartTitle", { station: station.station })} panels={panels} marks={marksFor(events.data, [station.station])} start={start} end={end} onZoom={ws.setSpan} digits={2} panelHeight={panelHeightFor(h, panels.length)} />
       ),
   };
 
   return (
-    <DfmWorkspace title={t("navTilt")} about={{ question: t("tiltQuestion"), body: t("tiltDescription") }} actions={exports} toolbar={toolbar} busy={q.isFetching}>
+    <DfmWorkspace title={t("navTilt")} about={{ question: t("tiltQuestion"), body: t("tiltDescription") }} actions={exports} controls={controls} busy={q.isFetching}>
       {st.isPending ? (
         <Loading label={t("loading")} />
       ) : st.isError ? (
@@ -91,25 +83,29 @@ export function TiltPage() {
       ) : !station ? (
         <EmptyState title={t("noTilt")} description={t("noTiltHint")} />
       ) : (
-        <div className="flex min-w-0 flex-col gap-[var(--d-gap-s)] lg:h-full lg:flex-row lg:gap-0">
+        <div className="flex min-w-0 flex-col gap-[var(--d-gap-s)] lg:min-h-0 lg:flex-1 lg:flex-row lg:gap-0">
           {station.live ? <WithLive key={station.station} station={station} daily={daily!} /> : <ChartStack charts={[daily!]} enlarged={null} onEnlarge={() => undefined} />}
-          <aside aria-label={t("tiltRateTitle")} className="flex shrink-0 flex-col gap-[var(--d-gap-l)] rounded-xl bg-surface p-[min(1rem,var(--d-pad))] lg:w-[22rem] lg:overflow-y-auto lg:rounded-none lg:border-s lg:border-line">
+          <aside aria-label={t("tiltRateTitle")} className="flex shrink-0 flex-col gap-[var(--d-gap-l)] rounded-xl bg-surface p-[min(1rem,var(--d-pad))] lg:w-[20rem] lg:overflow-y-auto lg:rounded-none lg:border-s lg:border-line">
             <section>
               <h2 className="text-sm font-semibold text-fg">{t("tiltRateTitle")}</h2>
               {q.data ? (
                 <>
-                  <p className="mt-1 text-2xl font-semibold tabular-nums text-fg">{pm(q.data.radial_rate, q.data.radial_rate_sigma, 3)}</p>
-                  <p className="text-xs text-fg-muted">{t("tiltRateUnit")}</p>
-                  <p className="mt-2 text-sm text-fg-muted">{q.data.radial_rate > 2 * q.data.radial_rate_sigma ? t("tiltAway") : q.data.radial_rate < -2 * q.data.radial_rate_sigma ? t("tiltTowards") : t("tiltSteady")}</p>
+                  <p className="mt-1">
+                    <span className="type-figure text-2xl text-fg">{pm(q.data.radial_rate, q.data.radial_rate_sigma, 3)}</span>
+                    <span className="text-sm text-fg-muted"> {t("unitUradDay")}</span>
+                  </p>
+                  <p className="mt-1 text-sm text-fg-muted">{q.data.radial_rate > 2 * q.data.radial_rate_sigma ? t("tiltAway") : q.data.radial_rate < -2 * q.data.radial_rate_sigma ? t("tiltTowards") : t("tiltSteady")}</p>
                 </>
               ) : (
                 <Loading label={t("loading")} />
               )}
             </section>
             <section>
-              <h2 className="text-sm font-semibold text-fg">{t("hodogramTitle")}</h2>
-              <p className="mb-2 text-xs text-fg-muted">{t("hodogramHint")}</p>
-              {q.data && q.data.t.length > 1 ? <Hodogram d={q.data} station={station} /> : <Loading label={t("loading")} />}
+              <header className="mb-1 flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-fg">{t("hodogramTitle")}</h2>
+                <div data-figure-actions><FigureButton title={t("hodogramTitle")} /></div>
+              </header>
+              {!q.data ? <Loading label={t("loading")} /> : q.data.t.length > 1 ? <Hodogram d={q.data} station={station} /> : <p className="text-sm text-fg-muted">{t("noData")}</p>}
             </section>
           </aside>
         </div>
@@ -117,9 +113,6 @@ export function TiltPage() {
     </DfmWorkspace>
   );
 }
-
-/** Each panel's height when `n` of them, their gaps, the time axis and the legend line share `h` pixels. */
-const panelHeight = (h: number, n: number) => Math.max(56, Math.floor((h - 66 - (n - 1) * 10) / Math.max(1, n)));
 
 /** The tilt vector's path over the window, east against north, faint at the start and solid at the end. */
 function Hodogram({ d, station }: { d: TiltSeries; station: TiltStation }) {
@@ -144,12 +137,12 @@ function Hodogram({ d, station }: { d: TiltSeries; station: TiltStation }) {
   const at = clearSpot({ x: tipX, y: tipY }, away.length * 5.4, 11, [...line, ...d.east.map((e, i) => ({ x: s(e), y: sy(d.north[i]!) }))], [m + 3, m + 3, size - m - 3, size - m - 3]);
   return (
     <figure>
-      <svg data-figure="hodogram" role="img" aria-label={t("hodogramLabel", { station: station.station, from: day(d.t[0]!), to: day(d.t[n - 1]!), e: signed(d.east[n - 1]! - d.east[0]!, 2), n: signed(d.north[n - 1]! - d.north[0]!, 2) })} viewBox={`0 0 ${size} ${size}`} className="mx-auto block w-full max-w-sm font-sans">
-        <rect x={m} y={m} width={size - 2 * m} height={size - 2 * m} fill="var(--c-surface)" stroke="var(--c-line)" />
+      <svg role="img" aria-label={t("hodogramLabel", { station: station.station, from: day(d.t[0]!), to: day(d.t[n - 1]!), e: signed(d.east[n - 1]! - d.east[0]!, 2), n: signed(d.north[n - 1]! - d.north[0]!, 2) })} viewBox={`0 0 ${size} ${size}`} className="mx-auto block w-full max-w-sm font-sans">
+        <rect x={m} y={m} width={size - 2 * m} height={size - 2 * m} fill="var(--c-surface)" />
         {ticks.map((v) => (
           <g key={v}>
-            <line x1={s(v)} x2={s(v)} y1={m} y2={size - m} stroke="var(--c-line)" strokeDasharray={v === 0 ? undefined : "2 3"} />
-            <line x1={m} x2={size - m} y1={sy(v)} y2={sy(v)} stroke="var(--c-line)" strokeDasharray={v === 0 ? undefined : "2 3"} />
+            <line x1={s(v)} x2={s(v)} y1={m} y2={size - m} stroke="var(--c-line)" strokeWidth={v === 0 ? 1.5 : 1} />
+            <line x1={m} x2={size - m} y1={sy(v)} y2={sy(v)} stroke="var(--c-line)" strokeWidth={v === 0 ? 1.5 : 1} />
             <text x={s(v)} y={size - m + 14} textAnchor="middle" fontSize={10} fill="var(--c-fg-muted)">{plain(v, 1)}</text>
             <text x={m - 4} y={sy(v) + 3} textAnchor="end" fontSize={10} fill="var(--c-fg-muted)">{plain(v, 1)}</text>
           </g>
@@ -186,23 +179,21 @@ function WithLive({ station, daily }: { station: TiltStation; daily: StackedChar
     label: t(i ? "tiltY" : "tiltX"),
     unit: t("unitUrad"),
     series: [{ id: i ? "y" : "x", label: t(i ? "tiltY" : "tiltX"), color: i ? "var(--dfm-s3)" : "var(--dfm-s1)", t: (q.data?.items ?? []).map((o) => Date.parse(o.time)), y: (q.data?.items ?? []).map((o) => o.value), style: "line" as const }],
-  }));
-  const empty = !x.isPending && !y.isPending && !x.data?.items.length && !y.data?.items.length;
+  })).filter((p) => p.series[0]!.t.length > 0);
+  const failed = x.isError ? x : y.isError ? y : null;
+  const pending = x.isPending || y.isPending;
+  const empty = !failed && !pending && panels.length === 0;
   const live: StackedChart = {
     id: "live",
     title: t("liveTitle", { station: station.station }),
-    minHeight: 170,
-    fallback: 280,
-    actions: (
-      <Button size="sm" variant="ghost" onClick={() => setTo(Math.floor(Date.now() / 60_000) * 60_000)} loading={x.isFetching || y.isFetching}>
-        <RefreshCw aria-hidden className="size-4" />
-        {t("refresh")}
-      </Button>
-    ),
-    footer: t("liveHint", { hours: LIVE_HOURS, x: station.live!.x, y: station.live!.y }),
+    weight: empty ? 0 : 1,
+    minHeight: empty ? 56 : 200,
+    fallback: 300,
+    actions: <IconButton icon={RefreshCw} label={t("refresh")} onClick={() => setTo(Math.floor(Date.now() / 60_000) * 60_000)} loading={x.isFetching || y.isFetching} />,
+    footer: empty ? undefined : t("liveHint", { hours: LIVE_HOURS }),
     render: (h) =>
-      x.isError ? <ErrorState error={x.error} onRetry={() => x.refetch()} /> : x.isPending ? <Loading label={t("loading")} /> : empty ? <EmptyState title={t("liveNone")} description={t("liveNoneHint")} /> : (
-        <TimePanels title={t("liveTitle", { station: station.station })} figureId="tilt-live" panels={panels} start={to - LIVE_HOURS * 3_600_000} end={to} digits={2} panelHeight={panelHeight(h, panels.length)} />
+      failed ? <ErrorState error={failed.error} onRetry={() => failed.refetch()} /> : pending ? <Loading label={t("loading")} /> : empty ? <p className="pt-1 text-sm text-fg-muted">{t("liveNone", { hours: LIVE_HOURS })}</p> : (
+        <TimePanels title={t("liveTitle", { station: station.station })} panels={panels} start={to - LIVE_HOURS * 3_600_000} end={to} digits={2} panelHeight={panelHeightFor(h, panels.length)} />
       ),
   };
   return <ChartStack charts={[daily, live]} enlarged={enlarged} onEnlarge={setEnlarged} />;

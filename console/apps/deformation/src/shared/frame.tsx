@@ -1,30 +1,34 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import { Download } from "lucide-react";
 import { inputZone, useShell, useT } from "@openkaldera/app-sdk";
 import { usePlatformPermissions } from "@openkaldera/sdk";
-import { AboutButton, Button, fieldClass, FigureButton, GuideButton, MultiSelect, type PageAbout, PageHeader, SegmentedControl, Select, useSideNavigationShown } from "@openkaldera/ui";
+import { Button, buttonClass, fieldClass, Menu, MultiSelect, type PageAbout, PageHeader, SegmentedControl, Select, useSideNavigationShown, Workspace } from "@openkaldera/ui";
 import { REFERENCE_GLOBAL, type Station } from "../api/schemas";
 import { PRESETS, type Preset } from "../model/range";
 import { deformationMessages } from "../messages";
-import { day, isoDay } from "./format";
+import { isoDay } from "./format";
 import { useWorkspace } from "./useWorkspace";
 
 export const DFM_PERMISSIONS = ["deformation.solutions.read", "deformation.annotations.update", "deformation.surveys.record", "deformation.models.run", "deformation.models.prefer"] as const;
 export const useDfmPermissions = () => usePlatformPermissions(DFM_PERMISSIONS);
 export const useDT = () => useT(deformationMessages);
 
-/** Every page: one question in the header, the shared toolbar, then the answer. */
-export function DfmPage({ title, description, actions, toolbar, children }: { title: string; description?: string; actions?: ReactNode; toolbar?: ReactNode; children: ReactNode }) {
+/** A page that scrolls: the title with the window and the actions on one line, then the answer. */
+export function DfmPage({ title, meta, controls, actions, children }: { title: string; meta?: ReactNode; controls?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   const t = useDT();
   return (
     <>
-      <PageHeader title={title} description={description} actions={actions} />
-      {toolbar && (
-        <div role="group" aria-label={t("viewControls")} className="mb-[min(1.25rem,var(--d-gap-l))] flex flex-wrap items-end gap-x-[var(--d-gap)] gap-y-[var(--d-gap-s)] rounded-xl bg-surface px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))]">
-          {toolbar}
-        </div>
-      )}
+      <PageHeader
+        title={title}
+        meta={meta}
+        actions={
+          <>
+            {controls && <div role="group" aria-label={t("viewControls")} className="flex min-w-0 flex-wrap items-center gap-2">{controls}</div>}
+            {actions}
+          </>
+        }
+      />
       {children}
     </>
   );
@@ -76,41 +80,18 @@ export function ViewSwitcher() {
   );
 }
 
-/**
- * A full-viewport analysis view: a compact bar with the title, the views and the actions, the controls under it, and
- * the body taking the rest of the height on large screens (stacked and scrolling on small ones).
- */
-export function DfmWorkspace({ title, about, actions, toolbar, busy, children }: { title: string; about?: PageAbout; actions?: ReactNode; toolbar?: ReactNode; busy?: boolean; children: ReactNode }) {
+/** A full-viewport analysis view: one bar with the title, the controls and the actions, and the body under it. */
+export function DfmWorkspace({ title, about, actions, controls, busy, children }: { title: string; about?: PageAbout; actions?: ReactNode; controls?: ReactNode; busy?: boolean; children: ReactNode }) {
   const t = useDT();
-  const body = useRef<HTMLDivElement>(null);
   return (
-    <div className="flex flex-col gap-[var(--d-gap-s)] lg:h-[calc(100dvh-3rem)] lg:gap-0">
-      <header className="flex flex-wrap items-center gap-x-[var(--d-gap)] gap-y-2 lg:border-b lg:border-line lg:bg-surface lg:px-[min(1rem,var(--d-pad))] lg:py-2">
-        <div className="flex items-center gap-1">
-          <h1 className="text-lg font-semibold text-fg">{title}</h1>
-          {about && <AboutButton {...about} />}
-        </div>
-        <ViewSwitcher />
-        <div className="ms-auto flex flex-wrap items-center gap-2">
-          {actions}
-          <FigureButton target={body} title={title} />
-          <GuideButton />
-        </div>
-      </header>
-      {toolbar && (
-        <div role="group" aria-label={t("viewControls")} className="flex flex-wrap items-end gap-x-[var(--d-gap)] gap-y-[var(--d-gap-s)] rounded-xl bg-surface px-[min(1rem,var(--d-pad))] py-[min(0.75rem,var(--d-pad))] lg:rounded-none lg:border-b lg:border-line lg:py-2">
-          {toolbar}
+    <Workspace title={title} about={about} actions={actions} controls={<><ViewSwitcher />{controls}</>}>
+      {busy && (
+        <div role="progressbar" aria-label={t("loading")} className="absolute inset-x-0 top-0 z-10 h-0.5 overflow-hidden bg-accent-soft">
+          <div className="h-full w-1/3 animate-pulse bg-accent" />
         </div>
       )}
-      <div ref={body} data-flush="lg" className="relative min-h-0 lg:flex-1">
-        {busy && (
-          <div role="progressbar" aria-label={t("loading")} className="absolute inset-x-0 top-0 z-10 h-0.5 overflow-hidden bg-accent-soft">
-            <div className="h-full w-1/3 animate-pulse bg-accent" />
-          </div>
-        )}
-        {children}
-      </div>
-    </div>
+      {children}
+    </Workspace>
   );
 }
 
@@ -119,7 +100,6 @@ const PRESET_KEY: Record<Preset, "range30d" | "range90d" | "range180d" | "range1
 /** The shared window: presets ending now, or two days. Zooming a chart sets the days. */
 export function RangeControl() {
   const t = useDT();
-  const id = useId();
   const ws = useWorkspace();
   const { range } = ws;
   const [custom, setCustom] = useState(range.preset === null);
@@ -130,31 +110,27 @@ export function RangeControl() {
     const b = Date.parse(`${tt}T00:00:00Z`) + 86_400_000;
     if (Number.isFinite(a) && Number.isFinite(b) && b - a >= 7 * 86_400_000) ws.setSpan(a, b);
   };
+  const preset = custom ? null : range.preset;
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <span id={id} className="text-xs font-medium text-fg">{t("window")}</span>
-      <div className="flex flex-wrap items-center gap-2">
-        <SegmentedControl
-          labelledBy={id}
-          value={custom || range.preset === null ? "custom" : range.preset}
-          onChange={(v) => {
-            if (v === "custom") return setCustom(true);
-            setCustom(false);
-            ws.setPreset(v);
-          }}
-          options={[...PRESETS.map((p) => ({ value: p, label: t(PRESET_KEY[p]) })), { value: "custom" as const, label: t("rangeCustom") }]}
-        />
-        {custom || range.preset === null ? (
-          <span className="inline-flex flex-wrap items-center gap-1.5 text-sm">
-            <input type="date" aria-label={inputZone("UTC").label(t("rangeFrom"))} title={inputZone("UTC").label(t("rangeFrom"))} value={from} max={to} onChange={(e) => apply(e.target.value, to)} className={`${fieldClass} w-auto`} />
-            <span aria-hidden>–</span>
-            <input type="date" aria-label={inputZone("UTC").label(t("rangeTo"))} title={inputZone("UTC").label(t("rangeTo"))} value={to} min={from} max={isoDay(Date.now())} onChange={(e) => apply(from, e.target.value)} className={`${fieldClass} w-auto`} />
-          </span>
-        ) : (
-          <span className="text-sm tabular-nums text-fg-muted">{t("rangeSpan", { from: day(range.from), to: day(Date.parse(range.to) - 1) })}</span>
-        )}
-      </div>
-    </div>
+    <>
+      <SegmentedControl
+        label={t("window")}
+        value={preset ?? "custom"}
+        onChange={(v) => {
+          if (v === "custom") return setCustom(true);
+          setCustom(false);
+          ws.setPreset(v);
+        }}
+        options={[...PRESETS.map((p) => ({ value: p, label: t(PRESET_KEY[p]) })), { value: "custom" as const, label: t("rangeCustom") }]}
+      />
+      {!preset && (
+        <span className="inline-flex flex-wrap items-center gap-1.5 text-sm">
+          <input type="date" aria-label={inputZone("UTC").label(t("rangeFrom"))} title={inputZone("UTC").label(t("rangeFrom"))} value={from} max={to} onChange={(e) => apply(e.target.value, to)} className={`${fieldClass} w-auto`} />
+          <span aria-hidden>–</span>
+          <input type="date" aria-label={inputZone("UTC").label(t("rangeTo"))} title={inputZone("UTC").label(t("rangeTo"))} value={to} min={from} max={isoDay(Date.now())} onChange={(e) => apply(from, e.target.value)} className={`${fieldClass} w-auto`} />
+        </span>
+      )}
+    </>
   );
 }
 
@@ -167,88 +143,30 @@ export function ReferenceControl({ stations }: { stations: Station[] }) {
     ...stations.filter((s) => s.role !== "reference").map((s) => ({ value: s.code, label: t("refFixed", { station: s.code }) })),
     { value: REFERENCE_GLOBAL, label: t("refGlobal") },
   ];
-  return (
-    <label className="flex min-w-0 flex-col gap-1.5">
-      <span className="text-xs font-medium text-fg">{t("reference")}</span>
-      <Select width="auto" options={options} value={ws.reference} onChange={(e) => ws.setReference(e.target.value)} />
-    </label>
-  );
+  return <Select width="auto" aria-label={t("reference")} options={options} value={ws.reference} onChange={(e) => ws.setReference(e.target.value)} />;
 }
 
 /** Station toggles for comparing: at most `max` on at once, each in its fixed colour. */
 export function StationPicker({ label, stations, selected, onChange, max, colorOf }: { label: string; stations: string[]; selected: string[]; onChange: (s: string[]) => void; max: number; colorOf?: (s: string) => string | undefined }) {
-  return (
-    <div className="flex w-56 min-w-0 flex-col gap-1.5">
-      <span aria-hidden className="text-xs font-medium text-fg">{label}</span>
-      <MultiSelect label={label} options={stations.map((s) => ({ value: s, label: s, color: colorOf?.(s) }))} value={selected} onChange={onChange} max={max} min={1} />
-    </div>
-  );
+  return <MultiSelect label={label} width="auto" className="max-w-44!" options={stations.map((s) => ({ value: s, label: s, color: colorOf?.(s) }))} value={selected} onChange={onChange} max={max} min={1} />;
 }
 
 export type ExportItem = { label: string; run: () => void; disabled?: boolean };
 
-/** One button for every way to take the page's content away: data as CSV, the figure as SVG or PNG. */
+/** The page's data as CSV: a button for one file, a menu for several. */
 export function ExportMenu({ items }: { items: ExportItem[] }) {
   const t = useDT();
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const menuId = useId();
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !box.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", close);
-    box.current?.querySelector<HTMLButtonElement>("[role=menuitem]")?.focus();
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, [open]);
-  return (
-    <div ref={box} className="relative">
-      <Button size="sm" variant="secondary" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? menuId : undefined} onClick={() => setOpen((v) => !v)}>
-        <Download aria-hidden className="size-4" />
-        {t("export")}
-      </Button>
-      {open && (
-        <div id={menuId} role="menu" aria-label={t("export")} className="absolute end-0 top-9 z-20 min-w-48 rounded-lg border border-line bg-surface p-1 shadow-float">
-          {items.map((it) => (
-            <button
-              key={it.label}
-              type="button"
-              role="menuitem"
-              disabled={it.disabled}
-              onClick={() => {
-                setOpen(false);
-                it.run();
-              }}
-              onKeyDown={(e) => {
-                if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-                e.preventDefault();
-                const all = [...(box.current?.querySelectorAll<HTMLButtonElement>("[role=menuitem]") ?? [])];
-                const i = all.indexOf(e.currentTarget);
-                all[(i + (e.key === "ArrowDown" ? 1 : all.length - 1)) % all.length]?.focus();
-              }}
-              className="block w-full rounded-md px-[min(0.75rem,var(--d-pad))] py-1.5 text-start text-sm text-fg hover:bg-surface-2 focus:bg-surface-2 focus:outline-none disabled:opacity-50"
-            >
-              {it.label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+  const face = (
+    <>
+      <Download aria-hidden className="size-4" />
+      {t("export")}
+    </>
   );
-}
-
-/** A labelled switch-like choice between a few options, as pressed buttons. */
-export function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { id: T; label: string }[]; onChange: (v: T) => void }) {
-  const id = useId();
+  const only = items.length === 1 ? items[0] : undefined;
+  if (only) return <Button size="sm" title={only.label} disabled={only.disabled} onClick={only.run}>{face}</Button>;
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <span id={id} className="text-xs font-medium text-fg">{label}</span>
-      <SegmentedControl labelledBy={id} value={value} onChange={onChange} options={options.map((o) => ({ value: o.id, label: o.label }))} />
-    </div>
+    <Menu label={t("export")} className={buttonClass("secondary", "sm")} items={items.map((it) => ({ key: it.label, label: it.label, disabled: it.disabled, onSelect: it.run }))}>
+      {face}
+    </Menu>
   );
 }

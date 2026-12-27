@@ -27,14 +27,14 @@ export function UserSessions({ email }: { email: string }) {
     setAsked(null);
   };
   return (
-    <div className="mt-6">
+    <>
       <Container
         title={t("sessionsTitle")}
         description={t("sessionsDescription")}
         flush
         actions={
           rows.length > 0 ? (
-            <Button size="sm" variant="danger" disabledReason={perms.reason("iam.sessions.end")} onClick={() => setAsked("all")}>
+            <Button size="sm" disabledReason={perms.reason("iam.sessions.end")} onClick={() => setAsked("all")}>
               {t("endAllSessions")}
             </Button>
           ) : undefined
@@ -52,7 +52,6 @@ export function UserSessions({ email }: { email: string }) {
               <thead>
                 <tr>
                   <Th>{t("sessionWhere")}</Th>
-                  <Th>{t("sessionAddress")}</Th>
                   <Th>{t("sessionStarted")}</Th>
                   <Th>{t("sessionUsed")}</Th>
                   <Th>{t("sessionEnds")}</Th>
@@ -71,8 +70,8 @@ export function UserSessions({ email }: { email: string }) {
                           {browser(s)}
                           {s.current && <Badge tone="info">{t("sessionThis")}</Badge>}
                         </span>
+                        <span className="block font-mono text-xs text-fg-muted">{s.ip || "—"}</span>
                       </Td>
-                      <Td mono>{s.ip || "—"}</Td>
                       <Td>
                         <When at={s.created_at} />
                         {how && <span className="block text-xs text-fg-muted">{t(`sessionBy_${how}`)}</span>}
@@ -81,10 +80,10 @@ export function UserSessions({ email }: { email: string }) {
                         <When at={s.last_seen_at} />
                       </Td>
                       <Td className="whitespace-nowrap">{formatDateTime(s.expires_at)}</Td>
-                      <Td>
+                      <Td align="right">
                         <Button
                           size="sm"
-                          variant="danger"
+                          variant="ghost"
                           disabledReason={perms.reason("iam.sessions.end")}
                           aria-label={t("endSessionLabel", { browser: browser(s), address: s.ip || "—" })}
                           onClick={() => setAsked(s)}
@@ -97,7 +96,7 @@ export function UserSessions({ email }: { email: string }) {
                 })}
               </tbody>
             </Table>
-            <Pager {...paged.pager} noun={t("sessionsNoun")} />
+            {rows.length > 25 && <Pager {...paged.pager} noun={t("sessionsNoun")} />}
           </>
         )}
         <p role="status" className={done ? "px-5 py-3 text-sm text-ok" : "sr-only"}>
@@ -122,6 +121,6 @@ export function UserSessions({ email }: { email: string }) {
         }}
         onCancel={close}
       />
-    </div>
+    </>
   );
 }

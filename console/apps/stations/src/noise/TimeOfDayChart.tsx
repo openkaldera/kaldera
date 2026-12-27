@@ -118,7 +118,6 @@ export function TimeOfDayChart({ data, height, mode, shift, zone }: { data: Nois
             <text x={M.left + iw / 2} y={M.top + ih / 2} textAnchor="middle" fontSize={12} fill="var(--c-fg-muted)">{t("todEmpty")}</text>
           )}
           <text x={M.left + iw} y={height - 2} textAnchor="end" fontSize={12} fill="var(--c-fg-muted)">{t("axisPeriod")}</text>
-          <text x={4} y={height - 2} fontSize={12} fill="var(--c-fg-muted)">{zone}</text>
         </svg>
         {hover && cell !== null && cell !== undefined && (
           <div aria-live="polite" className="pointer-events-none absolute top-2 right-3 z-10 rounded-md border border-line bg-surface px-2 py-1 text-xs tabular-nums shadow-float">

@@ -51,5 +51,6 @@ export function useStationViews() {
   );
   const agentHistory = useAgentHistory(status.data?.stations, status.dataUpdatedAt, views);
   const pending = status.isPending && health.isPending && net.isPending;
-  return { views, now, pending, agentHistory, status };
+  const error = status.error ?? health.error ?? net.error;
+  return { views, now, pending, agentHistory, status, error };
 }
