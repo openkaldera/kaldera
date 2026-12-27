@@ -204,7 +204,8 @@ of them to check that the other keeps working.
 
 `scripts/e2e/backup-postgres.sh` practises the PostgreSQL procedure in a throwaway Kubernetes cluster (kind), with the
 manifests in `deploy/data/postgres`: it deletes the cluster and restores it to the last WAL, then restores that one to just
-before a bad write. It needs about 1.5 GB of free memory in Docker and downloads the images the first time. It uses one
+before a bad write. It needs about 1.5 GB of free memory in Docker and downloads the images every time.
+On a laptop, stop the demo first, or the test cluster runs out of memory and times out. It uses one
 instance and a test object store, so it does not prove the site's own store, keys or certificates.
 
 The CronJobs have not been run on a cluster yet. Before relying on the backups, restore into a test cluster from the real

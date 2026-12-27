@@ -1,4 +1,4 @@
-<!-- Translated from ../../operations/backups.md version 81a8eb0b1b0a -->
+<!-- Translated from ../../operations/backups.md version b139d98d21ec -->
 
 # Pencadangan
 
@@ -217,8 +217,8 @@ dengan dua replika, dan menghentikan salah satunya untuk memeriksa bahwa yang la
 
 `scripts/e2e/backup-postgres.sh` melatih prosedur PostgreSQL di kluster Kubernetes sementara (kind), dengan manifes di
 `deploy/data/postgres`: kluster dihapus lalu dipulihkan sampai WAL terakhir, kemudian kluster hasilnya dipulihkan ke saat
-tepat sebelum penulisan yang salah. Latihan ini memerlukan sekitar 1,5 GB memori kosong di Docker dan mengunduh image pada
-kali pertama. Yang dipakai satu instance dan penyimpanan objek uji, jadi latihan ini tidak membuktikan penyimpanan, kunci,
+tepat sebelum penulisan yang salah. Latihan ini memerlukan sekitar 1,5 GB memori kosong di Docker dan mengunduh image
+setiap kali. Di laptop, hentikan demo lebih dulu; jika tidak, kluster uji kehabisan memori dan melewati batas waktu. Yang dipakai satu instance dan penyimpanan objek uji, jadi latihan ini tidak membuktikan penyimpanan, kunci,
 atau sertifikat milik lokasi.
 
 CronJob belum pernah dijalankan di kluster. Sebelum mengandalkan cadangan, lakukan pemulihan ke kluster uji dari penyimpanan

@@ -19,6 +19,8 @@ fail() {
   echo "FAIL: $*" >&2
   k get cluster,backup,pods >&2 || true
   k get events --sort-by=.lastTimestamp 2> /dev/null | tail -15 >&2 || true
+  k get cluster kaldera-pg -o jsonpath='{.status.phase}: {.status.phaseReason}{"\n"}' >&2 || true
+  kubectl -n cnpg-system logs deploy/barman-cloud --tail=15 >&2 || true
   exit 1
 }
 retry() { # seconds, what, command...
