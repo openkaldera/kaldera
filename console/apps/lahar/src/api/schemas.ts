@@ -77,6 +77,7 @@ export const gaugeSchema = z.object({
   instrument_id: when(),
   station: when(),
   channel: when(),
+  rain_total: z.boolean(),
   lon: z.number(),
   lat: z.number(),
   elevation_m: num(),

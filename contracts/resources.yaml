@@ -90,6 +90,7 @@ types:
   - { type: lahar_event, service: lahar, pattern: "lahars/{lahar}", parent: platform }
 
   - { type: weather_forecast, service: weather, pattern: "forecasts/{volcano}", parent: platform }
+  - { type: weather_station, service: weather, pattern: "stations/{station}", parent: platform }
 
   - { type: observation_post, service: obslog, pattern: "posts/{post}", parent: platform }
   - { type: observation_shift, service: obslog, pattern: "shifts/{shift}", parent: platform }

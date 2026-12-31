@@ -1,6 +1,7 @@
-// Command weather keeps the forecast wind by height, temperature and rain over each volcano of the registry.
+// Command weather keeps the forecast wind by height, temperature and rain over each volcano of the registry, and what
+// the weather stations measure.
 //
-//	weather                    serve (with the fetch job)
+//	weather                    serve (with the jobs that fetch forecasts and copy the stations' readings)
 //	weather migrate up|status|check
 //
 //	WEATHER_ADDR                 default :8129
@@ -11,7 +12,8 @@
 //	WEATHER_MODEL                the weather model to ask for; empty lets the source choose
 //	WEATHER_API_KEY_FILE         the key of a paid plan, read on every use
 //	WEATHER_FETCH_EVERY          default 3h, at least 15m
-//	WEATHER_SIMULATE             true makes up the weather instead (refused in production)
+//	WEATHER_DATA_URL             the data API, for the weather stations' readings; empty reads no station
+//	WEATHER_SIMULATE             true makes up the forecasts, two stations and their readings (refused in production)
 //	WEATHER_REGISTRY_URL         the registry, for the volcanoes and their positions
 //	WEATHER_SERVICE_TOKEN_FILE   the service's own token (service:weather), read on every use
 //	TOKENS_FILE, SIGNING_PUBLIC_KEYS_FILE, AUTH_REVOCATIONS_URL
@@ -31,6 +33,7 @@ import (
 
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
+	"github.com/openkaldera/kaldera/platform/internal/observations"
 	"github.com/openkaldera/kaldera/platform/internal/server"
 	"github.com/openkaldera/kaldera/platform/internal/weather"
 )
@@ -82,12 +85,21 @@ func main() {
 		slog.Warn("weather: no WEATHER_DATABASE_URL; forecasts are kept in memory and lost on restart")
 		svc.Store = weather.NewMemoryStore()
 	}
+	if _, simulated := source.(weather.Simulated); simulated {
+		svc.Readings = weather.SimulatedReadings{}
+		must(svc.SeedStations(ctx))
+	} else if u := os.Getenv("WEATHER_DATA_URL"); u != "" {
+		svc.Readings = &weather.Telemetry{Client: observations.Client{URL: u, TokenFile: os.Getenv("WEATHER_SERVICE_TOKEN_FILE")}}
+	} else {
+		slog.Warn("weather: no WEATHER_DATA_URL; no weather station is read")
+	}
 	if source == nil {
 		slog.Warn("weather: no WEATHER_SOURCE_URL; no forecast is fetched")
 	}
 	jobs, stop := signal.NotifyContext(ctx, syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	go svc.Run(jobs)
+	go svc.RunStations(jobs)
 
 	mux := http.NewServeMux()
 	svc.Routes(mux)

@@ -86,6 +86,7 @@ read:
   - { op: lahar.listFlowEvents, profile: list, items: /events, cite: "/lahar/events", item_cite: "/lahar/flow/events/{@id}" }
   - { op: lahar.getRainSeries, profile: series, cite: "/lahar/rain" }
   - { op: weather.getWind, profile: record, cite: "/weather" }
+  - { op: weather.listStations, profile: list, items: /stations, cite: "/weather?tab=measured" }
   - { op: thermal.getOverview, profile: record, cite: "/thermal" }
   - { op: thermal.listHotspots, profile: list, items: /hotspots, cite: "/thermal/hotspots" }
   - { op: thermal.listAlarms, description: "A volcano's thermal alarms and their history", profile: list, items: /alarms, cite: "/thermal" }

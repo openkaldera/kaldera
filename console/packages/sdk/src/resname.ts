@@ -85,6 +85,7 @@ export const RESOURCE_TYPES: readonly ResourceType[] = [
   { name: "lahar_alarm", service: "lahar", pattern: "alarms/{river}", parents: ["platform"], authz: "", authzId: "" },
   { name: "lahar_event", service: "lahar", pattern: "lahars/{lahar}", parents: ["platform"], authz: "", authzId: "" },
   { name: "weather_forecast", service: "weather", pattern: "forecasts/{volcano}", parents: ["platform"], authz: "", authzId: "" },
+  { name: "weather_station", service: "weather", pattern: "stations/{station}", parents: ["platform"], authz: "", authzId: "" },
   { name: "observation_post", service: "obslog", pattern: "posts/{post}", parents: ["platform"], authz: "", authzId: "" },
   { name: "observation_shift", service: "obslog", pattern: "shifts/{shift}", parents: ["platform"], authz: "", authzId: "" },
   { name: "observation_entry", service: "obslog", pattern: "entries/{entry}", parents: ["platform"], authz: "", authzId: "" },

@@ -32,6 +32,7 @@ import (
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 	"github.com/openkaldera/kaldera/platform/internal/lahar"
+	"github.com/openkaldera/kaldera/platform/internal/observations"
 	"github.com/openkaldera/kaldera/platform/internal/server"
 )
 
@@ -76,7 +77,7 @@ func main() {
 	}
 	var pull *lahar.Puller
 	if u := os.Getenv("LAHAR_DATA_URL"); u != "" {
-		pull = &lahar.Puller{URL: u, TokenFile: os.Getenv("LAHAR_SERVICE_TOKEN_FILE")}
+		pull = &lahar.Puller{Client: observations.Client{URL: u, TokenFile: os.Getenv("LAHAR_SERVICE_TOKEN_FILE")}}
 	} else {
 		slog.Warn("lahar: no LAHAR_DATA_URL; gauges and detectors get readings only through POST /v1/readings")
 	}

@@ -59,7 +59,10 @@ at first there, so that the rain colours stay easy to read. The zones do not cha
 
 Readings come in three ways:
 - **Telemetry:** a gauge or detector that names a station and channel is copied from the data API
-  (`/v1/observations`) each pass, as `service:lahar`.
+  (`/v1/observations`) each pass, as `service:lahar`. A gauge's channel gives the rain since the sample before, in mm.
+  If it gives a running total, as many weather stations do, set "The channel is a running total". A gauge can be filled
+  in from a weather station ([weather.md](weather.md)), which sets this too. The two are separate afterwards: a later
+  change to the weather station does not change the gauge.
 - **Posted:** a writer service posts readings to `POST /v1/readings` (permission `lahar.readings.write`, relation
   `writer` on the platform, not delegable to people).
 - **Sample:** for the demo only, `LAHAR_SIMULATE=true` writes sample readings every minute. It is refused in

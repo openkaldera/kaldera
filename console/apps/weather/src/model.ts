@@ -6,7 +6,7 @@ export const HOUR = 3_600_000;
 export type Wind = { speed: number; toward: number };
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
-const turn = (deg: number) => ((deg % 360) + 360) % 360;
+export const turn = (deg: number) => ((deg % 360) + 360) % 360;
 
 const vector = (l: Level) => ({ u: -l.speed_ms * Math.sin(rad(l.direction_deg)), v: -l.speed_ms * Math.cos(rad(l.direction_deg)) });
 

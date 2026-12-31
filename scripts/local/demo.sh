@@ -411,7 +411,8 @@ EOF
   LAHAR_DATABASE_URL=$LAHAR_DB "$BIN/lahar" seed >"$D/logs/lahar-seed.log" 2>&1 || echo "lahar seed failed: $D/logs/lahar-seed.log"
   start lahar LAHAR_ADDR=:8116 "LAHAR_DATABASE_URL=$LAHAR_DB" LAHAR_SEASON_START_MONTH=11 LAHAR_SIMULATE=true \
     LAHAR_DATA_URL=http://localhost:8085 "LAHAR_SERVICE_TOKEN_FILE=$D/lahar.token" "$BIN/lahar"
-  # Weather: made-up forecasts over the registry's volcanoes, so the demo asks no outside service.
+  # Weather: made-up forecasts over the registry's volcanoes and two made-up weather stations, so the demo asks no
+  # outside service.
   curl -sf -X POST -H "Authorization: Bearer $admin_tok" http://localhost:8091/v1/service-tokens \
     -d '{"kind":"service","subject":"weather","ttl_hours":720}' | sed -n 's/.*"token":"\([^"]*\)".*/\1/p' >"$D/weather.token"
   start weather WEATHER_ADDR=:8129 "WEATHER_DATABASE_URL=postgres://weather:weather-dev@localhost:15432/weather?sslmode=disable" \

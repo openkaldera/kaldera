@@ -1,26 +1,32 @@
 import { useState, type ReactNode } from "react";
+import { useSearchParams } from "react-router";
 import { Lock } from "lucide-react";
 import { formatNumber, formatRelative, useDisplayZone } from "@openkaldera/app-sdk";
 import { hasGeo, useChosenVolcano, useNetwork, VolcanoMissing } from "@openkaldera/registry";
 import { usePlatformPermissions } from "@openkaldera/sdk";
-import { Alert, EmptyState, ErrorState, FigureStrip, Loading, PageHeader, Panel, SegmentedControl, Select, useNow } from "@openkaldera/ui";
+import { Alert, EmptyState, ErrorState, FigureStrip, Loading, PageHeader, Panel, SegmentedControl, Select, tabId, Tabs, useNow } from "@openkaldera/ui";
 import { useForecasts, useHours, type Forecast, type Hour } from "./api";
 import { clock, RainBars, SpeedKey, WindGrid } from "./charts";
+import { MeasuredTab } from "./MeasuredTab";
 import { useWT } from "./messages";
 import { compass, flightLevel, HOUR, hourAt, rainAfter, windAt } from "./model";
 
 const RANGES = ["1", "3", "6"] as const;
 type Range = (typeof RANGES)[number];
+const TABS = ["forecast", "measured"] as const;
 const CEILINGS = [8, 12, 20, 30];
 
 const whole = (v: number) => formatNumber(v, { maximumFractionDigits: 0 });
 
 export function WeatherPage() {
   const t = useWT();
-  const perms = usePlatformPermissions(["weather.forecasts.read"]);
+  const perms = usePlatformPermissions(["weather.forecasts.read", "weather.stations.read", "weather.stations.update"]);
   const allowed = perms.can("weather.forecasts.read");
   const net = useNetwork();
   const { volcano, missing } = useChosenVolcano((net.data?.volcanoes ?? []).filter((v) => hasGeo(v.placement)).map((v) => ({ id: v.id, name: v.display_name })));
+  const [params, setParams] = useSearchParams();
+  const measured = params.get("tab") === "measured" && perms.can("weather.stations.read");
+  const show = (tab: (typeof TABS)[number]) => setParams((p) => { const next = new URLSearchParams(p); next.set("tab", tab); return next; }, { replace: true });
   const list = useForecasts(allowed);
   const [range, setRange] = useState<Range>("3");
   const now = useNow(60_000);
@@ -28,17 +34,18 @@ export function WeatherPage() {
   const to = from + Number(range) * 24 * HOUR;
   const forecast = list.data?.forecasts.find((f) => f.volcano === volcano?.id) ?? null;
   const fetched = forecast?.state === "ok" || forecast?.state === "stale";
-  const q = useHours(allowed && fetched && volcano ? volcano.id : null, new Date(from).toISOString(), new Date(to + HOUR).toISOString());
+  const q = useHours(allowed && !measured && fetched && volcano ? volcano.id : null, new Date(from).toISOString(), new Date(to + HOUR).toISOString());
 
   const body = ((): ReactNode => {
     if (!allowed) return perms.pending ? <Loading label={t("loading")} /> : <EmptyState icon={Lock} title={t("noAccessTitle")} description={t("noAccessBody")} headingLevel={2} />;
     if (missing) return <VolcanoMissing volcano={missing} app={t("appName")} />;
-    const error = net.error ?? list.error ?? q.error;
+    if (measured && volcano) return <MeasuredTab key={volcano.id} volcano={volcano.id} canEdit={perms.can("weather.stations.update")} />;
+    const error = net.error ?? (measured ? null : (list.error ?? q.error));
     if (error) return <ErrorState error={error} onRetry={() => { void net.refetch(); void list.refetch(); void q.refetch(); }} />;
-    if (net.isPending || !list.data) return <Loading label={t("loading")} />;
+    if (net.isPending || (!measured && !list.data)) return <Loading label={t("loading")} />;
     if (!volcano) return <EmptyState title={t("noVolcano")} description={t("noVolcanoBody")} headingLevel={2} />;
     if (!forecast || !fetched) {
-      if (!list.data.configured) return <EmptyState title={t("notConfigured")} description={t("notConfiguredBody")} headingLevel={2} />;
+      if (!list.data?.configured) return <EmptyState title={t("notConfigured")} description={t("notConfiguredBody")} headingLevel={2} />;
       return <EmptyState title={t("noForecast")} description={forecast?.problem ? t("problemNone", { reason: forecast.problem }) : t("noForecastBody")} headingLevel={2} />;
     }
     if (!q.data) return <Loading label={t("loading")} />;
@@ -55,9 +62,14 @@ export function WeatherPage() {
     <>
       <PageHeader
         title={t("appName")}
-        actions={allowed && fetched ? <SegmentedControl label={t("range")} value={range} onChange={setRange} options={RANGES.map((r) => ({ value: r, label: t(`range${r}`) }))} /> : undefined}
+        actions={allowed && fetched && !measured ? <SegmentedControl label={t("range")} value={range} onChange={setRange} options={RANGES.map((r) => ({ value: r, label: t(`range${r}`) }))} /> : undefined}
       />
-      {body}
+      {perms.can("weather.stations.read") ? (
+        <div className="flex flex-col gap-[var(--d-gap)]">
+          <Tabs label={t("appName")} tabs={TABS.map((id) => ({ id, label: t(`tab_${id}`) }))} value={measured ? "measured" : "forecast"} onChange={show} panelId="weather-panel" />
+          <div role="tabpanel" id="weather-panel" aria-labelledby={tabId("weather-panel", measured ? "measured" : "forecast")}>{body}</div>
+        </div>
+      ) : body}
     </>
   );
 }

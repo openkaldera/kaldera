@@ -1,5 +1,6 @@
 // Package weather keeps the forecast wind by height, temperature and rain over each volcano of the registry, copied
-// from a weather model at a set interval. contracts/openapi/weather.yaml is its contract.
+// from a weather model at a set interval, and what weather stations measure. contracts/openapi/weather.yaml is its
+// contract.
 package weather
 
 import (
@@ -33,6 +34,8 @@ type Service struct {
 	Volcanoes Volcanoes
 	// Every is the time between two fetches of a volcano's forecast.
 	Every time.Duration
+	// Readings is where the weather stations' samples come from. Nil: no station is read.
+	Readings Readings
 
 	routes []Route
 }
@@ -82,14 +85,8 @@ func (s *Service) Routes(mux *http.ServeMux) []Route {
 		c.Reply(200, map[string]any{"configured": s.Source != nil, "forecasts": out})
 	})
 	s.handle(mux, "GET /v1/forecasts/{volcano}", pRead, func(c *call) {
-		from := c.time("from", c.Now.Add(-24*time.Hour))
-		to := c.time("to", from.Add(96*time.Hour))
-		if !from.Before(to) {
-			api.BadField("to", "to must be after from")
-		}
-		if to.Sub(from) > maxWindow {
-			api.BadField("to", "the window may be at most %d days", int(maxWindow.Hours()/24))
-		}
+		start := c.time("from", c.Now.Add(-24*time.Hour))
+		from, to := c.window(start, start.Add(96*time.Hour))
 		var f *Forecast
 		var hours []Hour
 		c.read(func(t tx) {
@@ -123,5 +120,6 @@ func (s *Service) Routes(mux *http.ServeMux) []Route {
 		c.Reply(200, map[string]any{"volcano": f.Volcano, "at": at, "height_m": height, "speed_ms": round1(w.speed), "direction_deg": bearing(w.from),
 			"toward_deg": bearing(w.from + 180), "temperature_c": w.temperature, "fetched_at": f.FetchedAt, "state": shown.State})
 	})
+	s.stationRoutes(mux)
 	return s.routes
 }

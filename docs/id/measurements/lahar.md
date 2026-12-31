@@ -1,4 +1,4 @@
-<!-- Translated from ../../measurements/lahar.md version 964c456f8249 -->
+<!-- Translated from ../../measurements/lahar.md version 90f411e752c5 -->
 
 # Lahar & hujan
 
@@ -65,7 +65,10 @@ mengubah alarm apa pun.
 
 Pembacaan datang melalui tiga cara:
 - **Telemetri:** penakar atau detektor yang menyebutkan stasiun dan kanal disalin dari API data (`/v1/observations`)
-  pada setiap putaran, sebagai `service:lahar`.
+  pada setiap putaran, sebagai `service:lahar`. Kanal penakar memberikan hujan sejak sampel sebelumnya, dalam mm. Bila
+  kanal itu memberikan jumlah berjalan, seperti pada banyak stasiun cuaca, nyalakan "Kanal berupa jumlah berjalan".
+  Penakar dapat diisi dari stasiun cuaca ([weather.md](weather.md)), yang juga mengatur hal ini. Setelah itu keduanya
+  terpisah: perubahan pada stasiun cuaca tidak mengubah penakar.
 - **Dikirim:** sebuah layanan penulis mengirim pembacaan ke `POST /v1/readings` (izin `lahar.readings.write`, relasi
   `writer` pada platform, tidak dapat didelegasikan kepada orang).
 - **Contoh:** khusus untuk demo, `LAHAR_SIMULATE=true` menulis contoh pembacaan setiap menit. Pengaturan ini ditolak di

@@ -5,7 +5,7 @@ import { formatDateTime, useInputZone, useNotify, useShell } from "@openkaldera/
 import { Button, ErrorNote, ErrorState, Field, Input, Loading, Select, Table, Td, Textarea, Th } from "@openkaldera/ui";
 import { useCampaigns, useCreateTraverse, useImport, useInstruments } from "../api/client";
 import { SPEED_SOURCES, type ImportResult } from "../api/schemas";
-import { fetchWind } from "../api/weather";
+import { fetchMeasuredWind, fetchWind, useWindStations } from "../api/weather";
 import { GasPage, useGasPermissions, useGT, useVolcano, type GT } from "../shared/frame";
 import { num, Panel } from "../shared/ui";
 
@@ -200,6 +200,13 @@ function TraverseImport({ csv, volcano, instrument }: { csv: string; volcano: st
     mutationFn: () => fetchWind(volcano, new Date((Date.parse(start!) + Date.parse(end!)) / 2).toISOString(), Number(height)),
     onSuccess: (w) => { setSpeed(String(w.speed_ms)); setDir(String(w.toward_deg)); setSource("wind_model"); },
   });
+  const stations = useWindStations(volcano);
+  const [picked, setPicked] = useState("");
+  const station = stations.find((s) => s.id === picked) ?? stations[0];
+  const measured = useMutation({
+    mutationFn: () => fetchMeasuredWind(station!.id, start!, end!),
+    onSuccess: (w) => { setSpeed(String(w.speed_ms)); setDir(String(w.toward_deg)); setSource("anemometer"); },
+  });
   const submit = () =>
     m.mutate({ volcano_id: volcano, instrument_id: instrument || undefined, started_at: start, ended_at: end, plume_speed_ms: Number(speed), plume_direction_deg: Number(dir), speed_source: source, points: p.points, notes }, {
       onSuccess: (x) => { notify({ type: "success", header: t("traverseSaved", { flux: num(x.flux_t_d) }) }); shell.navigate(`/gas/doas?tab=traverses&traverse=${x.id}&volcano=${volcano}`); },
@@ -222,7 +229,15 @@ function TraverseImport({ csv, volcano, instrument }: { csv: string; volcano: st
             <Button onClick={() => wind.mutate()} loading={wind.isPending} disabled={!start || !end || height === ""}>{t("windFill")}</Button>
           </div>
         )}
-        <ErrorNote error={m.error ?? wind.error} />
+        {station && (
+          <div className="flex flex-wrap items-end gap-3">
+            <Field label={t("windStation")} hint={t("windStationHint")}>
+              <Select value={station.id} onChange={(e) => setPicked(e.target.value)} options={stations.map((s) => ({ value: s.id, label: s.elevation_m === null ? s.display_name : `${s.display_name}, ${num(s.elevation_m)} m` }))} />
+            </Field>
+            <Button onClick={() => measured.mutate()} loading={measured.isPending} disabled={!start || !end || start >= end}>{t("windMeasuredFill")}</Button>
+          </div>
+        )}
+        <ErrorNote error={m.error ?? wind.error ?? measured.error} />
       </div>
     </Panel>
   );

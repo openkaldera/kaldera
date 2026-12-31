@@ -165,7 +165,8 @@
         "registry.network.readPreciseLocation",
         "similarity.families.read",
         "thermal.data.read",
-        "weather.forecasts.read"
+        "weather.forecasts.read",
+        "weather.stations.read"
       ]
     },
     "audit": {
@@ -384,7 +385,8 @@
         "gas.samples.update",
         "gas.settings.update",
         "registry.network.read",
-        "weather.forecasts.read"
+        "weather.forecasts.read",
+        "weather.stations.read"
       ]
     },
     "gateways": {
@@ -444,7 +446,8 @@
         "lahar.warnings.record",
         "live.feeds.watch",
         "live.feeds.watchRestricted",
-        "registry.network.read"
+        "registry.network.read",
+        "weather.stations.read"
       ]
     },
     "live": {
@@ -841,7 +844,9 @@
       "source": "console/apps/weather/src/index.tsx",
       "permissions": [
         "registry.network.read",
-        "weather.forecasts.read"
+        "weather.forecasts.read",
+        "weather.stations.read",
+        "weather.stations.update"
       ]
     }
   },

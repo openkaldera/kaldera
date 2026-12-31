@@ -1,4 +1,4 @@
-<!-- Translated from ../../architecture/overview.md version dc42fe55ca48 -->
+<!-- Translated from ../../architecture/overview.md version 0ece7be1c6ea -->
 
 # Layanan dan aliran data
 
@@ -38,7 +38,7 @@ layanan ada di halaman API pada aplikasi Pengembang, yang dibangun dari `contrac
 | `aviation` | 8117 | Pemberitahuan observatorium gunung api untuk penerbangan (VONA): penyusunan, aturan dua orang, pengiriman melalui Broadcast dan stub AFTN, pemberitahuan dibekukan setelah dikirim ([aviation.md](../duty/aviation.md)). `aviation seed` menulis contoh pemberitahuan. |
 | `access` | 8108 | Akses jarak jauh: sertifikat SSH berumur pendek untuk server dan sesi ke stasiun ([server-access.md](../operations/server-access.md)). |
 | `lahar` | 8116 | Sungai, alat ukur, detektor aliran, dan peringatan lahar ([lahar.md](../measurements/lahar.md)). |
-| `weather` | 8129 | Prakiraan angin menurut ketinggian, suhu, dan hujan di atas setiap gunung api, diambil dari model cuaca ([weather.md](../measurements/weather.md)). |
+| `weather` | 8129 | Prakiraan angin menurut ketinggian, suhu, dan hujan di atas setiap gunung api, diambil dari model cuaca, serta bacaan stasiun cuaca ([weather.md](../measurements/weather.md)). |
 | `obslog` | 8118 | Log pengamatan, giliran jaga, dan laporan berkala ([obslog.md](../duty/obslog.md)). |
 | `alarms` | 8119 | Papan alarm, perutean, jadwal piket, dan eskalasi ([alarms.md](../duty/alarms.md)). |
 | `gas` | 8120 | Geokimia gas: DOAS, MultiGAS, sampel, dan alarm gas ([gas.md](../measurements/gas.md)). |

@@ -22,7 +22,7 @@ export const app = defineApp({
   category: "applications",
   layer: "applications",
   version: "0.1.0",
-  permissions: ["gas.data.read", "gas.data.review", "gas.data.import", "gas.samples.update", "gas.settings.update", "registry.network.read", "weather.forecasts.read"],
+  permissions: ["gas.data.read", "gas.data.review", "gas.data.import", "gas.samples.update", "gas.settings.update", "registry.network.read", "weather.forecasts.read", "weather.stations.read"],
   icon: Wind,
   keywords: ["gas", "so2", "sulfur dioxide", "flux", "doas", "novac", "multigas", "co2", "h2s", "fumarole", "plume", "geochemistry", "gas vulkanik", "fumarol", "sampel", "kawah", "geokimia"],
   contentWidth: "full",

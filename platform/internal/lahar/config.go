@@ -465,6 +465,7 @@ func gaugeInput(t tx, b api.Object, cur *Gauge) Gauge {
 	g.InstrumentID = b.OptText("instrument_id", 80, g.InstrumentID)
 	g.Station = b.OptText("station", 80, g.Station)
 	g.Channel = b.OptText("channel", 80, g.Channel)
+	g.RainTotal = b.Bool("rain_total", g.RainTotal)
 	if v := b.Number("lon", -180, 180, isNew); v != nil {
 		g.Lon = *v
 	}

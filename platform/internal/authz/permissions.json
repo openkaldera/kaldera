@@ -1204,5 +1204,13 @@
   "weather.forecasts.read": {
     "type": "platform",
     "relation": "viewer"
+  },
+  "weather.stations.read": {
+    "type": "platform",
+    "relation": "viewer"
+  },
+  "weather.stations.update": {
+    "type": "platform",
+    "relation": "reviewer"
   }
 }

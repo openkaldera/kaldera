@@ -1,4 +1,4 @@
-<!-- Translated from ../README.md version c79c8f388611 -->
+<!-- Translated from ../README.md version 2ce098a06451 -->
 
 # Dokumentasi pengembang Kaldera
 
@@ -57,7 +57,7 @@ Mulailah dari [Menjalankan platform secara lokal](getting-started/running.md), l
 | [cameras.md](measurements/cameras.md) | Foto dan klip kamera sebagai aliran segmen, serta video langsung melalui relay. |
 | [lahar.md](measurements/lahar.md) | Sungai, alat ukur, detektor aliran, dan peringatan lahar. |
 | [ashfall.md](measurements/ashfall.md) | Peluang abu di tanah per tempat, skenario, dan validasinya untuk suatu gunung api. |
-| [weather.md](measurements/weather.md) | Prakiraan angin menurut ketinggian, suhu, dan hujan, serta cara memilih sumbernya. |
+| [weather.md](measurements/weather.md) | Prakiraan angin menurut ketinggian, suhu, dan hujan, cara memilih sumbernya, dan stasiun cuaca. |
 
 ## Tugas jaga dan peringatan
 

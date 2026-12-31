@@ -5,7 +5,7 @@ info:
   description: |
     The forecast weather over each volcano the registry places: wind by height up to about 30 km, temperature and rain,
     hour by hour. The service copies it from a weather model at a set interval. It is a forecast on a coarse grid, not
-    a measurement: a rain gauge or a radiosonde nearby is better evidence of what happened.
+    a measurement: a weather station nearby is better evidence of what happened, and /v1/stations has what they measure.
 
     Hours. The service keeps one record per volcano and hour. A newer forecast of an hour replaces the older one, so
     past hours hold the last forecast made for them. fetched_at says which fetch an hour came from.
@@ -16,6 +16,13 @@ info:
 
     Freshness. A forecast is ok, stale (the last fetch that worked is more than twelve hours old) or none (nothing
     fetched yet). problem says why the last fetch failed. The kept hours stay available.
+
+    Stations. A weather station names the telemetry channel of each quantity it measures. Every minute the service
+    copies what is new from the data API and keeps it as records of ten minutes: the mean of each quantity, the highest
+    gust, the mean direction as a vector, and the rain. Units are converted; a channel with a unit that does not fit is
+    left out and named in problems. Readings that arrive up to a day late are still taken in. A station is ok, late (its newest
+    reading is more than twenty minutes old) or none (no reading yet). Everyone who may see the platform sees every
+    station.
 
     Sources. online (an Open-Meteo API, the public one or the observatory's own copy), file (the same answers copied
     into a folder, for a site without internet access) or simulated (demonstrations only). Show attribution wherever the
@@ -31,9 +38,12 @@ components:
     bearer: { type: http, scheme: bearer, bearerFormat: signed token }
   parameters:
     Volcano: { name: volcano, in: path, required: true, schema: { type: string }, description: A registry volcano id. }
+    Station: { name: id, in: path, required: true, schema: { type: string }, description: A weather station id. }
+    From: { name: from, in: query, schema: { type: string, format: date-time } }
+    To: { name: to, in: query, schema: { type: string, format: date-time }, description: "Default now; at most 14 days after from." }
   responses:
     BadRequest: { description: "Invalid parameter.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    NotFound: { description: No such forecast., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    NotFound: { description: No such forecast or station., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   schemas:
     Error:
       type: object
@@ -102,7 +112,171 @@ components:
         temperature_c: { type: [number, "null"] }
         fetched_at: { type: [string, "null"], format: date-time }
         state: { $ref: "#/components/schemas/State" }
+    Channels:
+      type: object
+      description: The telemetry channel of each quantity the station measures; at least one.
+      additionalProperties: false
+      properties:
+        wind_speed: { type: string }
+        wind_gust: { type: string, description: "Without one, the highest wind speed sample is the gust." }
+        wind_direction: { type: string, description: Where the wind comes from. }
+        temperature: { type: string }
+        humidity: { type: string }
+        pressure: { type: string }
+        rain: { type: string }
+    StationInput:
+      type: object
+      description: display_name, volcano, station, lat, lon and channels are required on create. channels replaces the ones before.
+      properties:
+        display_name: { type: string, maxLength: 80 }
+        volcano: { type: string, description: A registry volcano id. }
+        site_id: { type: [string, "null"], description: A registry site. }
+        station: { type: string, description: The station's code in the telemetry. }
+        lat: { type: number }
+        lon: { type: number }
+        elevation_m: { type: [number, "null"] }
+        channels: { $ref: "#/components/schemas/Channels" }
+        rain_total: { type: boolean, default: false, description: "The rain channel is a running total. Otherwise each sample is the rain since the one before." }
+        active: { type: boolean, default: true, description: Whether readings are copied. }
+    Station:
+      type: object
+      required: [name, id, display_name, volcano, site_id, station, lat, lon, elevation_m, channels, rain_total, active, state, last_at, problems, latest]
+      properties:
+        name: { type: string, description: "The station's full name, //weather.openkaldera.org/stations/<id>." }
+        id: { type: string }
+        display_name: { type: string }
+        volcano: { type: string }
+        site_id: { type: [string, "null"] }
+        station: { type: string }
+        lat: { type: number }
+        lon: { type: number }
+        elevation_m: { type: [number, "null"] }
+        channels: { $ref: "#/components/schemas/Channels" }
+        rain_total: { type: boolean }
+        active: { type: boolean }
+        state: { type: string, enum: [ok, late, none] }
+        last_at: { type: [string, "null"], format: date-time, description: The newest reading. }
+        problems: { type: array, items: { type: string }, description: What was wrong the last time readings were copied. }
+        latest:
+          description: The newest record of the last 24 hours, with the rain up to now.
+          anyOf:
+            - allOf:
+                - { $ref: "#/components/schemas/Record" }
+                - type: object
+                  required: [rain_1h_mm, rain_24h_mm]
+                  properties:
+                    rain_1h_mm: { type: [number, "null"] }
+                    rain_24h_mm: { type: [number, "null"] }
+            - { type: "null" }
+    Record:
+      type: object
+      description: Ten minutes of readings. A quantity without a reading is null.
+      required: [at, speed_ms, gust_ms, direction_deg, temperature_c, humidity_pct, pressure_hpa, rain_mm]
+      properties:
+        at: { type: string, format: date-time, description: When the ten minutes begin. }
+        speed_ms: { type: [number, "null"] }
+        gust_ms: { type: [number, "null"] }
+        direction_deg: { type: [number, "null"], description: Where the wind comes from. }
+        temperature_c: { type: [number, "null"] }
+        humidity_pct: { type: [number, "null"] }
+        pressure_hpa: { type: [number, "null"], description: "At the station, not reduced to sea level." }
+        rain_mm: { type: [number, "null"], description: Rain in the ten minutes. }
+    MeasuredWind:
+      type: object
+      required: [station, from, to, speed_ms, gust_ms, direction_deg, toward_deg, records]
+      properties:
+        station: { type: string }
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        speed_ms: { type: number, description: The mean speed. }
+        gust_ms: { type: [number, "null"], description: The highest gust. }
+        direction_deg: { type: number, description: Where the mean wind comes from. }
+        toward_deg: { type: number, description: Where it goes. }
+        records: { type: integer, description: How many ten-minute records it is the mean of. }
 paths:
+  /v1/stations:
+    get:
+      operationId: listStations
+      summary: The weather stations and what each one measures now
+      x-permission: weather.stations.read
+      parameters:
+        - { name: volcano, in: query, schema: { type: string }, description: Only this volcano's stations. }
+      responses:
+        "200":
+          description: The stations, by name.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [configured, simulated, stations]
+                properties:
+                  configured: { type: boolean, description: Whether the service has a data API to read stations from. }
+                  simulated: { type: boolean, description: "The readings are made up, for a demonstration." }
+                  stations: { type: array, items: { $ref: "#/components/schemas/Station" } }
+    post:
+      operationId: createStation
+      summary: Add a weather station
+      x-permission: weather.stations.update
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/StationInput" } } } }
+      responses:
+        "201": { description: Added; its last seven days of readings are copied within a minute., content: { application/json: { schema: { $ref: "#/components/schemas/Station" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /v1/stations/{id}:
+    parameters: [{ $ref: "#/components/parameters/Station" }]
+    patch:
+      operationId: updateStation
+      summary: Change a weather station
+      x-permission: weather.stations.update
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/StationInput" } } } }
+      responses:
+        "200": { description: Changed. With other channels the last seven days are copied again., content: { application/json: { schema: { $ref: "#/components/schemas/Station" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      operationId: deleteStation
+      summary: Remove a weather station and its records; the readings in the platform's data stay
+      x-permission: weather.stations.update
+      responses:
+        "204": { description: Removed. }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /v1/stations/{id}/records:
+    parameters: [{ $ref: "#/components/parameters/Station" }]
+    get:
+      operationId: listStationRecords
+      summary: What a weather station measured, every ten minutes
+      x-permission: weather.stations.read
+      parameters:
+        - { $ref: "#/components/parameters/From" }
+        - { $ref: "#/components/parameters/To" }
+      responses:
+        "200":
+          description: "The records in [from, to), earliest first. from is 24 hours ago by default."
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [station, from, to, step_minutes, records]
+                properties:
+                  station: { type: string }
+                  from: { type: string, format: date-time }
+                  to: { type: string, format: date-time }
+                  step_minutes: { type: integer }
+                  records: { type: array, items: { $ref: "#/components/schemas/Record" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /v1/stations/{id}/wind:
+    parameters: [{ $ref: "#/components/parameters/Station" }]
+    get:
+      operationId: getMeasuredWind
+      summary: The mean wind a station measured over a window
+      x-permission: weather.stations.read
+      parameters:
+        - { $ref: "#/components/parameters/From" }
+        - { $ref: "#/components/parameters/To" }
+      responses:
+        "200": { description: The wind. from is an hour ago by default., content: { application/json: { schema: { $ref: "#/components/schemas/MeasuredWind" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { description: No such station, or no wind measured then., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /v1/forecasts:
     get:
       operationId: listForecasts

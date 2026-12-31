@@ -1284,6 +1284,7 @@ const PAGES = [
   "/lahar/settings?tab=warnings&river=gamma",
   // end lahar
   "/weather",
+  "/weather?tab=measured",
   "/ashfall",
   "/ashfall?tab=eruptions",
   "/ashfall?tab=scenarios",

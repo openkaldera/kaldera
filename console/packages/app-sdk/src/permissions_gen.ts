@@ -295,6 +295,8 @@ export const PERMISSION_INFO: Readonly<Record<string, PermissionInfo>> = {
   "twin.volcanoes.read": { type: "volcano", relation: "viewer", delegable: true },
   "wavearchive.archive.read": { type: "platform", relation: "viewer", delegable: true },
   "weather.forecasts.read": { type: "platform", relation: "viewer", delegable: true },
+  "weather.stations.read": { type: "platform", relation: "viewer", delegable: true },
+  "weather.stations.update": { type: "platform", relation: "reviewer", delegable: true },
 };
 
 /** Every permission name, sorted. */

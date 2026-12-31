@@ -265,6 +265,8 @@ permissions:
 
   # Weather
   weather.forecasts.read: { type: platform, relation: viewer, routes: ["GET /v1/forecasts", "GET /v1/forecasts/{volcano}", "GET /v1/forecasts/{volcano}/wind"] }
+  weather.stations.read: { type: platform, relation: viewer, routes: ["GET /v1/stations", "GET /v1/stations/{id}/records", "GET /v1/stations/{id}/wind"] }
+  weather.stations.update: { type: platform, relation: reviewer, routes: ["POST /v1/stations", "PATCH /v1/stations/{id}", "DELETE /v1/stations/{id}"] }
 
   # Observation log and reports
   obslog.boards.read: { type: platform, relation: viewer, routes: ["GET /v1/boards", "GET /v1/boards/{id}"] }

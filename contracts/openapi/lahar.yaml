@@ -181,7 +181,7 @@ components:
         note: { type: string }
     Gauge:
       type: object
-      required: [name, id, display_name, site_id, instrument_id, station, channel, lon, lat, elevation_m, river_ids, active]
+      required: [name, id, display_name, site_id, instrument_id, station, channel, rain_total, lon, lat, elevation_m, river_ids, active]
       properties:
         name: { $ref: "#/components/schemas/ResourceName" }
         id: { type: string }
@@ -189,7 +189,8 @@ components:
         site_id: { type: [string, "null"], description: A registry site. }
         instrument_id: { type: [string, "null"], description: A registry instrument. }
         station: { type: [string, "null"], description: The platform station whose channel is the gauge's telemetry. }
-        channel: { type: [string, "null"] }
+        channel: { type: [string, "null"], description: "Its rain channel, in mm." }
+        rain_total: { type: boolean, description: "The channel is a running total. Otherwise each sample is the rain since the one before." }
         lon: { type: number }
         lat: { type: number }
         elevation_m: { type: [number, "null"] }
@@ -204,6 +205,7 @@ components:
         instrument_id: { type: [string, "null"] }
         station: { type: [string, "null"] }
         channel: { type: [string, "null"] }
+        rain_total: { type: boolean, default: false }
         lon: { type: number }
         lat: { type: number }
         elevation_m: { type: [number, "null"] }

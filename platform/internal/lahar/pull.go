@@ -2,25 +2,21 @@ package lahar
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 	"log/slog"
-	"net/http"
-	"net/url"
-	"os"
-	"strings"
 	"sync"
 	"time"
+
+	"github.com/openkaldera/kaldera/platform/internal/observations"
 )
+
+// totalLookBack is how much earlier a running total is read, to know what it was before.
+const totalLookBack = 24 * time.Hour
 
 // Puller copies the platform telemetry of gauges and detectors that name a station and channel into their
 // readings, through the data API as the service's own principal. A rain gauge's channel reports the rain since its
-// previous sample, in mm; a detector's its amplitude.
+// previous sample, or a running total, in mm; a detector's its amplitude.
 type Puller struct {
-	URL string
-	// TokenFile holds the service token; read on every pass, so it may be rotated.
-	TokenFile string
-	HTTP      *http.Client
+	observations.Client
 
 	mu   sync.Mutex
 	last map[string]time.Time
@@ -28,24 +24,20 @@ type Puller struct {
 
 type pullTarget struct {
 	source, station, channel string
+	total                    bool
 }
 
 func (p *Puller) Once(ctx context.Context, s *Service) {
-	tok, err := os.ReadFile(p.TokenFile)
-	if err != nil || strings.TrimSpace(string(tok)) == "" {
-		slog.Warn("lahar: no service token; telemetry is not pulled", "file", p.TokenFile)
-		return
-	}
 	var targets []pullTarget
-	err = s.Store.Read(ctx, func(t tx) error {
+	err := s.Store.Read(ctx, func(t tx) error {
 		for _, g := range allGauges(t) {
 			if g.Active && g.Station != nil && g.Channel != nil {
-				targets = append(targets, pullTarget{"gauge:" + g.ID, *g.Station, *g.Channel})
+				targets = append(targets, pullTarget{"gauge:" + g.ID, *g.Station, *g.Channel, g.RainTotal})
 			}
 		}
 		for _, d := range allDetectors(t, "") {
 			if d.Active && d.Station != nil && d.Channel != nil {
-				targets = append(targets, pullTarget{"detector:" + d.ID, *d.Station, *d.Channel})
+				targets = append(targets, pullTarget{"detector:" + d.ID, *d.Station, *d.Channel, false})
 			}
 		}
 		return nil
@@ -67,7 +59,7 @@ func (p *Puller) Once(ctx context.Context, s *Service) {
 		if !ok {
 			from = now.Add(-3 * time.Hour)
 		}
-		rs, err := p.fetch(ctx, strings.TrimSpace(string(tok)), tg, from, now)
+		rs, err := p.fetch(ctx, tg, from, now)
 		if err != nil {
 			slog.Warn("lahar: pull failed", "source", tg.source, "err", err)
 			continue
@@ -84,34 +76,23 @@ func (p *Puller) Once(ctx context.Context, s *Service) {
 	}
 }
 
-func (p *Puller) fetch(ctx context.Context, tok string, tg pullTarget, from, to time.Time) ([]reading, error) {
-	q := url.Values{"station": {tg.station}, "channel": {tg.channel}, "from": {from.Format(time.RFC3339)}, "to": {to.Format(time.RFC3339)}, "limit": {"10000"}}
-	req, _ := http.NewRequestWithContext(ctx, "GET", strings.TrimRight(p.URL, "/")+"/v1/observations?"+q.Encode(), nil)
-	req.Header.Set("Authorization", "Bearer "+tok)
-	hc := p.HTTP
-	if hc == nil {
-		hc = &http.Client{Timeout: 15 * time.Second}
+func (p *Puller) fetch(ctx context.Context, tg pullTarget, from, to time.Time) ([]reading, error) {
+	start := from
+	if tg.total {
+		start = from.Add(-totalLookBack)
 	}
-	res, err := hc.Do(req)
+	samples, err := p.Fetch(ctx, tg.station, tg.channel, start, to)
 	if err != nil {
 		return nil, err
 	}
-	defer res.Body.Close()
-	if res.StatusCode != 200 {
-		return nil, fmt.Errorf("data API answered %d", res.StatusCode)
+	if tg.total {
+		samples = observations.Increments(samples)
 	}
-	var body struct {
-		Items []struct {
-			Time  time.Time `json:"time"`
-			Value float64   `json:"value"`
-		} `json:"items"`
-	}
-	if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
-		return nil, err
-	}
-	out := make([]reading, 0, len(body.Items))
-	for _, it := range body.Items {
-		out = append(out, reading{it.Time.UTC(), it.Value})
+	out := make([]reading, 0, len(samples))
+	for _, x := range samples {
+		if !x.At.Before(from) {
+			out = append(out, reading{x.At, x.Value})
+		}
 	}
 	return out, nil
 }

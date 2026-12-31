@@ -196,6 +196,34 @@ describe("a traverse", () => {
   });
 });
 
+describe("a traverse near a weather station", () => {
+  it("takes its plume speed and direction from the measured wind", async () => {
+    stub([...ANALYST, "weather.stations.read"]);
+    const asked: string[] = [];
+    const rest = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
+      if (!input.includes("/api/weather/")) return rest(input, init);
+      asked.push(input);
+      if (input.includes("/wind?")) return json({ speed_ms: 4.2, toward_deg: 270 });
+      return json({ stations: [
+        { id: "ws-rain", display_name: "Rain only", elevation_m: 900, channels: { rain: "rain" } },
+        { id: "ws-summit", display_name: "Summit east", elevation_m: 2280, channels: { wind_speed: "ws", wind_direction: "wd" } },
+      ] });
+    }));
+    mount("/gas/import", <ImportPage />);
+    fireEvent.click(await screen.findByRole("radio", { name: /traverse/i }, { timeout: 8000 }));
+    const rows = Array.from({ length: 5 }, (_, i) => `2026-11-20T02:0${i}:00Z,100.38${i},-7.59,${i}`).join("\n");
+    fireEvent.change(screen.getByRole("textbox", { name: /csv|paste|data/i }), { target: { value: `time,lon,lat,column_ppmm\n${rows}` } });
+    fireEvent.click(await screen.findByRole("button", { name: "Use the measured wind" }));
+    await waitFor(() => expect(screen.getByLabelText("Plume speed (m/s)")).toHaveProperty("value", "4.2"));
+    expect(screen.getByDisplayValue("270")).toBeTruthy();
+    expect(screen.getByLabelText("Weather station")).toHaveProperty("value", "ws-summit");
+    const wind = new URL(asked.at(-1)!, "http://x");
+    expect(wind.pathname).toBe("/api/weather/v1/stations/ws-summit/wind");
+    expect(wind.searchParams.get("to")).toBe("2026-11-20T02:04:00.000Z");
+  });
+});
+
 describe("traverse files", () => {
   const t = ((k: string) => k) as never;
   it("reads positions, columns and times", () => {

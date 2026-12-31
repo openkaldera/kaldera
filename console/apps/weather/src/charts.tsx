@@ -5,7 +5,7 @@ import { useWT } from "./messages";
 import { compass, HOUR, SPEEDS, speedClass, windAt } from "./model";
 import { useWidth } from "./useWidth";
 
-const PAD = { l: 32, r: 56 };
+export const PAD = { l: 32, r: 56 };
 
 /** One colour per speed class, light to dark; the arrow over it keeps its contrast. */
 const FILL = [6, 18, 36, 62, 92].map((p) => `color-mix(in srgb, var(--c-accent) ${p}%, var(--c-surface))`);
@@ -13,7 +13,7 @@ const INK = ["var(--c-fg)", "var(--c-fg)", "var(--c-fg)", "var(--c-fg)", "var(--
 
 export const clock = (ms: number, zone: string) => formatDateTime(ms, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: zone });
 
-function useTimeAxis(from: number, to: number, width: number) {
+export function useTimeAxis(from: number, to: number, width: number) {
   const zone = useDisplayZone();
   const iw = Math.max(40, width - PAD.l - PAD.r);
   const x = (ms: number) => PAD.l + ((ms - from) / Math.max(1, to - from)) * iw;
@@ -21,7 +21,7 @@ function useTimeAxis(from: number, to: number, width: number) {
   return { zone, iw, x, ticks: zoneTicks(from, to, hours * HOUR, zone) };
 }
 
-function TimeLabels({ axis, y }: { axis: ReturnType<typeof useTimeAxis>; y: number }) {
+export function TimeLabels({ axis, y }: { axis: ReturnType<typeof useTimeAxis>; y: number }) {
   return axis.ticks.map((ms) => {
     const px = axis.x(ms);
     if (px < PAD.l + 12 || px > PAD.l + axis.iw - 16) return null;

@@ -1610,6 +1610,29 @@
       "cite": "/weather"
     },
     {
+      "name": "weather_list_stations",
+      "op": "weather.listStations",
+      "contract": "weather",
+      "method": "GET",
+      "path": "/v1/stations",
+      "permission": "weather.stations.read",
+      "description": "The weather stations and what each one measures now",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "volcano": {
+            "description": "Only this volcano's stations.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "profile": "list",
+      "media": "application/json",
+      "cite": "/weather?tab=measured",
+      "items": "/stations"
+    },
+    {
       "name": "thermal_get_overview",
       "op": "thermal.getOverview",
       "contract": "thermal",

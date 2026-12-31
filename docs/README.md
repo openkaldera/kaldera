@@ -59,7 +59,7 @@ Start with [Running the platform locally](getting-started/running.md), then
 | [cameras.md](measurements/cameras.md) | Camera stills and clips as segment streams, and live video through the relay. |
 | [lahar.md](measurements/lahar.md) | Rivers, gauges, flow detectors and lahar warnings. |
 | [ashfall.md](measurements/ashfall.md) | The chance of ash on the ground by place, scenarios, and validating it for a volcano. |
-| [weather.md](measurements/weather.md) | Forecast wind by height, temperature and rain, and choosing their source. |
+| [weather.md](measurements/weather.md) | Forecast wind by height, temperature and rain, choosing their source, and weather stations. |
 
 ## Duty and warnings
 

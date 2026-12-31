@@ -78,6 +78,7 @@ var Types = []Type{
 	{Name: "lahar_alarm", Service: "lahar", Pattern: "alarms/{river}", Parents: []string{"platform"}, Authz: "", AuthzID: ""},
 	{Name: "lahar_event", Service: "lahar", Pattern: "lahars/{lahar}", Parents: []string{"platform"}, Authz: "", AuthzID: ""},
 	{Name: "weather_forecast", Service: "weather", Pattern: "forecasts/{volcano}", Parents: []string{"platform"}, Authz: "", AuthzID: ""},
+	{Name: "weather_station", Service: "weather", Pattern: "stations/{station}", Parents: []string{"platform"}, Authz: "", AuthzID: ""},
 	{Name: "observation_post", Service: "obslog", Pattern: "posts/{post}", Parents: []string{"platform"}, Authz: "", AuthzID: ""},
 	{Name: "observation_shift", Service: "obslog", Pattern: "shifts/{shift}", Parents: []string{"platform"}, Authz: "", AuthzID: ""},
 	{Name: "observation_entry", Service: "obslog", Pattern: "entries/{entry}", Parents: []string{"platform"}, Authz: "", AuthzID: ""},

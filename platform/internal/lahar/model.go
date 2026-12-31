@@ -109,18 +109,20 @@ type Point struct {
 }
 
 type Gauge struct {
-	Name         string   `json:"name"`
-	ID           string   `json:"id"`
-	DisplayName  string   `json:"display_name"`
-	SiteID       *string  `json:"site_id"`
-	InstrumentID *string  `json:"instrument_id"`
-	Station      *string  `json:"station"`
-	Channel      *string  `json:"channel"`
-	Lon          float64  `json:"lon"`
-	Lat          float64  `json:"lat"`
-	ElevationM   *float64 `json:"elevation_m"`
-	RiverIDs     []string `json:"river_ids"`
-	Active       bool     `json:"active"`
+	Name         string  `json:"name"`
+	ID           string  `json:"id"`
+	DisplayName  string  `json:"display_name"`
+	SiteID       *string `json:"site_id"`
+	InstrumentID *string `json:"instrument_id"`
+	Station      *string `json:"station"`
+	Channel      *string `json:"channel"`
+	// RainTotal: the channel is a running total, not the rain since the sample before.
+	RainTotal  bool     `json:"rain_total"`
+	Lon        float64  `json:"lon"`
+	Lat        float64  `json:"lat"`
+	ElevationM *float64 `json:"elevation_m"`
+	RiverIDs   []string `json:"river_ids"`
+	Active     bool     `json:"active"`
 }
 
 type Detector struct {

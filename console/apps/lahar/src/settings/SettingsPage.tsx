@@ -10,6 +10,7 @@ import {
   type DetectorInput, type GaugeInput, type PointInput, type RiverInput,
 } from "../api/client";
 import { useBroadcastGroups, useBroadcastTemplates } from "../api/broadcast";
+import { useRainStations } from "../api/weather";
 import { DEPOSIT_SOURCES, DETECTOR_KINDS, POINT_KINDS, type Detector, type DownstreamPoint, type Gauge, type River, type Thresholds } from "../api/schemas";
 import { parseGeometry, toGeoJSON } from "../model/geo";
 import { useCameras } from "../shared/cameras";
@@ -320,8 +321,9 @@ function GaugeDialog({ d, gauge, onClose }: { d: LaharData; gauge: Gauge | null;
   const notify = useNotify();
   const save = useSaveGauge();
   const { sites, options } = useSiteOptions();
+  const weather = useRainStations();
   const [f, setF] = useState({
-    name: gauge?.display_name ?? "", site: gauge?.site_id ?? "", instrument: gauge?.instrument_id ?? "", station: gauge?.station ?? "", channel: gauge?.channel ?? "",
+    name: gauge?.display_name ?? "", site: gauge?.site_id ?? "", instrument: gauge?.instrument_id ?? "", station: gauge?.station ?? "", channel: gauge?.channel ?? "", rainTotal: gauge?.rain_total ?? false,
     lon: str(gauge?.lon), lat: str(gauge?.lat), elevation: str(gauge?.elevation_m), rivers: gauge?.river_ids ?? [], active: gauge?.active ?? true,
   });
   const [tried, setTried] = useState(false);
@@ -330,17 +332,26 @@ function GaugeDialog({ d, gauge, onClose }: { d: LaharData; gauge: Gauge | null;
     const s = sites.find((x) => x.id === id);
     setF((x) => ({ ...x, site: id, ...(s && hasGeo(s.placement) ? { lon: String(s.placement.lon), lat: String(s.placement.lat) } : {}) }));
   };
+  const pickWeather = (id: string) => {
+    const s = weather.find((x) => x.id === id);
+    if (s) setF((x) => ({ ...x, name: x.name || s.display_name, site: s.site_id ?? "", station: s.station, channel: s.channels.rain ?? "", rainTotal: s.rain_total, lon: String(s.lon), lat: String(s.lat), elevation: str(s.elevation_m) }));
+  };
   const lon = num(f.lon);
   const lat = num(f.lat);
   const errs = { name: tried && !f.name.trim() ? t("errRequired") : null, pos: tried && (lon === null || lat === null) ? t("errPosition") : null };
   const submit = () => {
     setTried(true);
     if (!f.name.trim() || lon === null || lat === null) return;
-    const body: GaugeInput = { display_name: f.name.trim(), site_id: f.site || null, instrument_id: f.instrument || null, station: f.station || null, channel: f.channel || null, lon, lat, elevation_m: num(f.elevation), river_ids: f.rivers, active: f.active };
+    const body: GaugeInput = { display_name: f.name.trim(), site_id: f.site || null, instrument_id: f.instrument || null, station: f.station || null, channel: f.channel || null, rain_total: f.rainTotal, lon, lat, elevation_m: num(f.elevation), river_ids: f.rivers, active: f.active };
     save.mutate({ id: gauge?.id, body }, { onSuccess: () => { notify({ type: "success", header: t("gaugeSaved") }); onClose(); } });
   };
   return (
     <FormDialog open title={gauge ? t("editGauge") : t("addGauge")} description={t("gaugeDialogHelp")} submitLabel={t("save")} pending={save.isPending} error={save.error} onClose={onClose} onSubmit={submit}>
+      {weather.length > 0 && (
+        <Field label={t("fromWeather")} hint={t("fromWeatherHint")}>
+          <Select value={weather.find((s) => s.station === f.station && s.channels.rain === f.channel)?.id ?? ""} onChange={(e) => pickWeather(e.target.value)} options={[{ value: "", label: t("fromWeatherNone") }, ...weather.map((s) => ({ value: s.id, label: s.display_name }))]} />
+        </Field>
+      )}
       <Field label={t("displayName")} error={errs.name}><Input value={f.name} maxLength={80} onChange={(e) => set("name", e.target.value)} /></Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("registrySite")} hint={t("registrySiteHint")}><Select value={f.site} onChange={(e) => pickSite(e.target.value)} options={options} /></Field>
@@ -353,6 +364,7 @@ function GaugeDialog({ d, gauge, onClose }: { d: LaharData; gauge: Gauge | null;
         <Field label={t("lat")}><Input type="number" step="any" inputMode="decimal" value={f.lat} onChange={(e) => set("lat", e.target.value)} /></Field>
         <Field label={t("elevation")}><Input type="number" inputMode="numeric" value={f.elevation} onChange={(e) => set("elevation", e.target.value)} /></Field>
       </div>
+      {f.channel && <Toggle checked={f.rainTotal} onChange={(v) => set("rainTotal", v)} description={t("rainTotalHint")}>{t("rainTotal")}</Toggle>}
       <fieldset>
         <legend className="mb-1.5 text-xs font-medium text-fg">{t("riversServed")}</legend>
         <div className="grid grid-cols-2 gap-1 sm:grid-cols-3">

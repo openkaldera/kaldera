@@ -514,6 +514,9 @@ select:not([multiple]):not([size]):hover {
     z-index: 1;
     background: var(--c-surface);
   }
+  table tr.bg-accent-soft > :first-child {
+    background: var(--c-accent-soft);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

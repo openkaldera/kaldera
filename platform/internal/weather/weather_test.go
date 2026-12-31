@@ -24,9 +24,10 @@ import (
 )
 
 const (
-	viewerTok  = "tok-viewer-0000000000000001"
-	nobodyTok  = "tok-nobody-0000000000000002"
-	volcanoOne = "volcano1"
+	viewerTok   = "tok-viewer-0000000000000001"
+	nobodyTok   = "tok-nobody-0000000000000002"
+	reviewerTok = "tok-reviewer-00000000000003"
+	volcanoOne  = "volcano1"
 )
 
 var place = Volcano{ID: volcanoOne, DisplayName: "Volcano 1", Lat: -7.5, Lon: 100.4, ElevationM: ptr(2900.0)}
@@ -41,12 +42,14 @@ type fixture struct {
 func newFixture(t *testing.T, src Source) *fixture {
 	t.Helper()
 	tokens := filepath.Join(t.TempDir(), "tokens.json")
-	os.WriteFile(tokens, []byte(fmt.Sprintf(`[{"token":%q,"principal":"user:v@example.org"},{"token":%q,"principal":"user:n@example.org"}]`, viewerTok, nobodyTok)), 0o600)
+	os.WriteFile(tokens, []byte(fmt.Sprintf(`[{"token":%q,"principal":"user:v@example.org"},{"token":%q,"principal":"user:n@example.org"},{"token":%q,"principal":"user:r@example.org"}]`,
+		viewerTok, nobodyTok, reviewerTok)), 0o600)
 	a, err := auth.LoadTokens(tokens)
 	if err != nil {
 		t.Fatal(err)
 	}
-	az := authztest.New(t, authz.Tuple{User: "user:v@example.org", Relation: "viewer", Object: authz.Platform})
+	az := authztest.New(t, authz.Tuple{User: "user:v@example.org", Relation: "viewer", Object: authz.Platform},
+		authz.Tuple{User: "user:r@example.org", Relation: "reviewer", Object: authz.Platform})
 	fx := &fixture{t: t, clock: time.Date(2026, 11, 20, 8, 30, 0, 0, time.UTC)}
 	fx.svc = &Service{Store: testStore(t), Auth: a, Authz: az, Now: func() time.Time { return fx.clock }, Source: src, Every: 3 * time.Hour,
 		Volcanoes: func(context.Context) ([]Volcano, error) { return []Volcano{place}, nil }}
@@ -68,8 +71,9 @@ func testStore(t *testing.T) Store {
 		t.Fatal(err)
 	}
 	defer pool.Close()
-	_, _ = pool.Exec(ctx, "DELETE FROM weather_forecasts")
-	_, _ = pool.Exec(ctx, "DELETE FROM weather_hours")
+	for _, table := range []string{"weather_forecasts", "weather_hours", "weather_stations", "weather_station_copies", "weather_records"} {
+		_, _ = pool.Exec(ctx, "DELETE FROM "+table)
+	}
 	pg, err := OpenPG(ctx, u, "auto")
 	if err != nil {
 		t.Fatal(err)

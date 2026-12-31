@@ -35,7 +35,7 @@ the Developer app's API pages, built from `contracts/openapi/`.
 | `aviation` | 8117 | Volcano observatory notices for aviation (VONA): compose, the two-person rule, sending through Broadcast and an AFTN stub, notices frozen once sent ([aviation.md](../duty/aviation.md)). `aviation seed` writes sample notices. |
 | `access` | 8108 | Remote access: short-lived SSH certificates for servers and sessions to stations ([server-access.md](../operations/server-access.md)). |
 | `lahar` | 8116 | Rivers, gauges, flow detectors and lahar warnings ([lahar.md](../measurements/lahar.md)). |
-| `weather` | 8129 | Forecast wind by height, temperature and rain over each volcano, fetched from a weather model ([weather.md](../measurements/weather.md)). |
+| `weather` | 8129 | Forecast wind by height, temperature and rain over each volcano, fetched from a weather model, and the readings of weather stations ([weather.md](../measurements/weather.md)). |
 | `obslog` | 8118 | The observation log, shifts and periodic reports ([obslog.md](../duty/obslog.md)). |
 | `alarms` | 8119 | The alarm board, routing, the on-call rota and escalation ([alarms.md](../duty/alarms.md)). |
 | `gas` | 8120 | Gas geochemistry: DOAS, MultiGAS, samples and the gas alarm ([gas.md](../measurements/gas.md)). |

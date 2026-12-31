@@ -50,6 +50,7 @@ spec:
         - { name: WEATHER_SOURCE_URL, value: "" }
         - { name: WEATHER_FETCH_EVERY, value: "3h" }
         - { name: WEATHER_REGISTRY_URL, value: "http://registry" }
+        - { name: WEATHER_DATA_URL, value: "http://dataapi" }
         - { name: WEATHER_SERVICE_TOKEN_FILE, value: /var/run/secrets/weather/token }
         - { name: SIGNING_PUBLIC_KEYS_FILE, value: /var/run/secrets/iam-keys/public-keys.json }
         - name: WEATHER_DATABASE_URL

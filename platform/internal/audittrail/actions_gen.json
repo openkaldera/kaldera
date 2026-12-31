@@ -1196,5 +1196,14 @@
   },
   "twin POST /v1/volcanoes/{}/runs": {
     "action": "twin_forward_run.create"
+  },
+  "weather DELETE /v1/stations/{}": {
+    "action": "station.delete"
+  },
+  "weather PATCH /v1/stations/{}": {
+    "action": "station.update"
+  },
+  "weather POST /v1/stations": {
+    "action": "station.create"
   }
 }
