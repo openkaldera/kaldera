@@ -89,6 +89,8 @@ types:
   - { type: lahar_alarm, service: lahar, pattern: "alarms/{river}", parent: platform }
   - { type: lahar_event, service: lahar, pattern: "lahars/{lahar}", parent: platform }
 
+  - { type: weather_forecast, service: weather, pattern: "forecasts/{volcano}", parent: platform }
+
   - { type: observation_post, service: obslog, pattern: "posts/{post}", parent: platform }
   - { type: observation_shift, service: obslog, pattern: "shifts/{shift}", parent: platform }
   - { type: observation_entry, service: obslog, pattern: "entries/{entry}", parent: platform }
@@ -117,6 +119,9 @@ types:
   - { type: similarity_alarm, service: similarity, pattern: "alarms/{alarm}", parent: platform }
 
   - { type: momenttensor_run, service: momenttensor, pattern: "runs/{run}", parent: platform }
+
+  - { type: ashfall_scenario, service: ashfall, pattern: "scenarios/{scenario}", parent: platform }
+  - { type: ashfall_run, service: ashfall, pattern: "runs/{run}", parent: platform }
 
   - { type: asl_calibration, service: asl, pattern: "calibrations/{calibration}", parent: platform }
   - { type: asl_alarm, service: asl, pattern: "alarms/{alarm}", parent: platform }

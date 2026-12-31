@@ -13,6 +13,7 @@ under `/usr/share/licenses/<name>` or `/opt/<name>`.
 |---|---|---|---|
 | NonLinLoc (A. Lomax) | GPL-3.0 | python-app (locator) | pinned in `scripts/tools/build-location-tools.sh` |
 | GrowClust (D. Trugman, P. Shearer) | GPL-3.0 | python-app (locator) | pinned in `scripts/tools/build-location-tools.sh` |
+| Tephra2 (C. Bonadonna, C. B. Connor, L. J. Connor, T. Hincks) | GPL-3.0 | python-app (ashfall) | pinned in `scripts/tools/build-tephra2.sh` |
 | PRIDE PPP-AR (Wuhan University) | GPL-3.0 | deformation | pinned in `scripts/tools/build-pride.sh` |
 
 ## Libraries linked into our services

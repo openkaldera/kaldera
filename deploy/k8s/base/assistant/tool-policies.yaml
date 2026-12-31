@@ -202,6 +202,16 @@ spec:
     ports:
     - protocol: TCP
       port: 8126
+  - to:
+    - podSelector:
+        matchExpressions:
+        - key: app.kubernetes.io/name
+          operator: In
+          values:
+          - weather
+    ports:
+    - protocol: TCP
+      port: 8129
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -620,3 +630,25 @@ spec:
     ports:
     - protocol: TCP
       port: 8126
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ingress-from-assistant-8129
+spec:
+  podSelector:
+    matchExpressions:
+    - key: app.kubernetes.io/name
+      operator: In
+      values:
+      - weather
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: assistant
+    ports:
+    - protocol: TCP
+      port: 8129

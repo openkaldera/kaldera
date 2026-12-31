@@ -263,6 +263,9 @@ permissions:
   lahar.settings.update: { type: platform, relation: reviewer, routes: ["POST /v1/rivers", "PATCH /v1/rivers/{id}", "DELETE /v1/rivers/{id}", "PUT /v1/rivers/{id}/thresholds", "PUT /v1/rivers/{id}/warning", "POST /v1/points", "PATCH /v1/points/{id}", "DELETE /v1/points/{id}", "POST /v1/gauges", "PATCH /v1/gauges/{id}", "DELETE /v1/gauges/{id}", "POST /v1/detectors", "PATCH /v1/detectors/{id}", "DELETE /v1/detectors/{id}"] }
   lahar.readings.write: { type: platform, relation: writer, delegable: false, routes: ["POST /v1/readings"] }
 
+  # Weather
+  weather.forecasts.read: { type: platform, relation: viewer, routes: ["GET /v1/forecasts", "GET /v1/forecasts/{volcano}", "GET /v1/forecasts/{volcano}/wind"] }
+
   # Observation log and reports
   obslog.boards.read: { type: platform, relation: viewer, routes: ["GET /v1/boards", "GET /v1/boards/{id}"] }
   obslog.boards.write: { type: platform, relation: contributor, routes: ["POST /v1/boards", "PUT /v1/boards/{id}", "DELETE /v1/boards/{id}"] }
@@ -303,6 +306,13 @@ permissions:
   # Moment tensors: checked on the event's catalogue.
   momenttensor.runs.read: { type: catalogue, relation: viewer, routes: ["GET /v1/runs", "GET /v1/runs/{id}"] }
   momenttensor.runs.create: { type: catalogue, relation: analyst, routes: ["POST /v1/runs"] }
+
+  # Ash fall
+  ashfall.runs.read: { type: platform, relation: viewer, routes: ["GET /v1/volcanoes", "GET /v1/volcanoes/{id}", "GET /v1/scenarios", "GET /v1/outlook", "GET /v1/runs", "GET /v1/runs/{id}", "GET /v1/runs/{id}/inputs"] }
+  ashfall.runs.create: { type: platform, relation: analyst, routes: ["POST /v1/runs"] }
+  ashfall.scenarios.update: { type: platform, relation: analyst, routes: ["POST /v1/scenarios", "PUT /v1/scenarios/{id}", "DELETE /v1/scenarios/{id}"] }
+  ashfall.scenarios.approve: { type: platform, relation: reviewer, routes: ["POST /v1/scenarios/{id}/approve", "PUT /v1/volcanoes/{id}/validation"] }
+  ashfall.settings.update: { type: platform, relation: reviewer, routes: ["PUT /v1/volcanoes/{id}/settings"] }
 
   # ASL
   asl.sources.read: { type: platform, relation: viewer, routes: ["GET /v1/volcanoes", "GET /v1/volcanoes/{id}/grid", "GET /v1/summary", "GET /v1/locations", "GET /v1/surface", "GET /v1/dr", "GET /v1/calibrations", "GET /v1/calibrations/{id}", "GET /v1/alarms"] }

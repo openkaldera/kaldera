@@ -58,6 +58,8 @@ Start with [Running the platform locally](getting-started/running.md), then
 | [infrasound.md](measurements/infrasound.md) | Infrasound arrays, explosions, and dome tracking from cameras. |
 | [cameras.md](measurements/cameras.md) | Camera stills and clips as segment streams, and live video through the relay. |
 | [lahar.md](measurements/lahar.md) | Rivers, gauges, flow detectors and lahar warnings. |
+| [ashfall.md](measurements/ashfall.md) | The chance of ash on the ground by place, scenarios, and validating it for a volcano. |
+| [weather.md](measurements/weather.md) | Forecast wind by height, temperature and rain, and choosing their source. |
 
 ## Duty and warnings
 

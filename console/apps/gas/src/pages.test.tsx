@@ -173,6 +173,29 @@ describe("gas pages", () => {
   });
 });
 
+describe("a traverse", () => {
+  it("takes its plume speed and direction from the forecast wind", async () => {
+    stub([...ANALYST, "weather.forecasts.read"]);
+    const asked: string[] = [];
+    const rest = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
+      if (!input.includes("/api/weather/")) return rest(input, init);
+      asked.push(input);
+      return json({ speed_ms: 7.4, toward_deg: 275 });
+    }));
+    mount("/gas/import", <ImportPage />);
+    fireEvent.click(await screen.findByRole("radio", { name: /traverse/i }, { timeout: 8000 }));
+    const rows = Array.from({ length: 5 }, (_, i) => `2026-11-20T02:0${i}:00Z,100.38${i},-7.59,${i}`).join("\n");
+    fireEvent.change(screen.getByRole("textbox", { name: /csv|paste|data/i }), { target: { value: `time,lon,lat,column_ppmm\n${rows}` } });
+    fireEvent.change(await screen.findByLabelText("Plume height, m above sea level"), { target: { value: "3400" } });
+    fireEvent.click(screen.getByRole("button", { name: "Use the forecast wind" }));
+    await waitFor(() => expect(screen.getByLabelText("Plume speed (m/s)")).toHaveProperty("value", "7.4"));
+    expect(screen.getByDisplayValue("275")).toBeTruthy();
+    expect(new URL(asked[0]!, "http://x").searchParams.get("at")).toBe("2026-11-20T02:02:00.000Z");
+    expect(new URL(asked[0]!, "http://x").searchParams.get("height_m")).toBe("3400");
+  });
+});
+
 describe("traverse files", () => {
   const t = ((k: string) => k) as never;
   it("reads positions, columns and times", () => {

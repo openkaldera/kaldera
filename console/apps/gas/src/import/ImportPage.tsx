@@ -1,8 +1,11 @@
 import { useState, type ChangeEvent } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { usePlatformPermissions } from "@openkaldera/sdk";
 import { formatDateTime, useInputZone, useNotify, useShell } from "@openkaldera/app-sdk";
 import { Button, ErrorNote, ErrorState, Field, Input, Loading, Select, Table, Td, Textarea, Th } from "@openkaldera/ui";
 import { useCampaigns, useCreateTraverse, useImport, useInstruments } from "../api/client";
 import { SPEED_SOURCES, type ImportResult } from "../api/schemas";
+import { fetchWind } from "../api/weather";
 import { GasPage, useGasPermissions, useGT, useVolcano, type GT } from "../shared/frame";
 import { num, Panel } from "../shared/ui";
 
@@ -188,9 +191,15 @@ function TraverseImport({ csv, volcano, instrument }: { csv: string; volcano: st
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [notes, setNotes] = useState("");
+  const [height, setHeight] = useState("");
   const start = zone.iso(from) || p.from;
   const end = zone.iso(to) || p.to;
   const ready = p.points.length >= 5 && Number(speed) > 0 && dir !== "" && !!start && !!end;
+  const canWind = usePlatformPermissions(["weather.forecasts.read"]).can("weather.forecasts.read");
+  const wind = useMutation({
+    mutationFn: () => fetchWind(volcano, new Date((Date.parse(start!) + Date.parse(end!)) / 2).toISOString(), Number(height)),
+    onSuccess: (w) => { setSpeed(String(w.speed_ms)); setDir(String(w.toward_deg)); setSource("wind_model"); },
+  });
   const submit = () =>
     m.mutate({ volcano_id: volcano, instrument_id: instrument || undefined, started_at: start, ended_at: end, plume_speed_ms: Number(speed), plume_direction_deg: Number(dir), speed_source: source, points: p.points, notes }, {
       onSuccess: (x) => { notify({ type: "success", header: t("traverseSaved", { flux: num(x.flux_t_d) }) }); shell.navigate(`/gas/doas?tab=traverses&traverse=${x.id}&volcano=${volcano}`); },
@@ -207,7 +216,13 @@ function TraverseImport({ csv, volcano, instrument }: { csv: string; volcano: st
           <Field label={zone.label(t("endedAt"))} hint={p.to ? t("fromFile") : undefined}><Input type="datetime-local" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
           <Field label={t("notes")}><Input value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
         </div>
-        <ErrorNote error={m.error} />
+        {canWind && (
+          <div className="flex flex-wrap items-end gap-3">
+            <Field label={t("windHeight")} hint={t("windHeightHint")}><Input type="number" inputMode="numeric" min={0} max={30000} value={height} onChange={(e) => setHeight(e.target.value)} /></Field>
+            <Button onClick={() => wind.mutate()} loading={wind.isPending} disabled={!start || !end || height === ""}>{t("windFill")}</Button>
+          </div>
+        )}
+        <ErrorNote error={m.error ?? wind.error} />
       </div>
     </Panel>
   );

@@ -24,6 +24,8 @@ create_database deformation
 create_database broadcast
 create_database twin
 create_database lahar
+create_database weather
+create_database ashfall
 create_database aviation
 create_database obslog
 create_database alarms

@@ -1,0 +1,158 @@
+openapi: 3.1.0
+info:
+  title: kaldera weather API
+  version: 0.1.0
+  description: |
+    The forecast weather over each volcano the registry places: wind by height up to about 30 km, temperature and rain,
+    hour by hour. The service copies it from a weather model at a set interval. It is a forecast on a coarse grid, not
+    a measurement: a rain gauge or a radiosonde nearby is better evidence of what happened.
+
+    Hours. The service keeps one record per volcano and hour. A newer forecast of an hour replaces the older one, so
+    past hours hold the last forecast made for them. fetched_at says which fetch an hour came from.
+
+    Wind. direction_deg is where the wind comes from, in degrees clockwise from true north; toward_deg is where it
+    goes, which is where ash or gas drifts. Heights are metres above sea level. Between two levels or two hours the
+    wind is interpolated as a vector. Below the lowest level it is the lowest level's; above the highest there is none (404).
+
+    Freshness. A forecast is ok, stale (the last fetch that worked is more than twelve hours old) or none (nothing
+    fetched yet). problem says why the last fetch failed. The kept hours stay available.
+
+    Sources. online (an Open-Meteo API, the public one or the observatory's own copy), file (the same answers copied
+    into a folder, for a site without internet access) or simulated (demonstrations only). Show attribution wherever the
+    data is shown: its licence asks for it.
+
+    Times are RFC 3339. Routes marked x-permission need that permission on the platform.
+servers:
+  - url: https://platform.kaldera.internal
+security:
+  - bearer: []
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: signed token }
+  parameters:
+    Volcano: { name: volcano, in: path, required: true, schema: { type: string }, description: A registry volcano id. }
+  responses:
+    BadRequest: { description: "Invalid parameter.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    NotFound: { description: No such forecast., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  schemas:
+    Error:
+      type: object
+      description: Every refusal, as RFC 9457 Problem Details. docs/operations/errors.md lists the codes, why each happens and what to do.
+      required: [type, title, status, detail, code, request_id]
+      properties:
+        type: { type: string, format: uri, description: "The kind of error as a URI: https://openkaldera.org/errors/ and the code." }
+        title: { type: string, description: "The kind of error in a few words." }
+        status: { type: integer, description: "The response's HTTP status." }
+        detail: { type: string, description: "What is wrong, for people." }
+        code: { type: string, description: "The kind of error, always with the same status.", example: invalid_field }
+        request_id: { type: string, description: "The request in the logs; also in X-Request-Id." }
+        field: { type: string, description: "The field or parameter at fault, when it is one." }
+        details: { type: object, description: "More facts for a program, for some codes.", additionalProperties: true }
+    State: { type: string, enum: [ok, stale, none] }
+    Forecast:
+      type: object
+      required: [name, volcano, display_name, lat, lon, elevation_m, source, model, attribution, attribution_url, state, fetched_at, attempted_at, next_at, until, problem]
+      properties:
+        name: { type: string, description: "The forecast's full name, //weather.openkaldera.org/forecasts/<volcano>." }
+        volcano: { type: string }
+        display_name: { type: string }
+        lat: { type: number }
+        lon: { type: number }
+        elevation_m: { type: [number, "null"] }
+        source: { type: string, enum: ["", online, file, simulated], description: "Empty before the first fetch." }
+        model: { type: string, description: "The weather model asked for; empty when the source chooses it." }
+        attribution: { type: string }
+        attribution_url: { type: string }
+        state: { $ref: "#/components/schemas/State" }
+        fetched_at: { type: [string, "null"], format: date-time, description: The last fetch that worked. }
+        attempted_at: { type: [string, "null"], format: date-time }
+        next_at: { type: [string, "null"], format: date-time }
+        until: { type: [string, "null"], format: date-time, description: The last hour the newest fetch covers. }
+        problem: { type: string, description: Why the last fetch failed; empty after one that worked. }
+    Level:
+      type: object
+      required: [pressure_hpa, height_m, speed_ms, direction_deg, temperature_c]
+      properties:
+        pressure_hpa: { type: integer }
+        height_m: { type: number, description: Metres above sea level. }
+        speed_ms: { type: number }
+        direction_deg: { type: number, description: Where the wind comes from. }
+        temperature_c: { type: [number, "null"] }
+    Hour:
+      type: object
+      required: [at, fetched_at, rain_mm, temperature_c, speed_ms, direction_deg, levels]
+      properties:
+        at: { type: string, format: date-time }
+        fetched_at: { type: string, format: date-time }
+        rain_mm: { type: [number, "null"], description: Rain in the hour before at. }
+        temperature_c: { type: [number, "null"], description: Two metres above the ground. }
+        speed_ms: { type: [number, "null"], description: Ten metres above the ground. }
+        direction_deg: { type: [number, "null"], description: "Where the wind ten metres above the ground comes from." }
+        levels: { type: array, items: { $ref: "#/components/schemas/Level" }, description: Lowest first. }
+    Wind:
+      type: object
+      required: [volcano, at, height_m, speed_ms, direction_deg, toward_deg, temperature_c, fetched_at, state]
+      properties:
+        volcano: { type: string }
+        at: { type: string, format: date-time }
+        height_m: { type: number }
+        speed_ms: { type: number }
+        direction_deg: { type: number, description: Where the wind comes from. }
+        toward_deg: { type: number, description: Where it goes. }
+        temperature_c: { type: [number, "null"] }
+        fetched_at: { type: [string, "null"], format: date-time }
+        state: { $ref: "#/components/schemas/State" }
+paths:
+  /v1/forecasts:
+    get:
+      operationId: listForecasts
+      summary: The forecast of every volcano, where it came from and how fresh it is
+      x-permission: weather.forecasts.read
+      responses:
+        "200":
+          description: The forecasts, without their hours.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [configured, forecasts]
+                properties:
+                  configured: { type: boolean, description: Whether the service has a source to fetch from. }
+                  forecasts: { type: array, items: { $ref: "#/components/schemas/Forecast" } }
+  /v1/forecasts/{volcano}:
+    parameters: [{ $ref: "#/components/parameters/Volcano" }]
+    get:
+      operationId: getForecast
+      summary: Wind by height, temperature and rain over a volcano, hour by hour
+      x-permission: weather.forecasts.read
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date-time }, description: Default 24 hours ago. }
+        - { name: to, in: query, schema: { type: string, format: date-time }, description: "Default 96 hours after from; at most 14 days after it." }
+      responses:
+        "200":
+          description: The hours in [from, to), earliest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [forecast, from, to, hours]
+                properties:
+                  forecast: { $ref: "#/components/schemas/Forecast" }
+                  from: { type: string, format: date-time }
+                  to: { type: string, format: date-time }
+                  hours: { type: array, items: { $ref: "#/components/schemas/Hour" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /v1/forecasts/{volcano}/wind:
+    parameters: [{ $ref: "#/components/parameters/Volcano" }]
+    get:
+      operationId: getWind
+      summary: The forecast wind over a volcano at one time and height above sea level
+      x-permission: weather.forecasts.read
+      parameters:
+        - { name: height_m, in: query, required: true, schema: { type: number, minimum: 0, maximum: 35000 }, description: Metres above sea level. }
+        - { name: at, in: query, schema: { type: string, format: date-time }, description: Default now. }
+      responses:
+        "200": { description: The wind., content: { application/json: { schema: { $ref: "#/components/schemas/Wind" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }

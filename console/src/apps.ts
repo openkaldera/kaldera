@@ -32,6 +32,8 @@ import { app as planner } from "@openkaldera/app-planner";
 import { app as broadcast } from "@openkaldera/app-broadcast";
 import { app as aviation } from "@openkaldera/app-aviation";
 import { app as lahar } from "@openkaldera/app-lahar";
+import { app as weather } from "@openkaldera/app-weather";
+import { app as ashfall } from "@openkaldera/app-ashfall";
 import { app as gas } from "@openkaldera/app-gas";
 import { app as thermal } from "@openkaldera/app-thermal";
 import { app as infrasound } from "@openkaldera/app-infrasound";
@@ -67,6 +69,8 @@ export const FIRST_PARTY_APPS: AppDefinition[] = [
   broadcast,
   aviation,
   lahar,
+  weather,
+  ashfall,
   gas,
   thermal,
   infrasound,

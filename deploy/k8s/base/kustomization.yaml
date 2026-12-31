@@ -47,6 +47,8 @@ resources:
   - broadcast
   - aviation
   - lahar
+  - weather
+  - ashfall
   - obslog
   - alarms
   - gas
@@ -103,7 +105,7 @@ patches:
         path: /spec/template/spec/volumes/-
         value: { name: iam-apps-token, secret: { secretName: iam-apps-reader-token, defaultMode: 288 } }
   # Every service that takes changes hands them to IAM's audit trail with the service:audit-writer token.
-  - target: { kind: "(Deployment|StatefulSet)", name: "^(access|alarms|asl|assistant|aviation|broadcast|dataapi|deformation|device|events|fdsnws|fleet|forecast|gas|health|infrasound|ingest|lahar|live|logs|momenttensor|obslog|planner|projector|qc|registry|seedlink|similarity|thermal|twin|wavearchive)$" }
+  - target: { kind: "(Deployment|StatefulSet)", name: "^(access|alarms|ashfall|asl|assistant|aviation|broadcast|dataapi|deformation|device|events|fdsnws|fleet|forecast|gas|health|infrasound|ingest|lahar|live|logs|momenttensor|obslog|planner|projector|qc|registry|seedlink|similarity|thermal|twin|wavearchive|weather)$" }
     patch: |-
       - op: add
         path: /spec/template/spec/containers/0/env/-

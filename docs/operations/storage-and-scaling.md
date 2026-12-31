@@ -184,7 +184,7 @@ traffic; on SIGTERM they release their Lease, and the standby takes over within 
 
 | Kind | Workloads | Signal | Limits |
 |---|---|---|---|
-| Stateless APIs | console, dataapi, fdsnws, events, ingest, iam, openfga, registry, device, fleet, logs, access, planner, broadcast, deformation, twin, aviation, obslog, lahar, gas, alarms, live | CPU of the service's container at 70% (HPA, `autoscaling/v2`); memory at 80% too for dataapi and fdsnws | 2 at least; 3 to 8 at most (`deploy/k8s/base/autoscaling/hpa.yaml`) |
+| Stateless APIs | console, dataapi, fdsnws, events, ingest, iam, openfga, registry, device, fleet, logs, access, planner, broadcast, deformation, twin, aviation, obslog, lahar, weather, gas, alarms, live | CPU of the service's container at 70% (HPA, `autoscaling/v2`); memory at 80% too for dataapi and fdsnws | 2 at least; 3 to 8 at most (`deploy/k8s/base/autoscaling/hpa.yaml`) |
 | Kafka consumer groups | projector (groups `projector`, `projector-segments`) | consumer lag (KEDA ScaledObject): 5000 telemetry rows or 500 segment records per replica | 2 to 6, below the 24 partitions of `telemetry.v1` |
 | Kafka consumer groups | wavearchive (group `wavearchive`) | consumer lag (KEDA ScaledObject): 20000 records per replica | 2 to 8, below the 24 partitions of `waveform.mseed.v1` |
 | Elected (active and standby) | detector, mlpicker, magnitude, locator, classifier, rsam, spectral, qc, health | none: one replica works and one stands by | 2 replicas, fixed |

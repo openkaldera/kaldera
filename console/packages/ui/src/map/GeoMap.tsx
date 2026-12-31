@@ -9,8 +9,8 @@ import { freshnessLabel, type Freshness } from "../freshness";
 import { buttonClass } from "../primitives";
 import { bearingDeg, compass8, distanceM, edgePoint, inside, MAX_ZOOM, overlapsAny, placeLabels, type Rect, splitDistant, toScreen, zoomAt, type View, type XY } from "./layout";
 
-/** station: a field station; office and post: staffed places; volcano: the summit. */
-export type MapKind = "station" | "office" | "post" | "volcano";
+/** station: a field station; office and post: staffed places; volcano: the summit; place: a town or another place on the map, without a state. */
+export type MapKind = "station" | "office" | "post" | "volcano" | "place";
 /** Telemetry state of a station; "facility" for staffed places (offices, posts), which have no telemetry status. */
 export type MapStatus = "online" | "offline" | "never_seen" | "planned" | "facility";
 
@@ -74,11 +74,12 @@ const STATUS_CLASS: Record<MapStatus, { fill: string; stroke: string; key: "stat
   never_seen: { fill: "fill-surface", stroke: "stroke-fg-muted", key: "statusNeverSeen" },
   planned: { fill: "fill-surface", stroke: "stroke-info", key: "statusPlanned" },
 };
-const KIND_KEY: Record<MapKind, "kindStation" | "kindPost" | "kindOffice" | "kindVolcano"> = {
+const KIND_KEY: Record<MapKind, "kindStation" | "kindPost" | "kindOffice" | "kindVolcano" | "kindPlace"> = {
   station: "kindStation",
   post: "kindPost",
   office: "kindOffice",
   volcano: "kindVolcano",
+  place: "kindPlace",
 };
 
 /** Round to a "nice" step for graticule lines, so there are about four to six per axis. */
@@ -102,7 +103,7 @@ const ZOOM_STEP = 1.5;
 const COMPASS_KEY = { N: "compassN", NE: "compassNE", E: "compassE", SE: "compassSE", S: "compassS", SW: "compassSW", W: "compassW", NW: "compassNW" } as const;
 const COMPASS_SHORT_KEY = { N: "compassShortN", NE: "compassShortNE", E: "compassShortE", SE: "compassShortSE", S: "compassShortS", SW: "compassShortSW", W: "compassShortW", NW: "compassShortNW" } as const;
 /** Label priority: the selected place, then the summit, staffed places, stations with a problem, the rest. */
-const RANK: Record<MapKind, number> = { volcano: 0, post: 1, office: 2, station: 3 };
+const RANK: Record<MapKind, number> = { volcano: 0, post: 1, office: 2, station: 3, place: 4 };
 
 /**
  * Offline geographic plot of WGS 84 positions, without a basemap (an approved offline vector basemap would plug in
@@ -271,7 +272,7 @@ export function GeoMap({
   }, [base, zoom, selectedId, u, H, px]);
 
   const count = (k: MapKind) => points.filter((p) => p.kind === k).length;
-  const summary = points.length === 0 && extent?.length ? "" : format(uiMessages, "mapSummary", { total: points.length, stations: count("station"), posts: count("post"), offices: count("office"), volcanoes: count("volcano") });
+  const summary = points.length === 0 && extent?.length ? "" : format(uiMessages, "mapSummary", { total: points.length, stations: count("station"), posts: count("post"), offices: count("office"), volcanoes: count("volcano"), places: count("place") });
 
   const zoomBy = useCallback((factor: number, at: XY = { x: W / 2, y: H / 2 }) => setZoom((v) => zoomAt(v, factor, at, W, H)), [H]);
   const panBy = (dx: number, dy: number) => setZoom((v) => (v.k === 1 ? v : { ...v, tx: v.tx + dx, ty: v.ty + dy }));
@@ -453,15 +454,17 @@ export function GeoMap({
                 <polygon points="0,-11 11,0 0,11 -11,0" {...paint} strokeWidth={2.5} strokeLinejoin="round" />
               ) : p.kind === "volcano" ? (
                 <polygon points="0,-12 11,8 -11,8" {...paint} strokeWidth={2.5} strokeLinejoin="round" />
+              ) : p.kind === "place" ? (
+                <circle r={5} className="fill-surface stroke-fg" strokeWidth={2} />
               ) : (
                 <circle r={8} {...paint} strokeWidth={2.5} />
               );
-            const status = p.detail ? `${cls.text}, ${p.detail}` : cls.text;
+            const status = p.kind === "place" ? (p.detail ?? "") : p.detail ? `${cls.text}, ${p.detail}` : cls.text;
             const kind = format(uiMessages, KIND_KEY[p.kind]);
             const name =
               p.edge !== null && p.far
                 ? format(uiMessages, "mapPointDistant", { name: p.name, kind, status, distance: formatMetres(p.far.metres), direction: format(uiMessages, COMPASS_KEY[p.far.dir]) })
-                : format(uiMessages, "mapPoint", { name: p.name, kind, status });
+                : [format(uiMessages, "mapPoint", { name: p.name, kind }), status].filter(Boolean).join(", ");
             return (
               <g
                 key={p.id}

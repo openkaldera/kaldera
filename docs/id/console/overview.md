@@ -1,4 +1,4 @@
-<!-- Translated from ../../console/overview.md version d2f4ac20deaf -->
+<!-- Translated from ../../console/overview.md version 41bdb23b425e -->
 
 # Konsol
 
@@ -121,6 +121,8 @@ mengimpor aplikasi lain.
 | Geokimia gas | `/gas` | Aplikasi |
 | Infrasonik | `/infrasound` | Aplikasi |
 | Lahar & hujan | `/lahar` | Aplikasi |
+| Angin & cuaca | `/weather` | Aplikasi |
+| Hujan abu | `/ashfall` | Aplikasi |
 | Notebook | `/notebooks` | Aplikasi |
 | Log pengamatan | `/obslog` | Aplikasi |
 | Korelasi | `/correlate` | Aplikasi |

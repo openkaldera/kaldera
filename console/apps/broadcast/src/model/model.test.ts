@@ -4,7 +4,8 @@ import { addressFor, formatPhone, isTelegram, missingFields, normalisePhone } fr
 import { exclusionFor, matchesRules, suppressedSet } from "./audience";
 import { capXml, capTime } from "./cap";
 import { sendChecks } from "./checks";
-import { guessMapping, parseCsv, toCsv } from "./csv";
+import { parseCsv, toCsv } from "@openkaldera/ui";
+import { guessMapping } from "./csv";
 import { entryState, outcome, type Entry } from "./delivery";
 import { findDuplicates } from "./duplicates";
 import { broadcastVariables, pickVariant, render, smsCount, variablesIn } from "./template";

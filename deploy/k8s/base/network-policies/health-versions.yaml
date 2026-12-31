@@ -292,6 +292,16 @@ spec:
     ports:
     - protocol: TCP
       port: 8128
+  - to:
+    - podSelector:
+        matchExpressions:
+        - key: app.kubernetes.io/name
+          operator: In
+          values:
+          - ashfall
+    ports:
+    - protocol: TCP
+      port: 8130
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -908,3 +918,25 @@ spec:
     ports:
     - protocol: TCP
       port: 8128
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ingress-versions-from-health-8130
+spec:
+  podSelector:
+    matchExpressions:
+    - key: app.kubernetes.io/name
+      operator: In
+      values:
+      - ashfall
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: health
+    ports:
+    - protocol: TCP
+      port: 8130

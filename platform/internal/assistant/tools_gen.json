@@ -49,7 +49,8 @@
     "qc",
     "registry",
     "similarity",
-    "thermal"
+    "thermal",
+    "weather"
   ],
   "tools": [
     {
@@ -1569,6 +1570,44 @@
       "profile": "series",
       "media": "application/json",
       "cite": "/lahar/rain"
+    },
+    {
+      "name": "weather_get_wind",
+      "op": "weather.getWind",
+      "contract": "weather",
+      "method": "GET",
+      "path": "/v1/forecasts/{volcano}/wind",
+      "permission": "weather.forecasts.read",
+      "description": "The forecast wind over a volcano at one time and height above sea level",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "description": "Default now.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "height_m": {
+            "description": "Metres above sea level. (maximum 35000, minimum 0)",
+            "type": "number"
+          },
+          "volcano": {
+            "description": "A registry volcano id.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "height_m",
+          "volcano"
+        ],
+        "type": "object"
+      },
+      "path_params": [
+        "volcano"
+      ],
+      "profile": "record",
+      "media": "application/json",
+      "cite": "/weather"
     },
     {
       "name": "thermal_get_overview",

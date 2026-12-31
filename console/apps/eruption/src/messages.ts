@@ -48,6 +48,7 @@ export const eruptionMessages = defineMessages("eruption", {
 
     changeLevel: "Change level",
     aviationNotice: "Aviation notice",
+    ashForecast: "Ash fall",
     broadcast: "Broadcast",
     writeLog: "Write in the log",
     fullScreen: "Show on the whole screen",
@@ -271,6 +272,7 @@ export const eruptionMessages = defineMessages("eruption", {
 
     changeLevel: "Ubah tingkat",
     aviationNotice: "Notifikasi penerbangan",
+    ashForecast: "Hujan abu",
     broadcast: "Siaran",
     writeLog: "Tulis di log",
     fullScreen: "Tampilkan di seluruh layar",

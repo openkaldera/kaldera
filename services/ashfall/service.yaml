@@ -1,0 +1,12 @@
+name: ashfall
+owner: observatory-analysts
+language: python
+entry: app.py
+layer: applications
+inputs:
+  wind: { from: weather forecasts } # read through the weather service
+  terrain: { from: twin volcano terrain } # optional
+outputs:
+  http: { port: 8130, api: contracts/openapi/ashfall.yaml }
+permissions: [twin.volcanoes.read, weather.forecasts.read]
+freshness: 12h

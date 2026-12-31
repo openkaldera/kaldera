@@ -20,7 +20,7 @@ import { SixHours, type Mark } from "./SixHours";
 import { StationMap } from "./StationMap";
 import { Trust } from "./Trust";
 
-const NO_RIGHTS: Rights = { declare: false, note: false, level: false, notice: false, broadcast: false, acknowledge: false };
+const NO_RIGHTS: Rights = { declare: false, note: false, level: false, notice: false, broadcast: false, ashfall: false, acknowledge: false };
 const MAIN = resourceName("catalogue", "main");
 
 export function EruptionPage() {
@@ -49,7 +49,7 @@ function Board({ id, name }: { id: string; name: string }) {
   api.useLiveRecord(id);
 
   const main = usePermissions(MAIN, ["events.eruptions.declare", "events.eruptions.note", "events.assessments.write"]);
-  const platform = usePlatformPermissions(["alarms.alarms.respond", "aviation.notices.create", "broadcast.messages.create"]);
+  const platform = usePlatformPermissions(["alarms.alarms.respond", "aviation.notices.create", "broadcast.messages.create", "ashfall.runs.create"]);
   // A screen in a room is open to anyone who walks past, so it only shows.
   const rights: Rights = wall ? NO_RIGHTS : {
     declare: main.can("events.eruptions.declare"),
@@ -57,6 +57,7 @@ function Board({ id, name }: { id: string; name: string }) {
     level: main.can("events.assessments.write"),
     notice: platform.can("aviation.notices.create"),
     broadcast: platform.can("broadcast.messages.create"),
+    ashfall: platform.can("ashfall.runs.create"),
     acknowledge: platform.can("alarms.alarms.respond"),
   };
 

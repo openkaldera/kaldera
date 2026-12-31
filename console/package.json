@@ -60,6 +60,8 @@
     "@openkaldera/app-tenant-apps": "0.1.0",
     "@openkaldera/app-twin": "0.1.0",
     "@openkaldera/app-updates": "0.1.0",
+    "@openkaldera/app-ashfall": "0.1.0",
+    "@openkaldera/app-weather": "0.1.0",
     "@openkaldera/registry": "0.1.0",
     "@openkaldera/scene3d": "0.1.0",
     "@openkaldera/sdk": "0.1.0",

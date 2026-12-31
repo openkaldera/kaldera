@@ -15,7 +15,7 @@ make console-dev   # only the console, against services already running
 Sign in to the demo console as `admin@kaldera.local` with password `dev-admin-password-123`.
 
 The analysis services (RSAM, spectral, magnitude, classifier, detector, locator, similarity, moment tensors, amplitude
-source location, forecast, infrasound, deformation and thermal) are Python programs. The demo runs them with
+source location, forecast, infrasound, deformation, thermal and ash fall) are Python programs. The demo runs them with
 `.state/sci`, which `make sci-python` sets up from `.github/requirements-ci.txt`. To use another Python that has those
 packages, set `SCI_PYTHON` to it. Without either, the demo starts without these services and says so.
 
@@ -27,6 +27,13 @@ make location-tools   # NonLinLoc and GrowClust into bin/location-tools
 LOCATOR_TOOLS=bin/location-tools LOCATOR_DATA=.state/demo/locator KALDERA_TOKEN=dev-app-locator-0000000000000008 \
   KALDERA_EVENTS_URL=http://localhost:8099 KALDERA_FDSN_URL=http://localhost:8088 \
   .state/sci/bin/python services/locator/app.py relocate --volcano volcano1 --start -48h   # relocate the last two days
+```
+
+Ash fall forecasts need the Tephra2 model, built once the same way (needs a C compiler). Without it the demo starts
+without them and says so:
+
+```sh
+make tephra2   # into bin/tephra2
 ```
 
 `make stack-down` stops the Docker dependencies **and deletes their data**, along with the demo's local data in

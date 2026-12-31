@@ -14,7 +14,7 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 pass() { echo "PASS: $*"; PASSED=$((PASSED + 1)); }
 
 services=(iam registry ingest device data projector fdsnws wavearchive seedlink health qc events fleet logs access
-  planner deformation broadcast twin aviation lahar obslog alarms gas similarity momenttensor locator asl infrasound forecast thermal)
+  planner deformation broadcast twin aviation lahar weather ashfall obslog alarms gas similarity momenttensor locator asl infrasound forecast thermal)
 for s in "${services[@]}"; do
   code=$(curl -s -D "$W/h" -o "$W/b" -w '%{http_code}' "$BASE/api/$s/version")
   [[ $code == 200 ]] || fail "$s /version: $code"

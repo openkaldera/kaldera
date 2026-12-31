@@ -26,6 +26,11 @@ export const PERMISSION_INFO: Readonly<Record<string, PermissionInfo>> = {
   "alarms.rota.update": { type: "platform", relation: "contributor", delegable: true },
   "alarms.settings.update": { type: "platform", relation: "reviewer", delegable: true },
   "alarms.signals.write": { type: "platform", relation: "signaller", delegable: false },
+  "ashfall.runs.create": { type: "platform", relation: "analyst", delegable: true },
+  "ashfall.runs.read": { type: "platform", relation: "viewer", delegable: true },
+  "ashfall.scenarios.approve": { type: "platform", relation: "reviewer", delegable: true },
+  "ashfall.scenarios.update": { type: "platform", relation: "analyst", delegable: true },
+  "ashfall.settings.update": { type: "platform", relation: "reviewer", delegable: true },
   "asl.calibrations.run": { type: "platform", relation: "reviewer", delegable: true },
   "asl.sources.read": { type: "platform", relation: "viewer", delegable: true },
   "assistant.chat.use": { type: "platform", relation: "assistant_user", delegable: true },
@@ -289,6 +294,7 @@ export const PERMISSION_INFO: Readonly<Record<string, PermissionInfo>> = {
   "twin.stations.read": { type: "station", relation: "viewer", delegable: true },
   "twin.volcanoes.read": { type: "volcano", relation: "viewer", delegable: true },
   "wavearchive.archive.read": { type: "platform", relation: "viewer", delegable: true },
+  "weather.forecasts.read": { type: "platform", relation: "viewer", delegable: true },
 };
 
 /** Every permission name, sorted. */

@@ -4,6 +4,7 @@ kind: Component
 images:
   - { name: kaldera/access, newName: harbor.local/kaldera/access, newTag: "0.1.0" }
   - { name: kaldera/alarms, newName: harbor.local/kaldera/alarms, newTag: "0.1.0" }
+  - { name: kaldera/ashfall, newName: harbor.local/kaldera/ashfall, newTag: "0.1.0" }
   - { name: kaldera/asl, newName: harbor.local/kaldera/asl, newTag: "0.1.0" }
   - { name: kaldera/assistant, newName: harbor.local/kaldera/assistant, newTag: "0.1.0" }
   - { name: kaldera/aviation, newName: harbor.local/kaldera/aviation, newTag: "0.1.0" }
@@ -46,6 +47,7 @@ images:
   - { name: kaldera/thermal, newName: harbor.local/kaldera/thermal, newTag: "0.1.0" }
   - { name: kaldera/twin, newName: harbor.local/kaldera/twin, newTag: "0.1.0" }
   - { name: kaldera/wavearchive, newName: harbor.local/kaldera/wavearchive, newTag: "0.1.0" }
+  - { name: kaldera/weather, newName: harbor.local/kaldera/weather, newTag: "0.1.0" }
 patches:
   - target: { kind: Deployment, name: notebooks-hub }
     patch: |-
@@ -114,6 +116,10 @@ patches:
   - target: { kind: Deployment, name: alarms }
     patch: |-
       - { op: test, path: /spec/template/spec/containers/0/name, value: alarms }
+      - { op: add, path: /spec/template/spec/containers/0/env/-, value: { name: KALDERA_RELEASE, value: "0.1.0" } }
+  - target: { kind: Deployment, name: ashfall }
+    patch: |-
+      - { op: test, path: /spec/template/spec/containers/0/name, value: ashfall }
       - { op: add, path: /spec/template/spec/containers/0/env/-, value: { name: KALDERA_RELEASE, value: "0.1.0" } }
   - target: { kind: Deployment, name: asl }
     patch: |-
@@ -275,11 +281,19 @@ patches:
     patch: |-
       - { op: test, path: /spec/template/spec/containers/0/name, value: wavearchive }
       - { op: add, path: /spec/template/spec/containers/0/env/-, value: { name: KALDERA_RELEASE, value: "0.1.0" } }
+  - target: { kind: Deployment, name: weather }
+    patch: |-
+      - { op: test, path: /spec/template/spec/containers/0/name, value: weather }
+      - { op: add, path: /spec/template/spec/containers/0/env/-, value: { name: KALDERA_RELEASE, value: "0.1.0" } }
   - target: { kind: Job, name: access-migrate }
     patch: |-
       - { op: test, path: /spec/template/spec/containers/0/name, value: migrate }
       - { op: add, path: /spec/template/spec/containers/0/env/-, value: { name: KALDERA_RELEASE, value: "0.1.0" } }
   - target: { kind: Job, name: alarms-migrate }
+    patch: |-
+      - { op: test, path: /spec/template/spec/containers/0/name, value: migrate }
+      - { op: add, path: /spec/template/spec/containers/0/env/-, value: { name: KALDERA_RELEASE, value: "0.1.0" } }
+  - target: { kind: Job, name: ashfall-migrate }
     patch: |-
       - { op: test, path: /spec/template/spec/containers/0/name, value: migrate }
       - { op: add, path: /spec/template/spec/containers/0/env/-, value: { name: KALDERA_RELEASE, value: "0.1.0" } }
@@ -380,6 +394,10 @@ patches:
       - { op: test, path: /spec/template/spec/containers/0/name, value: migrate }
       - { op: add, path: /spec/template/spec/containers/0/env/-, value: { name: KALDERA_RELEASE, value: "0.1.0" } }
   - target: { kind: Job, name: twin-migrate }
+    patch: |-
+      - { op: test, path: /spec/template/spec/containers/0/name, value: migrate }
+      - { op: add, path: /spec/template/spec/containers/0/env/-, value: { name: KALDERA_RELEASE, value: "0.1.0" } }
+  - target: { kind: Job, name: weather-migrate }
     patch: |-
       - { op: test, path: /spec/template/spec/containers/0/name, value: migrate }
       - { op: add, path: /spec/template/spec/containers/0/env/-, value: { name: KALDERA_RELEASE, value: "0.1.0" } }

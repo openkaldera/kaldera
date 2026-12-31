@@ -202,7 +202,7 @@ up() {
   down >/dev/null
   mkdir -p "$D/logs" "$BIN"
   : >"$D/services"
-  for n in ingest projector dataapi device registry iam wavearchive fdsnws seedlink qc health events live fleet logs access planner broadcast twin aviation lahar obslog alarms gas assistant; do
+  for n in ingest projector dataapi device registry iam wavearchive fdsnws seedlink qc health events live fleet logs access planner broadcast twin aviation lahar weather obslog alarms gas assistant; do
     (cd platform && go build -o "$BIN/$n" "./cmd/$n") || exit 1
   done
   for n in agent gateway screamsim camsim; do
@@ -411,6 +411,11 @@ EOF
   LAHAR_DATABASE_URL=$LAHAR_DB "$BIN/lahar" seed >"$D/logs/lahar-seed.log" 2>&1 || echo "lahar seed failed: $D/logs/lahar-seed.log"
   start lahar LAHAR_ADDR=:8116 "LAHAR_DATABASE_URL=$LAHAR_DB" LAHAR_SEASON_START_MONTH=11 LAHAR_SIMULATE=true \
     LAHAR_DATA_URL=http://localhost:8085 "LAHAR_SERVICE_TOKEN_FILE=$D/lahar.token" "$BIN/lahar"
+  # Weather: made-up forecasts over the registry's volcanoes, so the demo asks no outside service.
+  curl -sf -X POST -H "Authorization: Bearer $admin_tok" http://localhost:8091/v1/service-tokens \
+    -d '{"kind":"service","subject":"weather","ttl_hours":720}' | sed -n 's/.*"token":"\([^"]*\)".*/\1/p' >"$D/weather.token"
+  start weather WEATHER_ADDR=:8129 "WEATHER_DATABASE_URL=postgres://weather:weather-dev@localhost:15432/weather?sslmode=disable" \
+    WEATHER_SIMULATE=true WEATHER_REGISTRY_URL=http://localhost:8082 "WEATHER_SERVICE_TOKEN_FILE=$D/weather.token" "$BIN/weather"
   # Gas geochemistry: sample instruments and campaigns, with simulated scans and readings.
   local GAS_DB="postgres://gas:gas-dev@localhost:15432/gas?sslmode=disable"
   curl -sf -X POST -H "Authorization: Bearer $admin_tok" http://localhost:8091/v1/service-tokens \
@@ -446,6 +451,18 @@ EOF
       SIMILARITY_IAM_URL=http://localhost:8091 "KALDERA_TOKEN=$(cat "$D/similarity.token")" \
       KALDERA_FDSN_URL=http://localhost:8088 KALDERA_EVENTS_URL=http://localhost:8099 SHUTDOWN_DRAIN_DELAY=1 \
       "$SCI_PYTHON" services/similarity/app.py serve
+  fi
+  # Ash fall forecasts over the made-up weather, with sample scenarios and places; Tephra2 comes from make tephra2.
+  if [[ -n "${SCI_PYTHON:-}" && -x $BIN/tephra2/tephra2 ]]; then
+    curl -sf -X POST -H "Authorization: Bearer $admin_tok" http://localhost:8091/v1/service-tokens \
+      -d '{"kind":"service","subject":"ashfall","ttl_hours":720}' | sed -n 's/.*"token":"\([^"]*\)".*/\1/p' >"$D/ashfall.token"
+    start ashfall ASHFALL_ADDR=:8130 \
+      "ASHFALL_DATABASE_URL=postgres://ashfall:ashfall-dev@localhost:15432/ashfall?sslmode=disable" \
+      ASHFALL_IAM_URL=http://localhost:8091 ASHFALL_WEATHER_URL=http://localhost:8129 ASHFALL_TWIN_URL=http://localhost:8115 \
+      "ASHFALL_TOOLS=$BIN/tephra2" ASHFALL_SEED=deploy/local/config/ashfall.json ASHFALL_WORKERS=1 \
+      "KALDERA_TOKEN=$(cat "$D/ashfall.token")" SHUTDOWN_DRAIN_DELAY=1 "$SCI_PYTHON" services/ashfall/app.py serve
+  else
+    echo "ashfall not started: needs make sci-python and make tephra2 once"
   fi
   # Moment tensors: waveform inversion of located events, as service:momenttensor; Green's functions cached in $D.
   if [[ -n "${SCI_PYTHON:-}" ]]; then
@@ -563,7 +580,7 @@ EOF
   start assistant ASSISTANT_ADDR=:8128 "ASSISTANT_DATABASE_URL=$ASSISTANT_DB" ASSISTANT_IAM_URL=http://localhost:8091 \
     "ASSISTANT_TOKEN_FILE=$D/assistant.token" "ASSISTANT_SEED=$CONFIG/assistant.json" \
     "ASSISTANT_PROVIDER_KEY_FILE=$ROOT/.state/assistant/provider.key" \
-    "ASSISTANT_SERVICES=alarms=http://localhost:8119,asl=http://localhost:8122,aviation=http://localhost:8117,broadcast=http://localhost:8114,classifier=http://localhost:8106,deformation=http://localhost:8113,events=http://localhost:8099,fdsnws=http://localhost:8088,forecast=http://localhost:8124,gas=http://localhost:8120,health=http://localhost:8095,infrasound=http://localhost:8126,lahar=http://localhost:8116,obslog=http://localhost:8118,platform=http://localhost:8085,qc=http://localhost:8098,registry=http://localhost:8082,similarity=http://localhost:8121,thermal=http://localhost:8125" \
+    "ASSISTANT_SERVICES=alarms=http://localhost:8119,asl=http://localhost:8122,aviation=http://localhost:8117,broadcast=http://localhost:8114,classifier=http://localhost:8106,deformation=http://localhost:8113,events=http://localhost:8099,fdsnws=http://localhost:8088,forecast=http://localhost:8124,gas=http://localhost:8120,health=http://localhost:8095,infrasound=http://localhost:8126,lahar=http://localhost:8116,obslog=http://localhost:8118,platform=http://localhost:8085,qc=http://localhost:8098,registry=http://localhost:8082,similarity=http://localhost:8121,thermal=http://localhost:8125,weather=http://localhost:8129" \
     "$BIN/assistant"
   # The access service starts even without OpenBao or Headscale and reports what is missing in its readiness.
   local BAO_CREDS=("ACCESS_OPENBAO_TOKEN=${BAO_DEV_ROOT_TOKEN:-kal-dev-root}") HS_ENV=()

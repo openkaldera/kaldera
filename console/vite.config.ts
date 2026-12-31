@@ -43,6 +43,8 @@ const services: Record<string, string> = {
   "/api/asl": "http://localhost:8122",
   "/api/infrasound": "http://localhost:8126",
   "/api/momenttensor": "http://localhost:8127",
+  "/api/ashfall": "http://localhost:8130",
+  "/api/weather": "http://localhost:8129",
   "/api/assistant": "http://localhost:8128",
 };
 

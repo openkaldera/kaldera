@@ -1,4 +1,4 @@
-<!-- Translated from ../../duty/eruption.md version 44c08c6802c2 -->
+<!-- Translated from ../../duty/eruption.md version ffb7314d0ae0 -->
 
 # Halaman erupsi
 
@@ -18,6 +18,8 @@ sendiri, dan aplikasi serta akun layanan ditolak.
   muncul lagi untuk peringatan tersebut.
 - **Menyatakan** memerlukan waktu mulainya, dalam zona waktu gunung api, dan dapat disertai catatan. Tindakan ini tidak
   mengubah tingkat aktivitas dan tidak mengirim apa pun: lakukan keduanya dari tombol di bagian atas.
+- **Prakiraan hujan abu.** "Hujan abu" di bagian atas membuka formulir dengan ketinggian kepulan terbaru dalam
+  enam jam terakhir ([ashfall.md](../measurements/ashfall.md)). Hasilnya adalah panduan dan tidak mengirim apa pun.
 - **Mengakhiri dan mengoreksi.** Waktunya dapat dikoreksi kemudian, dan erupsi yang sudah diakhiri dapat dilanjutkan
   lagi. Rentang waktu erupsi pada satu gunung api tidak boleh bertumpang tindih.
 - **Menarik pernyataan** hanya untuk erupsi yang dinyatakan keliru. Alasannya wajib diisi. Catatannya tetap ada,

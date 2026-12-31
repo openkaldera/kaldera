@@ -1,4 +1,4 @@
-<!-- Translated from ../../getting-started/running.md version 0702a6d3dd98 -->
+<!-- Translated from ../../getting-started/running.md version 1c3c3ab08a6f -->
 
 # Menjalankan platform secara lokal
 
@@ -17,7 +17,7 @@ make console-dev   # hanya konsol, dengan layanan yang sudah berjalan
 Masuk ke konsol demo sebagai `admin@kaldera.local` dengan kata sandi `dev-admin-password-123`.
 
 Layanan analisis (RSAM, spektral, magnitudo, pengklasifikasi, detektor, penentu lokasi, kemiripan, tensor momen, lokasi
-sumber dari amplitudo, prakiraan, infrasonik, deformasi, dan termal) adalah program Python. Demo menjalankannya dengan
+sumber dari amplitudo, prakiraan, infrasonik, deformasi, termal, dan hujan abu) adalah program Python. Demo menjalankannya dengan
 `.state/sci`, yang disiapkan `make sci-python` dari `.github/requirements-ci.txt`. Untuk memakai Python lain yang memiliki
 paket-paket itu, isi `SCI_PYTHON` dengan alamatnya. Tanpa keduanya, demo berjalan tanpa layanan ini dan memberitahukannya.
 
@@ -30,6 +30,13 @@ make location-tools   # NonLinLoc dan GrowClust ke bin/location-tools
 LOCATOR_TOOLS=bin/location-tools LOCATOR_DATA=.state/demo/locator KALDERA_TOKEN=dev-app-locator-0000000000000008 \
   KALDERA_EVENTS_URL=http://localhost:8099 KALDERA_FDSN_URL=http://localhost:8088 \
   .state/sci/bin/python services/locator/app.py relocate --volcano volcano1 --start -48h   # merelokasi dua hari terakhir
+```
+
+Prakiraan hujan abu memerlukan model Tephra2, yang juga cukup dibangun sekali (memerlukan kompiler C). Tanpa model itu,
+demo berjalan tanpa prakiraan ini dan memberitahukannya:
+
+```sh
+make tephra2   # ke bin/tephra2
 ```
 
 `make stack-down` menghentikan dependensi Docker **dan menghapus datanya**, beserta data lokal demo di `.state/demo`

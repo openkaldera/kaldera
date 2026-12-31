@@ -26,6 +26,7 @@ other catalogue that turns them on in its settings.
 | `asl/` | Amplitude source location over HTTP, and reduced displacement per station as derived streams. |
 | `thermal/` | Thermal monitoring over HTTP: ROI temperatures from thermal cameras, satellite hotspots, InSAR imports. |
 | `infrasound/` | Infrasound over HTTP: array processing, explosions into the catalogue, dome and rockfall tracking on camera stills. |
+| `ashfall/` | Ash fall forecasts over HTTP: the chance of each load by place, from many Tephra2 runs over the forecast wind. |
 
 ## Starting a new service
 

@@ -70,6 +70,26 @@
     "relation": "signaller",
     "delegable": false
   },
+  "ashfall.runs.create": {
+    "type": "platform",
+    "relation": "analyst"
+  },
+  "ashfall.runs.read": {
+    "type": "platform",
+    "relation": "viewer"
+  },
+  "ashfall.scenarios.approve": {
+    "type": "platform",
+    "relation": "reviewer"
+  },
+  "ashfall.scenarios.update": {
+    "type": "platform",
+    "relation": "analyst"
+  },
+  "ashfall.settings.update": {
+    "type": "platform",
+    "relation": "reviewer"
+  },
   "asl.calibrations.run": {
     "type": "platform",
     "relation": "reviewer"
@@ -1178,6 +1198,10 @@
     "relation": "viewer"
   },
   "wavearchive.archive.read": {
+    "type": "platform",
+    "relation": "viewer"
+  },
+  "weather.forecasts.read": {
     "type": "platform",
     "relation": "viewer"
   }

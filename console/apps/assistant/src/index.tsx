@@ -32,7 +32,7 @@ export const app = defineApp({
     "events.eventTypes.list", "events.events.get", "fdsnws.streams.read", "forecast.data.read", "gas.data.read",
     "health.platform.read", "infrasound.arrays.read", "lahar.status.read", "obslog.log.read", "obslog.reports.read",
     "qc.reports.read", "qc.stations.read", "qc.streams.read", "registry.network.read", "similarity.families.read",
-    "thermal.data.read",
+    "thermal.data.read", "weather.forecasts.read",
     "registry.network.readPreciseLocation",
     "aviation.notices.create", "broadcast.messages.create", "events.assessments.write", "obslog.reports.write",
   ],

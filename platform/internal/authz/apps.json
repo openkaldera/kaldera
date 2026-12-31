@@ -70,6 +70,17 @@
         "registry.network.read"
       ]
     },
+    "ashfall": {
+      "kind": "console",
+      "source": "console/apps/ashfall/src/index.tsx",
+      "permissions": [
+        "ashfall.runs.create",
+        "ashfall.runs.read",
+        "ashfall.scenarios.approve",
+        "ashfall.scenarios.update",
+        "ashfall.settings.update"
+      ]
+    },
     "assessment": {
       "kind": "console",
       "source": "console/apps/assessment/src/index.tsx",
@@ -153,7 +164,8 @@
         "registry.network.read",
         "registry.network.readPreciseLocation",
         "similarity.families.read",
-        "thermal.data.read"
+        "thermal.data.read",
+        "weather.forecasts.read"
       ]
     },
     "audit": {
@@ -319,6 +331,7 @@
         "alarms.alarms.read",
         "alarms.alarms.respond",
         "alarms.rota.read",
+        "ashfall.runs.create",
         "aviation.notices.create",
         "aviation.notices.list",
         "aviation.observations.list",
@@ -370,7 +383,8 @@
         "gas.data.review",
         "gas.samples.update",
         "gas.settings.update",
-        "registry.network.read"
+        "registry.network.read",
+        "weather.forecasts.read"
       ]
     },
     "gateways": {
@@ -821,9 +835,57 @@
         "fleet.rollouts.list",
         "fleet.rollouts.update"
       ]
+    },
+    "weather": {
+      "kind": "console",
+      "source": "console/apps/weather/src/index.tsx",
+      "permissions": [
+        "registry.network.read",
+        "weather.forecasts.read"
+      ]
     }
   },
   "services": {
+    "ashfall": {
+      "kind": "tenant",
+      "source": "services/ashfall/service.yaml",
+      "permissions": [
+        "twin.volcanoes.read",
+        "weather.forecasts.read"
+      ],
+      "manifest": {
+        "name": "ashfall",
+        "owner": "observatory-analysts",
+        "language": "python",
+        "entry": "app.py",
+        "layer": "applications",
+        "inputs": {
+          "terrain": [
+            {
+              "from": "twin volcano terrain"
+            }
+          ],
+          "wind": [
+            {
+              "from": "weather forecasts"
+            }
+          ]
+        },
+        "outputs": {
+          "http": [
+            {
+              "api": "contracts/openapi/ashfall.yaml",
+              "port": 8130
+            }
+          ]
+        },
+        "permissions": [
+          "twin.volcanoes.read",
+          "weather.forecasts.read"
+        ],
+        "freshness": "12h"
+      }
+    },
     "asl": {
       "kind": "tenant",
       "source": "services/asl/service.yaml",

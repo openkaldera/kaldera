@@ -6,6 +6,7 @@ source: ""
 images:
   - { name: access, digest: "", inputs: "", built_in: "0.1.0", carried: false }
   - { name: alarms, digest: "", inputs: "", built_in: "0.1.0", carried: false }
+  - { name: ashfall, digest: "", inputs: "", built_in: "0.1.0", carried: false }
   - { name: asl, digest: "", inputs: "", built_in: "0.1.0", carried: false }
   - { name: assistant, digest: "", inputs: "", built_in: "0.1.0", carried: false }
   - { name: aviation, digest: "", inputs: "", built_in: "0.1.0", carried: false }
@@ -48,3 +49,4 @@ images:
   - { name: thermal, digest: "", inputs: "", built_in: "0.1.0", carried: false }
   - { name: twin, digest: "", inputs: "", built_in: "0.1.0", carried: false }
   - { name: wavearchive, digest: "", inputs: "", built_in: "0.1.0", carried: false }
+  - { name: weather, digest: "", inputs: "", built_in: "0.1.0", carried: false }

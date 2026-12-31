@@ -40,7 +40,7 @@ func (f *fakeIAM) set(apps map[string][]string, down bool) {
 // app being disabled) reaches the service within the TTL and not before, and IAM failing denies once the copy
 // is stale.
 func TestExternalAppsAreNarrowedAndExpireWithinTheTTL(t *testing.T) {
-	iam := &fakeIAM{apps: map[string][]string{"weather": {"fdsnws.stations.read", "iam.bindings.set"}}}
+	iam := &fakeIAM{apps: map[string][]string{"tides": {"fdsnws.stations.read", "iam.bindings.set"}}}
 	now := time.Unix(1_700_000_000, 0)
 	a := New(demo()).WithApps(map[string][]string{"viewer": {"qc.stations.read"}})
 	a.now = func() time.Time { return now }
@@ -54,20 +54,20 @@ func TestExternalAppsAreNarrowedAndExpireWithinTheTTL(t *testing.T) {
 		}
 		return ok
 	}
-	if !allowed("weather", "fdsnws.stations.read") {
+	if !allowed("tides", "fdsnws.stations.read") {
 		t.Fatal("an approved permission of an external app was refused")
 	}
-	if allowed("weather", "device.desiredState.update") {
+	if allowed("tides", "device.desiredState.update") {
 		t.Error("an external app passed a permission it was not approved for")
 	}
-	if a.AppDeclares("weather", "iam.bindings.set") {
+	if a.AppDeclares("tides", "iam.bindings.set") {
 		t.Error("a non-delegable permission from IAM was trusted")
 	}
 	if !allowed("viewer", "qc.stations.read") || a.ExternalAppFetches() != 1 {
 		t.Errorf("a compiled app asked IAM: %d fetches", a.ExternalAppFetches())
 	}
 	for range 10 {
-		allowed("weather", "fdsnws.stations.read")
+		allowed("tides", "fdsnws.stations.read")
 		allowed("nobody", "fdsnws.stations.read")
 	}
 	if n := a.ExternalAppFetches(); n != 1 {
@@ -76,30 +76,30 @@ func TestExternalAppsAreNarrowedAndExpireWithinTheTTL(t *testing.T) {
 
 	iam.set(map[string][]string{}, false)
 	now = now.Add(29 * time.Second)
-	if !allowed("weather", "fdsnws.stations.read") {
+	if !allowed("tides", "fdsnws.stations.read") {
 		t.Error("the copy was dropped before the TTL")
 	}
 	now = now.Add(time.Second)
-	if allowed("weather", "fdsnws.stations.read") {
+	if allowed("tides", "fdsnws.stations.read") {
 		t.Error("a disabled app still passes after the TTL")
 	}
 
-	iam.set(map[string][]string{"weather": {"fdsnws.stations.read"}}, false)
+	iam.set(map[string][]string{"tides": {"fdsnws.stations.read"}}, false)
 	a.ForgetExternalApps()
-	if !allowed("weather", "fdsnws.stations.read") {
+	if !allowed("tides", "fdsnws.stations.read") {
 		t.Fatal("re-enabled app refused after ForgetExternalApps")
 	}
 	iam.set(nil, true)
 	now = now.Add(30 * time.Second)
-	if allowed("weather", "fdsnws.stations.read") {
+	if allowed("tides", "fdsnws.stations.read") {
 		t.Error("a stale copy was trusted while IAM was down")
 	}
 	fetches := a.ExternalAppFetches()
-	allowed("weather", "fdsnws.stations.read")
+	allowed("tides", "fdsnws.stations.read")
 	if a.ExternalAppFetches() != fetches {
 		t.Error("IAM was asked again before the retry interval")
 	}
-	if _, ok := a.AppPermissions("weather"); ok {
+	if _, ok := a.AppPermissions("tides"); ok {
 		t.Error("AppPermissions knows an app while IAM is down")
 	}
 }
@@ -109,7 +109,7 @@ func TestIAMAppsFetchesEnabledExternalApps(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotAuth, gotQuery = r.Header.Get("Authorization"), r.URL.RawQuery
 		json.NewEncoder(w).Encode(map[string]any{"apps": []map[string]any{
-			{"id": "weather", "kind": "external", "enabled": true, "permissions": []string{"fdsnws.stations.read"}},
+			{"id": "tides", "kind": "external", "enabled": true, "permissions": []string{"fdsnws.stations.read"}},
 			{"id": "old", "kind": "external", "enabled": false, "permissions": []string{"fdsnws.stations.read"}},
 			{"id": "picker", "kind": "first_party", "enabled": true, "permissions": []string{"events.events.update"}},
 		}})
@@ -122,7 +122,7 @@ func TestIAMAppsFetchesEnabledExternalApps(t *testing.T) {
 	if gotAuth != "Bearer svc" || gotQuery != "kind=external" {
 		t.Errorf("asked with %q ?%s", gotAuth, gotQuery)
 	}
-	if len(apps) != 1 || len(apps["weather"]) != 1 {
+	if len(apps) != 1 || len(apps["tides"]) != 1 {
 		t.Errorf("apps = %v", apps)
 	}
 	srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusForbidden) })

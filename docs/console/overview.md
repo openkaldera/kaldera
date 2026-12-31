@@ -113,6 +113,8 @@ Dependencies point one way: `ui` ← `sdk` ← `registry`; `app-sdk` stands alon
 | Gas geochemistry | `/gas` | Applications |
 | Infrasound | `/infrasound` | Applications |
 | Lahar & rain | `/lahar` | Applications |
+| Wind & weather | `/weather` | Applications |
+| Ash fall | `/ashfall` | Applications |
 | Notebooks | `/notebooks` | Applications |
 | Observation log | `/obslog` | Applications |
 | Correlate | `/correlate` | Applications |

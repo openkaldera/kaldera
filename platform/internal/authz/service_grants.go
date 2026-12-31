@@ -59,6 +59,8 @@ var ServiceGrants = []Tuple{
 
 	{User: "service:lahar", Relation: "viewer", Object: Platform},
 	{User: "service:lahar", Relation: "writer", Object: Platform},
+	{User: "service:weather", Relation: "viewer", Object: Platform},
+	{User: "service:ashfall", Relation: "viewer", Object: Platform},
 	{User: "service:gas", Relation: "viewer", Object: Platform},
 	{User: "service:gas", Relation: "writer", Object: Platform},
 	{User: "service:gas", Relation: "viewer", Object: MainCatalogue},

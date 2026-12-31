@@ -147,6 +147,10 @@ demo:
 location-tools:
 	scripts/tools/build-location-tools.sh
 
+.PHONY: tephra2
+tephra2:
+	scripts/tools/build-tephra2.sh
+
 sci-python:
 	python3 -m venv .state/sci
 	.state/sci/bin/python -m pip install --disable-pip-version-check -r .github/requirements-ci.txt
@@ -252,6 +256,7 @@ python-check:
 	cd services/infrasound && $(PYTHON) -m ruff check . && $(PYTHON) -m ruff format --check . && $(PYTHON) -m mypy && $(PYTHON) -m pytest -q tests
 	cd services/forecast && $(PYTHON) -m ruff check . && $(PYTHON) -m ruff format --check . && $(PYTHON) -m mypy && $(PYTHON) -m pytest -q tests
 	cd services/thermal && $(PYTHON) -m ruff check . && $(PYTHON) -m ruff format --check . && $(PYTHON) -m mypy && $(PYTHON) -m pytest -q tests
+	cd services/ashfall && $(PYTHON) -m ruff check . && $(PYTHON) -m ruff format --check . && $(PYTHON) -m mypy && $(PYTHON) -m pytest -q tests
 	$(PYTHON) -m ruff check --line-length 120 --select E,W,F,I,N,UP,B,SIM,ANN,RUF scripts/test/acceptance
 	$(PYTHON) -m ruff format --check --line-length 120 scripts/test/acceptance
 	$(PYTHON) -m mypy --strict --ignore-missing-imports scripts/test/acceptance

@@ -50,7 +50,7 @@ spec:
         - { name: ASSISTANT_TOKEN_FILE, value: /var/run/secrets/assistant/token }
         - { name: ASSISTANT_PROVIDER_KEY_FILE, value: /var/run/secrets/assistant-provider/key }
         - name: ASSISTANT_SERVICES
-          value: "alarms=http://alarms,asl=http://asl,aviation=http://aviation,broadcast=http://broadcast,classifier=http://classifier,deformation=http://deformation,events=http://events,fdsnws=http://fdsnws,forecast=http://forecast,gas=http://gas,health=http://health,infrasound=http://infrasound,lahar=http://lahar,obslog=http://obslog,platform=http://dataapi,qc=http://qc,registry=http://registry,similarity=http://similarity,thermal=http://thermal"
+          value: "alarms=http://alarms,asl=http://asl,aviation=http://aviation,broadcast=http://broadcast,classifier=http://classifier,deformation=http://deformation,events=http://events,fdsnws=http://fdsnws,forecast=http://forecast,gas=http://gas,health=http://health,infrasound=http://infrasound,lahar=http://lahar,obslog=http://obslog,platform=http://dataapi,qc=http://qc,registry=http://registry,similarity=http://similarity,thermal=http://thermal,weather=http://weather"
         - { name: SIGNING_PUBLIC_KEYS_FILE, value: /var/run/secrets/iam-keys/public-keys.json }
         - name: ASSISTANT_DATABASE_URL
           valueFrom:

@@ -1,0 +1,471 @@
+openapi: 3.1.0
+info:
+  title: kaldera ashfall API
+  version: 0.1.0
+  description: |
+    Forecasts of ash on the ground, with the published model Tephra2 over the weather service's forecast wind. Guidance
+    for the people who decide, not a warning: show the wind's age, the eruption values and whether the model was
+    validated for the volcano wherever a result is shown.
+
+    Runs. One run tries many variations of an eruption (30 by default): column height, duration, mass and the hour of
+    the wind, each drawn from its range. The answer is the chance, in percent, that a place gets at least each load.
+    An eruption longer than three hours is split into up to four parts, each with its own hour's wind. A run keeps every
+    input, so the same inputs give the same answer (GET /v1/runs/{id}/inputs).
+
+    Kinds. outlook: made by the service for every approved scenario, over the coming days, in steps of six hours, when a
+    new wind forecast arrives. eruption: asked for by a person with the values they observed or expect.
+
+    Scenarios. An eruption prepared in advance. A change makes it a draft; the outlook uses approved ones only. The
+    person who last changed a scenario cannot approve it.
+
+    Mass. When no mass is given it is estimated from the height above the summit and the duration with the relation of
+    Mastin et al. (2009), then spread by mass_spread powers of ten (one standard deviation).
+
+    Wind. A forecast older than twelve hours (state stale) is refused unless confirm_old_wind is true.
+
+    Grid. side by side points, row by row from the south-west corner, half_km each way from the summit in metres east
+    and north (equirectangular). Ground heights come from the twin's elevation tiles near the summit; beyond them
+    the ground is level.
+
+    Limits. One wind for the whole area, no rain washing ash out, no pyroclastic flows, ballistics or gas, and no ash in
+    the air. Arrival is an estimate: how long the coarsest grains of a place's deposit fall from the column's top.
+
+    Loads are dry ash in kg/m². Times are RFC 3339. Routes marked x-permission need that permission on the platform.
+servers:
+  - url: https://platform.kaldera.internal
+security:
+  - bearer: []
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: signed token }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string } }
+    Volcano: { name: volcano, in: query, required: true, schema: { type: string }, description: A registry volcano id. }
+  responses:
+    BadRequest: { description: Invalid parameter or body., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Unauthorized: { description: "Missing, invalid or expired token.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Forbidden: { description: The caller lacks the permission., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    NotFound: { description: Not found., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Conflict: { description: Someone else changed it first or its state does not allow this., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Unprocessable: { description: The volcano has no summit height in the registry., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Upstream: { description: The weather service did not answer., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  schemas:
+    Error:
+      type: object
+      description: Every refusal, as RFC 9457 Problem Details. docs/operations/errors.md lists the codes, why each happens and what to do.
+      required: [type, title, status, detail, code, request_id]
+      properties:
+        type: { type: string, format: uri, description: "The kind of error as a URI: https://openkaldera.org/errors/ and the code." }
+        title: { type: string, description: "The kind of error in a few words." }
+        status: { type: integer, description: "The response's HTTP status." }
+        detail: { type: string, description: "What is wrong, for people." }
+        code: { type: string, description: "The kind of error, always with the same status.", example: invalid_field }
+        request_id: { type: string, description: "The request in the logs; also in X-Request-Id." }
+        field: { type: string, description: "The field or parameter at fault, when it is one." }
+        details: { type: object, description: "More facts for a program, for some codes.", additionalProperties: true }
+    Range: { type: array, items: { type: number }, minItems: 2, maxItems: 2, description: "[lowest, highest]" }
+    Eruption:
+      type: object
+      required: [column_m, duration_h]
+      additionalProperties: false
+      properties:
+        column_m: { $ref: "#/components/schemas/Range", description: "The top of the column in metres above sea level, at least 200 m above the summit" }
+        duration_h: { $ref: "#/components/schemas/Range", description: "Hours, 0.05 to 48" }
+        mass_kg: { type: [array, "null"], items: { type: number }, minItems: 2, maxItems: 2, description: "Erupted mass; null to estimate it" }
+        grain:
+          type: object
+          additionalProperties: false
+          properties:
+            median_phi: { type: number, minimum: -4, maximum: 7, default: 1, description: "The median grain size in phi (0 is 1 mm, 1 is 0.5 mm)" }
+            sigma_phi: { type: number, minimum: 0.3, maximum: 4, default: 2 }
+    Place:
+      type: object
+      required: [id, name, lat, lon]
+      additionalProperties: false
+      properties:
+        id: { type: string, pattern: "^[a-z0-9][a-z0-9-]{0,63}$" }
+        name: { type: string, maxLength: 80 }
+        lat: { type: number }
+        lon: { type: number }
+        elevation_m: { type: [number, "null"], description: Read from the elevation tiles when null. }
+    Settings:
+      type: object
+      additionalProperties: false
+      description: What is left out takes its default.
+      properties:
+        levels: { type: array, items: { type: number }, minItems: 1, maxItems: 4, default: [1, 10, 100], description: "Loads in kg/m², rising" }
+        half_km: { type: number, minimum: 20, maximum: 150, default: 80, description: Half the side of the area }
+        members: { type: integer, minimum: 10, maximum: 100, default: 30, description: Variations per run }
+        outlook:
+          type: object
+          additionalProperties: false
+          properties:
+            enabled: { type: boolean, default: true }
+            days: { type: integer, minimum: 1, maximum: 5, default: 3 }
+            every_h: { type: integer, minimum: 1, maximum: 24, default: 6, description: The least time between two outlooks }
+        model:
+          type: object
+          additionalProperties: false
+          description: Tephra2's numerical values and the spread of the estimated mass.
+          properties:
+            diffusion_m2s: { type: number, default: 1000, description: Spreading of coarse grains }
+            fall_time_s: { type: number, default: 3600, description: Fall time above which a grain spreads as a fine one }
+            eddy_m2s: { type: number, default: 0.04, description: Spreading of fine grains }
+            lithic_kgm3: { type: number, default: 2600 }
+            pumice_kgm3: { type: number, default: 1000 }
+            alpha: { type: number, default: 3, description: "With beta, where in the column the ash leaves it: a beta distribution over its height" }
+            beta: { type: number, default: 2 }
+            mass_spread: { type: number, default: 0.3, description: "Powers of ten, one standard deviation" }
+        places: { type: array, maxItems: 500, items: { $ref: "#/components/schemas/Place" } }
+    Wind:
+      type: object
+      required: [state, fetched_at, until, source, model, attribution, attribution_url, problem]
+      properties:
+        state: { type: string, enum: [ok, stale, none] }
+        fetched_at: { type: [string, "null"], format: date-time }
+        until: { type: [string, "null"], format: date-time, description: The last hour the forecast covers }
+        source: { type: string, enum: ["", online, file, simulated] }
+        model: { type: string }
+        attribution: { type: string }
+        attribution_url: { type: string }
+        problem: { type: string }
+    Validation:
+      type: object
+      required: [validated, note, by, at]
+      properties:
+        validated: { type: boolean }
+        note: { type: string, description: What it was compared with and how well it did }
+        by: { type: string }
+        at: { type: [string, "null"], format: date-time }
+    Volcano:
+      type: object
+      required: [id, display_name, lat, lon, elevation_m, wind, settings, settings_version, settings_updated_by, settings_updated_at, validation]
+      properties:
+        id: { type: string }
+        display_name: { type: string }
+        lat: { type: number }
+        lon: { type: number }
+        elevation_m: { type: [number, "null"] }
+        wind: { $ref: "#/components/schemas/Wind" }
+        settings: { $ref: "#/components/schemas/Settings" }
+        settings_version: { type: integer, description: 0 while the defaults are in force }
+        settings_updated_by: { type: string }
+        settings_updated_at: { type: [string, "null"], format: date-time }
+        validation: { $ref: "#/components/schemas/Validation" }
+    ScenarioInput:
+      type: object
+      required: [title, reason, eruption]
+      properties:
+        volcano: { type: string, description: Needed for a new scenario }
+        version: { type: integer, description: The version a change is made to }
+        title: { type: string, maxLength: 80 }
+        reason: { type: string, maxLength: 2000, description: "Why these values: past eruptions, studies" }
+        eruption: { $ref: "#/components/schemas/Eruption" }
+    Scenario:
+      type: object
+      required: [name, id, volcano, version, state, title, reason, eruption, created_by, created_at, updated_by, updated_at, approved_by, approved_at]
+      properties:
+        name: { type: string }
+        id: { type: string }
+        volcano: { type: string }
+        version: { type: integer }
+        state: { type: string, enum: [draft, approved, archived] }
+        title: { type: string }
+        reason: { type: string }
+        eruption: { $ref: "#/components/schemas/Eruption" }
+        created_by: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_by: { type: string }
+        updated_at: { type: string, format: date-time }
+        approved_by: { type: string }
+        approved_at: { type: [string, "null"], format: date-time }
+    PlaceForecast:
+      type: object
+      required: [id, name, lat, lon, elevation_m, distance_km, direction_deg, chance, load_p10, load_p50, load_p90, arrival_min]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        lat: { type: number }
+        lon: { type: number }
+        elevation_m: { type: number }
+        distance_km: { type: number }
+        direction_deg: { type: number, description: From the summit }
+        chance: { type: array, items: { type: integer }, description: "Percent, one per level" }
+        load_p10: { type: number }
+        load_p50: { type: number, description: "Half the variations put more ash here, kg/m²" }
+        load_p90: { type: number }
+        arrival_min: { type: [number, "null"], description: "Minutes after the eruption starts; null when under a tenth of the variations leave a tenth of the lowest load" }
+    Grid:
+      type: object
+      required: [half_km, side, chance, load_p50, mass_kg]
+      properties:
+        half_km: { type: number }
+        side: { type: integer }
+        chance: { type: array, description: "Per level, percent at each point", items: { type: array, items: { type: integer } } }
+        load_p50: { type: array, items: { type: number } }
+        mass_kg:
+          type: object
+          required: [estimated, low, middle, high]
+          properties:
+            estimated: { type: boolean }
+            low: { type: number }
+            middle: { type: number }
+            high: { type: number }
+    Run:
+      type: object
+      required: [name, id, kind, volcano, start, window_h, status, error, note, created_by, created_at, finished_at, seconds, model_version, scenario, vent, eruption, members, levels, ground, wind, places]
+      properties:
+        name: { type: string }
+        id: { type: string }
+        kind: { type: string, enum: [eruption, outlook] }
+        volcano: { type: string }
+        start: { type: string, format: date-time }
+        window_h: { type: number, description: "The eruption starts within these hours after start; 0 means at start" }
+        status: { type: string, enum: [queued, running, done, failed] }
+        error: { type: string }
+        note: { type: string }
+        created_by: { type: string }
+        created_at: { type: string, format: date-time }
+        finished_at: { type: [string, "null"], format: date-time }
+        seconds: { type: [number, "null"] }
+        model_version: { type: string }
+        scenario:
+          type: [object, "null"]
+          required: [id, version, title]
+          properties: { id: { type: string }, version: { type: integer }, title: { type: string } }
+        vent: { type: object, required: [lat, lon, elevation_m], properties: { lat: { type: number }, lon: { type: number }, elevation_m: { type: number } } }
+        eruption: { $ref: "#/components/schemas/Eruption" }
+        members: { type: integer }
+        levels: { type: array, items: { type: number } }
+        ground: { type: string, enum: [tiles, none], description: Whether ground heights were known }
+        wind: { $ref: "#/components/schemas/Wind" }
+        places: { type: array, items: { $ref: "#/components/schemas/PlaceForecast" }, description: Empty until done }
+        result: { description: "The grid, only on GET /v1/runs/{id}; null until done", oneOf: [{ $ref: "#/components/schemas/Grid" }, { type: "null" }] }
+    RunInput:
+      type: object
+      required: [volcano, eruption]
+      properties:
+        volcano: { type: string }
+        start: { type: string, format: date-time, description: Default now }
+        eruption: { $ref: "#/components/schemas/Eruption" }
+        note: { type: string, maxLength: 500 }
+        confirm_old_wind: { type: boolean, default: false }
+paths:
+  /v1/volcanoes:
+    get:
+      operationId: listAshfallVolcanoes
+      x-permission: ashfall.runs.read
+      summary: Every volcano with a position, its settings, its wind and whether the model was validated for it
+      responses:
+        "200":
+          description: The volcanoes.
+          content: { application/json: { schema: { type: object, required: [volcanoes], properties: { volcanoes: { type: array, items: { $ref: "#/components/schemas/Volcano" } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "502": { $ref: "#/components/responses/Upstream" }
+  /v1/volcanoes/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      operationId: getAshfallVolcano
+      x-permission: ashfall.runs.read
+      summary: One volcano
+      responses:
+        "200": { description: The volcano., content: { application/json: { schema: { $ref: "#/components/schemas/Volcano" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "502": { $ref: "#/components/responses/Upstream" }
+  /v1/volcanoes/{id}/settings:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    put:
+      operationId: updateAshfallSettings
+      x-permission: ashfall.settings.update
+      x-audit-action: ashfall_settings.update
+      summary: Replace a volcano's settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version, settings]
+              properties:
+                version: { type: integer, description: "The version this change is made to, 0 for the first" }
+                settings: { $ref: "#/components/schemas/Settings" }
+      responses:
+        "200": { description: The volcano., content: { application/json: { schema: { $ref: "#/components/schemas/Volcano" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "502": { $ref: "#/components/responses/Upstream" }
+  /v1/volcanoes/{id}/validation:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    put:
+      operationId: updateAshfallValidation
+      x-permission: ashfall.scenarios.approve
+      x-audit-action: ashfall_validation.update
+      summary: Say whether the model was validated against the volcano's own deposits
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [validated, note]
+              properties: { validated: { type: boolean }, note: { type: string, maxLength: 2000 } }
+      responses:
+        "200": { description: The volcano., content: { application/json: { schema: { $ref: "#/components/schemas/Volcano" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "502": { $ref: "#/components/responses/Upstream" }
+  /v1/scenarios:
+    get:
+      operationId: listAshfallScenarios
+      x-permission: ashfall.runs.read
+      summary: The scenarios of a volcano, or of all, oldest first
+      parameters:
+        - { name: volcano, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: The scenarios.
+          content: { application/json: { schema: { type: object, required: [scenarios], properties: { scenarios: { type: array, items: { $ref: "#/components/schemas/Scenario" } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      operationId: createAshfallScenario
+      x-permission: ashfall.scenarios.update
+      x-audit-action: ashfall_scenario.create
+      summary: Prepare a scenario, as a draft
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ScenarioInput" } } } }
+      responses:
+        "201": { description: The draft., content: { application/json: { schema: { $ref: "#/components/schemas/Scenario" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "502": { $ref: "#/components/responses/Upstream" }
+  /v1/scenarios/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    put:
+      operationId: updateAshfallScenario
+      x-permission: ashfall.scenarios.update
+      x-audit-action: ashfall_scenario.update
+      summary: Change a scenario, which makes it a draft again
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ScenarioInput" } } } }
+      responses:
+        "200": { description: The draft., content: { application/json: { schema: { $ref: "#/components/schemas/Scenario" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "502": { $ref: "#/components/responses/Upstream" }
+    delete:
+      operationId: archiveAshfallScenario
+      x-permission: ashfall.scenarios.update
+      x-audit-action: ashfall_scenario.archive
+      summary: Take a scenario out of use; its runs stay
+      responses:
+        "200": { description: The archived scenario., content: { application/json: { schema: { $ref: "#/components/schemas/Scenario" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /v1/scenarios/{id}/approve:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: approveAshfallScenario
+      x-permission: ashfall.scenarios.approve
+      x-audit-action: ashfall_scenario.approve
+      summary: Approve a draft that someone else wrote
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [version], properties: { version: { type: integer, description: The version that was read } } } } }
+      responses:
+        "200": { description: The approved scenario., content: { application/json: { schema: { $ref: "#/components/schemas/Scenario" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /v1/outlook:
+    get:
+      operationId: getAshfallOutlook
+      x-permission: ashfall.runs.read
+      summary: Every approved scenario over the coming days, from the newest finished runs, without grids
+      parameters: [{ $ref: "#/components/parameters/Volcano" }]
+      responses:
+        "200":
+          description: The runs by start and scenario.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [runs, updated_at]
+                properties:
+                  runs: { type: array, items: { $ref: "#/components/schemas/Run" } }
+                  updated_at: { type: [string, "null"], format: date-time, description: When the newest outlook was queued }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "502": { $ref: "#/components/responses/Upstream" }
+  /v1/runs:
+    get:
+      operationId: listAshfallRuns
+      x-permission: ashfall.runs.read
+      summary: The runs, newest first, without grids
+      parameters:
+        - { name: volcano, in: query, schema: { type: string } }
+        - { name: kind, in: query, schema: { type: string, enum: [eruption, outlook] } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+      responses:
+        "200":
+          description: The runs.
+          content: { application/json: { schema: { type: object, required: [runs], properties: { runs: { type: array, items: { $ref: "#/components/schemas/Run" } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      operationId: createAshfallRun
+      x-permission: ashfall.runs.create
+      x-audit-action: ashfall_run.create
+      summary: Queue a forecast of an eruption
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RunInput" } } } }
+      responses:
+        "202": { description: Queued., content: { application/json: { schema: { $ref: "#/components/schemas/Run" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "No wind for the time asked for (field start), or an old forecast that needs confirm_old_wind (field confirm_old_wind).", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "502": { $ref: "#/components/responses/Upstream" }
+  /v1/runs/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      operationId: getAshfallRun
+      x-permission: ashfall.runs.read
+      summary: One run with its grid
+      responses:
+        "200": { description: The run., content: { application/json: { schema: { $ref: "#/components/schemas/Run" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /v1/runs/{id}/inputs:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      operationId: getAshfallRunInputs
+      x-permission: ashfall.runs.read
+      summary: Everything the run depended on, to repeat or check it
+      responses:
+        "200": { description: "The eruption, wind by hour, ground heights, places, model values and seed.", content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }

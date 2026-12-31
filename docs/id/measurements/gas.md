@@ -1,4 +1,4 @@
-<!-- Translated from ../../measurements/gas.md version c2357b61aba7 -->
+<!-- Translated from ../../measurements/gas.md version 35bee4c8c4fb -->
 
 # Geokimia gas
 
@@ -89,6 +89,7 @@ Penanda menunjukkan perubahan tingkat aktivitas, alarm gas, dan kampanye.
 
   Dengan `dry_run`, yang dikembalikan adalah pratinjau dan galat di setiap baris. Berkas dengan galat pada baris mana
   pun ditolak seluruhnya. Konsol juga membaca CSV traverse (lon, lat, kolom) dan mengirimkannya ke `POST /v1/traverses`.
+  Kecepatan dan arah kepulan dapat diisi dari prakiraan angin pada ketinggian kepulan ([weather.md](weather.md)).
 - **Contoh:** khusus untuk demo, `gas seed` menulis contoh instrumen, pindaian, pembacaan, traverse, fumarol, dan
   kampanye untuk gunung api pertama di registri, semuanya ditandai `origin: sample`. `GAS_SIMULATE=true` terus
   menghasilkan contoh pindaian dan pembacaan setiap menit. Pengaturan ini ditolak di produksi.

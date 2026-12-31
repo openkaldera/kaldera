@@ -1,0 +1,25 @@
+{
+  "kind": "ashfall.sample",
+  "volcanoes": {
+    "volcano1": {
+      "settings": {
+        "places": [
+          { "id": "village-1", "name": "Village 1", "lat": -7.5710, "lon": 100.4530, "elevation_m": 1080 },
+          { "id": "village-3", "name": "Village 3", "lat": -7.5120, "lon": 100.4080, "elevation_m": 1320 },
+          { "id": "village-6", "name": "Village 6", "lat": -7.5980, "lon": 100.3760, "elevation_m": 640 },
+          { "id": "village-7", "name": "Village 7", "lat": -7.4830, "lon": 100.5210, "elevation_m": 890 },
+          { "id": "north-town", "name": "North Town", "lat": -7.3300, "lon": 100.4900, "elevation_m": 560 },
+          { "id": "west-town", "name": "West Town", "lat": -7.4750, "lon": 100.2170, "elevation_m": 380 },
+          { "id": "east-town", "name": "East Town", "lat": -7.5300, "lon": 100.6000, "elevation_m": 420 },
+          { "id": "south-city", "name": "South City", "lat": -7.7970, "lon": 100.3700, "elevation_m": 113 },
+          { "id": "airport", "name": "Airport", "lat": -7.5160, "lon": 100.7570, "elevation_m": 128 }
+        ]
+      },
+      "scenarios": [
+        { "title": "Small", "reason": "Sample values for the demonstration, not a study of a real volcano.", "eruption": { "column_m": [5000, 7000], "duration_h": [0.5, 2] } },
+        { "title": "Medium", "reason": "Sample values for the demonstration, not a study of a real volcano.", "eruption": { "column_m": [9000, 13000], "duration_h": [1, 4] } },
+        { "title": "Large", "reason": "Sample values for the demonstration, not a study of a real volcano.", "eruption": { "column_m": [15000, 20000], "duration_h": [3, 8] } }
+      ]
+    }
+  }
+}

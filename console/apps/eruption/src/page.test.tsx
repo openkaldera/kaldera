@@ -96,6 +96,12 @@ describe("eruption page", () => {
     for (const name of ["Declare an eruption", "Not an eruption", "Write in the log", "Add"]) expect(screen.queryByRole("button", { name })).toBeNull();
   });
 
+  it("opens the ash forecast with the newest height filled in", async () => {
+    mount("erupting", { allowed: [...ANALYST, "ashfall.runs.create"] });
+    await screen.findByText(/^.*Ash to 3,200 m above the summit/, undefined, { timeout: 8000 });
+    expect(screen.getByRole("link", { name: "Ash fall" }).getAttribute("href")).toBe("/ashfall?volcano=volcano1&tab=eruptions&new=1&height=3200");
+  });
+
   it("only shows, on a screen in a room", async () => {
     mount("erupting", { path: "/eruption?wall=1" });
     await screen.findByText("Eruption declared, not ended", undefined, { timeout: 8000 });

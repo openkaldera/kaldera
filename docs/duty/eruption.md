@@ -16,6 +16,8 @@ applications and service accounts are refused.
   that alert.
 - **Declaring** needs the time it began, in the volcano's time zone, and takes a note. It does not change the alert
   level and sends nothing: do those from the buttons at the top.
+- **Forecasting ash fall.** "Ash fall" at the top opens the form with the newest plume height of the last six
+  hours filled in ([ashfall.md](../measurements/ashfall.md)). It is guidance and sends nothing.
 - **Ending and correcting.** The times can be corrected later, and an ended eruption can go on again. Periods of one
   volcano cannot overlap.
 - **Taking back** is for one declared by mistake. It needs a reason. The record stays, marked as withdrawn.

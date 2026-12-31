@@ -2,6 +2,13 @@
 """What each change is called in the audit trail, and whose calls are left out."""
 
 ACTIONS: dict[str, tuple[str, str]] = {
+    "ashfall DELETE /v1/scenarios/{}": ("ashfall_scenario.archive", ""),
+    "ashfall POST /v1/runs": ("ashfall_run.create", ""),
+    "ashfall POST /v1/scenarios": ("ashfall_scenario.create", ""),
+    "ashfall POST /v1/scenarios/{}/approve": ("ashfall_scenario.approve", ""),
+    "ashfall PUT /v1/scenarios/{}": ("ashfall_scenario.update", ""),
+    "ashfall PUT /v1/volcanoes/{}/settings": ("ashfall_settings.update", ""),
+    "ashfall PUT /v1/volcanoes/{}/validation": ("ashfall_validation.update", ""),
     "asl POST /v1/calibrations": ("calibration.create", ""),
     "asl POST /v1/calibrations/{}/review": ("calibration.review", ""),
     "classifier POST /v1/measure": ("", "none"),

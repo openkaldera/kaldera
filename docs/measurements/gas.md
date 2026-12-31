@@ -83,7 +83,8 @@ Markers show activity-level changes, gas alarms and campaigns.
   - `results`: lab results, matched to samples by code.
 
   With `dry_run` it returns a preview and the errors in each row. A file with any row in error is refused whole. The
-  console also reads a traverse CSV (lon, lat, column) and posts it to `POST /v1/traverses`.
+  console also reads a traverse CSV (lon, lat, column) and posts it to `POST /v1/traverses`. It can fill the
+  plume speed and direction from the forecast wind at the plume's height ([weather.md](weather.md)).
 - **Sample:** for the demo only, `gas seed` writes sample instruments, scans, readings, traverses, fumaroles and
   campaigns for the registry's first volcano, all marked `origin: sample`. `GAS_SIMULATE=true` keeps generating
   sample scans and readings every minute. It is refused in production.

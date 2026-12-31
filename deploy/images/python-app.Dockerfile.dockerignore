@@ -18,5 +18,8 @@
 !services/infrasound/infrasound/**
 !services/thermal/app.py
 !services/thermal/thermal/**
+!services/ashfall/app.py
+!services/ashfall/ashfall/**
 !scripts/tools/build-location-tools.sh
+!scripts/tools/build-tephra2.sh
 **/__pycache__/**

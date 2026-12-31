@@ -1,4 +1,4 @@
-<!-- Translated from ../../operations/storage-and-scaling.md version 1e3998ed1a24 -->
+<!-- Translated from ../../operations/storage-and-scaling.md version 4e43344c2626 -->
 
 # Pertumbuhan penyimpanan, skala, dan ketersediaan
 
@@ -197,7 +197,7 @@ menerima SIGTERM, aplikasi itu melepaskan Lease-nya, dan standby mengambil alih 
 
 | Jenis | Beban kerja | Sinyal | Batas |
 |---|---|---|---|
-| API tanpa keadaan | console, dataapi, fdsnws, events, ingest, iam, openfga, registry, device, fleet, logs, access, planner, broadcast, deformation, twin, aviation, obslog, lahar, gas, alarms, live | CPU kontainer layanan pada 70% (HPA, `autoscaling/v2`); juga memori pada 80% untuk dataapi dan fdsnws | sedikitnya 2; paling banyak 3 sampai 8 (`deploy/k8s/base/autoscaling/hpa.yaml`) |
+| API tanpa keadaan | console, dataapi, fdsnws, events, ingest, iam, openfga, registry, device, fleet, logs, access, planner, broadcast, deformation, twin, aviation, obslog, lahar, weather, gas, alarms, live | CPU kontainer layanan pada 70% (HPA, `autoscaling/v2`); juga memori pada 80% untuk dataapi dan fdsnws | sedikitnya 2; paling banyak 3 sampai 8 (`deploy/k8s/base/autoscaling/hpa.yaml`) |
 | Grup consumer Kafka | projector (grup `projector`, `projector-segments`) | lag consumer (ScaledObject KEDA): 5000 baris telemetri atau 500 catatan segmen per replika | 2 sampai 6, di bawah 24 partisi `telemetry.v1` |
 | Grup consumer Kafka | wavearchive (grup `wavearchive`) | lag consumer (ScaledObject KEDA): 20000 rekaman per replika | 2 sampai 8, di bawah 24 partisi `waveform.mseed.v1` |
 | Dengan pemilihan pemimpin (aktif dan standby) | detector, mlpicker, magnitude, locator, classifier, rsam, spectral, qc, health | tidak ada: satu replika bekerja dan satu bersiaga | 2 replika, tetap |

@@ -17,8 +17,8 @@ func manifest(id, version string, perms ...string) map[string]any {
 		perms = []string{}
 	}
 	return map[string]any{
-		"manifestVersion": 1, "id": id, "name": "Weather", "description": "Rain gauges.", "version": version,
-		"publisher": "Example Lab", "category": "applications", "entry": "https://apps.example.org/weather/index.html",
+		"manifestVersion": 1, "id": id, "name": "Tides", "description": "Tide gauges.", "version": version,
+		"publisher": "Example Lab", "category": "applications", "entry": "https://apps.example.org/tides/index.html",
 		"integrity": "sha256-PT8ghF6f4H4/QznC+mVrB1LpC7Gn6ROqOf9nhIS4LcI=", "permissions": perms, "keywords": []string{"rain"},
 	}
 }
@@ -29,7 +29,7 @@ func raw(m map[string]any) []byte {
 }
 
 func TestParseManifest(t *testing.T) {
-	if _, err := ParseManifest(raw(manifest("weather", "1.0.0", "fdsnws.stations.read", "events.events.get"))); err != nil {
+	if _, err := ParseManifest(raw(manifest("tides", "1.0.0", "fdsnws.stations.read", "events.events.get"))); err != nil {
 		t.Fatalf("a good manifest: %v", err)
 	}
 	// The bundled example, under an id of its own: a relative entry is accepted.
@@ -48,7 +48,7 @@ func TestParseManifest(t *testing.T) {
 	}
 
 	with := func(k string, v any) []byte {
-		m := manifest("weather", "1.0.0")
+		m := manifest("tides", "1.0.0")
 		if v == nil {
 			delete(m, k)
 		} else {
@@ -57,17 +57,17 @@ func TestParseManifest(t *testing.T) {
 		return raw(m)
 	}
 	for name, b := range map[string][]byte{
-		"non-delegable":         raw(manifest("weather", "1", "fdsnws.stations.read", "iam.bindings.set")),
-		"ssh certificates":      raw(manifest("weather", "1", "access.certificates.create")),
-		"unknown permission":    raw(manifest("weather", "1", "weather.rain.read")),
-		"declared twice":        raw(manifest("weather", "1", "fdsnws.stations.read", "fdsnws.stations.read")),
+		"non-delegable":         raw(manifest("tides", "1", "fdsnws.stations.read", "iam.bindings.set")),
+		"ssh certificates":      raw(manifest("tides", "1", "access.certificates.create")),
+		"unknown permission":    raw(manifest("tides", "1", "tides.level.read")),
+		"declared twice":        raw(manifest("tides", "1", "fdsnws.stations.read", "fdsnws.stations.read")),
 		"first-party id":        raw(manifest("picker", "1")),
 		"tenant service id":     raw(manifest("magnitude", "1")),
-		"bad id":                raw(manifest("Weather_App", "1")),
+		"bad id":                raw(manifest("Tides_App", "1")),
 		"manifest version":      with("manifestVersion", 2),
-		"http entry":            with("entry", "http://apps.example.org/weather/"),
+		"http entry":            with("entry", "http://apps.example.org/tides/"),
 		"javascript entry":      with("entry", "javascript:alert(1)"),
-		"absolute path entry":   with("entry", "/weather/index.html"),
+		"absolute path entry":   with("entry", "/tides/index.html"),
 		"escaping entry":        with("entry", "../index.html"),
 		"credentials in entry":  with("entry", "https://u:p@apps.example.org/"),
 		"no integrity":          with("integrity", nil),
@@ -94,33 +94,33 @@ func TestExternalAppRegistry(t *testing.T) {
 		return e.do("POST", "/v1/apps", tok, map[string]any{"manifest": m, "approved_permissions": approved})
 	}
 
-	if code, _ := reg(e.viewr, manifest("weather", "1.0.0", perms...), perms); code != 403 {
+	if code, _ := reg(e.viewr, manifest("tides", "1.0.0", perms...), perms); code != 403 {
 		t.Errorf("a viewer registered an app: %d", code)
 	}
 	for name, c := range map[string]struct {
 		m        map[string]any
 		approved []string
 	}{
-		"approval missing":     {manifest("weather", "1.0.0", perms...), nil},
-		"approval narrower":    {manifest("weather", "1.0.0", perms...), perms[:1]},
-		"approval wider":       {manifest("weather", "1.0.0", perms[:1]...), perms},
-		"non-delegable":        {manifest("weather", "1.0.0", "iam.users.create"), []string{"iam.users.create"}},
-		"unknown permission":   {manifest("weather", "1.0.0", "nope.nope.nope"), []string{"nope.nope.nope"}},
+		"approval missing":     {manifest("tides", "1.0.0", perms...), nil},
+		"approval narrower":    {manifest("tides", "1.0.0", perms...), perms[:1]},
+		"approval wider":       {manifest("tides", "1.0.0", perms[:1]...), perms},
+		"non-delegable":        {manifest("tides", "1.0.0", "iam.users.create"), []string{"iam.users.create"}},
+		"unknown permission":   {manifest("tides", "1.0.0", "nope.nope.nope"), []string{"nope.nope.nope"}},
 		"first-party id":       {manifest("network", "1.0.0"), []string{}},
-		"approved, duplicated": {manifest("weather", "1.0.0", perms...), append(perms, perms[0])},
+		"approved, duplicated": {manifest("tides", "1.0.0", perms...), append(perms, perms[0])},
 	} {
 		if code, got := reg(e.admin, c.m, c.approved); code != 400 {
 			t.Errorf("%s: %d %v", name, code, got)
 		}
 	}
-	code, got := reg(e.admin, manifest("weather", "1.0.0", perms...), []string{perms[1], perms[0]})
+	code, got := reg(e.admin, manifest("tides", "1.0.0", perms...), []string{perms[1], perms[0]})
 	if code != 201 || got["kind"] != "external" || got["enabled"] != true || got["registered_by"] != userName("admin@x.test") {
 		t.Fatalf("register: %d %v", code, got)
 	}
-	if code, _ := reg(e.admin, manifest("weather", "1.0.0", perms...), perms); code != 409 {
+	if code, _ := reg(e.admin, manifest("tides", "1.0.0", perms...), perms); code != 409 {
 		t.Errorf("registered twice: %d", code)
 	}
-	if ts, _ := e.svc.authz.Backend().Read(ctx, authz.Filter{Object: "app:weather", Relation: "parent"}); len(ts) != 1 || ts[0].User != authz.Platform {
+	if ts, _ := e.svc.authz.Backend().Read(ctx, authz.Filter{Object: "app:tides", Relation: "parent"}); len(ts) != 1 || ts[0].User != authz.Platform {
 		t.Errorf("structural tuple: %v", ts)
 	}
 
@@ -131,14 +131,14 @@ func TestExternalAppRegistry(t *testing.T) {
 		a := a.(map[string]any)
 		kinds[a["id"].(string)] = a["kind"].(string)
 	}
-	if kinds["weather"] != "external" || kinds["picker"] != "first_party" {
+	if kinds["tides"] != "external" || kinds["picker"] != "first_party" {
 		t.Errorf("kinds = %v", kinds)
 	}
 	_, ext := e.do("GET", "/v1/apps?kind=external", ana, nil)
 	if n := len(ext["apps"].([]any)); n != 1 {
 		t.Errorf("%d external apps", n)
 	}
-	if code, got := e.do("GET", "/v1/apps/app.weather", ana, nil); code != 200 || got["version"] != "1.0.0" || got["manifest"].(map[string]any)["publisher"] != "Example Lab" {
+	if code, got := e.do("GET", "/v1/apps/app.tides", ana, nil); code != 200 || got["version"] != "1.0.0" || got["manifest"].(map[string]any)["publisher"] != "Example Lab" {
 		t.Errorf("get: %d %v", code, got)
 	}
 
@@ -146,14 +146,14 @@ func TestExternalAppRegistry(t *testing.T) {
 	exchange := func(aud string) (int, map[string]any) {
 		return e.do("POST", "/v1/tokens:exchange", e.viewr, map[string]any{"audience": aud})
 	}
-	if code, _ := exchange("weather"); code != 403 {
+	if code, _ := exchange("tides"); code != 403 {
 		t.Errorf("exchange without app_user: %d", code)
 	}
 	if code, got := e.do("PUT", "/v1/bindings", e.admin, map[string]any{"bindings": []map[string]any{
-		{"resource": appName("weather"), "role": "app_user", "principal": "user:viewer@x.test"}}}); code != 200 {
+		{"resource": appName("tides"), "role": "app_user", "principal": "user:viewer@x.test"}}}); code != 200 {
 		t.Fatalf("grant: %d %v", code, got)
 	}
-	code, got = exchange("weather")
+	code, got = exchange("tides")
 	if code != 200 || fmt.Sprint(got["permissions"]) != fmt.Sprint([]any{"fdsnws.stations.read", "qc.stations.read"}) {
 		t.Fatalf("exchange: %d %v", code, got)
 	}
@@ -178,30 +178,30 @@ func TestExternalAppRegistry(t *testing.T) {
 	}
 
 	// Disabled: no exchange, and the token already issued is refused here at once.
-	if code, got := e.do("POST", "/v1/apps/weather/disable", e.admin, nil); code != 200 || got["enabled"] != false {
+	if code, got := e.do("POST", "/v1/apps/tides/disable", e.admin, nil); code != 200 || got["enabled"] != false {
 		t.Fatalf("disable: %d %v", code, got)
 	}
-	if code, _ := exchange("weather"); code != 403 {
+	if code, _ := exchange("tides"); code != 403 {
 		t.Errorf("exchange for a disabled app: %d", code)
 	}
 	if got := can(appTok); got != "[false false]" {
 		t.Errorf("a disabled app's token: %s", got)
 	}
-	if code, _ := e.do("POST", "/v1/apps/weather/enable", e.admin, nil); code != 200 {
+	if code, _ := e.do("POST", "/v1/apps/tides/enable", e.admin, nil); code != 200 {
 		t.Errorf("enable: %d", code)
 	}
-	if code, _ := exchange("weather"); code != 200 {
+	if code, _ := exchange("tides"); code != 200 {
 		t.Errorf("exchange after enabling: %d", code)
 	}
 
 	// A new version is a new review: the same version is refused, and changed permissions must be approved.
 	put := func(m map[string]any, approved []string) (int, map[string]any) {
-		return e.do("PUT", "/v1/apps/weather", e.admin, map[string]any{"manifest": m, "approved_permissions": approved})
+		return e.do("PUT", "/v1/apps/tides", e.admin, map[string]any{"manifest": m, "approved_permissions": approved})
 	}
-	if code, _ := put(manifest("weather", "1.0.0", perms...), perms); code != 409 {
+	if code, _ := put(manifest("tides", "1.0.0", perms...), perms); code != 409 {
 		t.Errorf("the same version again: %d", code)
 	}
-	if code, _ := put(manifest("weather", "1.1.0", "fdsnws.stations.read", "dataapi.observations.read"), perms); code != 400 {
+	if code, _ := put(manifest("tides", "1.1.0", "fdsnws.stations.read", "dataapi.observations.read"), perms); code != 400 {
 		t.Errorf("changed permissions with the old approval: %d", code)
 	}
 	if code, _ := put(manifest("other", "1.1.0"), []string{}); code != 400 {
@@ -211,32 +211,32 @@ func TestExternalAppRegistry(t *testing.T) {
 		t.Errorf("updating an unregistered app: %d", code)
 	}
 	newPerms := []string{"dataapi.observations.read", "fdsnws.stations.read"}
-	if code, got := put(manifest("weather", "1.1.0", newPerms...), newPerms); code != 200 || got["version"] != "1.1.0" {
+	if code, got := put(manifest("tides", "1.1.0", newPerms...), newPerms); code != 200 || got["version"] != "1.1.0" {
 		t.Fatalf("update: %d %v", code, got)
 	}
-	_, got = exchange("weather")
+	_, got = exchange("tides")
 	if got := can(got["token"].(string)); got != "[true true]" {
 		t.Errorf("after the update: %s", got)
 	}
 
 	// Removal takes the app's grants with it.
 	if code, got := e.do("PUT", "/v1/bindings", e.admin, map[string]any{"bindings": []map[string]any{
-		{"resource": appName("weather"), "role": "app_user", "principal": "user:ana@x.test"}}}); code != 200 {
+		{"resource": appName("tides"), "role": "app_user", "principal": "user:ana@x.test"}}}); code != 200 {
 		t.Fatalf("grant: %d %v", code, got)
 	}
-	if code, _ := e.do("DELETE", "/v1/apps/weather", e.viewr, nil); code != 403 {
+	if code, _ := e.do("DELETE", "/v1/apps/tides", e.viewr, nil); code != 403 {
 		t.Errorf("a viewer removed the app: %d", code)
 	}
-	if code, _ := e.do("DELETE", "/v1/apps/weather", e.admin, nil); code != 204 {
+	if code, _ := e.do("DELETE", "/v1/apps/tides", e.admin, nil); code != 204 {
 		t.Fatalf("remove: %d", code)
 	}
-	if ts, _ := e.svc.authz.Backend().Read(ctx, authz.Filter{Object: "app:weather"}); len(ts) != 0 {
+	if ts, _ := e.svc.authz.Backend().Read(ctx, authz.Filter{Object: "app:tides"}); len(ts) != 0 {
 		t.Errorf("tuples left: %v", ts)
 	}
-	if code, _ := exchange("weather"); code != 400 {
+	if code, _ := exchange("tides"); code != 400 {
 		t.Errorf("exchange for a removed app: %d", code)
 	}
-	if code, _ := e.do("GET", "/v1/apps/weather", ana, nil); code != 404 {
+	if code, _ := e.do("GET", "/v1/apps/tides", ana, nil); code != 404 {
 		t.Errorf("get a removed app: %d", code)
 	}
 
@@ -248,7 +248,7 @@ func TestExternalAppRegistry(t *testing.T) {
 		}
 	}
 	for _, a := range []string{"app.register", "app.disable", "app.enable", "app.update", "app.remove"} {
-		if !strings.HasPrefix(seen[a], appName("weather")) {
+		if !strings.HasPrefix(seen[a], appName("tides")) {
 			t.Errorf("%s not audited with the full name: %q", a, seen[a])
 		}
 	}

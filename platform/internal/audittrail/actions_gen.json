@@ -95,6 +95,27 @@
   "alarms PUT /v1/teams/{}": {
     "action": "team.update"
   },
+  "ashfall DELETE /v1/scenarios/{}": {
+    "action": "ashfall_scenario.archive"
+  },
+  "ashfall POST /v1/runs": {
+    "action": "ashfall_run.create"
+  },
+  "ashfall POST /v1/scenarios": {
+    "action": "ashfall_scenario.create"
+  },
+  "ashfall POST /v1/scenarios/{}/approve": {
+    "action": "ashfall_scenario.approve"
+  },
+  "ashfall PUT /v1/scenarios/{}": {
+    "action": "ashfall_scenario.update"
+  },
+  "ashfall PUT /v1/volcanoes/{}/settings": {
+    "action": "ashfall_settings.update"
+  },
+  "ashfall PUT /v1/volcanoes/{}/validation": {
+    "action": "ashfall_validation.update"
+  },
   "asl POST /v1/calibrations": {
     "action": "calibration.create"
   },

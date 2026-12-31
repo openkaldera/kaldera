@@ -38,6 +38,8 @@ import "../../apps/twin/src/mock";
 // Responses recorded from the lahar service with its sample data.
 import { laharApi } from "../../apps/lahar/src/test/fixtures";
 // end lahar
+import { weatherApi } from "../../apps/weather/src/test/fixtures";
+import { ashfallApi } from "../../apps/ashfall/src/test/fixtures";
 // gas
 // Responses recorded from the gas service with its sample data.
 import { gasApi } from "../../apps/gas/src/test/fixtures";
@@ -745,6 +747,10 @@ function respond(url: string, init?: RequestInit): Response {
   if (volcano) return volcano;
   const lahar = laharApi(url);
   if (lahar) return lahar;
+  const weather = weatherApi(url);
+  if (weather) return weather;
+  const ashfall = ashfallApi(url, init);
+  if (ashfall) return ashfall;
   const gas = gasApi(url);
   if (gas) return gas;
   // infrasound
@@ -1277,6 +1283,12 @@ const PAGES = [
   "/lahar/settings?tab=thresholds&river=gamma",
   "/lahar/settings?tab=warnings&river=gamma",
   // end lahar
+  "/weather",
+  "/ashfall",
+  "/ashfall?tab=eruptions",
+  "/ashfall?tab=scenarios",
+  "/ashfall?tab=settings",
+  "/ashfall?new=1&height=5000",
   // gas
   "/gas",
   "/gas/doas",
