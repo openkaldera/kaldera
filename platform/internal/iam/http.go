@@ -527,8 +527,8 @@ func (s *Service) can(permission string, next func(http.ResponseWriter, *http.Re
 	})
 }
 
-// caller verifies the bearer token and that its session goes on. It writes 401 and returns false when the token is
-// missing or invalid.
+// caller verifies the bearer token, and that its session goes on or that it was not revoked. It writes 401 and returns
+// false when the token is missing or invalid.
 func (s *Service) caller(w http.ResponseWriter, r *http.Request) (signedtoken.Claims, bool) {
 	h := r.Header.Get("Authorization")
 	const prefix = "Bearer "
@@ -540,6 +540,19 @@ func (s *Service) caller(w http.ResponseWriter, r *http.Request) (signedtoken.Cl
 	if err != nil || auth.PrincipalOf(c.Kind, c.Subject) == "" {
 		writeError(w, http.StatusUnauthorized, "invalid or expired token")
 		return signedtoken.Claims{}, false
+	}
+	if c.Kind == signedtoken.KindService || c.Kind == signedtoken.KindDevice {
+		live, err := s.serviceTokenLive(r.Context(), c)
+		if err != nil {
+			slog.Warn("iam: could not read a service token", "err", err)
+			writeError(w, http.StatusServiceUnavailable, "could not read the token")
+			return signedtoken.Claims{}, false
+		}
+		if !live {
+			writeError(w, http.StatusUnauthorized, "this token was revoked")
+			return signedtoken.Claims{}, false
+		}
+		return c, true
 	}
 	live, err := s.touchSession(r.Context(), c)
 	if err != nil {

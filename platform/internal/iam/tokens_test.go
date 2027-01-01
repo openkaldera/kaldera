@@ -46,8 +46,14 @@ func TestDeviceTokenThatNeverExpires(t *testing.T) {
 			}
 		}
 	}
+	if code, _ := e.do("GET", "/v1/me", tok, nil); code != 200 {
+		t.Errorf("a device's own token: %d", code)
+	}
 	if err := e.svc.RevokeServiceToken(ctx, "admin@x.test", id); err != nil {
 		t.Fatal(err)
+	}
+	if code, _ := e.do("GET", "/v1/me", tok, nil); code != 401 {
+		t.Errorf("a revoked token still works at IAM: %d", code)
 	}
 	revoked, _ := e.svc.Revoked(ctx)
 	found := false

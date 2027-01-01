@@ -67,9 +67,6 @@ func (s *Service) DelegateToken(ctx context.Context, caller signedtoken.Claims, 
 	if !ok {
 		return Delegation{}, ErrNotDelegator
 	}
-	if live, err := s.serviceTokenLive(ctx, caller); err != nil || !live {
-		return Delegation{}, cmp.Or(err, ErrNotDelegator)
-	}
 	if live, err := s.touchSession(ctx, subject); err != nil || !live {
 		return Delegation{}, cmp.Or(err, ErrSubjectToken)
 	}
@@ -132,7 +129,7 @@ func delegationExpiry(now time.Time, ttl time.Duration, subjectExp int64) (time.
 	return exp, nil
 }
 
-// serviceTokenLive reports whether the caller's service token is on record and not revoked.
+// serviceTokenLive reports whether the caller's service or device token is on record and not revoked.
 func (s *Service) serviceTokenLive(ctx context.Context, c signedtoken.Claims) (bool, error) {
 	n, err := strconv.ParseInt(strings.TrimPrefix(c.ID, "st-"), 10, 64)
 	if err != nil || !strings.HasPrefix(c.ID, "st-") {
@@ -140,7 +137,7 @@ func (s *Service) serviceTokenLive(ctx context.Context, c signedtoken.Claims) (b
 	}
 	var live bool
 	err = s.db.QueryRow(ctx, `SELECT revoked_at IS NULL AND expires_at > now() FROM service_tokens WHERE id = $1 AND kind = $2 AND subject = $3`,
-		n, signedtoken.KindService, c.Subject).Scan(&live)
+		n, c.Kind, c.Subject).Scan(&live)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}

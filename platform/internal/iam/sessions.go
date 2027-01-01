@@ -76,12 +76,8 @@ func agentText(v string) string {
 	return string(r[:min(len(r), 300)])
 }
 
-// touchSession reports whether the session a person's token comes from goes on, and notes that it was used. Tokens of
-// services and devices have none. One without a session, from before there were any, does not pass.
+// touchSession reports whether the session a person's token comes from goes on, and notes that it was used.
 func (s *Service) touchSession(ctx context.Context, c signedtoken.Claims) (bool, error) {
-	if c.Kind == signedtoken.KindService || c.Kind == signedtoken.KindDevice {
-		return true, nil
-	}
 	now := s.now()
 	var seen time.Time
 	err := s.db.QueryRow(ctx, `SELECT s.last_seen_at FROM user_sessions s JOIN users u ON u.id = s.user_id

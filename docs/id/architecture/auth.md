@@ -1,4 +1,4 @@
-<!-- Translated from ../../architecture/auth.md version 7633d1e1d872 -->
+<!-- Translated from ../../architecture/auth.md version 48bc8725c567 -->
 
 # Identitas dan otorisasi
 
@@ -30,7 +30,7 @@ Jika belum ada pengguna, administrator pertama dibuat dari `IAM_BOOTSTRAP_EMAIL`
 `GET /v1/service-tokens` milik IAM (tidak pernah tokennya sendiri) dan mencabut salah satunya dengan
 `DELETE /v1/service-tokens/{id}` (idempoten, diaudit sebagai `token.revoke`). `GET /v1/revocations` memuat daftar id
 token yang dicabut dan belum kedaluwarsa; endpoint ini tidak memerlukan kredensial, karena sebuah id tidak berguna tanpa
-tokennya. Setiap layanan yang memiliki `AUTH_REVOCATIONS_URL` mengambil daftar itu setiap 30 s dan menolak token-token
+tokennya. IAM langsung menolak token yang dicabut. Setiap layanan lain, dengan `AUTH_REVOCATIONS_URL`, mengambil daftar itu setiap 30 s dan menolak token-token
 tersebut; ketika IAM tidak dapat dihubungi, daftar terakhir tetap berlaku. Dengan demikian token layanan yang bocor
 diblokir dalam 30 s tanpa mengganti kunci penandatangan.
 

@@ -230,7 +230,7 @@ func TestDelegateToken(t *testing.T) {
 			}
 		}
 	}
-	if code, got := e.do("POST", "/v1/tokens:delegate", assistant, map[string]any{"subject_token": picker}); code != 403 || got["code"] != "iam.not_delegator" {
+	if code, got := e.do("POST", "/v1/tokens:delegate", assistant, map[string]any{"subject_token": picker}); code != 401 {
 		t.Errorf("a revoked service token: %d %v", code, got)
 	}
 

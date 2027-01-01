@@ -25,7 +25,7 @@ tokens goes to IAM's audit trail with its actor. When no users exist, the first 
 **Service tokens can be revoked.** An admin lists issued service tokens with IAM's `GET /v1/service-tokens` (never
 the token itself) and revokes one with `DELETE /v1/service-tokens/{id}` (idempotent, audited as `token.revoke`).
 `GET /v1/revocations` lists the ids of revoked tokens not yet expired; it needs no credential, since an id is useless
-without its token. Every service with `AUTH_REVOCATIONS_URL` polls it every 30 s and refuses those tokens; when IAM
+without its token. IAM refuses a revoked token at once. Every other service, with `AUTH_REVOCATIONS_URL`, polls the list every 30 s and refuses those tokens; when IAM
 cannot be reached the last list stays in force. A leaked service token is therefore cut off within 30 s without
 rotating the signing key.
 
