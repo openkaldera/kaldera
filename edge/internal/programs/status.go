@@ -4,6 +4,7 @@ import (
 	"sort"
 
 	"github.com/openkaldera/kaldera/contracts/go/wire"
+	"github.com/openkaldera/kaldera/edge/internal/computer"
 )
 
 // Status is every program's state for the heartbeat: the ones the desired state names and the ones stopped in
@@ -22,6 +23,7 @@ func (s *Supervisor) Status() []wire.ProgramStatus {
 		if r := s.runners[name]; r != nil {
 			run, detail, since, restarts := r.snapshot()
 			ps.Version, ps.Run, ps.Restarts = r.version, run, restarts
+			ps.MemoryBytes = computer.Resident(r.processID())
 			if ps.Detail == "" {
 				ps.Detail = detail
 			}

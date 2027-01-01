@@ -42,6 +42,7 @@ export const en = {
   srcGas: "Gas",
   srcSimilarity: "Repeating events",
   srcInfrasound: "Infrasound explosions",
+  srcDevice: "Station computers",
   srcManual: "Raised by hand",
   srcSignal: "Service signal",
   kindStation: "Station",

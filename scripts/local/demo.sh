@@ -554,7 +554,7 @@ EOF
     "OBSLOG_TOKEN_FILE=$D/obslog.token")
   env "OBSLOG_DATABASE_URL=$OBSLOG_DB" "${OBSLOG_ENV[@]}" "$BIN/obslog" seed >"$D/logs/obslog-seed.log" 2>&1 || echo "obslog seed failed: $D/logs/obslog-seed.log"
   start obslog OBSLOG_ADDR=:8118 "OBSLOG_DATABASE_URL=$OBSLOG_DB" OBSLOG_BROADCAST_URL=http://localhost:8114 "${OBSLOG_ENV[@]}" "$BIN/obslog"
-  # Alarms and on-call rota: its own token (service:alarms, issued by IAM) polls health, lahar, aviation, the twin and
+  # Alarms and on-call rota: its own token (service:alarms, issued by IAM) polls health, device, lahar, aviation, the twin and
   # events, follows activity alerts on Kafka and sends escalation pages through Broadcast. alarms seed writes two sample
   # teams from the IAM users once, with short escalation timers; each user gets a Broadcast contact so pages reach them.
   local ALARMS_DB="postgres://alarms:alarms-dev@localhost:15432/alarms?sslmode=disable"
@@ -568,7 +568,7 @@ EOF
     ALARMS_HEALTH_URL=http://localhost:8095 ALARMS_LAHAR_URL=http://localhost:8116 ALARMS_AVIATION_URL=http://localhost:8117 \
     ALARMS_TWIN_URL=http://localhost:8115 ALARMS_EVENTS_URL=http://localhost:8099 ALARMS_BROADCAST_URL=http://localhost:8114 \
     ALARMS_GAS_URL=http://localhost:8120 ALARMS_SIMILARITY_URL=http://localhost:8121 ALARMS_ASL_URL=http://localhost:8122 ALARMS_THERMAL_URL=http://localhost:8125 \
-    ALARMS_INFRASOUND_URL=http://localhost:8126 \
+    ALARMS_INFRASOUND_URL=http://localhost:8126 ALARMS_DEVICE_URL=http://localhost:8084 \
     ALARMS_FDSNWS_URL=http://localhost:8088 ALARMS_REGISTRY_URL=http://localhost:8082 ALARMS_DEFORMATION_URL=http://localhost:8113 \
     ALARMS_FORECAST_URL=http://localhost:8124 ALARMS_CRITERIA_SEED=deploy/local/config/alarms-criteria.json \
     ALARMS_CONSOLE_URL=http://localhost:5173 "ALARMS_SERVICE_TOKEN_FILE=$D/alarms.token" "$BIN/alarms"

@@ -1,14 +1,15 @@
 import { useState, type ReactNode } from "react";
 import { formatBytes, formatNumber, useT } from "@openkaldera/app-sdk";
-import { useLogLines, type AgentRequest, type LogLine, type Observation, type Rejection, type StationRow } from "@openkaldera/sdk";
+import { useLogLines, type AgentRequest, type FleetStation, type LogLine, type Observation, type Rejection, type StationRow } from "@openkaldera/sdk";
 import { CopyButton, EmptyState, SegmentedControl, Select, StatusBadge } from "@openkaldera/ui";
+import { ComputerHistoryView } from "../computer/Computer";
 import { stationsMessages } from "../messages";
 import { adviceFor, isAccessRefusal, knownReason, rejectedChannels, type Check } from "./checks";
 import { requestIdOf, snippet, SNIPPETS, type StreamEntry } from "./stream";
 import { clock } from "./StreamPane";
 
-export type InspectorTab = "checks" | "details" | "try";
-const TABS: readonly InspectorTab[] = ["checks", "details", "try"];
+export type InspectorTab = "checks" | "details" | "computer" | "try";
+const TABS: readonly InspectorTab[] = ["checks", "details", "computer", "try"];
 const ORDER = { stopped: 0, late: 1, unknown: 2, ok: 3 } as const;
 
 export function Inspector(p: {
@@ -23,6 +24,7 @@ export function Inspector(p: {
   canReadLogs: boolean;
   onRequest: (id: string) => boolean;
   series: (Observation[] | undefined)[];
+  reported: FleetStation | undefined;
 }) {
   const t = useT(stationsMessages);
   return (
@@ -41,6 +43,15 @@ export function Inspector(p: {
             )
           ) : (
             <EmptyState title={t("detailsNone")} description={t("detailsNoneBody")} />
+          ))}
+        {p.tab === "computer" &&
+          (p.reported?.computer ? (
+            <div className="px-4 py-3">
+              <h2 className="sr-only">{t("computerTitle")}</h2>
+              <ComputerHistoryView station={p.reported} />
+            </div>
+          ) : (
+            <EmptyState title={t("computerNone")} description={t("check_computer_unknown")} />
           ))}
         {p.tab === "try" && <TryIt station={p.station} series={p.series} />}
       </div>
@@ -68,7 +79,7 @@ function Checks({ checks, problems, seconds, pending, onRequest }: { checks: Che
               <StatusBadge status={c.state}>{t(`checkState_${c.state}`)}</StatusBadge>
             </span>
             <span className="break-words text-sm text-fg-muted">
-              {t(`check_${c.id}_${c.text}` as Parameters<typeof t>[0], { count: c.count ?? 0, total: c.total ?? 0, names: (c.names ?? []).join(", "), minutes: Math.ceil(seconds / 60), size: formatBytes(pending) })}
+              {t(`check_${c.id}_${c.text}` as Parameters<typeof t>[0], { count: c.count ?? 0, total: c.total ?? 0, names: [...(c.names ?? []), ...(c.troubles ?? []).map((x) => t(`computer_${x}`))].join(", "), minutes: Math.ceil(seconds / 60), size: formatBytes(pending) })}
             </span>
             {c.id === "rejected" && <Rejections items={rejectedChannels(problems)} />}
             {newest && (

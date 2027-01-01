@@ -31,6 +31,7 @@ export const RESOURCE_TYPES: readonly ResourceType[] = [
   { name: "device", service: "device", pattern: "devices/{device}", parents: ["platform"], authz: "device", authzId: "" },
   { name: "desired_state", service: "device", pattern: "stations/{station}/desiredState", parents: ["station"], authz: "station", authzId: "" },
   { name: "gateway", service: "device", pattern: "gateways/{gateway}", parents: ["platform"], authz: "device", authzId: "" },
+  { name: "computer_alarm", service: "device", pattern: "alarms/{alarm}", parents: ["platform"], authz: "", authzId: "" },
   { name: "catalogue", service: "events", pattern: "catalogues/{catalogue}", parents: ["platform"], authz: "catalogue", authzId: "" },
   { name: "event", service: "events", pattern: "catalogues/{catalogue}/events/{event}", parents: ["catalogue"], authz: "event", authzId: "" },
   { name: "event_type", service: "events", pattern: "eventTypes/{event_type}", parents: ["platform"], authz: "", authzId: "" },

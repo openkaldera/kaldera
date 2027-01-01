@@ -49,7 +49,7 @@ func sevRank(s string) int {
 
 var (
 	states       = []string{"raised", "acknowledged", "resolved", "cleared"}
-	sourceKinds  = []string{"events", "health", "lahar", "aviation", "twin", "gas", "similarity", "thermal", "infrasound", "criteria", "manual", "signal", "drill"}
+	sourceKinds  = []string{"events", "health", "lahar", "aviation", "twin", "gas", "similarity", "thermal", "infrasound", "device", "criteria", "manual", "signal", "drill"}
 	subjectKinds = []string{"station", "stream", "post", "gateway", "acquisition-server", "service", "application", "consumer-group", "river", "volcano", "catalogue", "other"}
 	targets      = []string{"primary", "secondary", "head"}
 	pageChannels = []string{"email", "sms", "telegram"}

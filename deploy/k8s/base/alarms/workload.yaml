@@ -55,6 +55,7 @@ spec:
         - { name: ALARMS_SIMILARITY_URL, value: "http://similarity" }
         - { name: ALARMS_INFRASOUND_URL, value: "http://infrasound" }
         - { name: ALARMS_THERMAL_URL, value: "http://thermal" }
+        - { name: ALARMS_DEVICE_URL, value: "http://device" }
         - { name: ALARMS_FDSNWS_URL, value: "http://fdsnws" }
         - { name: ALARMS_REGISTRY_URL, value: "http://registry" }
         - { name: ALARMS_DEFORMATION_URL, value: "http://deformation" }

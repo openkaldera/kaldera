@@ -260,6 +260,12 @@ func (p *Postgres) PutHeartbeat(ctx context.Context, id string, hb Heartbeat) er
 			return err
 		}
 	}
+	var computer []byte
+	if hb.Computer != nil {
+		if computer, err = json.Marshal(hb.Computer); err != nil {
+			return err
+		}
+	}
 	recs, err := jsonArray(hb.Recordings)
 	if err != nil {
 		return err
@@ -268,14 +274,14 @@ func (p *Postgres) PutHeartbeat(ctx context.Context, id string, hb Heartbeat) er
 	if err != nil {
 		return err
 	}
-	_, err = p.db.Exec(ctx, `INSERT INTO device_heartbeats (station_id, last_seen, pending_bytes, agent_version, components, platform, flavor, update_status, programs, remote_access, recordings, clips)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+	_, err = p.db.Exec(ctx, `INSERT INTO device_heartbeats (station_id, last_seen, pending_bytes, agent_version, components, platform, flavor, update_status, programs, remote_access, recordings, clips, computer)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 ON CONFLICT (station_id) DO UPDATE SET last_seen = EXCLUDED.last_seen, pending_bytes = EXCLUDED.pending_bytes,
   agent_version = EXCLUDED.agent_version, components = EXCLUDED.components, platform = EXCLUDED.platform, flavor = EXCLUDED.flavor,
   update_status = EXCLUDED.update_status, programs = EXCLUDED.programs, remote_access = EXCLUDED.remote_access,
-  recordings = EXCLUDED.recordings, clips = EXCLUDED.clips
+  recordings = EXCLUDED.recordings, clips = EXCLUDED.clips, computer = EXCLUDED.computer
   WHERE device_heartbeats.last_seen <= EXCLUDED.last_seen`,
-		id, hb.LastSeen, hb.PendingBytes, hb.AgentVersion, comps, hb.Platform, hb.Flavor, update, progs, remote, recs, clips)
+		id, hb.LastSeen, hb.PendingBytes, hb.AgentVersion, comps, hb.Platform, hb.Flavor, update, progs, remote, recs, clips, computer)
 	return err
 }
 
@@ -287,7 +293,7 @@ func jsonArray[T any](v []T) ([]byte, error) {
 }
 
 func (p *Postgres) Heartbeats(ctx context.Context) (map[string]Heartbeat, error) {
-	rows, err := p.db.Query(ctx, `SELECT station_id, last_seen, pending_bytes, agent_version, components, platform, flavor, update_status, programs, remote_access, recordings, clips FROM device_heartbeats`)
+	rows, err := p.db.Query(ctx, `SELECT station_id, last_seen, pending_bytes, agent_version, components, platform, flavor, update_status, programs, remote_access, recordings, clips, computer FROM device_heartbeats`)
 	if err != nil {
 		return nil, err
 	}
@@ -296,8 +302,8 @@ func (p *Postgres) Heartbeats(ctx context.Context) (map[string]Heartbeat, error)
 	for rows.Next() {
 		var id string
 		var hb Heartbeat
-		var comps, update, progs, remote, recs, clips []byte
-		if err := rows.Scan(&id, &hb.LastSeen, &hb.PendingBytes, &hb.AgentVersion, &comps, &hb.Platform, &hb.Flavor, &update, &progs, &remote, &recs, &clips); err != nil {
+		var comps, update, progs, remote, recs, clips, computer []byte
+		if err := rows.Scan(&id, &hb.LastSeen, &hb.PendingBytes, &hb.AgentVersion, &comps, &hb.Platform, &hb.Flavor, &update, &progs, &remote, &recs, &clips, &computer); err != nil {
 			return nil, err
 		}
 		if err := json.Unmarshal(recs, &hb.Recordings); err != nil {
@@ -328,6 +334,11 @@ func (p *Postgres) Heartbeats(ctx context.Context) (map[string]Heartbeat, error)
 		}
 		if remote != nil {
 			if err := json.Unmarshal(remote, &hb.RemoteAccess); err != nil {
+				return nil, err
+			}
+		}
+		if computer != nil {
+			if err := json.Unmarshal(computer, &hb.Computer); err != nil {
 				return nil, err
 			}
 		}

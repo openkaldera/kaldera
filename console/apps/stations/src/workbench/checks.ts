@@ -1,12 +1,13 @@
 import { BACKLOG_ATTENTION_BYTES, REJECTION_REASONS, type AgentRequest, type FleetStation, type Observation, type Rejection, type RejectionReason, type StationRow } from "@openkaldera/sdk";
 import type { Freshness } from "@openkaldera/ui";
+import { computerTroubles, type ComputerPart } from "../computer/measures";
 
 /** How far back the page looks for refused requests and rejected readings. */
 export const PROBLEM_SECONDS = 3600;
 /** A refusal this recent is still happening: the agent retries at least every 30 seconds. */
 const RECENT_MS = 2 * 60_000;
 
-export const CHECKS = ["heartbeat", "access", "requests", "readings", "rejected", "backlog", "parts", "logs"] as const;
+export const CHECKS = ["heartbeat", "access", "requests", "readings", "rejected", "backlog", "parts", "computer", "logs"] as const;
 export type CheckId = (typeof CHECKS)[number];
 
 export type Check = {
@@ -17,12 +18,14 @@ export type Check = {
   count?: number;
   total?: number;
   names?: string[];
+  /** What is short or hot on the station's computer. */
+  troubles?: ComputerPart[];
 };
 
 export type CheckInput = {
   station: StationRow;
-  /** Drivers and programs, once known. */
-  parts: Pick<FleetStation, "components" | "programs"> | undefined;
+  /** Drivers, programs and the computer, once known. */
+  parts: Pick<FleetStation, "components" | "programs" | "computer"> | undefined;
   /** Refused requests and those with rejected readings, newest first; undefined when not known. */
   problems: AgentRequest[] | undefined;
   /** Per channel of the station, as useLatestReadings answers. */
@@ -59,6 +62,12 @@ export function agentChecks({ station, parts, problems, latest, logServices, now
   };
   const broken = parts && [...parts.components.filter((c) => !c.ok).map((c) => c.name), ...parts.programs.filter((p) => p.run !== "running").map((p) => p.name)];
   const seen = station.status !== "never_seen";
+  const computer = (): Omit<Check, "id"> => {
+    if (!parts?.computer || !seen) return { state: "unknown", text: "unknown" };
+    const found = computerTroubles(parts.computer);
+    if (found.length === 0) return { state: "ok", text: "ok" };
+    return { state: found.some((f) => f.state === "stopped") ? "stopped" : "late", text: "bad", troubles: found.map((f) => f.part) };
+  };
   return [
     { id: "heartbeat", state: station.status === "online" ? "ok" : "stopped", text: station.status === "online" ? "ok" : seen ? "bad" : "none" },
     { id: "access", ...refusals(isAccessRefusal) },
@@ -71,6 +80,7 @@ export function agentChecks({ station, parts, problems, latest, logServices, now
         ? { id: "backlog", state: "late", text: "bad" }
         : { id: "backlog", state: "ok", text: "ok" },
     !broken || !seen ? { id: "parts", state: "unknown", text: "unknown" } : broken.length > 0 ? { id: "parts", state: "late", text: "bad", names: broken } : { id: "parts", state: "ok", text: "ok" },
+    { id: "computer", ...computer() },
     !logServices ? { id: "logs", state: "unknown", text: "unknown" } : logServices.length > 0 ? { id: "logs", state: "ok", text: "ok" } : { id: "logs", state: "unknown", text: "none" },
   ];
 }

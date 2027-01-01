@@ -29,6 +29,7 @@ import (
 	"github.com/openkaldera/kaldera/edge/driver"
 	"github.com/openkaldera/kaldera/edge/internal/bandwidth"
 	"github.com/openkaldera/kaldera/edge/internal/buffer"
+	"github.com/openkaldera/kaldera/edge/internal/computer"
 	_ "github.com/openkaldera/kaldera/edge/internal/drivers/modbus"
 	_ "github.com/openkaldera/kaldera/edge/internal/drivers/sdi12"
 	"github.com/openkaldera/kaldera/edge/internal/drivers/sim"
@@ -213,7 +214,8 @@ func Run(ctx context.Context, cfg Config) error {
 	link := &linkState{}
 	desired := &desiredVersion{wake: make(chan struct{}, 1)}
 	desired.known.Store(ds.Version)
-	hb := hbSource{version: cfg.Version, flavor: cfg.Flavor, platform: update.Platform(), board: board, link: link, desired: desired}
+	hb := hbSource{version: cfg.Version, flavor: cfg.Flavor, platform: update.Platform(), board: board, link: link, desired: desired,
+		computer: computer.New(cfg.DataDir).Read}
 	if cfg.Programs != nil {
 		hb.programs = cfg.Programs.Status
 	}
@@ -541,6 +543,7 @@ type hbSource struct {
 	remote                    func() *wire.RemoteAccessStatus
 	recordings                func() []wire.RecordingIndex
 	clips                     func() []wire.ClipStatus
+	computer                  func() *wire.ComputerStatus
 	desired                   *desiredVersion
 }
 
@@ -581,6 +584,9 @@ func heartbeat(ctx context.Context, client *uplink.Client, log *buffer.Log, src 
 				Components:   src.board.components(hbCtx),
 				Platform:     src.platform,
 				Flavor:       src.flavor,
+			}
+			if src.computer != nil {
+				hb.Computer = src.computer()
 			}
 			if src.update != nil {
 				hb.Update = src.update()

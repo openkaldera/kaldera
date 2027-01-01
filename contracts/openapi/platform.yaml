@@ -187,6 +187,48 @@ components:
           description: The programs the agent supervises. Entries past 50 are dropped.
           items: { $ref: "#/components/schemas/ProgramStatus" }
         remote_access: { $ref: "#/components/schemas/RemoteAccessStatus" }
+        computer: { $ref: "#/components/schemas/ComputerStatus" }
+    ComputerStatus:
+      type: object
+      description: The computer the agent runs on. What it cannot measure is left out. Sizes are in bytes.
+      properties:
+        cpu_percent: { type: number, minimum: 0, maximum: 100, description: "Over all cores, since the heartbeat before" }
+        cores: { type: integer }
+        load1: { type: number, description: The load average over a minute }
+        memory_used: { type: integer, description: Without caches that can be given up }
+        memory_total: { type: integer }
+        disk_used: { type: integer, description: Of the disk that holds the agent's data }
+        disk_total: { type: integer }
+        temperature_c: { type: number, description: The hottest sensor }
+        uptime_seconds: { type: integer }
+        agent_memory: { type: integer, description: What the agent itself holds }
+    ComputerSample:
+      type: object
+      description: The highest of each measurement in one step. What was not measured is left out. Sizes are in bytes.
+      required: [time]
+      properties:
+        time: { type: string, format: date-time, description: The step's start }
+        cpu_percent: { type: number }
+        memory_used: { type: integer }
+        memory_total: { type: integer }
+        disk_used: { type: integer }
+        disk_total: { type: integer }
+        temperature_c: { type: number }
+        agent_memory: { type: integer }
+    ComputerAlarm:
+      type: object
+      required: [name, id, station_id, kind, level, value, limit, unit, measured_at, detail]
+      properties:
+        name: { type: string, description: "Its resource name, //device.openkaldera.org/alarms/<id>" }
+        id: { type: string, example: ST01.disk }
+        station_id: { type: string }
+        kind: { type: string, enum: [disk, temperature] }
+        level: { type: string, enum: [watch, warning], description: "Disk: watch from 90%, warning from 97%. Temperature: watch from 80 °C, warning from 90 °C." }
+        value: { type: number, description: The latest measurement }
+        limit: { type: number, description: The value that raises this level }
+        unit: { type: string, enum: ["%", "°C"] }
+        measured_at: { type: string, format: date-time }
+        detail: { type: string }
     RemoteAccessStatus:
       type: object
       description: Where the station is with remote access.
@@ -217,6 +259,7 @@ components:
         restarts: { type: integer }
         detail: { type: string }
         since: { type: string, format: date-time }
+        memory_bytes: { type: integer, description: "What its main process holds, while it runs" }
     ProgramRelease:
       type: object
       description: One signed program bundle. The station verifies the signature with its own trusted keys before running it.
@@ -887,8 +930,38 @@ paths:
                         logs: { $ref: "#/components/schemas/LogRequest", description: The full-logs request of its desired state, which may have ended }
                         desired_remote_access: { $ref: "#/components/schemas/RemoteAccessRequest", description: The remote access request of its desired state, which may have ended }
                         remote_access: { $ref: "#/components/schemas/RemoteAccessStatus", description: From the last heartbeat }
+                        computer: { $ref: "#/components/schemas/ComputerStatus", description: From the last heartbeat }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/stations/{id}/computer:
+    get:
+      operationId: getStationComputerHistory
+      x-permission: device.stations.getStatus
+      summary: A station's computer over time (device)
+      description: Processor, memory, disk and temperature, kept for 14 days as the highest of each minute and answered in at most about 300 steps.
+      parameters:
+        - $ref: "#/components/parameters/StationPath"
+        - name: hours
+          in: query
+          description: How far back
+          schema: { type: integer, minimum: 1, maximum: 336, default: 24 }
+      responses:
+        "200":
+          description: Oldest first; a step without a heartbeat is left out.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [station_id, step_seconds, samples]
+                properties:
+                  station_id: { type: string }
+                  step_seconds: { type: integer }
+                  samples: { type: array, items: { $ref: "#/components/schemas/ComputerSample" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /v1/gateways/{id}/status:
     post:
@@ -916,6 +989,27 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/alarms:
+    get:
+      operationId: listComputerAlarms
+      x-permission: device.status.read
+      summary: Stations whose disk is nearly full or whose computer is too hot (device)
+      description: >-
+        For the stations the caller may see. An alarm is raised once five reported minutes in a row reach its limit, and
+        ends after five in a row below a lower one, or an hour after the limit last held for that long. A station that
+        stopped reporting keeps the alarms it had for as long as its history is kept, 14 days.
+      responses:
+        "200":
+          description: At most one alarm per station and kind, at its highest level.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [alarms]
+                properties:
+                  alarms: { type: array, items: { $ref: "#/components/schemas/ComputerAlarm" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /v1/gateways:
     get:

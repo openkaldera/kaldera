@@ -10,7 +10,7 @@ const acq = (over: Partial<Acquisition>): Acquisition => ({
 });
 const station = (id: string, over: Partial<FleetStation> = {}): FleetStation => ({
   station_id: id, name: "", status: "online", last_seen: new Date(NOW - 5000).toISOString(), pending_bytes: 0, agent_version: "0.2.0", desired_version: 1,
-  channels: [], sample_interval_ms: 1000, platform: "linux-arm64", flavor: "standard", components: [{ name: "modbus", ok: true, detail: "" }], update: null, programs: [], ...over,
+  channels: [], sample_interval_ms: 1000, platform: "linux-arm64", flavor: "standard", components: [{ name: "modbus", ok: true, detail: "" }], update: null, programs: [], computer: null, ...over,
 });
 const gateway = (id: string, over: { online?: boolean; ago?: number; sids?: string[]; down?: boolean } = {}): GatewayReport =>
   ({

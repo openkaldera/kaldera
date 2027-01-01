@@ -20,6 +20,7 @@
 //	ALARMS_ASL_URL             volcanoes whose reduced displacement stayed above its threshold
 //	ALARMS_THERMAL_URL         thermal ROIs over threshold or anomalous, new satellite hotspots
 //	ALARMS_INFRASOUND_URL      explosions from the vent above the reduced pressure levels
+//	ALARMS_DEVICE_URL          stations whose disk is nearly full or whose computer is too hot
 //	ALARMS_AVIATION_URL        VONA re-issue due states
 //	ALARMS_TWIN_URL            station forecasts (predictions)
 //	ALARMS_EVENTS_URL          activity alerts, polled to reconcile (the alerts that fired before the consumer started)
@@ -105,6 +106,7 @@ func main() {
 		"ALARMS_ASL_URL":        alarms.ASLCollector,
 		"ALARMS_THERMAL_URL":    alarms.ThermalCollector,
 		"ALARMS_INFRASOUND_URL": alarms.InfrasoundCollector,
+		"ALARMS_DEVICE_URL":     alarms.DeviceCollector,
 	} {
 		if u := os.Getenv(env); u != "" {
 			cols = append(cols, mk(client, u))

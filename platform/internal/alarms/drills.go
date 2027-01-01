@@ -38,7 +38,7 @@ const (
 
 // drillSubjects gives a drill the kind of subject its source's alarms have, for rules that choose by it.
 var drillSubjects = map[string]string{"events": "volcano", "health": "service", "lahar": "river", "aviation": "volcano", "twin": "station",
-	"gas": "volcano", "similarity": "volcano", "thermal": "volcano", "infrasound": "volcano", "criteria": "volcano", "manual": "other", "signal": "other"}
+	"gas": "volcano", "similarity": "volcano", "thermal": "volcano", "infrasound": "volcano", "device": "station", "criteria": "volcano", "manual": "other", "signal": "other"}
 
 var drillSources = slices.DeleteFunc(slices.Clone(sourceKinds), func(s string) bool { return s == "drill" })
 

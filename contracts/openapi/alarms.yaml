@@ -103,7 +103,7 @@ components:
         details: { type: object, description: "More facts for a program, for some codes.", additionalProperties: true }
     ResourceName: { type: string, description: "A resource's full name, //alarms.openkaldera.org/<collection>/<id>." }
     Severity: { type: string, enum: [critical, high, medium, low], description: "The priority, highest first." }
-    Source: { type: string, enum: [events, health, lahar, aviation, twin, gas, similarity, thermal, infrasound, criteria, manual, signal, drill], description: "drill is a failed drill, which is a real alarm; a drill itself has the source it plays." }
+    Source: { type: string, enum: [events, health, lahar, aviation, twin, gas, similarity, thermal, infrasound, device, criteria, manual, signal, drill], description: "drill is a failed drill, which is a real alarm; a drill itself has the source it plays." }
     SubjectKind: { type: string, enum: [station, stream, post, gateway, acquisition-server, service, application, consumer-group, river, volcano, catalogue, other] }
     Target: { type: string, enum: [primary, secondary, head] }
     PageChannel: { type: string, enum: [email, sms, telegram] }
@@ -194,7 +194,7 @@ components:
         ladder: { type: array, items: { $ref: "#/components/schemas/LadderRung" } }
         timeline: { type: array, items: { $ref: "#/components/schemas/Entry" } }
         drill: { type: [object, "null"], description: "Set on a drill, a test alarm: started_by, deadline, result (running, passed, failed or stopped) and more; see GET /v1/drills" }
-    DrillSource: { type: string, enum: [events, health, lahar, aviation, twin, gas, similarity, thermal, infrasound, criteria, manual, signal] }
+    DrillSource: { type: string, enum: [events, health, lahar, aviation, twin, gas, similarity, thermal, infrasound, device, criteria, manual, signal] }
     Drill:
       type: object
       properties:

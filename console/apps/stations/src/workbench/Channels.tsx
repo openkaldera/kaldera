@@ -1,16 +1,17 @@
 import { formatNumber, useT } from "@openkaldera/app-sdk";
-import type { Observation, StationRow } from "@openkaldera/sdk";
+import type { Observation, StationComputer, StationRow } from "@openkaldera/sdk";
 import { Sparkline } from "@openkaldera/ui";
+import { ComputerTiles } from "../computer/Computer";
 import { stationsMessages } from "../messages";
 
 const POINTS = 120;
 
-/** Each channel's value now, its trend and its age. */
-export function Channels({ station, series, seconds, now }: { station: StationRow; series: (Observation[] | undefined)[]; seconds: number; now: number }) {
+/** Each channel's value now, its trend and its age, and the station's computer. */
+export function Channels({ station, series, seconds, now, computer, onComputer }: { station: StationRow; series: (Observation[] | undefined)[]; seconds: number; now: number; computer: StationComputer | null; onComputer: () => void }) {
   const t = useT(stationsMessages);
   const value = (v: number) => formatNumber(v, { maximumSignificantDigits: 5 });
   return (
-    <section aria-label={t("channelsTitle")} className="shrink-0 rounded-xl bg-surface p-3 lg:max-h-[30dvh] lg:overflow-y-auto lg:rounded-none lg:border-t lg:border-line lg:px-4">
+    <section aria-label={t("stationNow")} className="shrink-0 rounded-xl bg-surface p-3 lg:max-h-[34dvh] lg:overflow-y-auto lg:rounded-none lg:border-t lg:border-line lg:px-4">
       <h2 className="mb-2 text-xs font-semibold text-fg-muted">{t("channelsTitle")}</h2>
       {station.channels.length === 0 ? (
         <p className="text-sm text-fg-muted">{t("channelsNone")}</p>
@@ -39,6 +40,12 @@ export function Channels({ station, series, seconds, now }: { station: StationRo
             );
           })}
         </ul>
+      )}
+      {computer && (
+        <>
+          <h2 className="mb-2 mt-3 text-xs font-semibold text-fg-muted">{t("computerTitle")}</h2>
+          <ComputerTiles computer={computer} onOpen={onComputer} />
+        </>
       )}
     </section>
   );

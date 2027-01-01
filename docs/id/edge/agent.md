@@ -1,4 +1,4 @@
-<!-- Translated from ../../edge/agent.md version 7d36a45d2a3e -->
+<!-- Translated from ../../edge/agent.md version aa3ce2a82a68 -->
 
 # Agen stasiun
 
@@ -124,6 +124,23 @@ Jawaban heartbeat memuat versi keadaan yang diinginkan, sehingga agen mengambil 
 tanpa menunggu jadwal pengambilan berikutnya. Sebuah perintah tidak pernah seketika: perintah itu menunggu heartbeat
 tersebut.
 
+Heartbeat juga membawa pemakaian prosesor, beban, memori, disk (tempat data agen), suhu tertinggi, dan lama menyala
+komputer stasiun, serta memori yang dipakai agen dan setiap program yang dijalankannya. Yang tidak dapat diukur komputer
+itu tidak disertakan. Layanan device menyimpan nilai tertinggi setiap menit selama 14 hari; program membacanya dari
+`GET /v1/stations/{id}/computer?hours=24`.
+
+Disk yang hampir penuh atau komputer yang terlalu panas memunculkan alarm di [Alarm & piket](../duty/alarms.md):
+
+| | Watch mulai | Warning mulai | Tingkat berakhir di bawah |
+|---|---|---|---|
+| Disk | 90% | 97% | 88%, 95% |
+| Suhu | 80 °C | 90 °C | 75 °C, 85 °C |
+
+Sebuah tingkat dimulai setelah lima menit laporan berturut-turut mencapai batasnya, sehingga lonjakan singkat tidak
+memunculkan apa pun, dan berakhir setelah lima menit berturut-turut di bawah batas bawahnya. Di antara keduanya,
+tingkat itu juga berakhir setelah satu jam. Stasiun yang berhenti melapor mempertahankan alarmnya hingga 14 hari,
+beserta waktu pengukuran terakhirnya.
+
 Agen mengompresi isi JSON berukuran 512 byte atau lebih dengan gzip (`Content-Encoding: gzip`), yang paling berarti pada
 tautan seluler dan satelit; `AGENT_UPLINK_GZIP=off` mematikannya. Setiap layanan platform menerima isi gzip dan menolak
 pengodean lain dengan 415. Batas ukuran isi pada sebuah handler berlaku untuk byte setelah dekompresi, dan hasil
@@ -176,14 +193,19 @@ Saat Anda membangun agen, atau saat sebuah stasiun bermasalah, biarkan **Meja ke
 konsol, Stasiun, Meja kerja agen, lalu pilih stasiunnya. Satu tombol membukanya di jendela sendiri. Isinya:
 
 - baris ringkas apa yang berfungsi: heartbeat, token, permintaan, pembacaan, pembacaan ditolak, antrean, driver dan
-  program, log;
+  program, komputer, log;
 - satu aliran langsung berisi permintaan agen, sebagaimana dilihat platform, dan baris lognya, yang dapat disaring,
   dijeda, dan dibersihkan. Permintaan yang berhasil dilipat menjadi satu baris per alamat;
 - pemeriksa: untuk sebuah permintaan, alasan penolakan, apa yang harus dilakukan, pembacaan yang ditolak menurut kanal
   dan alasan, serta baris log yang ditulis platform untuk permintaan yang sama; untuk sebuah baris log, bidangnya dan
   permintaan yang dimaksud;
 - di bawah **Coba**, pengaturan agen dan satu pembacaan uji dengan nama stasiun itu sudah terisi;
-- pembacaan tersimpan terbaru dari setiap kanal, trennya, dan umurnya.
+- pembacaan tersimpan terbaru dari setiap kanal, trennya, dan umurnya;
+- prosesor, memori, disk, dan suhu komputer stasiun, dengan riwayatnya hingga 14 hari, kapan disk penuh dengan laju
+  sekarang, dan memori yang dipakai setiap program.
+
+Pemakaian prosesor mulai 95%, memori dan disk mulai 90%, dan suhu mulai 80 °C perlu diperiksa; memori dan disk mulai 97%
+dan suhu mulai 90 °C ditampilkan sebagai masalah.
 
 Platform selalu menyimpan catatan permintaan yang ditolaknya dan yang pembacaannya ditolak. Permintaan yang berhasil
 dicatat hanya jika membawa header `X-Log-Request` (nilai apa pun), yang dikirim agen selama log lengkap aktif. Agen yang

@@ -9,7 +9,7 @@ const reading = { seq: 1 } as Observation;
 const request = (ago: number, over: Partial<AgentRequest> = {}): AgentRequest => ({
   time: iso(ago), service: "ingest", method: "POST", path: "/v1/batches", status: 200, duration_ms: 3, body_bytes: 10, request_id: `r${ago}`, caller: "device:ST01", code: "", error: "", accepted: null, rejected: null, rejections: [], ...over,
 });
-const good: CheckInput = { station, parts: { components: [{ name: "sim", ok: true, detail: "" }], programs: [] }, problems: [], latest: [reading], logServices: ["agent"], now: NOW };
+const good: CheckInput = { station, parts: { components: [{ name: "sim", ok: true, detail: "" }], programs: [], computer: { cpu_percent: 20, cores: 4, load1: 0.4, memory_used: 1, memory_total: 4, disk_used: 1, disk_total: 10, temperature_c: 45, uptime_seconds: 900, agent_memory: 1 } }, problems: [], latest: [reading], logServices: ["agent"], now: NOW };
 const check = (id: CheckId, over: Partial<CheckInput> = {}) => agentChecks({ ...good, ...over }).find((c) => c.id === id)!;
 
 describe("agentChecks", () => {
@@ -34,6 +34,12 @@ describe("agentChecks", () => {
     expect(check("rejected", { problems: [request(5, { accepted: 1, rejected: 2 }), request(9, { accepted: 0, rejected: 3 })] })).toMatchObject({ state: "late", count: 5 });
   });
 
+  it("says what is short or hot on the computer, and claims nothing when it is not reported", () => {
+    const computer = { ...good.parts!.computer!, disk_used: 9.8, temperature_c: 84 };
+    expect(check("computer", { parts: { ...good.parts!, computer } })).toMatchObject({ state: "stopped", text: "bad", troubles: ["disk", "temperature"] });
+    expect(check("computer", { parts: { ...good.parts!, computer: null } }).state).toBe("unknown");
+  });
+
   it("names drivers and programs that do not work", () => {
     const parts = { components: [{ name: "modbus", ok: false, detail: "" }], programs: [{ name: "so2", run: "backoff" }] } as unknown as CheckInput["parts"];
     expect(check("parts", { parts })).toMatchObject({ state: "late", names: ["modbus", "so2"] });
@@ -42,7 +48,7 @@ describe("agentChecks", () => {
   it("claims nothing for a station that never reported, or when the request log cannot be read", () => {
     const never = { station: { ...station, status: "never_seen" as const } };
     expect(check("heartbeat", never)).toMatchObject({ state: "stopped", text: "none" });
-    for (const id of ["access", "requests", "rejected", "backlog", "parts"] as const) expect(check(id, never).state).toBe("unknown");
+    for (const id of ["access", "requests", "rejected", "backlog", "parts", "computer"] as const) expect(check(id, never).state).toBe("unknown");
     for (const id of ["access", "requests", "rejected"] as const) expect(check(id, { problems: undefined }).state).toBe("unknown");
   });
 });

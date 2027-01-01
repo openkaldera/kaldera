@@ -44,6 +44,7 @@ export const id: Record<keyof typeof en, string> = {
   srcGas: "Gas",
   srcSimilarity: "Gempa berulang",
   srcInfrasound: "Letusan infrasonik",
+  srcDevice: "Komputer stasiun",
   srcManual: "Dimunculkan manual",
   srcSignal: "Sinyal layanan",
   kindStation: "Stasiun",

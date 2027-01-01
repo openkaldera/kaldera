@@ -81,8 +81,8 @@ permissions:
   device.desiredState.get: { type: station, relation: desired_state_reader, routes: ["GET /v1/stations/{id}/desired-state"] }
   device.desiredState.update: { type: station, relation: operator, delegable: false, routes: ["PUT /v1/stations/{id}/desired-state", "PUT /v1/stations/{id}/desired-state/agent", "PUT /v1/stations/{id}/desired-state/programs/{name}", "PUT /v1/stations/{id}/desired-state/logs", "PUT /v1/stations/{id}/desired-state/remote-access", "PUT /v1/stations/{id}/desired-state/clips"] }
   device.heartbeats.create: { type: station, relation: device, delegable: false, routes: ["POST /v1/stations/{id}/heartbeat"] }
-  device.status.read: { type: platform, relation: viewer, routes: ["GET /v1/stations/status", "GET /v1/gateways", "GET /v1/gateways/{id}"] }
-  device.stations.getStatus: { type: station, relation: viewer, routes: ["GET /v1/stations/status"] }
+  device.status.read: { type: platform, relation: viewer, routes: ["GET /v1/stations/status", "GET /v1/alarms", "GET /v1/gateways", "GET /v1/gateways/{id}"] }
+  device.stations.getStatus: { type: station, relation: viewer, routes: ["GET /v1/stations/status", "GET /v1/stations/{id}/computer", "GET /v1/alarms"] }
   device.gateways.reportStatus: { type: device, relation: self, delegable: false, routes: ["POST /v1/gateways/{id}/status"] }
   device.gateways.getDesiredState: { type: device, relation: self, delegable: false, routes: ["GET /v1/gateways/{id}/desired-state"] }
 

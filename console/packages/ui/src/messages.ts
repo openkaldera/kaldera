@@ -169,6 +169,8 @@ export const uiMessages = defineMessages("ui", {
     tableTruncated: "Showing the first {shown, number} of {total, number} points. Use an export for every sample.",
     chartLoading: "Loading samples",
     chartHelp: "Drag across the chart to zoom. Focus the cursor and use the arrow keys to read values.",
+    chartHelpKeys: "Focus the cursor and use the arrow keys to read values.",
+    chartFigures: "Latest {latest}, lowest {min}, highest {max}",
   },
   id: {
     showPassword: "Tampilkan kata sandi",
@@ -337,5 +339,7 @@ export const uiMessages = defineMessages("ui", {
     tableTruncated: "Menampilkan {shown, number} titik pertama dari {total, number}. Gunakan ekspor untuk semua sampel.",
     chartLoading: "Memuat sampel",
     chartHelp: "Seret di grafik untuk memperbesar. Fokuskan kursor dan gunakan tombol panah untuk membaca nilai.",
+    chartHelpKeys: "Fokuskan kursor dan gunakan tombol panah untuk membaca nilai.",
+    chartFigures: "Terbaru {latest}, terendah {min}, tertinggi {max}",
   },
 });

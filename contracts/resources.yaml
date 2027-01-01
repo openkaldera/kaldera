@@ -24,6 +24,7 @@ types:
   - { type: device, service: device, pattern: "devices/{device}", parent: platform, authz: device }
   - { type: desired_state, service: device, pattern: "stations/{station}/desiredState", parent: station, authz: station }
   - { type: gateway, service: device, pattern: "gateways/{gateway}", parent: platform, authz: device }
+  - { type: computer_alarm, service: device, pattern: "alarms/{alarm}", parent: platform }
 
   - { type: catalogue, service: events, pattern: "catalogues/{catalogue}", parent: platform, authz: catalogue }
   - { type: event, service: events, pattern: "catalogues/{catalogue}/events/{event}", parent: catalogue, authz: event }

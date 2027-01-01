@@ -156,3 +156,16 @@ func TestInfrasoundCollector(t *testing.T) {
 		t.Fatalf("infrasound: %+v %v", g, err)
 	}
 }
+
+func TestDeviceCollector(t *testing.T) {
+	url := serve(t, map[string]string{
+		"/v1/alarms": `{"alarms":[{"name":"//device.openkaldera.org/alarms/ST01.disk","id":"ST01.disk","station_id":"ST01","kind":"disk","level":"warning","detail":"the disk is 98% full, 0.6 GB left"},
+			{"id":"ST02.temperature","station_id":"ST02","kind":"temperature","level":"watch"},{"id":"ST03.disk","station_id":"ST03","kind":"disk","level":"odd"}]}`,
+	})
+	g, err := DeviceCollector(&Client{Token: "svc-token"}, url).Fetch(context.Background())
+	if err != nil || len(g) != 2 || g[0].Key != "device:ST01.disk" || g[0].Severity != "high" || g[0].Title != "Station disk nearly full: ST01" ||
+		g[0].SourceRef != "/stations/ST01?tab=agent" || g[0].Subject != (Subject{"station", "ST01", "ST01"}) ||
+		g[1].Severity != "medium" || g[1].Title != "Station computer too hot: ST02" {
+		t.Fatalf("device: %+v %v", g, err)
+	}
+}

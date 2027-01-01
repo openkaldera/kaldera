@@ -31,6 +31,7 @@ type Heartbeat struct {
 	RemoteAccess *wire.RemoteAccessStatus `json:"remote_access,omitempty"`
 	Recordings   []wire.RecordingIndex    `json:"recordings,omitempty"`
 	Clips        []wire.ClipStatus        `json:"clips,omitempty"`
+	Computer     *wire.ComputerStatus     `json:"computer,omitempty"`
 }
 
 // Gateway is a gateway's latest pushed status.
@@ -61,19 +62,29 @@ type Store interface {
 	PutClips(ctx context.Context, station string, clips []wire.ClipRequest, def wire.DesiredState) (wire.DesiredState, error)
 	PutHeartbeat(ctx context.Context, station string, hb Heartbeat) error
 	Heartbeats(ctx context.Context) (map[string]Heartbeat, error)
+	// PutComputer adds a measurement of a station's computer to its history, which keeps the highest of each minute
+	// for ComputerHistoryKept.
+	PutComputer(ctx context.Context, station string, at time.Time, c wire.ComputerStatus) error
+	// ComputerHistory is the history since a time, oldest first, as the highest of each step (whole minutes).
+	ComputerHistory(ctx context.Context, station string, since time.Time, step time.Duration) ([]wire.ComputerSample, error)
+	// RecentComputer is each station's history by minute, oldest first, over a time up to its latest heartbeat.
+	RecentComputer(ctx context.Context, window time.Duration) (map[string][]wire.ComputerSample, error)
+	// PruneComputer removes what is older than ComputerHistoryKept.
+	PruneComputer(ctx context.Context, now time.Time) error
 	PutGateway(ctx context.Context, g Gateway) error
 	Gateways(ctx context.Context) ([]Gateway, error)
 	Ping(ctx context.Context) error
 	Close()
 }
 
-// File keeps desired state in a JSON file and heartbeats and gateway status in memory. One replica only.
+// File keeps desired state in a JSON file and heartbeats, computer history and gateway status in memory. One replica only.
 type File struct {
 	path     string
 	mu       sync.Mutex
 	desired  map[string]wire.DesiredState
 	beats    map[string]Heartbeat
 	gateways map[string]Gateway
+	computer map[string][]wire.ComputerSample
 }
 
 type fileState struct {
@@ -82,7 +93,8 @@ type fileState struct {
 
 // OpenFile loads the state file if it exists.
 func OpenFile(path string) (*File, error) {
-	f := &File{path: path, desired: map[string]wire.DesiredState{}, beats: map[string]Heartbeat{}, gateways: map[string]Gateway{}}
+	f := &File{path: path, desired: map[string]wire.DesiredState{}, beats: map[string]Heartbeat{}, gateways: map[string]Gateway{},
+		computer: map[string][]wire.ComputerSample{}}
 	var snap map[string]fileState
 	if err := durable.ReadJSON(path, &snap); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return nil, err

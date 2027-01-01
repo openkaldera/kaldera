@@ -26,6 +26,7 @@ func TestServiceGrantsFitTheModel(t *testing.T) {
 		{"service:thermal", "registry.network.read", resname.Platform},
 		{"service:twin", "thermal.data.read", resname.Platform},
 		{"service:alarms", "forecast.data.read", resname.Platform},
+		{"service:alarms", "device.status.read", resname.Platform},
 		{"service:qc", "registry.network.read", resname.Platform},
 		{"service:detector", "alarms.signals.write", resname.Platform},
 		{"service:locator", "events.events.create", "//events.openkaldera.org/catalogues/main"},

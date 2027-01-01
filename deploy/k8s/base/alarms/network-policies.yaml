@@ -50,6 +50,11 @@ spec:
         - { protocol: TCP, port: 8095 }
     - to:
         - podSelector:
+            matchLabels: { app.kubernetes.io/name: device }
+      ports:
+        - { protocol: TCP, port: 8084 }
+    - to:
+        - podSelector:
             matchLabels: { app.kubernetes.io/name: lahar }
       ports:
         - { protocol: TCP, port: 8116 }
@@ -86,7 +91,7 @@ metadata:
 spec:
   podSelector:
     matchExpressions:
-      - { key: app.kubernetes.io/name, operator: In, values: [health, lahar, aviation, twin, events, broadcast] }
+      - { key: app.kubernetes.io/name, operator: In, values: [health, device, lahar, aviation, twin, events, broadcast] }
   policyTypes: [Ingress]
   ingress:
     - from:
@@ -94,6 +99,7 @@ spec:
             matchLabels: { app.kubernetes.io/name: alarms }
       ports:
         - { protocol: TCP, port: 8095 }
+        - { protocol: TCP, port: 8084 }
         - { protocol: TCP, port: 8116 }
         - { protocol: TCP, port: 8117 }
         - { protocol: TCP, port: 8115 }

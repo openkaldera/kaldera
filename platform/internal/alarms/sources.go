@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	neturl "net/url"
 	"slices"
 	"strings"
 	"time"
@@ -391,6 +392,41 @@ func TwinCollector(c *Client, url string) Collector {
 			out = append(out, Signal{Source: "twin", Key: "twin:" + p.ID, Severity: sev, Title: "Forecast " + p.Kind + ": " + p.Station,
 				Detail:    fmt.Sprintf("%s is expected to cross its limit at %s (confidence %.0f%%)", p.Kind, p.CrossesAt, p.Confidence*100),
 				SourceRef: p.Name, Subject: Subject{Kind: "station", ID: p.Station, Label: p.Station}})
+		}
+		return out, nil
+	}}
+}
+
+var deviceSeverity = map[string]string{"watch": "medium", "warning": "high"}
+
+// Device: stations whose disk is nearly full or whose computer is too hot, by the limits the device service keeps.
+func DeviceCollector(c *Client, url string) Collector {
+	return Collector{Source: "device", Fetch: func(ctx context.Context) ([]Signal, error) {
+		var r struct {
+			Alarms []struct {
+				ID        string `json:"id"`
+				StationID string `json:"station_id"`
+				Kind      string `json:"kind"`
+				Level     string `json:"level"`
+				Detail    string `json:"detail"`
+			} `json:"alarms"`
+		}
+		if err := c.get(ctx, trimURL(url)+"/v1/alarms", &r); err != nil {
+			return nil, err
+		}
+		titles := map[string]string{"disk": "Station disk nearly full", "temperature": "Station computer too hot"}
+		var out []Signal
+		for _, a := range r.Alarms {
+			sev, ok := deviceSeverity[a.Level]
+			if !ok {
+				continue
+			}
+			what := titles[a.Kind]
+			if what == "" {
+				what = "Station computer " + a.Kind
+			}
+			out = append(out, Signal{Source: "device", Key: "device:" + a.ID, Severity: sev, Title: what + ": " + a.StationID, Detail: a.Detail,
+				SourceRef: "/stations/" + neturl.PathEscape(a.StationID) + "?tab=agent", Subject: Subject{Kind: "station", ID: a.StationID, Label: a.StationID}})
 		}
 		return out, nil
 	}}

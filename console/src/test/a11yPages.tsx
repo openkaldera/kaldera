@@ -579,7 +579,7 @@ function stationsWithComponents(): unknown {
       s.station_id === "ST01"
         ? { ...s, last_seen: seen, logs: { level: "info", until: new Date(Date.now() + 14 * 60_000).toISOString() },
             desired_remote_access: { session_id: "ss-0000000000000001", until: new Date(Date.now() + 20 * 60_000).toISOString() },
-            remote_access: { state: "connected", session_id: "ss-0000000000000001", until: new Date(Date.now() + 20 * 60_000).toISOString(), host_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEVoQh+I1EjDzNK40DdQOXbEMzghbY5POwbOMUNq0DpS" }, platform: "linux-arm64", components: [{ name: "modbus-tilt", ok: true }, { name: "uplink", ok: true }], programs: [
+            remote_access: { state: "connected", session_id: "ss-0000000000000001", until: new Date(Date.now() + 20 * 60_000).toISOString(), host_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEVoQh+I1EjDzNK40DdQOXbEMzghbY5POwbOMUNq0DpS" }, platform: "linux-arm64", computer: { cpu_percent: 23, cores: 4, load1: 0.62, memory_used: 9.1e8, memory_total: 4e9, disk_used: 2.9e10, disk_total: 3.1e10, temperature_c: 54.2, uptime_seconds: 190_000, agent_memory: 4.1e7 }, components: [{ name: "modbus-tilt", ok: true }, { name: "uplink", ok: true }], programs: [
             { name: "so2-sensor", version: "1.3.0", target: "1.3.0", run: "running", update: "confirmed", restarts: 0, since: seen },
             { name: "tilt-reader", version: "0.4.1", target: "0.4.1", run: "running", restarts: 1, since: seen },
           ] }
@@ -965,6 +965,10 @@ function respond(url: string, init?: RequestInit): Response {
   if (path === "/api/device/v1/gateways") return json(faultyGateways());
   if (path === "/api/registry/v1/network") return json(withAcquisitions());
   if (path === "/api/registry/v1/inventory") return json(inventoryFixture);
+  if (/^\/api\/device\/v1\/stations\/[^/]+\/computer$/.test(path)) {
+    const at = (i: number) => new Date(Date.now() - (60 - i) * 300_000).toISOString();
+    return json({ station_id: "ST01", step_seconds: 300, samples: Array.from({ length: 60 }, (_, i) => ({ time: at(i), cpu_percent: 20 + (i % 7), memory_used: 9e8, memory_total: 4e9, disk_used: 2.9e10, disk_total: 3.1e10, temperature_c: 50 + (i % 5) })) });
+  }
   if (path === "/api/device/v1/stations/status") return json(stationsWithComponents());
   if (path in FIX && FIX[path] !== null) return new Response(JSON.stringify(FIX[path]), { status: 200, headers: { "Content-Type": "application/json" } });
   // Series and exports have no data in tests: the chart shows its empty state.
@@ -1814,6 +1818,8 @@ export const accessibility = (locale: "en" | "id") => describe(`accessibility ($
       expect(screen.getByText("req-a2")).toBeTruthy();
       fireEvent.click(screen.getByRole("radio", { name: /^(Problems|Masalah)/ }));
       expect(within(stream).queryByRole("option", { name: /logs\/push/ })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: /^(Disk).*94%/ }));
+      await screen.findByText(/^(The highest in each|Nilai tertinggi)/);
       fireEvent.click(screen.getByRole("radio", { name: /^(Try it|Coba)$/ }));
       await screen.findByText(/STATION_ID=ST01/);
     });

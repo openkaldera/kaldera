@@ -244,8 +244,42 @@ export const stationProgramSchema = z.object({
   restarts: num(),
   detail: str(),
   since: when(),
+  /** What its main process holds, while it runs. */
+  memory_bytes: num(),
 });
 export type StationProgram = z.infer<typeof stationProgramSchema>;
+
+const measured = () => z.number().nullish().transform((v) => v ?? null);
+
+/** The computer a station's agent runs on; null for what it cannot measure. Sizes are in bytes. */
+export const stationComputerSchema = z.object({
+  cpu_percent: measured(),
+  cores: measured(),
+  load1: measured(),
+  memory_used: measured(),
+  memory_total: measured(),
+  disk_used: measured(),
+  disk_total: measured(),
+  temperature_c: measured(),
+  uptime_seconds: measured(),
+  agent_memory: measured(),
+});
+export type StationComputer = z.infer<typeof stationComputerSchema>;
+
+const computerHistorySchema = z.object({
+  step_seconds: z.number(),
+  samples: z.array(stationComputerSchema.omit({ cores: true, load1: true, uptime_seconds: true }).extend({ time: z.string() })).nullish().transform((v) => v ?? []),
+});
+export type ComputerHistory = z.infer<typeof computerHistorySchema>;
+
+/** A station's computer over the last `hours` (at most 336): the highest of each measurement in each step, oldest first. */
+export function useComputerHistory(station: string, hours: number) {
+  return useQuery({
+    queryKey: ["stations", "computer", station, hours],
+    queryFn: () => apiFetch(`/api/device/v1/stations/${encodeURIComponent(station)}/computer?hours=${hours}`, computerHistorySchema),
+    refetchInterval: hours === 1 ? 15_000 : 60_000,
+  });
+}
 
 export const fleetStationSchema = stationRowSchema.extend({
   platform: str(),
@@ -253,17 +287,18 @@ export const fleetStationSchema = stationRowSchema.extend({
   components: z.array(componentHealthSchema).nullish().transform((v) => v ?? []),
   update: agentUpdateSchema.nullish().transform((v) => v ?? null),
   programs: z.array(stationProgramSchema).nullish().transform((v) => v ?? []),
+  computer: stationComputerSchema.nullish().transform((v) => v ?? null),
 });
 export type FleetStation = z.infer<typeof fleetStationSchema>;
 
 const fleetStatusSchema = z.object({ stations: z.array(fleetStationSchema).nullish().transform((v) => v ?? []) });
 
 /** The device service's station status with the build platform and update state each agent reports. */
-export function useFleetStations(enabled = true) {
+export function useFleetStations(enabled = true, refetchInterval = 15_000) {
   return useQuery({
     enabled,
     queryKey: ["stations", "status", "fleet"],
     queryFn: () => apiFetch("/api/device/v1/stations/status", fleetStatusSchema).then((r) => r.stations),
-    refetchInterval: 15_000,
+    refetchInterval,
   });
 }

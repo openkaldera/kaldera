@@ -21,6 +21,7 @@ service reports and adds routing, paging, escalation and a record.
 | Amplitude source location | `GET /v1/alarms` on the ASL service, polled | a volcano's reduced displacement stayed above its threshold | high |
 | Thermal | `GET /v1/alarms` on the thermal service, polled | a region of interest is over its threshold or anomalous, or there is a new satellite hotspot | watch → medium, warning → high |
 | Infrasound | `GET /v1/alarms` on the infrasound service, polled | an explosion from the vent is above the reduced pressure levels | watch → medium, warning → high |
+| Station computers | `GET /v1/alarms` on the device service, polled | a station's disk is 90% full or its computer is at 80 °C (watch), or 97% and 90 °C (warning), for five minutes | watch → medium, warning → high |
 | Multi-parameter criteria | evaluated here, on data read from the services that own it | the conditions of a criterion hold together | as the criterion sets |
 | Network twin | `GET /v1/predictions` on the twin service, polled | a prediction is open | critical → medium, otherwise low |
 | By hand | `POST /v1/alarms` | someone raises one | as chosen |
@@ -121,7 +122,7 @@ the share acknowledged within ten minutes.
 | `ALARMS_TICK` | how often shelves expire, and the ladder and drills are checked, default 15 s |
 | `ALARMS_POLL_EVERY` | how often the sources are polled, default 30 s |
 | `ALARMS_FLAP_WINDOW` | how soon a returning condition counts as a flap, default 10 min |
-| `ALARMS_HEALTH_URL`, `ALARMS_LAHAR_URL`, `ALARMS_AVIATION_URL`, `ALARMS_TWIN_URL`, `ALARMS_GAS_URL`, `ALARMS_SIMILARITY_URL`, `ALARMS_ASL_URL`, `ALARMS_THERMAL_URL`, `ALARMS_INFRASOUND_URL`, `ALARMS_EVENTS_URL` | source services; an empty one is not polled |
+| `ALARMS_HEALTH_URL`, `ALARMS_LAHAR_URL`, `ALARMS_AVIATION_URL`, `ALARMS_TWIN_URL`, `ALARMS_GAS_URL`, `ALARMS_SIMILARITY_URL`, `ALARMS_ASL_URL`, `ALARMS_THERMAL_URL`, `ALARMS_INFRASOUND_URL`, `ALARMS_DEVICE_URL`, `ALARMS_EVENTS_URL` | source services; an empty one is not polled |
 | `ALARMS_FDSNWS_URL`, `ALARMS_REGISTRY_URL`, `ALARMS_DEFORMATION_URL`, `ALARMS_FORECAST_URL` | more inputs of the multi-parameter criteria: amplitudes, stations, tilt and dv/v |
 | `ALARMS_CRITERIA_SEED` | criteria written when the database holds none |
 | `ALARMS_MIGRATE` | `auto` (default) or `check` |

@@ -133,7 +133,7 @@ describe("waves", () => {
 
 const release = (version: string, platform: string, flavor = "standard"): Release => ({ name: `//fleet.openkaldera.org/flavors/${flavor}/releases/${version}/platforms/${platform}`, flavor, version, platform, sha256: "ab".repeat(32), size: 1, signature: "", url: "", uploaded_at: "2026-11-28T00:00:00Z", uploaded_by: "admin" });
 const station = (id: string, agent_version: string, platform = "linux-arm64", flavor = "standard"): FleetStation =>
-  ({ station_id: id, name: "", status: "online", last_seen: "", pending_bytes: 0, agent_version, desired_version: 1, channels: [], sample_interval_ms: 1000, platform, flavor, components: [], update: null, programs: [] }) as FleetStation;
+  ({ station_id: id, name: "", status: "online", last_seen: "", pending_bytes: 0, agent_version, desired_version: 1, channels: [], sample_interval_ms: 1000, platform, flavor, components: [], update: null, programs: [], computer: null }) as FleetStation;
 
 describe("releases", () => {
   it("groups builds by version and puts each station under the version it runs", () => {
@@ -171,7 +171,7 @@ describe("releases", () => {
 const prel = (version: string, platform: string, command: string[] = ["python3", "main.py"]) => ({ program: "so2-sensor", version, platform, sha256: "cd".repeat(32), size: 10, command, uploaded_at: "2026-11-28T00:00:00Z" });
 const program = (over: Partial<{ releases: unknown[]; stations: string[]; id: string }> = {}): Program =>
   programSchema.parse({ id: "so2-sensor", name: "//fleet.openkaldera.org/programs/so2-sensor", releases: [prel("1.2.0", "linux-arm64"), prel("1.10.0", "any"), prel("1.2.0", "linux-armv7")], stations: [], ...over });
-const ps = (over: Partial<StationProgram> = {}): StationProgram => ({ name: "so2-sensor", version: "1.2.0", target: "1.2.0", run: "running", update: "", restarts: 0, detail: "", since: null, ...over });
+const ps = (over: Partial<StationProgram> = {}): StationProgram => ({ name: "so2-sensor", version: "1.2.0", target: "1.2.0", run: "running", update: "", restarts: 0, detail: "", since: null, memory_bytes: 0, ...over });
 const withProgram = (id: string, status: StationProgram | null, over: Partial<FleetStation> = {}): FleetStation => ({ ...station(id, "0.2.0"), programs: status ? [status] : [], ...over });
 
 describe("programs", () => {

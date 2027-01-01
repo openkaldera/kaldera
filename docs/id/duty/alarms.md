@@ -1,4 +1,4 @@
-<!-- Translated from ../../duty/alarms.md version 98144461a5c3 -->
+<!-- Translated from ../../duty/alarms.md version a67b7a0e6095 -->
 
 # Alarm & piket
 
@@ -24,6 +24,7 @@ mengambil apa yang dilaporkan setiap layanan pemilik, lalu menambahkan penerusan
 | Lokasi sumber dari amplitudo | `GET /v1/alarms` pada layanan ASL, ditanyai secara berkala | perpindahan tereduksi sebuah gunung api bertahan di atas ambangnya | high |
 | Termal | `GET /v1/alarms` pada layanan termal, ditanyai secara berkala | sebuah wilayah yang diamati melewati ambangnya atau anomali, atau ada titik panas satelit baru | watch → medium, warning → high |
 | Infrasonik | `GET /v1/alarms` pada layanan infrasonik, ditanyai secara berkala | sebuah letusan dari lubang letusan melewati tingkat tekanan tereduksi | watch → medium, warning → high |
+| Komputer stasiun | `GET /v1/alarms` pada layanan device, ditanyai secara berkala | disk stasiun terisi 90% atau komputernya mencapai 80 °C (watch), atau 97% dan 90 °C (warning), selama lima menit | watch → medium, warning → high |
 | Kriteria multiparameter | dievaluasi di sini, dengan data yang dibaca dari layanan pemiliknya | syarat-syarat sebuah kriteria terpenuhi bersamaan | sesuai yang diatur dalam kriteria |
 | Kembaran jaringan | `GET /v1/predictions` pada layanan twin, ditanyai secara berkala | sebuah prediksi terbuka | critical → medium, selain itu low |
 | Manual | `POST /v1/alarms` | seseorang memunculkannya | sesuai pilihan |
@@ -133,7 +134,7 @@ diakui, dan bagian alarm yang diakui dalam sepuluh menit.
 | `ALARMS_TICK` | seberapa sering penundaan yang habis waktunya diakhiri, serta tangga eskalasi dan latihan diperiksa, bawaan 15 s |
 | `ALARMS_POLL_EVERY` | seberapa sering sumber ditanyai, bawaan 30 s |
 | `ALARMS_FLAP_WINDOW` | seberapa cepat kondisi yang kembali dihitung sebagai kedip, bawaan 10 min |
-| `ALARMS_HEALTH_URL`, `ALARMS_LAHAR_URL`, `ALARMS_AVIATION_URL`, `ALARMS_TWIN_URL`, `ALARMS_GAS_URL`, `ALARMS_SIMILARITY_URL`, `ALARMS_ASL_URL`, `ALARMS_THERMAL_URL`, `ALARMS_INFRASOUND_URL`, `ALARMS_EVENTS_URL` | layanan sumber; yang kosong tidak ditanyai |
+| `ALARMS_HEALTH_URL`, `ALARMS_LAHAR_URL`, `ALARMS_AVIATION_URL`, `ALARMS_TWIN_URL`, `ALARMS_GAS_URL`, `ALARMS_SIMILARITY_URL`, `ALARMS_ASL_URL`, `ALARMS_THERMAL_URL`, `ALARMS_INFRASOUND_URL`, `ALARMS_DEVICE_URL`, `ALARMS_EVENTS_URL` | layanan sumber; yang kosong tidak ditanyai |
 | `ALARMS_FDSNWS_URL`, `ALARMS_REGISTRY_URL`, `ALARMS_DEFORMATION_URL`, `ALARMS_FORECAST_URL` | masukan lain untuk kriteria multiparameter: amplitudo, stasiun, tilt, dan dv/v |
 | `ALARMS_CRITERIA_SEED` | kriteria yang ditulis bila basis data belum memilikinya |
 | `ALARMS_MIGRATE` | `auto` (bawaan) atau `check` |

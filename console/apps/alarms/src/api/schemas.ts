@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const SEVERITIES = ["critical", "high", "medium", "low"] as const;
 export type Severity = (typeof SEVERITIES)[number];
-export const SOURCES = ["events", "health", "lahar", "aviation", "twin", "gas", "similarity", "thermal", "infrasound", "criteria", "manual", "signal", "drill"] as const;
+export const SOURCES = ["events", "health", "lahar", "aviation", "twin", "gas", "similarity", "thermal", "infrasound", "device", "criteria", "manual", "signal", "drill"] as const;
 export type Source = (typeof SOURCES)[number];
 export const SUBJECT_KINDS = ["station", "stream", "post", "gateway", "acquisition-server", "service", "application", "consumer-group", "river", "volcano", "catalogue", "other"] as const;
 export const TARGETS = ["primary", "secondary", "head"] as const;

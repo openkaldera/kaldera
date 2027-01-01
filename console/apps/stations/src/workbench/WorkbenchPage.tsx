@@ -106,10 +106,11 @@ function Bench({ station, canReadLogs }: { station: StationRow; canReadLogs: boo
   const lines = useLogLines({ stations: [id], lastSeconds: Number(span) }, LIMIT, { refetchInterval: REFRESH_MS, enabled: canReadLogs });
   const services = useLogServices({ stations: [id], lastSeconds: 86_400 }, { enabled: canReadLogs });
   const series = useRecentReadings(id, station.channels.map((c) => c.id), seconds);
-  const fleet = useFleetStations();
+  const fleet = useFleetStations(true, 5_000);
 
   const known = problems.isError ? undefined : problems.data?.requests;
-  const checks = agentChecks({ station, parts: fleet.data?.find((s) => s.station_id === id), problems: known, latest: newestOf(series), logServices: services.data, now });
+  const reported = fleet.data?.find((s) => s.station_id === id);
+  const checks = agentChecks({ station, parts: reported, problems: known, latest: newestOf(series), logServices: services.data, now });
 
   const asked = requests.data?.requests;
   const logLines = canReadLogs ? lines.lines : undefined;
@@ -179,9 +180,9 @@ function Bench({ station, canReadLogs }: { station: StationRow; canReadLogs: boo
             </>
           }
         />
-        <Inspector tab={tab} onTab={setTab} station={station} checks={checks} problems={known ?? []} seconds={seconds} entry={selected} canReadLogs={canReadLogs} onRequest={toRequest} series={series} />
+        <Inspector tab={tab} onTab={setTab} station={station} checks={checks} problems={known ?? []} seconds={seconds} entry={selected} canReadLogs={canReadLogs} onRequest={toRequest} series={series} reported={reported} />
       </div>
-      <Channels station={station} series={series} seconds={seconds} now={now} />
+      <Channels station={station} series={series} seconds={seconds} now={now} computer={reported?.computer ?? null} onComputer={() => setTab("computer")} />
     </div>
   );
 }

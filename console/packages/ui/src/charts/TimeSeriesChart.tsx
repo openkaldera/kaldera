@@ -29,6 +29,8 @@ export function TimeSeriesChart({
   loading,
   height = 280,
   formatValue,
+  valueRange,
+  compact = false,
 }: {
   label: string;
   unit?: string;
@@ -39,6 +41,10 @@ export function TimeSeriesChart({
   loading?: boolean;
   height?: number;
   formatValue?: (v: number) => string;
+  /** Fixed ends of the value axis, such as 0 and 100 for a share; otherwise it follows the data. */
+  valueRange?: [number, number];
+  /** For several small charts together: one line of figures, which follows the pointer. */
+  compact?: boolean;
 }) {
   const id = useId();
   const host = useRef<HTMLDivElement>(null);
@@ -99,10 +105,10 @@ export function TimeSeriesChart({
       series,
       bands: envelope ? [{ series: [2, 1], fill: accent + "33" }] : undefined,
       legend: { show: false },
-      cursor: { drag: { x: true, y: false, setScale: false }, points: { show: false } },
+      cursor: { drag: { x: !!onRangeRef.current, y: false, setScale: false }, points: { show: false } },
       select: { show: true, left: 0, top: 0, width: 0, height: 0 },
-      scales: { x: { time: true, auto: false, range: () => [rangeRef.current.start, rangeRef.current.end] } },
-      axes: [{ ...axis, values: (_u, ticks) => ticks.map((t) => formatDateTime(t * 1000, { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23", timeZone: zone })) }, {
+      scales: { x: { time: true, auto: false, range: () => [rangeRef.current.start, rangeRef.current.end] }, ...(valueRange && { y: { range: valueRange } }) },
+      axes: [{ ...axis, values: (_u, ticks, _axis, _space, step) => ticks.map((t) => tickTime(t, step, zone)) }, {
           ...axis,
           size: 64,
           // Counts reach millions: a compact form ("1M", "-500K") fits the axis ("1m" in en-GB reads as milli).
@@ -113,6 +119,7 @@ export function TimeSeriesChart({
           },
         }],
       hooks: {
+        ...(compact && { setCursor: [(u: uPlot) => setCursor(u.cursor.idx ?? null)] }),
         setSelect: [
           (u) => {
             if (u.select.width < 4) return;
@@ -189,6 +196,8 @@ export function TimeSeriesChart({
     ? format(uiMessages, "chartSummary", { count: summary.count, start: fmtTime(summary.start), end: fmtTime(summary.end), min: fmtValue(summary.min), max: fmtValue(summary.max), latest: fmtValue(summary.latest), decimated: String(drawn?.decimated ?? false) })
     : format(uiMessages, "chartEmpty");
 
+  const figures = compact && summary ? format(uiMessages, "chartFigures", { latest: fmtValue(summary.latest), min: fmtValue(summary.min), max: fmtValue(summary.max) }) : "";
+
   const span = range.end - range.start;
   const zoom = (factor: number) => {
     const mid = (range.start + range.end) / 2;
@@ -219,15 +228,15 @@ export function TimeSeriesChart({
               </Button>
             </>
           )}
-          <Button size="sm" variant="ghost" aria-pressed={asTable} onClick={() => setAsTable((v) => !v)}>
+          <Button size="sm" variant="ghost" aria-pressed={asTable} aria-label={compact ? format(uiMessages, asTable ? "viewChart" : "viewTable") : undefined} onClick={() => setAsTable((v) => !v)}>
             {asTable ? <ChartIcon aria-hidden className="size-4" /> : <Table2 aria-hidden className="size-4" />}
-            {asTable ? format(uiMessages, "viewChart") : format(uiMessages, "viewTable")}
+            {!compact && format(uiMessages, asTable ? "viewChart" : "viewTable")}
           </Button>
           <FigureButton title={label} />
         </span>
       </figcaption>
 
-      <p id={`${id}-summary`} className="pb-2 text-xs text-fg-muted" aria-live="polite">
+      <p id={`${id}-summary`} className={compact ? "sr-only" : "pb-2 text-xs text-fg-muted"} aria-live={compact ? undefined : "polite"}>
         {loading ? format(uiMessages, "chartLoading") : summaryText}
       </p>
 
@@ -236,7 +245,7 @@ export function TimeSeriesChart({
       ) : (
         <>
           <div ref={host} data-zoomable role="img" aria-label={`${label}. ${summaryText}`} style={{ height }} className="w-full" />
-          <div data-figure-skip className="mt-2 flex flex-wrap items-center gap-3">
+          <div data-figure-skip className={`${compact ? "mt-1" : "mt-2"} flex flex-wrap items-center gap-3`}>
             <div
               role="slider"
               tabIndex={n > 0 ? 0 : -1}
@@ -248,9 +257,9 @@ export function TimeSeriesChart({
               aria-describedby={`${id}-help`}
               onKeyDown={onCursorKey}
               onFocus={() => cursor === null && moveCursor(n - 1)}
-              className="min-w-0 flex-1 rounded-md bg-surface-2 px-3 py-1.5 font-mono text-xs text-fg focus-visible:outline-2 focus-visible:outline-accent"
+              className={`min-w-0 flex-1 rounded-md text-xs ${compact ? "tabular-nums text-fg-muted" : "bg-surface-2 px-3 py-1.5 font-mono text-fg"} focus-visible:outline-2 focus-visible:outline-accent`}
             >
-              {cursorText || "—"}
+              {cursorText || figures || "—"}
             </div>
             {onRangeChange && data && (
               <Button size="sm" variant="ghost" onClick={() => onRangeChange({ start: data.t[0] ?? range.start, end: data.t[data.t.length - 1] ?? range.end })}>
@@ -259,13 +268,19 @@ export function TimeSeriesChart({
               </Button>
             )}
           </div>
-          <p id={`${id}-help`} data-figure-skip className="mt-1 text-xs text-fg-muted">
-            {format(uiMessages, "chartHelp")}
+          <p id={`${id}-help`} data-figure-skip className={compact ? "sr-only" : "mt-1 text-xs text-fg-muted"}>
+            {format(uiMessages, onRangeChange ? "chartHelp" : "chartHelpKeys")}
           </p>
         </>
       )}
     </figure>
   );
+}
+
+/** An axis time no finer than its steps; midnight shows its date. */
+function tickTime(t: number, step: number, timeZone: string): string {
+  const time = formatDateTime(t * 1000, { hour: "2-digit", minute: "2-digit", ...(step < 60 && { second: "2-digit" }), hourCycle: "h23", timeZone });
+  return step >= 86_400 || (step >= 60 && /^00\D00$/.test(time)) ? formatDateTime(t * 1000, { day: "numeric", month: "short", timeZone }) : time;
 }
 
 const TABLE_LIMIT = 1000;

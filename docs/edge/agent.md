@@ -115,6 +115,22 @@ retry is never stored twice.
 The heartbeat's answer carries the desired state's version, so the agent fetches a new desired state at its next
 heartbeat instead of waiting for its next poll. A command is never instant: it waits for that heartbeat.
 
+The heartbeat also carries the station computer's processor use, load, memory, disk (the one that holds the agent's
+data), hottest temperature and uptime, and the memory the agent and each program it runs hold. What the computer cannot
+measure is left out. The device service keeps the highest of each minute for 14 days; a program reads it from
+`GET /v1/stations/{id}/computer?hours=24`.
+
+A disk that is nearly full or a computer that is too hot raises an alarm in [Alarms & on-call](../duty/alarms.md):
+
+| | Watch from | Warning from | A level ends below |
+|---|---|---|---|
+| Disk | 90% | 97% | 88%, 95% |
+| Temperature | 80 °C | 90 °C | 75 °C, 85 °C |
+
+A level starts once five reported minutes in a row reach its limit, so a short peak raises nothing, and ends after five
+in a row below its lower limit. Between the two it also ends after an hour. A station that stops reporting keeps its
+alarms for up to 14 days, with the time it was last measured.
+
 The agent gzips JSON bodies of 512 bytes or more (`Content-Encoding: gzip`), which matters most on cellular and
 satellite links; `AGENT_UPLINK_GZIP=off` turns it off. Every platform service accepts gzip bodies and refuses any
 other encoding with 415. A handler's body limit applies to the decompressed bytes, and no body may decompress past
@@ -164,13 +180,19 @@ by default) is part of the station's desired state (`PUT /v1/stations/{id}/desir
 While you build an agent, or when a station misbehaves, keep the **Agent workbench** open beside your editor: in the
 console, Stations, Agent workbench, then choose the station. One button opens it in its own window. It has:
 
-- a strip of what works: heartbeat, token, requests, readings, rejected readings, backlog, drivers and programs, log;
+- a strip of what works: heartbeat, token, requests, readings, rejected readings, backlog, drivers and programs,
+  the computer, log;
 - one live stream of the agent's requests, as the platform saw them, and its log lines, which you can filter, pause and
   clear. Requests that went well are folded into one row per address;
 - an inspector: for a request, why it was refused, what to do, the rejected readings by channel and reason, and the log
   lines the platform wrote for the same request; for a log line, its fields and the request it is about;
 - under **Try it**, agent settings and a test reading with the station's own names filled in;
-- each channel's newest stored reading, its trend and its age.
+- each channel's newest stored reading, its trend and its age;
+- the station computer's processor, memory, disk and temperature, with their history for up to 14 days, when the disk
+  will be full at the present pace, and the memory each program holds.
+
+Processor use from 95%, memory and disk from 90% and a temperature from 80 °C ask for a look; memory and disk from 97%
+and a temperature from 90 °C show as a problem.
 
 The platform always keeps the requests it refused and those with rejected readings. It keeps the ones that succeed only
 when they carry the header `X-Log-Request` (any value), which the agent sends while full logs are on. An agent you write

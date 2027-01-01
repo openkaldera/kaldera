@@ -58,7 +58,8 @@ describe("the drills page", () => {
     const dialog = await screen.findByRole("dialog");
     expect(dialog.textContent).toContain("The people on duty get a real message");
     expect(sent).toEqual([]);
-    fireEvent.change(within(dialog).getByLabelText(/Play an alarm from/), { target: { value: "lahar" } });
+    fireEvent.click(within(dialog).getByLabelText(/Play an alarm from/));
+    fireEvent.click(await screen.findByRole("option", { name: "Lahar" }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Start a drill" }));
     await waitFor(() => expect(sent).toEqual([{ method: "POST", path: "/api/alarms/v1/drills", body: { source: "lahar", severity: "critical", limit_minutes: 15 } }]));
   });

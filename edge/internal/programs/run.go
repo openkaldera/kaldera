@@ -33,6 +33,7 @@ type runner struct {
 	detail   string
 	since    time.Time
 	restarts int
+	pid      int // 0 while it does not run
 }
 
 func (s *Supervisor) newRunner(name, version string, config map[string]string) *runner {
@@ -58,6 +59,18 @@ func (r *runner) snapshot() (run, detail string, since time.Time, restarts int) 
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return r.run, r.detail, r.since, r.restarts
+}
+
+func (r *runner) setPID(pid int) {
+	r.mu.Lock()
+	r.pid = pid
+	r.mu.Unlock()
+}
+
+func (r *runner) processID() int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.pid
 }
 
 func (r *runner) loop() {
@@ -125,6 +138,8 @@ func (r *runner) runOnce(log *rotLog) (why string, stopped bool) {
 		detail = "the agent's local API is off (AGENT_SOCKET=off); the program cannot reach the agent"
 	}
 	r.set(RunRunning, detail)
+	r.setPID(pid)
+	defer r.setPID(0)
 	confirm := time.AfterFunc(r.s.opt.ConfirmAfter, func() { r.s.ranLong(r) })
 	defer confirm.Stop()
 	exited := make(chan error, 1)

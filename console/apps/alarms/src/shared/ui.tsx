@@ -47,8 +47,8 @@ export function DrillBadge() {
   return <span className="inline-flex whitespace-nowrap rounded-md bg-info-soft px-1.5 py-0.5 text-xs font-semibold text-info">{t("drillBadge")}</span>;
 }
 
-const SOURCE_KEY: Record<string, "srcEvents" | "srcHealth" | "srcLahar" | "srcAviation" | "srcTwin" | "srcGas" | "srcSimilarity" | "srcThermal" | "srcInfrasound" | "srcCriteria" | "srcManual" | "srcSignal" | "srcDrill"> = {
-  events: "srcEvents", health: "srcHealth", lahar: "srcLahar", aviation: "srcAviation", twin: "srcTwin", gas: "srcGas", similarity: "srcSimilarity", thermal: "srcThermal", infrasound: "srcInfrasound", criteria: "srcCriteria", manual: "srcManual", signal: "srcSignal", drill: "srcDrill",
+const SOURCE_KEY: Record<string, "srcEvents" | "srcHealth" | "srcLahar" | "srcAviation" | "srcTwin" | "srcGas" | "srcSimilarity" | "srcThermal" | "srcInfrasound" | "srcDevice" | "srcCriteria" | "srcManual" | "srcSignal" | "srcDrill"> = {
+  events: "srcEvents", health: "srcHealth", lahar: "srcLahar", aviation: "srcAviation", twin: "srcTwin", gas: "srcGas", similarity: "srcSimilarity", thermal: "srcThermal", infrasound: "srcInfrasound", device: "srcDevice", criteria: "srcCriteria", manual: "srcManual", signal: "srcSignal", drill: "srcDrill",
 };
 export const sourceLabel = (t: AT, s: string) => (SOURCE_KEY[s] ? t(SOURCE_KEY[s]!) : s);
 

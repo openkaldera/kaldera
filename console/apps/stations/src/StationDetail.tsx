@@ -3,12 +3,13 @@ import { useT } from "@openkaldera/app-sdk";
 import { AgentActivity, StationData, StationHealth, StationSummary } from "./StationOverview";
 import { useStationViews } from "./stationData";
 import type { StationView } from "./model";
+import { ComputerHistoryView, ComputerTiles } from "./computer/Computer";
 import { stationsMessages } from "./messages";
 import { StationLogsPanel } from "./StationLogs";
 import { StationRemotePanel } from "./StationRemote";
 import { StationNoise } from "./noise/StationNoise";
 import { Link, useParams, useSearchParams } from "react-router";
-import { parseSid, resourceName, useDesiredState, useGaps, usePermissions, usePlatformPermissions, useSaveDesiredState, type DesiredStateInput } from "@openkaldera/sdk";
+import { parseSid, resourceName, useDesiredState, useFleetStations, useGaps, usePermissions, usePlatformPermissions, useSaveDesiredState, type DesiredStateInput } from "@openkaldera/sdk";
 import { MaintenancePanel, NO_VOLCANO, WhoHasAccess } from "@openkaldera/registry";
 import { Button, buttonClass, Container, EmptyState, ErrorState, Field, FigureStrip, inputClass, Loading, PageHeader, SegmentedControl, StatusGlyph, StatusIndicator, tabId, Table, Tabs, Td, Th } from "@openkaldera/ui";
 import { BACKLOG_ATTENTION_BYTES, channelHealth, formatBytes, formatNumber, formatRelative, validateSampleInterval } from "@openkaldera/sdk";
@@ -113,6 +114,7 @@ export function StationDetail() {
               ]}
             />
             <AgentActivity view={view} now={now} history={agentHistory.get(view.code) ?? []} />
+            <ComputerPanel station={row.station_id} />
             <ConfigurationPanel station={row} saveReason={perms.reason("device.desiredState.update")} />
           </>
         )}
@@ -132,6 +134,20 @@ function LiveLink({ view }: { view: StationView }) {
     <Link to={`/live?ch=${encodeURIComponent(codes.join(","))}`} className={buttonClass("primary")}>
       {t("watchLive")}
     </Link>
+  );
+}
+
+function ComputerPanel({ station }: { station: string }) {
+  const t = useT(stationsMessages);
+  const reported = useFleetStations().data?.find((s) => s.station_id === station);
+  if (!reported?.computer) return null;
+  return (
+    <Container title={t("computerTitle")} description={t("computerBody")}>
+      <div className="flex flex-col gap-4">
+        <ComputerTiles computer={reported.computer} />
+        <ComputerHistoryView station={reported} />
+      </div>
+    </Container>
   );
 }
 

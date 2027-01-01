@@ -17,6 +17,10 @@
 //	                                       state's version.
 //	GET  /v1/stations/status               device.status.read, or the rows of the stations one views. Online if the
 //	                                       last heartbeat is under 60 seconds old.
+//	GET  /v1/stations/{id}/computer        device.stations.getStatus. The station's computer over the last ?hours= (24, at
+//	                                       most 336): the highest of each measurement in each step.
+//	GET  /v1/alarms                        As GET /v1/stations/status. The stations whose disk is nearly full or whose
+//	                                       computer is too hot now; the alarms service polls it.
 //	POST /v1/gateways/{id}/status          the gateway itself. Its full status (edge/internal/gateway Status), every 10 s.
 //	GET  /v1/gateways                      device.status.read. Latest status per gateway, online if under 30 s old.
 //	GET  /v1/gateways/{id}                 device.status.read.
@@ -131,6 +135,7 @@ func main() {
 
 	s := &service{auth: authStore, authz: az, reg: reg, store: store}
 	go s.reconcileEvery(ctx, 5*time.Minute)
+	go s.pruneComputerEvery(ctx, time.Hour)
 	tlsAddr, tlsCfg, err := server.DeviceTLSFromEnv("DEVICE")
 	must(err)
 	must(server.RunWith(server.Options{Name: "device", Addr: server.Addr("DEVICE_ADDR", ":8084"),
@@ -149,6 +154,8 @@ func (s *service) handler() *http.ServeMux {
 	mux.HandleFunc("PUT /v1/stations/{id}/desired-state/clips", s.putClips)
 	mux.HandleFunc("POST /v1/stations/{id}/heartbeat", agentlog.Handler(s.heartbeat))
 	mux.HandleFunc("GET /v1/stations/status", s.status)
+	mux.HandleFunc("GET /v1/stations/{id}/computer", s.computerHistory)
+	mux.HandleFunc("GET /v1/alarms", s.computerAlarms)
 	mux.HandleFunc("POST /v1/gateways/{id}/status", s.gatewayStatus)
 	mux.HandleFunc("GET /v1/gateways", s.listGateways)
 	mux.HandleFunc("GET /v1/gateways/{id}", s.getGateway)
@@ -408,13 +415,19 @@ func (s *service) heartbeat(w http.ResponseWriter, r *http.Request) {
 	if len(hb.Components) > maxComponents {
 		hb.Components = hb.Components[:maxComponents]
 	}
-	err := s.store.PutHeartbeat(r.Context(), id, devicestore.Heartbeat{LastSeen: time.Now().UTC(),
+	now, computer := time.Now().UTC(), heartbeatComputer(hb.Computer)
+	err := s.store.PutHeartbeat(r.Context(), id, devicestore.Heartbeat{LastSeen: now, Computer: computer,
 		PendingBytes: hb.PendingBytes, AgentVersion: hb.AgentVersion, Components: hb.Components,
 		Platform: truncate(hb.Platform, 64), Flavor: truncate(hb.Flavor, 64), Update: hb.Update, Programs: heartbeatPrograms(hb.Programs),
 		RemoteAccess: heartbeatRemoteAccess(hb.RemoteAccess), Recordings: heartbeatRecordings(hb.Recordings), Clips: heartbeatClips(hb.Clips)})
 	if err != nil {
 		apierr.Error(w, "state unavailable", http.StatusServiceUnavailable)
 		return
+	}
+	if computer != nil {
+		if err := s.store.PutComputer(r.Context(), id, now, *computer); err != nil {
+			slog.Warn("computer history not kept", "station", id, "err", err)
+		}
 	}
 	// Older agents ignore the body.
 	var out wire.HeartbeatResponse
@@ -464,6 +477,7 @@ func (s *service) status(w http.ResponseWriter, r *http.Request) {
 		Recordings          []wire.RecordingIndex     `json:"recordings,omitempty"`
 		Clips               []wire.ClipStatus         `json:"clips,omitempty"`
 		DesiredClips        []wire.ClipRequest        `json:"desired_clips,omitempty"`
+		Computer            *wire.ComputerStatus      `json:"computer,omitempty"`
 	}
 	rows := []row{}
 	for _, st := range s.reg.All() {
@@ -480,7 +494,7 @@ func (s *service) status(w http.ResponseWriter, r *http.Request) {
 		if hb, ok := beats[st.ID]; ok {
 			rw.LastSeen, rw.PendingBytes, rw.AgentVersion, rw.Status = hb.LastSeen, hb.PendingBytes, hb.AgentVersion, "offline"
 			rw.Components, rw.Platform, rw.Flavor, rw.Update, rw.Programs = hb.Components, hb.Platform, hb.Flavor, hb.Update, hb.Programs
-			rw.RemoteAccess, rw.Recordings, rw.Clips = hb.RemoteAccess, hb.Recordings, hb.Clips
+			rw.RemoteAccess, rw.Recordings, rw.Clips, rw.Computer = hb.RemoteAccess, hb.Recordings, hb.Clips, hb.Computer
 			if now.Sub(hb.LastSeen) < onlineWindow {
 				rw.Status = "online"
 			}

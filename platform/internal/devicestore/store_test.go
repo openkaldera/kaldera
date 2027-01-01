@@ -64,6 +64,8 @@ func contract(t *testing.T, s Store) {
 		t.Fatalf("a late heartbeat overwrote a newer one: %+v", hb)
 	}
 
+	checkComputer(t, s, now)
+
 	upd := &wire.UpdateStatus{Target: "0.2.0", State: "trial", Since: now}
 	s.PutHeartbeat(ctx, "ST01", Heartbeat{LastSeen: now.Add(time.Second), AgentVersion: "0.2.0", Platform: "linux-arm64", Update: upd})
 	hb, _ = s.Heartbeats(ctx)
@@ -200,6 +202,55 @@ func remoteAccess(t *testing.T, s Store, now time.Time) {
 	s.PutHeartbeat(ctx, "ST05", Heartbeat{LastSeen: now.Add(time.Second), AgentVersion: "0.3.0"})
 	if hb, _ = s.Heartbeats(ctx); hb["ST05"].RemoteAccess != nil {
 		t.Fatalf("a heartbeat without remote access kept the old status: %+v", hb["ST05"].RemoteAccess)
+	}
+}
+
+func checkComputer(t *testing.T, s Store, now time.Time) {
+	t.Helper()
+	ctx := context.Background()
+	p := func(v float64) *float64 { return &v }
+	start := now.Truncate(5 * time.Minute).Add(-30 * time.Minute)
+	put := func(at time.Time, c wire.ComputerStatus) {
+		if err := s.PutComputer(ctx, "ST01", at, c); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put(now.Add(-ComputerHistoryKept-time.Hour), wire.ComputerStatus{MemoryUsed: 1})
+	put(start, wire.ComputerStatus{MemoryUsed: 10, MemoryTotal: 100})
+	put(start.Add(10*time.Second), wire.ComputerStatus{CPUPercent: p(90), MemoryUsed: 30, MemoryTotal: 100})
+	put(start.Add(20*time.Second), wire.ComputerStatus{CPUPercent: p(20), MemoryUsed: 20, MemoryTotal: 100})
+	put(start.Add(time.Minute), wire.ComputerStatus{CPUPercent: p(95), MemoryUsed: 5, MemoryTotal: 100})
+	put(start.Add(5*time.Minute), wire.ComputerStatus{DiskUsed: 7, DiskTotal: 9})
+
+	if err := s.PruneComputer(ctx, now); err != nil {
+		t.Fatal(err)
+	}
+	minutes, err := s.ComputerHistory(ctx, "ST01", time.Time{}, time.Minute)
+	if err != nil || len(minutes) != 3 || !minutes[0].Time.Equal(start) || *minutes[0].CPUPercent != 90 || minutes[0].MemoryUsed != 30 {
+		t.Fatalf("by minute: %+v %v", minutes, err)
+	}
+	steps, err := s.ComputerHistory(ctx, "ST01", start, 5*time.Minute)
+	if err != nil || len(steps) != 2 || *steps[0].CPUPercent != 95 || steps[0].MemoryUsed != 30 || steps[1].CPUPercent != nil || steps[1].DiskUsed != 7 {
+		t.Fatalf("by 5 minutes: %+v %v", steps, err)
+	}
+	if none, err := s.ComputerHistory(ctx, "ST02", start, time.Minute); err != nil || none == nil || len(none) != 0 {
+		t.Fatalf("another station: %+v %v", none, err)
+	}
+	// ST04 stopped reporting a day ago: its last hour is the one before that.
+	stopped := now.Add(-24 * time.Hour)
+	for _, at := range []time.Time{stopped.Add(-2 * time.Hour), stopped.Add(-time.Minute), stopped} {
+		if err := s.PutComputer(ctx, "ST04", at, wire.ComputerStatus{DiskUsed: 1, DiskTotal: 2, TemperatureC: p(40)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.PutHeartbeat(ctx, "ST04", Heartbeat{LastSeen: stopped})
+	recent, err := s.RecentComputer(ctx, time.Hour)
+	if got := recent["ST04"]; err != nil || len(got) != 2 || !got[0].Time.Before(got[1].Time) || got[1].DiskTotal != 2 || *got[1].TemperatureC != 40 {
+		t.Fatalf("recent: %+v %v", recent, err)
+	}
+	s.PutHeartbeat(ctx, "ST03", Heartbeat{LastSeen: now, Computer: &wire.ComputerStatus{Cores: 4, TemperatureC: p(51)}})
+	if hb, _ := s.Heartbeats(ctx); hb["ST03"].Computer == nil || *hb["ST03"].Computer.TemperatureC != 51 {
+		t.Fatalf("heartbeat lost the computer: %+v", hb["ST03"])
 	}
 }
 

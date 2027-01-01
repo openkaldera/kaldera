@@ -65,6 +65,35 @@ type Heartbeat struct {
 	// Recordings index what the station's camera buffers hold; Clips is where it is with each clip request.
 	Recordings []RecordingIndex `json:"recordings,omitempty"`
 	Clips      []ClipStatus     `json:"clips,omitempty"`
+	Computer   *ComputerStatus  `json:"computer,omitempty"`
+}
+
+// ComputerStatus is the computer the agent runs on. What it cannot measure is left out. Sizes are in bytes.
+type ComputerStatus struct {
+	// CPUPercent is over all cores, since the heartbeat before.
+	CPUPercent  *float64 `json:"cpu_percent,omitempty"`
+	Cores       int      `json:"cores,omitempty"`
+	Load1       float64  `json:"load1,omitempty"`
+	MemoryUsed  int64    `json:"memory_used,omitempty"` // without caches that can be given up
+	MemoryTotal int64    `json:"memory_total,omitempty"`
+	// The disk that holds the agent's data.
+	DiskUsed      int64    `json:"disk_used,omitempty"`
+	DiskTotal     int64    `json:"disk_total,omitempty"`
+	TemperatureC  *float64 `json:"temperature_c,omitempty"` // the hottest sensor
+	UptimeSeconds int64    `json:"uptime_seconds,omitempty"`
+	AgentMemory   int64    `json:"agent_memory,omitempty"`
+}
+
+// ComputerSample is a station's computer over one step of its history: the highest of each measurement in the step.
+type ComputerSample struct {
+	Time         time.Time `json:"time"`
+	CPUPercent   *float64  `json:"cpu_percent,omitempty"`
+	MemoryUsed   int64     `json:"memory_used,omitempty"`
+	MemoryTotal  int64     `json:"memory_total,omitempty"`
+	DiskUsed     int64     `json:"disk_used,omitempty"`
+	DiskTotal    int64     `json:"disk_total,omitempty"`
+	TemperatureC *float64  `json:"temperature_c,omitempty"`
+	AgentMemory  int64     `json:"agent_memory,omitempty"`
 }
 
 // RecordingIndex is what one camera's rolling buffer at the station holds. Spans are the covered time ranges, oldest
@@ -147,6 +176,8 @@ type ProgramStatus struct {
 	Restarts int       `json:"restarts"`
 	Detail   string    `json:"detail,omitempty"`
 	Since    time.Time `json:"since"`
+	// MemoryBytes is what its main process holds, while it runs.
+	MemoryBytes int64 `json:"memory_bytes,omitempty"`
 }
 
 // UpdateStatus is where the station is with the agent build its desired state names.

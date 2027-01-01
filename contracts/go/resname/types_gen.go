@@ -24,6 +24,7 @@ var Types = []Type{
 	{Name: "device", Service: "device", Pattern: "devices/{device}", Parents: []string{"platform"}, Authz: "device", AuthzID: ""},
 	{Name: "desired_state", Service: "device", Pattern: "stations/{station}/desiredState", Parents: []string{"station"}, Authz: "station", AuthzID: ""},
 	{Name: "gateway", Service: "device", Pattern: "gateways/{gateway}", Parents: []string{"platform"}, Authz: "device", AuthzID: ""},
+	{Name: "computer_alarm", Service: "device", Pattern: "alarms/{alarm}", Parents: []string{"platform"}, Authz: "", AuthzID: ""},
 	{Name: "catalogue", Service: "events", Pattern: "catalogues/{catalogue}", Parents: []string{"platform"}, Authz: "catalogue", AuthzID: ""},
 	{Name: "event", Service: "events", Pattern: "catalogues/{catalogue}/events/{event}", Parents: []string{"catalogue"}, Authz: "event", AuthzID: ""},
 	{Name: "event_type", Service: "events", Pattern: "eventTypes/{event_type}", Parents: []string{"platform"}, Authz: "", AuthzID: ""},
