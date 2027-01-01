@@ -41,6 +41,7 @@ import { laharApi } from "../../apps/lahar/src/test/fixtures";
 import { weatherApi } from "../../apps/weather/src/test/fixtures";
 import { ashfallApi } from "../../apps/ashfall/src/test/fixtures";
 import { terrainApi } from "../../apps/terrain/src/test/fixtures";
+import { exercisesApi } from "../../apps/exercises/src/test/fixtures";
 import { toolsApi } from "../../apps/developer/src/test/fixtures";
 // gas
 // Responses recorded from the gas service with its sample data.
@@ -762,7 +763,7 @@ function respond(url: string, init?: RequestInit): Response {
   if (weather) return weather;
   const ashfall = ashfallApi(url, init);
   if (ashfall) return ashfall;
-  const terrain = terrainApi(url, init) ?? toolsApi(url, init);
+  const terrain = terrainApi(url, init) ?? exercisesApi(url, init) ?? toolsApi(url, init);
   if (terrain) return terrain;
   const gas = gasApi(url);
   if (gas) return gas;
@@ -823,7 +824,7 @@ function respond(url: string, init?: RequestInit): Response {
   }
   // Platform settings, with a notice so the frame's banner is checked too.
   if (path === "/api/iam/v1/settings" || path === "/api/iam/v1/settings/public")
-    return json({ version: 3, updated_at: new Date(Date.now() - 86_400_000).toISOString(), updated_by: "admin@kaldera.local", settings: {
+    return json({ version: 3, exercise: true, updated_at: new Date(Date.now() - 86_400_000).toISOString(), updated_by: "admin@kaldera.local", settings: {
       observatory: { name: "Sample Volcano Observatory", short_name: "Sample Observatory" }, defaults: { language: "", time_zone: "Asia/Jakarta", theme: "system" },
       support: { name: "Platform desk", email: "desk@example.org", phone: "+62 274 555 0100", url: "https://example.org/help" }, notice: { text: "Maintenance on Saturday 08:00 WIB", tone: "info" } } });
   // Groups: interns with a membership ending this week and one without an end, guests, and the presets.
@@ -1321,6 +1322,12 @@ const PAGES = [
   "/ashfall?tab=scenarios",
   "/ashfall?tab=settings",
   "/ashfall?new=1&height=5000",
+  "/exercises",
+  "/exercises/runs/ex_live",
+  "/exercises/runs/ex_done",
+  "/exercises/scenarios",
+  "/exercises/scenarios/new?copy=dome-unrest-en",
+  "/exercises/scenarios/sc_1",
   "/terrain",
   "/terrain?scenario=fs_2",
   "/terrain?tab=dome",

@@ -1,0 +1,11 @@
+# The exercises service's database, only on a copy of the platform kept for exercises (docs/duty/exercises.md).
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - database.yaml
+patches:
+  - target: { kind: Cluster, name: kaldera-pg }
+    patch: |-
+      - op: add
+        path: /spec/managed/roles/-
+        value: { name: exercises, ensure: present, login: true, passwordSecret: { name: pg-role-exercises } }

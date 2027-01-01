@@ -58,7 +58,9 @@ type Service struct {
 	Alarms *AlarmSource
 	// Region goes into the events made here.
 	Region string
-	Now    func() time.Time
+	// Exercise cancels every delivery, on a copy of the platform kept for rehearsals.
+	Exercise bool
+	Now      func() time.Time
 
 	wake   chan struct{}
 	routes []Route

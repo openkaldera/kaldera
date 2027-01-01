@@ -39,6 +39,7 @@ the Developer app's API pages, built from `contracts/openapi/`.
 | `obslog` | 8118 | The observation log, shifts and periodic reports ([obslog.md](../duty/obslog.md)). |
 | `alarms` | 8119 | The alarm board, routing, the on-call rota and escalation ([alarms.md](../duty/alarms.md)). |
 | `webhooks` | 8132 | Alarms, catalogue events and assessments sent to registered addresses outside, signed and tried again ([developer-tools.md](../console/developer-tools.md)). |
+| `exercises` | 8133 | Only on a copy kept for exercises: makes the stations' signals, plays a scenario and times the team's decisions ([exercises.md](../duty/exercises.md)). |
 | `gas` | 8120 | Gas geochemistry: DOAS, MultiGAS, samples and the gas alarm ([gas.md](../measurements/gas.md)). |
 | `assistant` | 8128 | The AI assistant: private conversations answered by a model provider (off by default) through the platform's read routes, with the person's delegated token; streams turns as server-sent events, counts usage against per-person and per-site daily limits, and keeps conversations for the settings' retention. |
 | `backup` | | Command-line copy of buckets, ClickHouse and OpenBao to a second object store, and their restore ([backups.md](../operations/backups.md)). |

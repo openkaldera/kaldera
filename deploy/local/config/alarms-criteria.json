@@ -29,6 +29,18 @@
           "conditions": [
             { "input": { "kind": "event_rate", "types": ["VTA", "VTB"] }, "measure": "count", "window_h": 6, "op": ">=", "value": 15 }
           ]
+        },
+        {
+          "id": "strong-shaking",
+          "display_name": "Strong shaking (sample)",
+          "description": "Sample rule: an explosion, a pyroclastic density current or strong tremor, whatever its type.",
+          "enabled": true,
+          "severity": "high",
+          "match": "all",
+          "hold_h": 0,
+          "conditions": [
+            { "input": { "kind": "rsam", "station": "XX.ST01" }, "measure": "max", "window_h": 0.25, "op": ">", "value": 5000 }
+          ]
         }
       ]
     }

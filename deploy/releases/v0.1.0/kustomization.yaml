@@ -17,6 +17,7 @@ images:
   - { name: kaldera/detector, newName: harbor.local/kaldera/detector, newTag: "0.1.0" }
   - { name: kaldera/device, newName: harbor.local/kaldera/device, newTag: "0.1.0" }
   - { name: kaldera/events, newName: harbor.local/kaldera/events, newTag: "0.1.0" }
+  - { name: kaldera/exercises, newName: harbor.local/kaldera/exercises, newTag: "0.1.0" }
   - { name: kaldera/fdsnws, newName: harbor.local/kaldera/fdsnws, newTag: "0.1.0" }
   - { name: kaldera/federate, newName: harbor.local/kaldera/federate, newTag: "0.1.0" }
   - { name: kaldera/fleet, newName: harbor.local/kaldera/fleet, newTag: "0.1.0" }
@@ -170,6 +171,10 @@ patches:
   - target: { kind: Deployment, name: events }
     patch: |-
       - { op: test, path: /spec/template/spec/containers/0/name, value: events }
+      - { op: add, path: /spec/template/spec/containers/0/env/-, value: { name: KALDERA_RELEASE, value: "0.1.0" } }
+  - target: { kind: Deployment, name: exercises }
+    patch: |-
+      - { op: test, path: /spec/template/spec/containers/0/name, value: exercises }
       - { op: add, path: /spec/template/spec/containers/0/env/-, value: { name: KALDERA_RELEASE, value: "0.1.0" } }
   - target: { kind: Deployment, name: fdsnws }
     patch: |-
@@ -336,6 +341,10 @@ patches:
       - { op: test, path: /spec/template/spec/containers/0/name, value: migrate }
       - { op: add, path: /spec/template/spec/containers/0/env/-, value: { name: KALDERA_RELEASE, value: "0.1.0" } }
   - target: { kind: Job, name: events-migrate }
+    patch: |-
+      - { op: test, path: /spec/template/spec/containers/0/name, value: migrate }
+      - { op: add, path: /spec/template/spec/containers/0/env/-, value: { name: KALDERA_RELEASE, value: "0.1.0" } }
+  - target: { kind: Job, name: exercises-migrate }
     patch: |-
       - { op: test, path: /spec/template/spec/containers/0/name, value: migrate }
       - { op: add, path: /spec/template/spec/containers/0/env/-, value: { name: KALDERA_RELEASE, value: "0.1.0" } }

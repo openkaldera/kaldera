@@ -24,7 +24,7 @@ func (s *Service) noticeRoutes(mux *http.ServeMux) {
 	)
 	s.handle(mux, "GET /v1/volcanoes", list, func(c *call) {
 		c.read(func(t tx) {
-			c.Reply(200, map[string]any{"volcanoes": volcanoStates(t, c.Now)})
+			c.Reply(200, map[string]any{"volcanoes": volcanoStates(t, c.Now, c.s.live())})
 		})
 	})
 	s.handle(mux, "GET /v1/notices", list, listNotices)
@@ -113,11 +113,19 @@ func byTimeDesc(ns []*Notice) {
 	sort.SliceStable(ns, func(i, j int) bool { return sortTime(ns[i]).After(sortTime(ns[j])) })
 }
 
-// operational are a volcano's sent notices that are neither tests nor exercises, oldest first.
-func operational(all []*Notice, volcano string) []*Notice {
+// live is the status indicator of the notices that count: none, or EXER on a copy kept for rehearsals.
+func (s *Service) live() string {
+	if s.Exercise {
+		return "EXER"
+	}
+	return ""
+}
+
+// operational are a volcano's sent notices with the indicator of those that count, oldest first.
+func operational(all []*Notice, volcano, live string) []*Notice {
 	var out []*Notice
 	for _, n := range all {
-		if n.Volcano == volcano && n.Status == "sent" && n.StatusIndicator == "" {
+		if n.Volcano == volcano && n.Status == "sent" && n.StatusIndicator == live {
 			out = append(out, n)
 		}
 	}
@@ -125,7 +133,7 @@ func operational(all []*Notice, volcano string) []*Notice {
 	return out
 }
 
-func volcanoStates(t tx, now time.Time) []VolcanoState {
+func volcanoStates(t tx, now time.Time, live string) []VolcanoState {
 	all := allNotices(t, nil)
 	settings := getSettings(t)
 	var volcanoes []string
@@ -137,7 +145,7 @@ func volcanoStates(t tx, now time.Time) []VolcanoState {
 	sort.Strings(volcanoes)
 	out := []VolcanoState{}
 	for _, v := range volcanoes {
-		ops := operational(all, v)
+		ops := operational(all, v, live)
 		st := VolcanoState{Volcano: v, ColourCode: "unassigned", History: []CodeTimeEntry{}}
 		for _, n := range ops {
 			if len(st.History) == 0 || st.History[len(st.History)-1].Code != n.CurrentCode {
@@ -353,6 +361,12 @@ func observationIDs(t tx, b map[string]any, fallback []string) []string {
 	return out
 }
 
+func (c *call) markExercise(n *Notice) {
+	if c.s.Exercise {
+		n.StatusIndicator = "EXER"
+	}
+}
+
 func createNotice(c *call) {
 	b := c.Object(false)
 	var n *Notice
@@ -362,6 +376,7 @@ func createNotice(c *call) {
 		base.Contacts, base.SVO, base.CloudUnit, base.SourceElevUnit = s.Contacts, s.SVO, s.CloudUnit, s.ElevUnit
 		n = &Notice{ID: api.NewID("vona"), Status: "draft", Fields: parseFields(b, base), ObservationIDs: observationIDs(t, b, []string{}),
 			CreatedAt: c.Now, CreatedBy: c.Actor, UpdatedAt: c.Now}
+		c.markExercise(n)
 		addNotice(t, n)
 		c.history(t, n.ID, "created", "")
 	})
@@ -382,6 +397,7 @@ func updateNotice(c *call) {
 		n.Volcano = volcano
 		n.ObservationIDs = observationIDs(t, b, n.ObservationIDs)
 		n.UpdatedAt = c.Now
+		c.markExercise(n)
 		putNotice(t, n)
 		if h := historyOf(t, n.ID); len(h) == 0 || h[len(h)-1].Action != "edited" {
 			c.history(t, n.ID, "edited", "")
@@ -406,7 +422,10 @@ func checkIssuable(t tx, n *Notice, now time.Time) {
 
 // assignIssue fixes the time of origin, the number, the previous code and the text, so what is approved is what
 // is sent.
-func assignIssue(t tx, n *Notice, now time.Time) {
+func assignIssue(t tx, n *Notice, now time.Time, live string) {
+	if live != "" {
+		n.StatusIndicator = live
+	}
 	all := allNotices(t, map[string]string{"volcano": n.Volcano})
 	year := now.Year()
 	carried := 0
@@ -416,7 +435,7 @@ func assignIssue(t tx, n *Notice, now time.Time) {
 		}
 	}
 	previous := "unassigned"
-	if ops := operational(all, n.Volcano); len(ops) > 0 {
+	if ops := operational(all, n.Volcano, live); len(ops) > 0 {
 		previous = ops[len(ops)-1].CurrentCode
 	}
 	number := nextNumber(all, n, year, carried)
@@ -443,7 +462,7 @@ func submitNotice(c *call) {
 			api.Refuse(apierr.AviationAnotherAwaitingApproval, "another notice for this volcano is awaiting approval")
 		}
 		checkIssuable(t, n, c.Now)
-		assignIssue(t, n, c.Now)
+		assignIssue(t, n, c.Now, c.s.live())
 		n.Status, n.SubmittedBy, n.ReturnComment, n.UpdatedAt = "pending_approval", c.Actor, "", c.Now
 		putNotice(t, n)
 		c.history(t, n.ID, "submitted", "")
@@ -577,7 +596,7 @@ func sendNotice(c *call) {
 			api.Refuse(apierr.AviationNotDraft, "only a draft can be sent")
 		}
 		checkIssuable(t, n, c.Now)
-		assignIssue(t, n, c.Now)
+		assignIssue(t, n, c.Now, c.s.live())
 		n.SubmittedBy = c.Actor
 		c.issueNotice(t, n)
 	})

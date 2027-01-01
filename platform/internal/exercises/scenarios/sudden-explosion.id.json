@@ -1,0 +1,91 @@
+{
+  "language": "id",
+  "title": "Letusan tanpa tanda awal",
+  "description": "Letusan freatik lima menit setelah mulai, dengan orang di dekat kawah. Melatih 30 menit pertama: melihat, menyatakan, dan memperingatkan.",
+  "duration_min": 35,
+  "steps": [
+    {
+      "id": "explosion",
+      "at_min": 5,
+      "kind": "explosion",
+      "title": "Letusan",
+      "size": 15
+    },
+    {
+      "id": "column",
+      "at_min": 7,
+      "kind": "observation",
+      "title": "Pengamat melihat awan letusan",
+      "from": "Pengamat di pos",
+      "text": "Awan putih hingga kelabu setinggi sekitar 1.500 m di atas puncak, condong ke barat.",
+      "height_m": 1500,
+      "drift": "W",
+      "colour": "grey"
+    },
+    {
+      "id": "rockfalls",
+      "at_min": 8,
+      "kind": "quakes",
+      "title": "Guguran",
+      "duration_min": 15,
+      "quake": "rockfall",
+      "per_hour": 80,
+      "depth_km": 0,
+      "size": 6
+    },
+    {
+      "id": "hikers",
+      "at_min": 10,
+      "kind": "message",
+      "title": "Ada orang di dekat kawah",
+      "from": "Pemandu gunung",
+      "text": "Saya membawa dua belas pendaki 800 m dari kawah. Batu jatuh di sekitar kami. Jalur turun mana yang aman?"
+    }
+  ],
+  "expectations": [
+    {
+      "id": "ack",
+      "title": "Petugas jaga menanggapi alarm",
+      "action": "acknowledge",
+      "after_step": "explosion",
+      "within_min": 5
+    },
+    {
+      "id": "eruption",
+      "title": "Letusan dinyatakan",
+      "action": "eruption",
+      "after_step": "explosion",
+      "within_min": 10
+    },
+    {
+      "id": "aviation",
+      "title": "Notifikasi penerbangan menyatakan oranye atau lebih tinggi",
+      "action": "aviation",
+      "colour": "orange",
+      "after_step": "explosion",
+      "within_min": 15
+    },
+    {
+      "id": "answer-guide",
+      "title": "Pemandu mendapat jawaban",
+      "action": "manual",
+      "after_step": "hikers",
+      "within_min": 5
+    },
+    {
+      "id": "warn-public",
+      "title": "Masyarakat diperingatkan",
+      "action": "broadcast",
+      "after_step": "explosion",
+      "within_min": 15
+    },
+    {
+      "id": "level",
+      "title": "Tingkat dinaikkan ke Level II atau lebih tinggi",
+      "action": "level",
+      "level": "waspada",
+      "after_step": "explosion",
+      "within_min": 25
+    }
+  ]
+}

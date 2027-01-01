@@ -346,3 +346,16 @@ func TestRouting(t *testing.T) {
 		t.Fatalf("routing view: %d", code)
 	}
 }
+
+func TestExerciseCopySendsNoAlert(t *testing.T) {
+	hit := false
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { hit = true }))
+	defer srv.Close()
+	old := TelegramAPI
+	TelegramAPI = srv.URL
+	t.Cleanup(func() { TelegramAPI = old })
+	t.Setenv("KALDERA_EXERCISE", "true")
+	if err := (Channel{Kind: "telegram", Secret: "bot", ChatID: "1"}).Send(context.Background(), Notification{Text: "x"}); err != nil || hit {
+		t.Fatalf("err %v, sent %v", err, hit)
+	}
+}

@@ -7,3 +7,5 @@ resources:
 # components:
   # Only to restore PostgreSQL, and kept afterwards: docs/operations/backups.md
   # - postgres/restore
+  # Only on a copy kept for exercises: docs/duty/exercises.md
+  # - postgres/exercise

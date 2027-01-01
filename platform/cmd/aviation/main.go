@@ -59,7 +59,7 @@ func main() {
 	az, err := authz.FromEnv()
 	must(err)
 
-	svc := &aviation.Service{Auth: authStore, Authz: az}
+	svc := &aviation.Service{Auth: authStore, Authz: az, Exercise: server.Exercise()}
 	ready := []server.Check{{Name: "authz", Func: az.Ready}}
 	if dsn != "" {
 		pg, err := aviation.OpenPG(ctx, dsn, os.Getenv("AVIATION_MIGRATE"))

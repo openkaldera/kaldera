@@ -1,0 +1,18 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: console
+  annotations:
+    cert-manager.io/cluster-issuer: kaldera-internal-ca
+    nginx.ingress.kubernetes.io/proxy-body-size: 2g        # registry attachments (video up to 2 GB)
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "600"  # exports
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [console.exercise.kaldera.lan]
+      secretName: console-tls
+  rules:
+    - host: console.exercise.kaldera.lan
+      http:
+        paths:
+          - { path: /, pathType: Prefix, backend: { service: { name: console, port: { name: http } } } }

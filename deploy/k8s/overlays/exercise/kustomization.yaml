@@ -1,0 +1,66 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# A copy of the platform kept for exercises, in a cluster of its own: docs/duty/exercises.md. It has no address for
+# stations or gateways, and no link to another region, so nothing real comes in and nothing made up goes out.
+namespace: kaldera-platform
+
+resources:
+  - ../../base
+  - ingress.yaml
+
+components:
+  - ../../components/exercise
+  # The platform release: change this line to upgrade, revert it to roll back.
+  - ../../../releases/v0.1.0
+
+labels:
+  - pairs:
+      environment: exercise
+    includeSelectors: false
+
+configMapGenerator:
+  - name: stream-inventory
+    files: [config/inventory.json]
+  - name: registry-seed
+    files: [config/network.json]
+  - name: health-config
+    files: [config/health.json]
+  - name: camera-retention
+    files: [config/camera-retention.json]
+
+patches:
+  # Passkeys are bound to the console's host
+  - target: { kind: Deployment, name: iam }
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: { name: IAM_WEBAUTHN_RP_ID, value: console.exercise.kaldera.lan }
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: { name: IAM_WEBAUTHN_ORIGINS, value: "https://console.exercise.kaldera.lan" }
+  - target: { kind: Deployment, name: notebooks-hub }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/env/9/value
+        value: https://console.exercise.kaldera.lan
+  - target: { kind: Deployment, name: registry }
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: { name: REGISTRY_REGION, value: exercise }
+  - target: { kind: Deployment, name: fdsnws }
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: { name: FDSNWS_REGION, value: exercise }
+  - target: { kind: Deployment, name: webhooks }
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: { name: WEBHOOKS_REGION, value: exercise }
+  - target: { kind: Deployment, name: events }
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: { name: EVENTS_REGION, value: exercise }

@@ -3,6 +3,7 @@
  * everyone. Served by IAM: the whole document to any signed-in user, a public subset (names and defaults) to the
  * sign-in page, changes by administrators only, with the version they edited.
  */
+import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { ApiError, apiFetch } from "./api";
@@ -38,9 +39,10 @@ export type SettingsVersion = z.infer<typeof settingsVersionSchema>;
 const publicSchema = z.object({
   settings: z.object({ observatory: platformSettingsSchema.shape.observatory, defaults: platformSettingsSchema.shape.defaults }),
   version: z.number(),
+  exercise: z.boolean().optional(),
 });
 
-export type PublicSettings = z.infer<typeof publicSchema>["settings"];
+export type PublicSettings = z.infer<typeof publicSchema>["settings"] & { exercise: boolean };
 
 /** The whole document, for a signed-in user. */
 export function usePlatformSettings(enabled = true) {
@@ -56,10 +58,35 @@ export function usePlatformSettings(enabled = true) {
 export function usePublicSettings() {
   return useQuery({
     queryKey: ["iam", "settings", "public"] as const,
-    queryFn: async () => (await apiFetch("/api/iam/v1/settings/public", publicSchema)).settings,
+    queryFn: async (): Promise<PublicSettings> => {
+      const d = await apiFetch("/api/iam/v1/settings/public", publicSchema);
+      return { ...d.settings, exercise: d.exercise ?? false };
+    },
     staleTime: 300_000,
     retry: false,
   });
+}
+
+const EXERCISE = "kal.exercise";
+
+/** Whether this is a copy of the platform kept for exercises. The last answer holds while there is no connection. */
+export function useExercise(): boolean {
+  const known = usePublicSettings().data?.exercise;
+  useEffect(() => {
+    if (known === undefined) return;
+    try {
+      if (known) localStorage.setItem(EXERCISE, "1");
+      else localStorage.removeItem(EXERCISE);
+    } catch {
+      // Optional.
+    }
+  }, [known]);
+  if (known !== undefined) return known;
+  try {
+    return localStorage.getItem(EXERCISE) === "1";
+  } catch {
+    return false;
+  }
 }
 
 /** A save refused because someone else saved first carries their version. */

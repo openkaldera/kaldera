@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import {
   ALWAYS_ALLOWED_APPS,
@@ -12,7 +12,7 @@ import {
   type Region,
   type ShellContextValue,
 } from "@openkaldera/app-sdk";
-import { useAskToLeave, useMe, usePlatformPermissions, useSession } from "@openkaldera/sdk";
+import { ExerciseBanner, useAskToLeave, useExercise, useMe, usePlatformPermissions, useSession } from "@openkaldera/sdk";
 import { Alert, AppLayout, BreadcrumbGroup, FlashbarStack, LogoMono, SideNavigation, Spinner, usePageTitleFor, useSmallScreen, useTheme, type FlashItem } from "@openkaldera/ui";
 import { format, useDisplayZone, useT, zoneName } from "@openkaldera/i18n";
 import { AppBoundary } from "../AppBoundary";
@@ -49,6 +49,7 @@ export function Frame({
   installFromUrl,
   uninstall,
   support,
+  background,
 }: {
   registry: AppRegistry;
   region: Region;
@@ -58,6 +59,8 @@ export function Frame({
   installFromUrl: (url: string) => Promise<AppSummary>;
   uninstall: (id: string) => Promise<void>;
   support?: ConsoleSupport;
+  /** The apps' work without a page; it may use the shell. */
+  background?: ReactNode;
 }) {
   const location = useLocation();
   const pageTitle = usePageTitleFor(location.pathname);
@@ -67,6 +70,7 @@ export function Frame({
   const me = useMe();
   const platform = usePlatform(support);
   const update = useNewRelease();
+  const exercise = useExercise();
   const [theme, setTheme] = useTheme(platform.theme);
   // One installation, one region: the old stored region choice is dropped.
   useEffect(() => {
@@ -155,9 +159,9 @@ export function Frame({
   useEffect(() => setHelpOpen(false), [location.pathname]);
   // Each page move announces itself through the document title, and focus lands on the main content.
   useEffect(() => {
-    const site = platform.shortName || "kaldera";
+    const site = `${platform.shortName || "kaldera"}${exercise ? ` · ${t("exerciseTitle")}` : ""}`;
     document.title = current ? `${current.summary.name} · ${site}` : `${pageTitle ?? format(shellMessages, "consoleHome")} · ${site}`;
-  }, [current, pageTitle, platform.shortName]);
+  }, [current, pageTitle, platform.shortName, exercise, t]);
 
   const dismiss = useCallback((id: string) => setFlashes((f) => f.filter((x) => x.id !== id)), []);
   const where = useRef({ app: "", path: "" });
@@ -235,6 +239,8 @@ export function Frame({
     return (
       <ShellContext.Provider value={value}>
         <GrantedRegistry.Provider value={granted}>
+          <ExerciseBanner />
+          {background}
           <main id="main" data-wall="" className="bg-canvas px-6 py-4" style={{ zoom: 1.2, minHeight: "calc(100vh / 1.2)" }}>
             <LogoMono size={28} className="float-start me-3 text-fg-muted" />
             <a href={`${location.pathname}${exit.size ? `?${exit}` : ""}`} onClick={(e) => { e.preventDefault(); navigate(`${location.pathname}${exit.size ? `?${exit}` : ""}`); }} className="float-end text-sm text-link hover:underline">
@@ -261,6 +267,8 @@ export function Frame({
         {leave.dialog}
         <AppLayout
           topNavigation={
+            <>
+            <ExerciseBanner />
             <TopBar
               observatory={platform.shortName}
               servicesOpen={servicesOpen}
@@ -293,6 +301,7 @@ export function Frame({
                 />
               }
             />
+            </>
           }
           navigation={navigation}
           contentWidth={current?.kind === "builtin" ? (route?.contentWidth ?? current.def.contentWidth) : undefined}
@@ -331,6 +340,7 @@ export function Frame({
             {page}
           </AppBoundary>
         </AppLayout>
+        {background}
         <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} registry={granted} />
         {!(workspace && wide) && assistant}
         <HelpDrawer open={helpOpen} onClose={() => setHelpOpen(false)} app={current} region={region} support={platform.support} returnFocus={helpButton} />

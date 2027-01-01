@@ -73,6 +73,7 @@ Start with [Running the platform locally](getting-started/running.md), then
 | [planner.md](duty/planner.md) | Tasks, survey plans and maintenance. |
 | [broadcast.md](duty/broadcast.md) | Contacts, templates, the two-person rule and sending. |
 | [aviation.md](duty/aviation.md) | VONA notices: numbering, the two-person rule, delivery. |
+| [exercises.md](duty/exercises.md) | Rehearsing an eruption on a copy of the platform, and its report. |
 
 ## Forecasts and analysis
 

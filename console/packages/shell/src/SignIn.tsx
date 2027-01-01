@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import { Navigate, useNavigate } from "react-router";
-import { ApiError, apiFetch, mfaMessages, statusResponseSchema, useLogin, usePublicSettings, useSession } from "@openkaldera/sdk";
+import { ApiError, apiFetch, ExerciseBanner, mfaMessages, statusResponseSchema, useLogin, usePublicSettings, useSession } from "@openkaldera/sdk";
 import { applyDefaultLocale, useT } from "@openkaldera/i18n";
 import { Button, Card, Field, inputClass, Logo, PasswordInput, useTheme, type Theme } from "@openkaldera/ui";
 import { shellMessages } from "./messages";
@@ -83,9 +83,12 @@ export function SignIn({ offline = [] }: { /** Pages this device can open withou
     : null;
 
   return (
-    <div className="relative flex min-h-full flex-col bg-canvas">
-      <div className="absolute end-3 top-3">
-        <ThemeToggle theme={theme} onTheme={setTheme} />
+    <div className="flex min-h-full flex-col bg-canvas">
+      <ExerciseBanner />
+      <div className="relative">
+        <div className="absolute end-3 top-3">
+          <ThemeToggle theme={theme} onTheme={setTheme} />
+        </div>
       </div>
       <main id="main" className="flex flex-1 items-center justify-center px-4 py-12">
         <div className={`w-full ${flow.step === "password" ? "max-w-sm" : "max-w-md"}`}>

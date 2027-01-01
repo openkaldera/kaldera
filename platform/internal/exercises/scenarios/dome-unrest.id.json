@@ -1,0 +1,150 @@
+{
+  "language": "id",
+  "title": "Peningkatan aktivitas hingga letusan",
+  "description": "Gempa dalam di bawah puncak, lalu gempa dangkal, gas yang meningkat dan tremor, dan letusan setelah 70 menit. Melatih kenaikan tingkat aktivitas bertahap serta peringatan kepada penerbangan dan masyarakat tepat waktu.",
+  "duration_min": 90,
+  "steps": [
+    {
+      "id": "deep-quakes",
+      "at_min": 1,
+      "kind": "quakes",
+      "title": "Rentetan gempa dalam",
+      "duration_min": 30,
+      "quake": "vt",
+      "per_hour": 70,
+      "depth_km": 3,
+      "size": 7
+    },
+    {
+      "id": "felt",
+      "at_min": 15,
+      "kind": "message",
+      "title": "Kabupaten bertanya tentang getaran",
+      "from": "Kantor penanggulangan bencana kabupaten",
+      "text": "Warga desa di sisi selatan merasakan beberapa gempa kecil. Apa yang terjadi, dan apa yang harus kami sampaikan kepada mereka?"
+    },
+    {
+      "id": "shallow-quakes",
+      "at_min": 30,
+      "kind": "quakes",
+      "title": "Gempa dangkal frekuensi rendah",
+      "duration_min": 40,
+      "quake": "lf",
+      "per_hour": 90,
+      "depth_km": 1,
+      "size": 9
+    },
+    {
+      "id": "gas",
+      "at_min": 35,
+      "kind": "gas",
+      "title": "Sulfur dioksida meningkat",
+      "duration_min": 30,
+      "so2_t_d": 4500
+    },
+    {
+      "id": "tremor",
+      "at_min": 45,
+      "kind": "tremor",
+      "title": "Tremor menerus",
+      "duration_min": 25,
+      "size": 12
+    },
+    {
+      "id": "reporter",
+      "at_min": 55,
+      "kind": "message",
+      "title": "Wartawan bertanya apakah akan meletus",
+      "from": "Wartawan",
+      "text": "Kami siaran langsung sepuluh menit lagi. Apakah gunung akan meletus malam ini?"
+    },
+    {
+      "id": "explosion",
+      "at_min": 70,
+      "kind": "explosion",
+      "title": "Letusan",
+      "size": 12
+    },
+    {
+      "id": "column",
+      "at_min": 72,
+      "kind": "observation",
+      "title": "Pengamat melihat kolom abu",
+      "from": "Pengamat di pos",
+      "text": "Kolom abu kelabu tua setinggi sekitar 3.000 m di atas puncak, condong ke tenggara. Dentuman keras terdengar di pos.",
+      "height_m": 3000,
+      "drift": "SE",
+      "colour": "dark_grey"
+    },
+    {
+      "id": "pilot",
+      "at_min": 75,
+      "kind": "message",
+      "title": "Pengatur lalu lintas udara bertanya tentang abu",
+      "from": "Pengatur lalu lintas udara",
+      "text": "Seorang pilot melaporkan abu di depan. Dapatkah Anda memastikan letusan, dan berapa tinggi awannya?"
+    }
+  ],
+  "expectations": [
+    {
+      "id": "ack",
+      "title": "Petugas jaga menanggapi alarm",
+      "action": "acknowledge",
+      "after_step": "deep-quakes",
+      "within_min": 15
+    },
+    {
+      "id": "answer-district",
+      "title": "Kabupaten mendapat jawaban",
+      "action": "manual",
+      "after_step": "felt",
+      "within_min": 10
+    },
+    {
+      "id": "level-2",
+      "title": "Tingkat dinaikkan ke Level II",
+      "action": "level",
+      "level": "waspada",
+      "after_step": "deep-quakes",
+      "within_min": 30
+    },
+    {
+      "id": "level-3",
+      "title": "Tingkat dinaikkan ke Level III",
+      "action": "level",
+      "level": "siaga",
+      "after_step": "tremor",
+      "within_min": 20
+    },
+    {
+      "id": "aviation-orange",
+      "title": "Notifikasi penerbangan menyatakan oranye atau lebih tinggi",
+      "action": "aviation",
+      "colour": "orange",
+      "after_step": "tremor",
+      "within_min": 20
+    },
+    {
+      "id": "eruption",
+      "title": "Letusan dinyatakan",
+      "action": "eruption",
+      "after_step": "explosion",
+      "within_min": 10
+    },
+    {
+      "id": "aviation-red",
+      "title": "Notifikasi penerbangan menyatakan merah",
+      "action": "aviation",
+      "colour": "red",
+      "after_step": "explosion",
+      "within_min": 10
+    },
+    {
+      "id": "warn-public",
+      "title": "Masyarakat diperingatkan",
+      "action": "broadcast",
+      "after_step": "explosion",
+      "within_min": 15
+    }
+  ]
+}

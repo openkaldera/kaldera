@@ -73,6 +73,13 @@ var ServiceGrants = []Tuple{
 	{User: "service:weather", Relation: "viewer", Object: Platform},
 	{User: "service:ashfall", Relation: "viewer", Object: Platform},
 	{User: "service:terrain", Relation: "viewer", Object: Platform},
+	// Exercises: only on a copy kept for them. It makes the stations' signals, writes what observers and gas instruments
+	// report, and reads broadcasts and assessments to time the team's decisions.
+	{User: "service:exercises", Relation: "operator", Object: Platform},
+	{User: "service:exercises", Relation: "precise_location_reader", Object: Platform},
+	{User: "service:exercises", Relation: "writer", Object: Platform},
+	{User: "service:exercises", Relation: "viewer", Object: MainCatalogue},
+
 	{User: "service:webhooks", Relation: "viewer", Object: Platform},
 	{User: "service:webhooks", Relation: "signaller", Object: Platform}, // an endpoint it turned off
 	{User: "service:gas", Relation: "viewer", Object: Platform},

@@ -439,3 +439,21 @@ func TestSeedIsIdempotent(t *testing.T) {
 		return nil
 	})
 }
+
+func TestExerciseCopyMarksEveryNotice(t *testing.T) {
+	fx := newFixture(t)
+	fx.svc.Exercise = true
+	fx.ready(false)
+	id := fx.draft(reviewerTok, func(b map[string]any) { b["status_indicator"], b["current_code"] = "", "orange" })
+	if n := fx.must(200, "PUT", "/v1/notices/"+id, reviewerTok, map[string]any{"status_indicator": ""}); n["status_indicator"] != "EXER" {
+		t.Fatalf("the mark was taken off: %v", n["status_indicator"])
+	}
+	n := fx.must(200, "POST", "/v1/notices/"+id+"/send", reviewerTok, nil)
+	if n["status_indicator"] != "EXER" || !strings.Contains(n["text"].(string), "EXER") {
+		t.Fatalf("sent without the mark: %v\n%s", n["status_indicator"], n["text"])
+	}
+	next := fx.draft(reviewerTok, func(b map[string]any) { b["current_code"] = "red" })
+	if n := fx.must(200, "POST", "/v1/notices/"+next+"/send", reviewerTok, nil); n["previous_code"] != "orange" {
+		t.Fatalf("notices of the exercise do not follow each other: %v", n["previous_code"])
+	}
+}

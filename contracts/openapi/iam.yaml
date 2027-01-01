@@ -2052,6 +2052,7 @@ paths:
                       observatory: { $ref: "#/components/schemas/Observatory" }
                       defaults: { $ref: "#/components/schemas/Defaults" }
                   version: { type: integer }
+                  exercise: { type: boolean, description: This platform is a copy kept for rehearsals; its data are made up }
         "503": { $ref: "#/components/responses/Unavailable" }
   /v1/settings:
     get:

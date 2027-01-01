@@ -1,0 +1,91 @@
+{
+  "language": "en",
+  "title": "Explosion without warning",
+  "description": "A steam explosion five minutes after the start, with people near the crater. It trains the first 30 minutes: see it, say so, and warn.",
+  "duration_min": 35,
+  "steps": [
+    {
+      "id": "explosion",
+      "at_min": 5,
+      "kind": "explosion",
+      "title": "Explosion",
+      "size": 15
+    },
+    {
+      "id": "column",
+      "at_min": 7,
+      "kind": "observation",
+      "title": "An observer sees the cloud",
+      "from": "Observer at the post",
+      "text": "White to grey cloud about 1,500 m above the summit, drifting west.",
+      "height_m": 1500,
+      "drift": "W",
+      "colour": "grey"
+    },
+    {
+      "id": "rockfalls",
+      "at_min": 8,
+      "kind": "quakes",
+      "title": "Rockfalls",
+      "duration_min": 15,
+      "quake": "rockfall",
+      "per_hour": 80,
+      "depth_km": 0,
+      "size": 6
+    },
+    {
+      "id": "hikers",
+      "at_min": 10,
+      "kind": "message",
+      "title": "People are near the crater",
+      "from": "Mountain guide",
+      "text": "I have twelve hikers 800 m from the crater. Stones fell around us. Which way down is safe?"
+    }
+  ],
+  "expectations": [
+    {
+      "id": "ack",
+      "title": "Someone on duty takes the alarm",
+      "action": "acknowledge",
+      "after_step": "explosion",
+      "within_min": 5
+    },
+    {
+      "id": "eruption",
+      "title": "The eruption is declared",
+      "action": "eruption",
+      "after_step": "explosion",
+      "within_min": 10
+    },
+    {
+      "id": "aviation",
+      "title": "An aviation notice says orange or higher",
+      "action": "aviation",
+      "colour": "orange",
+      "after_step": "explosion",
+      "within_min": 15
+    },
+    {
+      "id": "answer-guide",
+      "title": "The guide gets an answer",
+      "action": "manual",
+      "after_step": "hikers",
+      "within_min": 5
+    },
+    {
+      "id": "warn-public",
+      "title": "The public is warned",
+      "action": "broadcast",
+      "after_step": "explosion",
+      "within_min": 15
+    },
+    {
+      "id": "level",
+      "title": "The level is raised to level 2 or higher",
+      "action": "level",
+      "level": "waspada",
+      "after_step": "explosion",
+      "within_min": 25
+    }
+  ]
+}

@@ -438,6 +438,27 @@
     "type": "platform",
     "relation": "reviewer"
   },
+  "exercises.runs.control": {
+    "type": "platform",
+    "relation": "reviewer",
+    "delegable": false
+  },
+  "exercises.runs.note": {
+    "type": "platform",
+    "relation": "contributor"
+  },
+  "exercises.runs.read": {
+    "type": "platform",
+    "relation": "viewer"
+  },
+  "exercises.scenarios.read": {
+    "type": "platform",
+    "relation": "reviewer"
+  },
+  "exercises.scenarios.update": {
+    "type": "platform",
+    "relation": "reviewer"
+  },
   "fdsnws.stations.read": {
     "type": "station",
     "relation": "viewer"

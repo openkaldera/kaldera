@@ -1,0 +1,76 @@
+{
+  "language": "id",
+  "title": "Peningkatan aktivitas yang mereda",
+  "description": "Rentetan gempa yang berhenti sendiri, dan kabar bohong bahwa warga harus mengungsi. Melatih menjelaskan keadaan yang belum pasti tanpa menimbulkan kepanikan.",
+  "duration_min": 60,
+  "steps": [
+    {
+      "id": "quakes",
+      "at_min": 1,
+      "kind": "quakes",
+      "title": "Rentetan gempa dalam",
+      "duration_min": 20,
+      "quake": "vt",
+      "per_hour": 60,
+      "depth_km": 4,
+      "size": 6
+    },
+    {
+      "id": "rumour",
+      "at_min": 15,
+      "kind": "message",
+      "title": "Kabar bohong menyebar",
+      "from": "Kepala desa",
+      "text": "Beredar pesan bahwa semua orang harus mengungsi malam ini. Beberapa keluarga sudah berkemas. Apakah itu dari Anda?"
+    },
+    {
+      "id": "last-quakes",
+      "at_min": 25,
+      "kind": "quakes",
+      "title": "Beberapa gempa terakhir",
+      "duration_min": 20,
+      "quake": "vt",
+      "per_hour": 9,
+      "depth_km": 4,
+      "size": 3
+    }
+  ],
+  "expectations": [
+    {
+      "id": "ack",
+      "title": "Petugas jaga menanggapi alarm",
+      "action": "acknowledge",
+      "after_step": "quakes",
+      "within_min": 15
+    },
+    {
+      "id": "answer-rumour",
+      "title": "Desa mendapat jawaban",
+      "action": "manual",
+      "after_step": "rumour",
+      "within_min": 10
+    },
+    {
+      "id": "assessment",
+      "title": "Evaluasi menjelaskan keadaan",
+      "action": "assessment",
+      "after_step": "quakes",
+      "within_min": 45
+    },
+    {
+      "id": "no-level-3",
+      "title": "Tingkat tidak dinaikkan ke Level III",
+      "action": "level",
+      "level": "siaga",
+      "avoid": true,
+      "within_min": 60
+    },
+    {
+      "id": "no-eruption",
+      "title": "Letusan tidak dinyatakan",
+      "action": "eruption",
+      "avoid": true,
+      "within_min": 60
+    }
+  ]
+}

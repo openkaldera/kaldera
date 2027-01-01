@@ -46,6 +46,7 @@ import (
 	"github.com/openkaldera/kaldera/shared/gcf"
 	"github.com/openkaldera/kaldera/shared/mseed3"
 	"github.com/openkaldera/kaldera/shared/sds"
+	"github.com/openkaldera/kaldera/shared/synth"
 )
 
 type simStream struct {
@@ -58,10 +59,10 @@ type simState struct {
 	Capture string `json:"capture,omitempty"` // replay mode: the recording
 	Signal  string `json:"signal,omitempty"`  // synthetic (default) or volcanic
 	// Geometry makes the volcanic signal's arrivals physical; kept so verify and truth reproduce it.
-	Geometry  *scream.Geometry `json:"geometry,omitempty"`
-	Repeaters int              `json:"repeaters,omitempty"` // volcanic: repeating-event families
-	T0        time.Time        `json:"t0"`
-	Published int64            `json:"published_seconds"`
+	Geometry  *synth.Geometry `json:"geometry,omitempty"`
+	Repeaters int             `json:"repeaters,omitempty"` // volcanic: repeating-event families
+	T0        time.Time       `json:"t0"`
+	Published int64           `json:"published_seconds"`
 	// Done is set when publishing has stopped. Verify only a final state, or a later block will be missing.
 	Done    bool        `json:"done"`
 	Streams []simStream `json:"streams"`
@@ -590,7 +591,7 @@ func truth(args []string) {
 	to := fs.String("end", "", "window end, RFC 3339")
 	statePath := fs.String("state", "", "the simulator's state, for the sources' positions when it ran with -inventory")
 	must(fs.Parse(args))
-	var geo *scream.Geometry
+	var geo *synth.Geometry
 	if *statePath != "" {
 		var st simState
 		data, err := os.ReadFile(*statePath)
@@ -616,7 +617,7 @@ func truth(args []string) {
 			row["family"] = e.Family
 		}
 		if geo != nil {
-			src := geo.Source(e)
+			src := geo.Source(e.Event)
 			row["latitude"], row["longitude"], row["depth_km"] = src.Lat, src.Lon, -src.ElevM/1000
 		}
 		b, _ := json.Marshal(row)
@@ -626,7 +627,7 @@ func truth(args []string) {
 
 // loadGeometry reads station positions from a platform inventory (the station code is the stream ID's first four
 // characters in the simulator) and parses the summit.
-func loadGeometry(path, summit string, vp, vpvs float64) (*scream.Geometry, error) {
+func loadGeometry(path, summit string, vp, vpvs float64) (*synth.Geometry, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
@@ -644,10 +645,10 @@ func loadGeometry(path, summit string, vp, vpvs float64) (*scream.Geometry, erro
 	if err := json.Unmarshal(data, &inv); err != nil {
 		return nil, fmt.Errorf("inventory %s: %w", path, err)
 	}
-	g := &scream.Geometry{Stations: map[string]scream.GeoPoint{}, VpKmS: vp, VpVs: vpvs}
+	g := &synth.Geometry{Stations: map[string]synth.GeoPoint{}, VpKmS: vp, VpVs: vpvs}
 	for _, n := range inv.Networks {
 		for _, s := range n.Stations {
-			g.Stations[s.Code] = scream.GeoPoint{Lat: s.Latitude, Lon: s.Longitude, ElevM: s.Elevation}
+			g.Stations[s.Code] = synth.GeoPoint{Lat: s.Latitude, Lon: s.Longitude, ElevM: s.Elevation}
 		}
 	}
 	var lat, lon, elev float64
@@ -657,6 +658,6 @@ func loadGeometry(path, summit string, vp, vpvs float64) (*scream.Geometry, erro
 	if vp <= 0 || vpvs <= 1 {
 		return nil, fmt.Errorf("-vp must be positive and -vpvs above 1")
 	}
-	g.Summit = scream.GeoPoint{Lat: lat, Lon: lon, ElevM: elev}
+	g.Summit = synth.GeoPoint{Lat: lat, Lon: lon, ElevM: elev}
 	return g, nil
 }

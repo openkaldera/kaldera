@@ -119,6 +119,10 @@ func main() {
 // providers reads BROADCAST_PROVIDERS: the channels sent for real, each by its adapter.
 func providers(prod bool) (map[string]broadcast.Provider, error) {
 	out := map[string]broadcast.Provider{}
+	if server.Exercise() {
+		slog.Warn("broadcast: this is an exercise copy: every channel is simulated, whatever BROADCAST_PROVIDERS says")
+		return out, nil
+	}
 	spec := strings.TrimSpace(os.Getenv("BROADCAST_PROVIDERS"))
 	for _, part := range strings.Split(spec, ",") {
 		if strings.TrimSpace(part) == "" {

@@ -1,0 +1,41 @@
+# Makes an installation a copy for exercises: docs/duty/exercises.md. Never on the platform that watches the volcano:
+# its aviation notices would be marked EXER, and no broadcast, alert or webhook would leave it.
+# List it before the release component, which pins its image.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - secrets.yaml
+  - migrate-job.yaml
+  - workload.yaml
+  - network-policies.yaml
+configMapGenerator:
+  - name: console-exercises
+    files: [exercises.conf=nginx.conf]
+patches:
+  - target: { kind: Deployment, name: "^(iam|broadcast|aviation|webhooks|events)$" }
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: { name: KALDERA_EXERCISE, value: "true" }
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: console }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: console
+                volumeMounts: [{ name: exercises, mountPath: /etc/nginx/optional, readOnly: true }]
+            volumes: [{ name: exercises, configMap: { name: console-exercises } }]
+  # Nothing leaves the copy, even if a service were set up wrongly.
+  - patch: |-
+      $patch: delete
+      apiVersion: networking.k8s.io/v1
+      kind: NetworkPolicy
+      metadata: { name: egress-broadcast-providers }
+  - patch: |-
+      $patch: delete
+      apiVersion: networking.k8s.io/v1
+      kind: NetworkPolicy
+      metadata: { name: egress-webhooks-endpoints }

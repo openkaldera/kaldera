@@ -1,0 +1,76 @@
+{
+  "language": "en",
+  "title": "Unrest that dies down",
+  "description": "A swarm that stops by itself, and a rumour that people must leave. It trains explaining an uncertain situation without raising a false alarm.",
+  "duration_min": 60,
+  "steps": [
+    {
+      "id": "quakes",
+      "at_min": 1,
+      "kind": "quakes",
+      "title": "Swarm of deep earthquakes",
+      "duration_min": 20,
+      "quake": "vt",
+      "per_hour": 60,
+      "depth_km": 4,
+      "size": 6
+    },
+    {
+      "id": "rumour",
+      "at_min": 15,
+      "kind": "message",
+      "title": "A rumour spreads",
+      "from": "Village head",
+      "text": "A message going round says everyone must leave tonight. Some families are packing. Is it from you?"
+    },
+    {
+      "id": "last-quakes",
+      "at_min": 25,
+      "kind": "quakes",
+      "title": "The last few earthquakes",
+      "duration_min": 20,
+      "quake": "vt",
+      "per_hour": 9,
+      "depth_km": 4,
+      "size": 3
+    }
+  ],
+  "expectations": [
+    {
+      "id": "ack",
+      "title": "Someone on duty takes the alarm",
+      "action": "acknowledge",
+      "after_step": "quakes",
+      "within_min": 15
+    },
+    {
+      "id": "answer-rumour",
+      "title": "The village gets an answer",
+      "action": "manual",
+      "after_step": "rumour",
+      "within_min": 10
+    },
+    {
+      "id": "assessment",
+      "title": "An assessment explains the situation",
+      "action": "assessment",
+      "after_step": "quakes",
+      "within_min": 45
+    },
+    {
+      "id": "no-level-3",
+      "title": "The level is not raised to level 3",
+      "action": "level",
+      "level": "siaga",
+      "avoid": true,
+      "within_min": 60
+    },
+    {
+      "id": "no-eruption",
+      "title": "No eruption is declared",
+      "action": "eruption",
+      "avoid": true,
+      "within_min": 60
+    }
+  ]
+}

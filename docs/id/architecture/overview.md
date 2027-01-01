@@ -1,4 +1,4 @@
-<!-- Translated from ../../architecture/overview.md version d8cf6bad2d70 -->
+<!-- Translated from ../../architecture/overview.md version a68a4a91f5d3 -->
 
 # Layanan dan aliran data
 
@@ -42,6 +42,7 @@ layanan ada di halaman API pada aplikasi Pengembang, yang dibangun dari `contrac
 | `obslog` | 8118 | Log pengamatan, giliran jaga, dan laporan berkala ([obslog.md](../duty/obslog.md)). |
 | `alarms` | 8119 | Papan alarm, perutean, jadwal piket, dan eskalasi ([alarms.md](../duty/alarms.md)). |
 | `webhooks` | 8132 | Alarm, kejadian katalog, dan penilaian yang dikirim ke alamat terdaftar di luar, ditandatangani dan dicoba lagi ([developer-tools.md](../console/developer-tools.md)). |
+| `exercises` | 8133 | Hanya di salinan untuk latihan: membuat sinyal stasiun, memainkan skenario, dan mengukur waktu keputusan tim ([exercises.md](../duty/exercises.md)). |
 | `gas` | 8120 | Geokimia gas: DOAS, MultiGAS, sampel, dan alarm gas ([gas.md](../measurements/gas.md)). |
 | `assistant` | 8128 | Asisten AI: percakapan pribadi yang dijawab penyedia model (nonaktif secara bawaan) melalui rute baca platform, dengan token yang didelegasikan orang tersebut; mengalirkan giliran percakapan sebagai server-sent events, menghitung pemakaian terhadap batas harian per orang dan per lokasi, dan menyimpan percakapan selama masa simpan yang ditetapkan di pengaturan. |
 | `backup` | | Penyalinan bucket, ClickHouse, dan OpenBao ke penyimpanan objek kedua melalui baris perintah, beserta pemulihannya ([backups.md](../operations/backups.md)). |

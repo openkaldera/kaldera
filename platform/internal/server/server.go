@@ -412,6 +412,10 @@ func SetupLogging(service string) { logging.Setup(service) }
 // Production reports whether KALDERA_ENV is "production".
 func Production() bool { return strings.EqualFold(os.Getenv("KALDERA_ENV"), "production") }
 
+// Exercise reports whether KALDERA_EXERCISE is "true": this platform is a copy kept for rehearsals. Its data are made up,
+// and no service may send anything to the public, aviation or other systems.
+func Exercise() bool { return os.Getenv("KALDERA_EXERCISE") == "true" }
+
 // devMarkers are substrings of the credentials committed for local development (deploy/local/config).
 var devMarkers = []string{"dev-", "-dev", "kaldera-dev", "iam-dev"}
 

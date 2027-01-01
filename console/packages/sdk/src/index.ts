@@ -31,6 +31,7 @@ export * from "./pagelife";
 export * from "./catalogueStream";
 export * from "./activityAlerts";
 export * from "./settings";
+export { ExerciseBanner } from "./ExerciseBanner";
 export * from "./settingsDocs";
 export { SettingsDraft, SettingsHistoryButton, SettingsSaveBar, SettingsTransfer, type SettingsNotice } from "./SettingsPanels";
 export { useSettingsScope } from "./settingsScope";

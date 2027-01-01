@@ -60,7 +60,7 @@ func main() {
 	must(err)
 	az, err := authz.FromEnv()
 	must(err)
-	svc := &webhooks.Service{Auth: authStore, Authz: az, Region: server.Addr("WEBHOOKS_REGION", "dev")}
+	svc := &webhooks.Service{Auth: authStore, Authz: az, Region: server.Addr("WEBHOOKS_REGION", "dev"), Exercise: server.Exercise()}
 	for _, v := range strings.Split(os.Getenv("WEBHOOKS_PRIVATE_NETWORKS"), ",") {
 		if v = strings.TrimSpace(v); v == "" {
 			continue

@@ -373,6 +373,17 @@
         "health.platform.read"
       ]
     },
+    "exercises": {
+      "kind": "console",
+      "source": "console/apps/exercises/src/index.tsx",
+      "permissions": [
+        "exercises.runs.control",
+        "exercises.runs.note",
+        "exercises.runs.read",
+        "exercises.scenarios.read",
+        "exercises.scenarios.update"
+      ]
+    },
     "forecast": {
       "kind": "console",
       "source": "console/apps/forecast/src/index.tsx",

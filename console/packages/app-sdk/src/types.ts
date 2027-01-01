@@ -114,7 +114,9 @@ export type AppDefinition = {
   volcano?: VolcanoScope;
   help?: AppHelp;
   offline?: OfflinePage;
-  /** Work without a page of its own, mounted while someone is signed in. It draws nothing, and its failure is only logged. */
+  /** Shown only on a copy of the platform kept for exercises. */
+  exercise?: boolean;
+  /** Work without a page of its own, mounted in the frame while someone is signed in. It draws nothing, and its failure is only logged. */
   background?: ComponentType;
   /** Absolute paths without a page of their own that open one of this app's ("/seismic" → "/seismic/picker"). */
   redirects?: { from: string; to: string }[];

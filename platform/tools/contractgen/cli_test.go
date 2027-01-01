@@ -20,13 +20,17 @@ func TestCLIOperationsAreReachable(t *testing.T) {
 	if err := json.Unmarshal(raw, &got); err != nil {
 		t.Fatal(err)
 	}
-	nginx, err := os.ReadFile("../../../deploy/images/console/nginx.conf")
-	if err != nil {
-		t.Fatal(err)
+	nginx := ""
+	for _, f := range []string{"images/console/nginx.conf", "k8s/components/exercise/nginx.conf"} {
+		b, err := os.ReadFile("../../../deploy/" + f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		nginx += string(b)
 	}
 	owner := map[string]string{}
 	for _, o := range got {
-		if !strings.Contains(string(nginx), "location /api/"+o.Service+"/") {
+		if !strings.Contains(nginx, "location /api/"+o.Service+"/") {
 			t.Errorf("%s %s: the console does not proxy %s", o.Method, o.Path, o.Service)
 		}
 		if o.Summary == "" {

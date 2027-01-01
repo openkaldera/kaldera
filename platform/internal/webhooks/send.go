@@ -102,7 +102,7 @@ func (s *Service) claim(ctx context.Context, flying map[string]int, room int) ([
 		out = nil
 		until := s.now().Add(lease)
 		for _, e := range allEndpoints(t) {
-			if !e.Active {
+			if !e.Active || s.Exercise {
 				for _, d := range due(t, e.ID, 500) {
 					d.Status, d.NextAt = cancelled, nil
 					t.Put(kDeliveries, d.ID, d)

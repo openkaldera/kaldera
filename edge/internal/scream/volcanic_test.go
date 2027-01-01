@@ -4,6 +4,8 @@ import (
 	"math"
 	"testing"
 	"time"
+
+	"github.com/openkaldera/kaldera/shared/synth"
 )
 
 func TestVolcanicSignal(t *testing.T) {
@@ -38,7 +40,7 @@ func TestVolcanicSignal(t *testing.T) {
 	// An event stands well above the noise, and arrives later at a more distant station.
 	var ev VolcanicEvent
 	for s := start; ; s++ {
-		if e, ok := VolcanicSlot(s); ok && e.Kind == VolcanicVT && e.Size > 8000 {
+		if e, ok := VolcanicSlot(s); ok && e.Kind == synth.VT && e.Size > 8000 {
 			ev = e
 			break
 		}
@@ -58,21 +60,21 @@ func TestVolcanicSignal(t *testing.T) {
 	if sig < 4*noise {
 		t.Fatalf("event peak %g against noise %g", sig, noise)
 	}
-	d1, _ := stationProps("ST01")
-	d2, _ := stationProps("ST02")
+	d1, _, _ := (*synth.Geometry)(nil).Arrival(ev.Event, "ST01")
+	d2, _, _ := (*synth.Geometry)(nil).Arrival(ev.Event, "ST02")
 	if d1 == d2 {
 		t.Fatal("stations should differ in delay")
 	}
 }
 
 func TestVolcanicGeometry(t *testing.T) {
-	g := &Geometry{Summit: GeoPoint{Lat: -7.5407, Lon: 100.4457, ElevM: 2930}, VpKmS: 2.5, VpVs: 1.73,
-		Stations: map[string]GeoPoint{"NEAR": {Lat: -7.5420, Lon: 100.4450, ElevM: 2700}, "FAR": {Lat: -7.60, Lon: 100.40, ElevM: 1000}}}
+	g := &synth.Geometry{Summit: synth.GeoPoint{Lat: -7.5407, Lon: 100.4457, ElevM: 2930}, VpKmS: 2.5, VpVs: 1.73,
+		Stations: map[string]synth.GeoPoint{"NEAR": {Lat: -7.5420, Lon: 100.4450, ElevM: 2700}, "FAR": {Lat: -7.60, Lon: 100.40, ElevM: 1000}}}
 	SetVolcanicGeometry(g)
 	defer SetVolcanicGeometry(nil)
 	var e VolcanicEvent
 	for s := int64(0); ; s++ {
-		if ev, ok := VolcanicSlot(s); ok && ev.Kind == VolcanicVT {
+		if ev, ok := VolcanicSlot(s); ok && ev.Kind == synth.VT {
 			e = ev
 			break
 		}
@@ -80,8 +82,8 @@ func TestVolcanicGeometry(t *testing.T) {
 	if e.Up >= -0.8 || e.Up < -6 || math.Hypot(e.East, e.North) > 2 {
 		t.Fatalf("a VT source within 2 km of the summit, 0.8 to 6 km below it: %+v", e)
 	}
-	pn, sn, gn := arrival(e, "NEAR")
-	pf, sf, gf := arrival(e, "FAR")
+	pn, sn, gn := g.Arrival(e.Event, "NEAR")
+	pf, sf, gf := g.Arrival(e.Event, "FAR")
 	if !(pn < pf && gn > gf) {
 		t.Fatalf("the nearer station hears it first and louder: near %g %g, far %g %g", pn, gn, pf, gf)
 	}
@@ -90,7 +92,7 @@ func TestVolcanicGeometry(t *testing.T) {
 	if math.Abs(pf-d/2.5) > 1e-9 || math.Abs((sf-pf)-d*(1.73-1)/2.5) > 1e-9 || sn <= pn {
 		t.Fatalf("travel times: P %g S %g for %g km", pf, sf, d)
 	}
-	src := g.Source(e)
+	src := g.Source(e.Event)
 	if sx, sy, sz := g.ENU(src); math.Abs(sx-e.East) > 1e-9 || math.Abs(sy-e.North) > 1e-9 || math.Abs(sz-e.Up) > 1e-9 {
 		t.Fatal("Source and ENU must be inverses")
 	}
@@ -116,10 +118,10 @@ func TestVolcanicRepeaters(t *testing.T) {
 	}
 	// Members of a family share source and waveform, scaled by their size; other events do not.
 	shape := func(e VolcanicEvent) []float64 {
-		d, _, _ := arrival(e, "ST02")
+		d, _, _ := geometry.Arrival(e.Event, "ST02")
 		out := make([]float64, 600)
 		for i := range out {
-			out[i] = eventValue(e, "ST02", 'Z', e.Onset+d+float64(i)/100, 0) / e.Size
+			out[i] = geometry.Value(e.Event, "ST02", 'Z', e.Onset+d+float64(i)/100) / e.Size
 		}
 		return out
 	}

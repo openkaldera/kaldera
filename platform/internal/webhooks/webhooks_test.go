@@ -564,3 +564,15 @@ func TestRunSendsWhatArrives(t *testing.T) {
 		t.Errorf("%d requests, want one", len(rc.got))
 	}
 }
+
+func TestExerciseCopySendsNothing(t *testing.T) {
+	fx, rc := newFixture(t), newReceiver(t)
+	fx.svc.Exercise = true
+	id := fx.endpoint(rc.URL+"/hook", nil)["id"].(string)
+	fx.must(202, "POST", "/v1/endpoints/"+id+"/ping", adminTok, nil)
+	fx.round()
+	d := fx.must(200, "GET", "/v1/deliveries?endpoint="+id, operatorTok, nil)["deliveries"].([]any)[0].(map[string]any)
+	if len(rc.got) != 0 || d["status"] != "cancelled" {
+		t.Fatalf("%d requests left, delivery %v", len(rc.got), d["status"])
+	}
+}

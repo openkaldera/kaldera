@@ -536,6 +536,39 @@
   "events PUT /v1/settings/{}": {
     "action": "settings.update"
   },
+  "exercises DELETE /v1/runs/{}": {
+    "action": "exercise_run.delete"
+  },
+  "exercises DELETE /v1/scenarios/{}": {
+    "action": "exercise_scenario.delete"
+  },
+  "exercises POST /v1/runs": {
+    "action": "exercise_run.start"
+  },
+  "exercises POST /v1/runs/{}/expectations/{}": {
+    "action": "exercise_expectation.judge"
+  },
+  "exercises POST /v1/runs/{}/messages": {
+    "action": "exercise_message.send"
+  },
+  "exercises POST /v1/runs/{}/notes": {
+    "action": "exercise_note.write"
+  },
+  "exercises POST /v1/runs/{}/steps/{}": {
+    "action": "exercise_step.update"
+  },
+  "exercises POST /v1/runs/{}/stop": {
+    "action": "exercise_run.stop"
+  },
+  "exercises POST /v1/scenarios": {
+    "action": "exercise_scenario.create"
+  },
+  "exercises PUT /v1/runs/{}/debrief": {
+    "action": "exercise_debrief.write"
+  },
+  "exercises PUT /v1/scenarios/{}": {
+    "action": "exercise_scenario.update"
+  },
   "fdsnws POST /fdsnws/dataselect/1/query": {
     "skip": "none"
   },

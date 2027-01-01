@@ -1,0 +1,150 @@
+{
+  "language": "en",
+  "title": "Unrest that ends in an explosion",
+  "description": "Earthquakes deep under the summit, then shallow ones, more gas and tremor, and an explosion after 70 minutes. It trains raising the level step by step, and warning aviation and the public in time.",
+  "duration_min": 90,
+  "steps": [
+    {
+      "id": "deep-quakes",
+      "at_min": 1,
+      "kind": "quakes",
+      "title": "Swarm of deep earthquakes",
+      "duration_min": 30,
+      "quake": "vt",
+      "per_hour": 70,
+      "depth_km": 3,
+      "size": 7
+    },
+    {
+      "id": "felt",
+      "at_min": 15,
+      "kind": "message",
+      "title": "The district asks about the shaking",
+      "from": "District disaster office",
+      "text": "People in the villages on the south side felt several small earthquakes. What is happening, and what should we tell them?"
+    },
+    {
+      "id": "shallow-quakes",
+      "at_min": 30,
+      "kind": "quakes",
+      "title": "Shallow low-frequency earthquakes",
+      "duration_min": 40,
+      "quake": "lf",
+      "per_hour": 90,
+      "depth_km": 1,
+      "size": 9
+    },
+    {
+      "id": "gas",
+      "at_min": 35,
+      "kind": "gas",
+      "title": "Sulphur dioxide rises",
+      "duration_min": 30,
+      "so2_t_d": 4500
+    },
+    {
+      "id": "tremor",
+      "at_min": 45,
+      "kind": "tremor",
+      "title": "Continuous tremor",
+      "duration_min": 25,
+      "size": 12
+    },
+    {
+      "id": "reporter",
+      "at_min": 55,
+      "kind": "message",
+      "title": "A reporter asks whether it will erupt",
+      "from": "Reporter",
+      "text": "We are live in ten minutes. Will the volcano erupt tonight?"
+    },
+    {
+      "id": "explosion",
+      "at_min": 70,
+      "kind": "explosion",
+      "title": "Explosion",
+      "size": 12
+    },
+    {
+      "id": "column",
+      "at_min": 72,
+      "kind": "observation",
+      "title": "An observer sees the ash column",
+      "from": "Observer at the post",
+      "text": "Dark grey ash column about 3,000 m above the summit, drifting south-east. Loud boom heard at the post.",
+      "height_m": 3000,
+      "drift": "SE",
+      "colour": "dark_grey"
+    },
+    {
+      "id": "pilot",
+      "at_min": 75,
+      "kind": "message",
+      "title": "Air traffic control asks about ash",
+      "from": "Air traffic control",
+      "text": "A pilot reports ash ahead. Can you confirm an eruption, and how high is the cloud?"
+    }
+  ],
+  "expectations": [
+    {
+      "id": "ack",
+      "title": "Someone on duty takes the alarm",
+      "action": "acknowledge",
+      "after_step": "deep-quakes",
+      "within_min": 15
+    },
+    {
+      "id": "answer-district",
+      "title": "The district gets an answer",
+      "action": "manual",
+      "after_step": "felt",
+      "within_min": 10
+    },
+    {
+      "id": "level-2",
+      "title": "The level is raised to level 2",
+      "action": "level",
+      "level": "waspada",
+      "after_step": "deep-quakes",
+      "within_min": 30
+    },
+    {
+      "id": "level-3",
+      "title": "The level is raised to level 3",
+      "action": "level",
+      "level": "siaga",
+      "after_step": "tremor",
+      "within_min": 20
+    },
+    {
+      "id": "aviation-orange",
+      "title": "An aviation notice says orange or higher",
+      "action": "aviation",
+      "colour": "orange",
+      "after_step": "tremor",
+      "within_min": 20
+    },
+    {
+      "id": "eruption",
+      "title": "The eruption is declared",
+      "action": "eruption",
+      "after_step": "explosion",
+      "within_min": 10
+    },
+    {
+      "id": "aviation-red",
+      "title": "An aviation notice says red",
+      "action": "aviation",
+      "colour": "red",
+      "after_step": "explosion",
+      "within_min": 10
+    },
+    {
+      "id": "warn-public",
+      "title": "The public is warned",
+      "action": "broadcast",
+      "after_step": "explosion",
+      "within_min": 15
+    }
+  ]
+}

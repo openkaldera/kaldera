@@ -14,6 +14,9 @@ make console-dev   # only the console, against services already running
 
 Sign in to the demo console as `admin@kaldera.local` with password `dev-admin-password-123`.
 
+`scripts/local/demo.sh exercise` starts the demo as a copy for rehearsing an eruption
+([exercises.md](../duty/exercises.md#locally)).
+
 The analysis services (RSAM, spectral, magnitude, classifier, detector, locator, similarity, moment tensors, amplitude
 source location, forecast, infrasound, deformation, thermal and ash fall) are Python programs. The demo runs them with
 `.state/sci`, which `make sci-python` sets up from `.github/requirements-ci.txt`. To use another Python that has those

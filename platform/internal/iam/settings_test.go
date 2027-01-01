@@ -187,6 +187,13 @@ func TestSettings(t *testing.T) {
 	if code != 200 || pub["observatory"].(map[string]any)["short_name"] != "Sample Observatory" || pub["support"] != nil || pub["notice"] != nil {
 		t.Fatalf("public: %d %v", code, got)
 	}
+	if got["exercise"] != false {
+		t.Errorf("an ordinary copy says it is for exercises: %v", got["exercise"])
+	}
+	t.Setenv("KALDERA_EXERCISE", "true")
+	if _, got = e.do("GET", "/v1/settings/public", "", nil); got["exercise"] != true {
+		t.Errorf("an exercise copy does not say so: %v", got["exercise"])
+	}
 
 	// The audit trail names the fields that changed.
 	evs, err := e.svc.Audit(ctx, 10)

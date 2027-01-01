@@ -26,7 +26,7 @@ while IFS= read -r hit; do
 done < <(grep -rnoIE '(harbor\.local|\$\{HARBOR_HOST\})/[^ "'"'"'`),]*' deploy scripts docs --exclude-dir=local --exclude=check_refs.sh || true)
 
 # Images in what ArgoCD applies.
-for d in deploy/k8s/overlays/office deploy/k8s/overlays/national deploy/openstack/platform deploy/remote-access/headscale \
+for d in deploy/k8s/overlays/office deploy/k8s/overlays/national deploy/k8s/overlays/exercise deploy/openstack/platform deploy/remote-access/headscale \
   deploy/data deploy/rook-ceph deploy/strimzi/overlays/office; do
   while IFS= read -r img; do
     if ! grep -qE "^(harbor\.local/(kaldera|mirror-($re_regs))/|($re_regs)/)" <<<"$img"; then

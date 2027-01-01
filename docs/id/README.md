@@ -1,4 +1,4 @@
-<!-- Translated from ../README.md version 011cd4fa42c7 -->
+<!-- Translated from ../README.md version 9d1b05f1ed9f -->
 
 # Dokumentasi pengembang Kaldera
 
@@ -71,6 +71,7 @@ Mulailah dari [Menjalankan platform secara lokal](getting-started/running.md), l
 | [planner.md](duty/planner.md) | Tugas, rencana survei, dan pemeliharaan. |
 | [broadcast.md](duty/broadcast.md) | Kontak, templat, aturan dua orang, dan pengiriman. |
 | [aviation.md](duty/aviation.md) | Notifikasi VONA: penomoran, aturan dua orang, pengiriman. |
+| [exercises.md](duty/exercises.md) | Melatih penanganan erupsi di salinan platform, dan laporannya. |
 
 ## Prakiraan dan analisis
 

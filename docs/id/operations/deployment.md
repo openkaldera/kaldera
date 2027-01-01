@@ -1,4 +1,4 @@
-<!-- Translated from ../../operations/deployment.md version f949ec07dc86 -->
+<!-- Translated from ../../operations/deployment.md version ce08363446c4 -->
 
 # Pemasangan
 
@@ -22,7 +22,8 @@ ini terisolasi dari jaringan luar (air-gapped): image, chart, dan paket berasal 
 | `deploy/k8s/base/` | Setiap layanan platform (masing-masing satu direktori), namespace, dan kebijakan jaringan |
 | `deploy/k8s/overlays/office/` | Kantor: data lokasi sebagai ConfigMap (`config/`), host Ingress, alamat gateway, kebijakan LAN, rilis yang dijalankannya |
 | `deploy/k8s/overlays/national/` | Wilayah nasional ([federation.md](../architecture/federation.md)) |
-| `deploy/k8s/components/` | Komponen Kustomize yang dapat diaktifkan sebuah overlay: `crisis` menaikkan jumlah minimum replika sebelum terjadi lonjakan, `backup` menyalin data ke penyimpanan kedua ([Pencadangan](backups.md)) |
+| `deploy/k8s/overlays/exercise/` | Salinan untuk latihan, di kluster tersendiri ([exercises.md](../duty/exercises.md#salinannya)) |
+| `deploy/k8s/components/` | Komponen Kustomize yang dapat diaktifkan sebuah overlay: `crisis` menaikkan jumlah minimum replika sebelum terjadi lonjakan, `backup` menyalin data ke penyimpanan kedua ([Pencadangan](backups.md)), `exercise` menjadikan sebuah instalasi salinan untuk latihan |
 | `deploy/k8s/notebooks/` | Namespace `kaldera-notebooks` untuk server notebook milik pengguna: RBAC, kebijakan jaringan, batas |
 | `deploy/notebooks/` | Konfigurasi JupyterHub, image notebook (pengaturan lab, contoh awal), dan proxy platform lokal |
 | `deploy/images/` | Dockerfile: `go.Dockerfile` membangun layanan Go mana pun, ditambah aplikasi Python dan konsol dengan nginx-nya |

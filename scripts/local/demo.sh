@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Run the whole platform locally with live data, for the console and for demos.
 #
-#   scripts/local/demo.sh up      build everything and start it (keeps the database between runs)
-#   scripts/local/demo.sh down    stop every demo process (the Docker stack keeps running; make stack-down stops it)
+#   scripts/local/demo.sh up        build everything and start it (keeps the database between runs)
+#   scripts/local/demo.sh exercise  the same as a copy for exercises (docs/duty/exercises.md): no simulated stations,
+#                                   cameras, gas or rain; the exercises service makes the signals
+#   scripts/local/demo.sh down      stop every demo process (the Docker stack keeps running; make stack-down stops it)
 #
 # Data: a simulated Scream! server publishes 18 seismic streams at 100 Hz; two gateways deliver them through
 # ingest to the archive; FDSN web services and SeedLink serve them; a station agent sends telemetry. A simulated crater
@@ -61,6 +63,9 @@ start() { # start name env... command...
   done
   [[ -z $port ]] || echo "$name=http://127.0.0.1:$port" >>"$D/services"
 }
+
+# What an exercise copy does not have: its signals come from the exercises service.
+simulate() { [[ ${KALDERA_EXERCISE:-} == true ]] || start "$@"; }
 
 demo_feeds() {
   local admin="Authorization: Bearer dev-admin-00000000000000000003"
@@ -199,10 +204,12 @@ remote_access_down() {
 }
 
 up() {
+  local SIMULATE=true
+  [[ ${KALDERA_EXERCISE:-} == true ]] && SIMULATE=false
   down >/dev/null
   mkdir -p "$D/logs" "$BIN"
   : >"$D/services"
-  for n in ingest projector dataapi device registry iam wavearchive fdsnws seedlink qc health events live fleet logs access planner broadcast twin aviation lahar weather obslog alarms gas webhooks assistant; do
+  for n in ingest projector dataapi device registry iam wavearchive fdsnws seedlink qc health events live fleet logs access planner broadcast twin aviation lahar weather obslog alarms gas webhooks exercises assistant; do
     (cd platform && go build -o "$BIN/$n" "./cmd/$n") || exit 1
   done
   for n in agent gateway screamsim camsim; do
@@ -256,11 +263,11 @@ up() {
     QC_FDSNWS_URL=http://localhost:8088 "QC_SERVICE_TOKEN_FILE=$D/qc.token" "$BIN/qc"
   start events EVENTS_ADDR=:8099 "EVENTS_DATABASE_URL=postgres://events:events-dev@localhost:15432/events?sslmode=disable" \
     "$BIN/events"
-  start screamsim "$BIN/screamsim" serve -listen 127.0.0.1:15670 -streams "$CONFIG/sim-streams.json" \
+  simulate screamsim "$BIN/screamsim" serve -listen 127.0.0.1:15670 -streams "$CONFIG/sim-streams.json" \
     -state "$D/sim-state.json" -skip-live 0.01 -signal volcanic -repeaters 3 -inventory deploy/local/config/inventory.json
   sleep 2
-  start gateway-a GATEWAY_TOKEN=dev-gateway-a-00000000000000000a "GATEWAY_DATA_DIR=$D/gw-a" "$BIN/gateway" -config "$CONFIG/gw-dev-a.json"
-  start gateway-b GATEWAY_TOKEN=dev-gateway-b-00000000000000000b "GATEWAY_DATA_DIR=$D/gw-b" "$BIN/gateway" -config "$CONFIG/gw-dev-b.json"
+  simulate gateway-a GATEWAY_TOKEN=dev-gateway-a-00000000000000000a "GATEWAY_DATA_DIR=$D/gw-a" "$BIN/gateway" -config "$CONFIG/gw-dev-a.json"
+  simulate gateway-b GATEWAY_TOKEN=dev-gateway-b-00000000000000000b "GATEWAY_DATA_DIR=$D/gw-b" "$BIN/gateway" -config "$CONFIG/gw-dev-b.json"
   # A simulated GNSS receiver: writes last hour's RINEX file into a directory ST01's agent collects.
   mkdir -p "$D/rinex"
   # Simulated cameras: ST01's agent fetches stills and uploads clips (need ffmpeg); live streams publish to the
@@ -279,8 +286,8 @@ up() {
   else
     echo "live video not started: install MediaMTX (brew install mediamtx)"
   fi
-  start camsim "$BIN/camsim" -listen 127.0.0.1:15680 -label ST01 -clips "$D/clips" -clip-every 5m ${LIVE:+-live "$LIVE/st01"}
-  [[ -n $LIVE ]] && start camsim-alpha "$BIN/camsim" -listen 127.0.0.1:15681 -label ALPHA -live "$LIVE/alpha"
+  simulate camsim "$BIN/camsim" -listen 127.0.0.1:15680 -label ST01 -clips "$D/clips" -clip-every 5m ${LIVE:+-live "$LIVE/st01"}
+  [[ -n $LIVE ]] && simulate camsim-alpha "$BIN/camsim" -listen 127.0.0.1:15681 -label ALPHA -live "$LIVE/alpha"
   # ST01's video: with the relay and ffmpeg, the agent records the simulated camera into a rolling buffer and uploads
   # only requested clips; otherwise it uploads camsim's time-lapse clips as they are written.
   local ST01_REC=() VIDEO_COL=',
@@ -297,7 +304,7 @@ up() {
  {"sid":"FDSN:XX_ST01_CM_Y_I_V","dir":"$D/spool-visible","snapshot":{"url":"http://127.0.0.1:15680/snapshot.jpg","every":30000000000}},
  {"sid":"FDSN:XX_ST01_CM_Y_I_T","dir":"$D/spool-thermal","snapshot":{"url":"http://127.0.0.1:15680/snapshot.jpg?view=thermal","every":60000000000}}$VIDEO_COL]
 EOF
-  start gnss-sim bash -c 'while true; do
+  simulate gnss-sim bash -c 'while true; do
       for h in 1 2 3; do
         t=$(date -u -v-${h}H +%Y%j%H00 2>/dev/null || date -u -d "-$h hour" +%Y%j%H00)
         f="'"$D"'/rinex/ST0100IDN_R_${t}_01H_30S_MO.rnx"
@@ -320,7 +327,7 @@ EOF
   [[ -n $ACCESS_HS ]] && ST01_REMOTE=(AGENT_REMOTE_ACCESS=on AGENT_ACCESS_URL=http://localhost:8108
     AGENT_REMOTE_SSH_ADDR=127.0.0.1:2233 "AGENT_REMOTE_HOST_KEY=$AX/st01-host.pub")
   # ST01 also sends its warnings (and full logs on request) to the logs service, started below.
-  start agent-st01 FLEET_URL=http://localhost:8100 "AGENT_RELEASE_KEYS=$D/release.pub" AGENT_POLL=30s AGENT_SEGMENTS="$D/segments.json" STATION_ID=ST01 DEVICE_TOKEN=dev-device-ST01-0000000000000001 INGEST_URL=http://localhost:8081 \
+  simulate agent-st01 FLEET_URL=http://localhost:8100 "AGENT_RELEASE_KEYS=$D/release.pub" AGENT_POLL=30s AGENT_SEGMENTS="$D/segments.json" STATION_ID=ST01 DEVICE_TOKEN=dev-device-ST01-0000000000000001 INGEST_URL=http://localhost:8081 \
     DEVICE_URL=http://localhost:8084 AGENT_LOGS_URL=http://localhost:8103 "DATA_DIR=$D/st01" "${ST01_REMOTE[@]}" ${ST01_REC[@]+"${ST01_REC[@]}"} "$BIN/agent"
   if [[ -n "${SCI_PYTHON:-}" ]]; then
     start rsam KALDERA_TOKEN=dev-app-rsam-00000000000000005 KALDERA_PRODUCER=rsam KALDERA_FDSN_URL=http://localhost:8088 \
@@ -424,7 +431,7 @@ EOF
   curl -sf -X POST -H "Authorization: Bearer $admin_tok" http://localhost:8091/v1/service-tokens \
     -d '{"kind":"service","subject":"lahar","ttl_hours":720}' | sed -n 's/.*"token":"\([^"]*\)".*/\1/p' >"$D/lahar.token"
   LAHAR_DATABASE_URL=$LAHAR_DB "$BIN/lahar" seed >"$D/logs/lahar-seed.log" 2>&1 || echo "lahar seed failed: $D/logs/lahar-seed.log"
-  start lahar LAHAR_ADDR=:8116 "LAHAR_DATABASE_URL=$LAHAR_DB" LAHAR_SEASON_START_MONTH=11 LAHAR_SIMULATE=true \
+  start lahar LAHAR_ADDR=:8116 "LAHAR_DATABASE_URL=$LAHAR_DB" LAHAR_SEASON_START_MONTH=11 "LAHAR_SIMULATE=$SIMULATE" \
     LAHAR_DATA_URL=http://localhost:8085 "LAHAR_SERVICE_TOKEN_FILE=$D/lahar.token" "$BIN/lahar"
   # Weather: made-up forecasts over the registry's volcanoes and two made-up weather stations, so the demo asks no
   # outside service.
@@ -439,7 +446,7 @@ EOF
   curl -sf -X POST -H "Authorization: Bearer $admin_tok" http://localhost:8091/v1/service-tokens \
     -d '{"kind":"service","subject":"qc","ttl_hours":720}' | sed -n 's/.*"token":"\([^"]*\)".*/\1/p' >"$D/qc.token"
   GAS_DATABASE_URL=$GAS_DB "$BIN/gas" seed >"$D/logs/gas-seed.log" 2>&1 || echo "gas seed failed: $D/logs/gas-seed.log"
-  start gas GAS_ADDR=:8120 "GAS_DATABASE_URL=$GAS_DB" GAS_SIMULATE=true GAS_EVALUATE_EVERY=10s \
+  start gas GAS_ADDR=:8120 "GAS_DATABASE_URL=$GAS_DB" "GAS_SIMULATE=$SIMULATE" GAS_EVALUATE_EVERY=10s \
     GAS_EVENTS_URL=http://localhost:8099 GAS_FDSNWS_URL=http://localhost:8088 GAS_REGISTRY_URL=http://localhost:8082 \
     GAS_DEFORMATION_URL=http://localhost:8113 "GAS_SERVICE_TOKEN_FILE=$D/gas.token" "$BIN/gas"
   # Sample state of health for the 14 days before the stations' first readings, so the twin can forecast (ST04's
@@ -533,7 +540,7 @@ EOF
       -d '{"kind":"service","subject":"infrasound","ttl_hours":720}' | sed -n 's/.*"token":"\([^"]*\)".*/\1/p' >"$D/infrasound.token"
     start infrasound INFRASOUND_ADDR=:8126 \
       "INFRASOUND_DATABASE_URL=postgres://infrasound:infrasound-dev@localhost:15432/infrasound?sslmode=disable" \
-      INFRASOUND_IAM_URL=http://localhost:8091 INFRASOUND_SOURCE=simulation INFRASOUND_SEED=deploy/local/config/infrasound.json \
+      INFRASOUND_IAM_URL=http://localhost:8091 "INFRASOUND_SOURCE=$([[ $SIMULATE == true ]] && echo simulation || echo platform)" INFRASOUND_SEED=deploy/local/config/infrasound.json \
       "KALDERA_TOKEN=$(cat "$D/infrasound.token")" KALDERA_FDSN_URL=http://localhost:8088 \
       KALDERA_EVENTS_URL=http://localhost:8099 KALDERA_DATA_URL=http://localhost:8085 \
       KALDERA_REGISTRY_URL=http://localhost:8082 SHUTDOWN_DRAIN_DELAY=1 "$SCI_PYTHON" services/infrasound/app.py serve
@@ -605,6 +612,15 @@ EOF
   start webhooks WEBHOOKS_ADDR=:8132 "WEBHOOKS_DATABASE_URL=postgres://webhooks:webhooks-dev@localhost:15432/webhooks?sslmode=disable" \
     "WEBHOOKS_SECRETS_KEY_FILE=$D/webhooks-secrets.key" WEBHOOKS_PRIVATE_NETWORKS=127.0.0.0/8 WEBHOOKS_ALARMS_URL=http://localhost:8119 \
     WEBHOOKS_ALARMS_EVERY=5s "WEBHOOKS_TOKEN_FILE=$D/webhooks.token" "$BIN/webhooks"
+  if [[ $SIMULATE == false ]]; then
+    curl -sf -X POST -H "Authorization: Bearer $admin_tok" http://localhost:8091/v1/service-tokens \
+      -d '{"kind":"service","subject":"exercises","ttl_hours":720}' | sed -n 's/.*"token":"\([^"]*\)".*/\1/p' >"$D/exercises.token"
+    start exercises EXERCISES_ADDR=:8133 "EXERCISES_DATABASE_URL=postgres://exercises:exercises-dev@localhost:15432/exercises?sslmode=disable" \
+      EXERCISES_REGISTRY_URL=http://localhost:8082 EXERCISES_INGEST_URL=http://localhost:8081 EXERCISES_FDSNWS_URL=http://localhost:8088 \
+      EXERCISES_ALARMS_URL=http://localhost:8119 EXERCISES_EVENTS_URL=http://localhost:8099 EXERCISES_AVIATION_URL=http://localhost:8117 \
+      EXERCISES_BROADCAST_URL=http://localhost:8114 EXERCISES_OBSLOG_URL=http://localhost:8118 EXERCISES_GAS_URL=http://localhost:8120 \
+      "EXERCISES_TOKEN_FILE=$D/exercises.token" "$BIN/exercises"
+  fi
   # The AI assistant: its own token (service:assistant, issued by IAM) only asks IAM for each turn's delegated token;
   # the tools read with that. Settings are seeded from deploy/local/config/assistant.json with the provider off. To turn
   # a model on, put its key in .state/assistant/provider.key (never committed) and choose the provider in Assistant,
@@ -634,7 +650,7 @@ EOF
     printf "%-12s %s\n" "${u%%:*}" "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${u##*:}/healthz")"
   done
   printf "%-12s %s\n" console "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:5173/)"
-  [[ -n ${LIVE:-} ]] && demo_feeds "$RELAY_PW"
+  [[ -n ${LIVE:-} && $SIMULATE == true ]] && demo_feeds "$RELAY_PW"
   # The demo's people, groups, catalogues and external app (scripts/local/demo-access.py); it fills the research and
   # training catalogues once the detector has posted events, so it keeps running until then.
   start demo-access python3 scripts/local/demo-access.py
@@ -646,6 +662,7 @@ EOF
 
 case "${1:-up}" in
   up) up ;;
+  exercise) export KALDERA_EXERCISE=true && up ;;
   down) down; remote_access_down ;;
-  *) echo "usage: $0 up|down"; exit 2 ;;
+  *) echo "usage: $0 up|exercise|down"; exit 2 ;;
 esac

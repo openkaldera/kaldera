@@ -118,6 +118,8 @@ export const RESOURCE_TYPES: readonly ResourceType[] = [
   { name: "terrain_run", service: "terrain", pattern: "runs/{run}", parents: ["platform"], authz: "", authzId: "" },
   { name: "webhook_endpoint", service: "webhooks", pattern: "endpoints/{endpoint}", parents: ["platform"], authz: "", authzId: "" },
   { name: "webhook_delivery", service: "webhooks", pattern: "deliveries/{delivery}", parents: ["platform"], authz: "", authzId: "" },
+  { name: "exercise_scenario", service: "exercises", pattern: "scenarios/{scenario}", parents: ["platform"], authz: "", authzId: "" },
+  { name: "exercise_run", service: "exercises", pattern: "runs/{run}", parents: ["platform"], authz: "", authzId: "" },
   { name: "asl_calibration", service: "asl", pattern: "calibrations/{calibration}", parents: ["platform"], authz: "", authzId: "" },
   { name: "asl_alarm", service: "asl", pattern: "alarms/{alarm}", parents: ["platform"], authz: "", authzId: "" },
   { name: "forecast_fit", service: "forecast", pattern: "fits/{fit}", parents: ["platform"], authz: "", authzId: "" },

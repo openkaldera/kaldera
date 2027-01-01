@@ -1,0 +1,23 @@
+{
+  "organization": {
+    "id": "org-observatory",
+    "display_name": "Observatory"
+  },
+  "units": [
+    {
+      "id": "unit-observatory",
+      "display_name": "Observatory",
+      "kind": "observatory",
+      "organization_id": "org-observatory",
+      "volcano_ids": []
+    }
+  ],
+  "volcanoes": [],
+  "networks": [],
+  "sites": [],
+  "instruments": [],
+  "sensor_channels": [],
+  "links": [],
+  "assets": [],
+  "gateways": []
+}

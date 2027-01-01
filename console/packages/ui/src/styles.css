@@ -544,3 +544,18 @@ select:not([multiple]):not([size]):hover {
     stroke-dashoffset: var(--link-flow);
   }
 }
+
+/* A page printed from a copy kept for exercises says so, whatever else the page prints. */
+@media print {
+  [data-exercise],
+  [data-exercise] * {
+    visibility: visible;
+  }
+  [data-exercise] {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 100;
+    padding: 2px 8px;
+    font-size: 12px;
+  }
+}

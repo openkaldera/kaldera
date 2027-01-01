@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Camera, CloudOff, LocateFixed, Pencil, RotateCw, Trash2, Wifi, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { inputZone, useDisplayZone } from "@openkaldera/app-sdk";
-import { useMe, usePlatformPermissions, useSession } from "@openkaldera/sdk";
+import { ExerciseBanner, useMe, usePlatformPermissions, useSession } from "@openkaldera/sdk";
 import { Alert, Badge, Button, buttonClass, Card, ConfirmDialog, Loading, Logo, useNow, usePageTitle } from "@openkaldera/ui";
 import { ok, usePosts, useVolcanoes } from "../api/hooks";
 import type { EntryInput, Position } from "../api/schemas";
@@ -39,6 +39,7 @@ export function FieldPage() {
 
   return (
     <div className="min-h-full bg-canvas">
+      <ExerciseBanner />
       <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-surface px-4 py-3">
         <Logo size={28} decorative />
         <h1 className="min-w-0 flex-1 truncate text-base font-semibold text-fg">{t("fieldTitle")}</h1>

@@ -1,0 +1,421 @@
+openapi: 3.1.0
+info:
+  title: kaldera exercises API
+  version: 0.1.0
+  description: |
+    Rehearses a volcanic crisis on a copy of the platform kept for that (KALDERA_EXERCISE=true on every service of the
+    copy). The service refuses to run anywhere else. On such a copy no broadcast, alert or webhook leaves the platform, and
+    every aviation notice is marked EXER.
+
+    Signals. The service makes the signal of every waveform channel of 20 samples a second or more in the stream inventory,
+    in real time: a quiet station by default, and during an exercise the scenario's earthquakes, tremor and explosions, or
+    a stretch of the copy's own archive. The platform detects, locates and alarms on them as it does on real ones.
+
+    Timing. Each sign is timed from its step to the first alarm the platform raised for it, and to the first
+    acknowledgement by a person. Each expectation is timed from its step to the first matching record in the alarms, events,
+    aviation or broadcast service. The controller can overrule both. An acknowledgement proves that someone pressed the
+    button, not that they understood the sign.
+
+    Limits. Ground deformation and camera pictures are not made up: tell the team about them in a message. The data an
+    exercise makes stay in the copy's archive, catalogue and logs.
+
+    Times are RFC 3339. Routes marked x-permission need that permission on the platform.
+servers:
+  - url: https://platform.kaldera.internal
+security:
+  - bearer: []
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: signed token }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string } }
+  responses:
+    BadRequest: { description: "Invalid parameter or body.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Unauthorized: { description: "Missing, invalid or expired token.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Forbidden: { description: "The caller lacks the permission.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    NotFound: { description: "Not found.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Conflict: { description: "Someone else changed it first or its state does not allow this.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  schemas:
+    Error:
+      type: object
+      description: Every refusal, as RFC 9457 Problem Details. docs/operations/errors.md lists the codes, why each happens and what to do.
+      required: [type, title, status, detail, code, request_id]
+      properties:
+        type: { type: string, format: uri, description: "The kind of error as a URI: https://openkaldera.org/errors/ and the code." }
+        title: { type: string, description: "The kind of error in a few words." }
+        status: { type: integer, description: "The response's HTTP status." }
+        detail: { type: string, description: "What is wrong, for people." }
+        code: { type: string, description: "The kind of error, always with the same status.", example: invalid_field }
+        request_id: { type: string, description: "The request in the logs; also in X-Request-Id." }
+        field: { type: string, description: "The field or parameter at fault, when it is one." }
+        details: { type: object, description: "More facts for a program, for some codes.", additionalProperties: true }
+    Status:
+      type: object
+      required: [feed, sources, running, standing_alarms]
+      properties:
+        feed:
+          type: object
+          required: [streams, sent_to, error]
+          properties:
+            streams: { type: integer }
+            sent_to: { type: [string, "null"], format: date-time }
+            error: { type: string }
+        sources:
+          type: array
+          items:
+            type: object
+            required: [id, configured, error, at]
+            properties:
+              id: { type: string, enum: [registry, ingest, fdsnws, alarms, events, aviation, broadcast, obslog, gas] }
+              configured: { type: boolean }
+              error: { type: string, description: Empty when it answered last time }
+              at: { type: [string, "null"], format: date-time }
+        running: { type: [string, "null"], description: The id of the exercise that is running }
+        standing_alarms: { type: array, items: { type: string }, description: "While none runs: the titles of alarms about a volcano that still stand. A new sign like one of them raises no new alarm." }
+    Step:
+      type: object
+      description: Something that happens in a scenario. Only the fields of its kind count.
+      required: [id, at_min, kind, title]
+      properties:
+        id: { type: string, maxLength: 40, pattern: "^[a-z0-9][a-z0-9-]*$" }
+        at_min: { type: number, minimum: 0, description: Minutes after the start }
+        kind: { type: string, enum: [quakes, tremor, explosion, gas, observation, message], description: "quakes, tremor and explosion are in the stations' signals; gas is scans of the volcano's instruments; an observation goes to the observation log and, with a height, to the aviation sightings; a message reaches the team on the exercise's page" }
+        title: { type: string, maxLength: 160 }
+        duration_min: { type: number, minimum: 1, maximum: 1440, description: "quakes, tremor, gas" }
+        quake: { type: string, enum: ["", vt, mp, lf, rockfall] }
+        per_hour: { type: number, minimum: 1, maximum: 360, description: quakes }
+        depth_km: { type: number, minimum: 0, maximum: 15, description: quakes }
+        size: { type: number, minimum: 1, maximum: 20, description: "quakes (the largest), tremor, explosion" }
+        so2_t_d: { type: number, minimum: 0, maximum: 100000, description: "gas: the flux it rises to, tonnes a day" }
+        height_m: { type: number, minimum: 0, maximum: 20000, description: "observation: the cloud's height above the summit; 0 for none" }
+        drift: { type: string, enum: ["", N, NE, E, SE, S, SW, W, NW, vertical], description: observation }
+        colour: { type: string, enum: ["", white, grey, dark_grey, black], description: observation }
+        from: { type: string, maxLength: 120, description: "observation, message" }
+        text: { type: string, maxLength: 2000, description: "observation, message" }
+    Expectation:
+      type: object
+      required: [id, title, action, within_min]
+      properties:
+        id: { type: string, maxLength: 40 }
+        title: { type: string, maxLength: 200 }
+        action: { type: string, enum: [acknowledge, level, assessment, eruption, aviation, broadcast, manual], description: "What counts: an alarm acknowledged, an assessment published that sets a level, any assessment published, an eruption declared, an aviation notice sent, a broadcast sent; the controller judges manual" }
+        after_step: { type: string, description: The time counts from this step; empty for the start }
+        within_min: { type: number, minimum: 1, maximum: 1440 }
+        level: { type: string, enum: ["", normal, waspada, siaga, awas], description: "For level: at least this one" }
+        colour: { type: string, enum: ["", green, yellow, orange, red], description: "For aviation: at least this one; empty for any" }
+        avoid: { type: boolean, description: It should not be done within the time }
+    ScenarioInput:
+      type: object
+      required: [title, language, duration_min, steps]
+      properties:
+        version: { type: integer, description: "For a change: the version it is made to" }
+        title: { type: string, maxLength: 120 }
+        description: { type: string, maxLength: 4000 }
+        language: { type: string, enum: [en, id] }
+        duration_min: { type: number, minimum: 1, maximum: 1440 }
+        replay_from: { type: [string, "null"], format: date-time, description: "Play this copy's archive from this time instead of quiet stations. The steps' signals are added to it" }
+        steps: { type: array, maxItems: 60, items: { $ref: "#/components/schemas/Step" } }
+        expectations: { type: array, maxItems: 30, items: { $ref: "#/components/schemas/Expectation" } }
+    Scenario:
+      type: object
+      required: [name, id, title, description, language, built_in, duration_min, replay_from, steps, expectations, version, updated_at, updated_by]
+      properties:
+        name: { type: string }
+        id: { type: string }
+        title: { type: string }
+        description: { type: string }
+        language: { type: string, enum: [en, id] }
+        built_in: { type: boolean, description: It comes with the platform and cannot be changed; copy it instead }
+        duration_min: { type: number }
+        replay_from: { type: [string, "null"], format: date-time }
+        steps: { type: array, items: { $ref: "#/components/schemas/Step" } }
+        expectations: { type: array, items: { $ref: "#/components/schemas/Expectation" } }
+        version: { type: integer }
+        updated_at: { type: string, format: date-time }
+        updated_by: { type: string }
+    StepState:
+      type: object
+      required: [id, status, at, error, detected_at, alarm_id, alarm_title, noticed_at, noticed_by, marked_by, sent]
+      properties:
+        id: { type: string }
+        status: { type: string, enum: [waiting, running, done, failed, skipped] }
+        at: { type: [string, "null"], format: date-time }
+        error: { type: string, description: What did not reach a service }
+        detected_at: { type: [string, "null"], format: date-time, description: The first alarm the platform raised for it }
+        alarm_id: { type: string }
+        alarm_title: { type: string }
+        noticed_at: { type: [string, "null"], format: date-time, description: "When a person acknowledged such an alarm, or when the controller says it was noticed" }
+        noticed_by: { type: string }
+        marked_by: { type: string, description: The controller who said when it was noticed }
+        sent: { type: integer, description: Readings of a gas step sent so far }
+    ExpectationState:
+      type: object
+      required: [id, status, from, due, at, by, what, note, marked_by]
+      properties:
+        id: { type: string }
+        status: { type: string, enum: [waiting, done, late, missed, not_needed], description: "For one to avoid, missed means it was done" }
+        from: { type: [string, "null"], format: date-time }
+        due: { type: [string, "null"], format: date-time }
+        at: { type: [string, "null"], format: date-time }
+        by: { type: string }
+        what: { type: string, description: "The alarm, level, notice or broadcast that counted" }
+        note: { type: string }
+        marked_by: { type: string, description: The controller who judged it by hand }
+    Run:
+      type: object
+      required: [name, id, title, status, volcano, scenario, started_at, started_by, ends_at, ended_at, ended_by, steps, expectations, messages, notes, debrief, problems]
+      properties:
+        name: { type: string }
+        id: { type: string }
+        title: { type: string }
+        status: { type: string, enum: [running, ended] }
+        volcano:
+          type: object
+          required: [id, display_name, lat, lon, elevation_m]
+          properties:
+            id: { type: string }
+            display_name: { type: string }
+            lat: { type: number }
+            lon: { type: number }
+            elevation_m: { type: number }
+        scenario:
+          description: As it was at the start; null while it runs for a caller who does not control it
+          oneOf: [{ $ref: "#/components/schemas/Scenario" }, { type: "null" }]
+        started_at: { type: string, format: date-time }
+        started_by: { type: string }
+        ends_at: { type: string, format: date-time }
+        ended_at: { type: [string, "null"], format: date-time }
+        ended_by: { type: string, description: Empty when its time was up }
+        steps: { type: array, items: { $ref: "#/components/schemas/StepState" } }
+        expectations: { type: array, items: { $ref: "#/components/schemas/ExpectationState" } }
+        messages:
+          type: array
+          items:
+            type: object
+            required: [id, at, from, text, step_id, sent_by]
+            properties:
+              id: { type: string }
+              at: { type: string, format: date-time }
+              from: { type: string }
+              text: { type: string }
+              step_id: { type: string }
+              sent_by: { type: string, description: "The controller, for a message that is not in the scenario" }
+        notes:
+          type: array
+          items:
+            type: object
+            required: [id, at, by, text]
+            properties:
+              id: { type: string }
+              at: { type: string, format: date-time }
+              by: { type: string }
+              text: { type: string }
+        debrief:
+          type: object
+          required: [went_well, improve, by, at]
+          properties:
+            went_well: { type: string }
+            improve: { type: string }
+            by: { type: string }
+            at: { type: [string, "null"], format: date-time }
+        problems: { type: array, items: { type: string }, description: What could not be read to judge the exercise }
+paths:
+  /v1/status:
+    get:
+      operationId: getStatus
+      x-permission: exercises.runs.read
+      summary: The stations' signals, the services this one talks to, and the exercise that is running
+      responses:
+        "200": { description: The status., content: { application/json: { schema: { $ref: "#/components/schemas/Status" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /v1/scenarios:
+    get:
+      operationId: listScenarios
+      x-permission: exercises.scenarios.read
+      summary: The scenarios that come with the platform, and the team's own
+      responses:
+        "200": { description: The scenarios., content: { application/json: { schema: { type: object, required: [scenarios], properties: { scenarios: { type: array, items: { $ref: "#/components/schemas/Scenario" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      operationId: createScenario
+      x-audit-action: exercise_scenario.create
+      x-permission: exercises.scenarios.update
+      summary: Write a scenario
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ScenarioInput" } } } }
+      responses:
+        "201": { description: The scenario., content: { application/json: { schema: { $ref: "#/components/schemas/Scenario" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /v1/scenarios/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      operationId: getScenario
+      x-permission: exercises.scenarios.read
+      summary: One scenario
+      responses:
+        "200": { description: The scenario., content: { application/json: { schema: { $ref: "#/components/schemas/Scenario" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      operationId: updateScenario
+      x-audit-action: exercise_scenario.update
+      x-permission: exercises.scenarios.update
+      summary: Change a scenario of the team's own
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ScenarioInput" } } } }
+      responses:
+        "200": { description: The scenario., content: { application/json: { schema: { $ref: "#/components/schemas/Scenario" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      operationId: deleteScenario
+      x-audit-action: exercise_scenario.delete
+      x-permission: exercises.scenarios.update
+      summary: Delete a scenario of the team's own
+      responses:
+        "204": { description: Deleted. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /v1/runs:
+    get:
+      operationId: listRuns
+      x-permission: exercises.runs.read
+      summary: The last 200 exercises, newest first
+      responses:
+        "200": { description: The exercises., content: { application/json: { schema: { type: object, required: [runs], properties: { runs: { type: array, items: { $ref: "#/components/schemas/Run" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      operationId: startRun
+      x-audit-action: exercise_run.start
+      x-permission: exercises.runs.control
+      summary: Start an exercise
+      description: One exercise runs at a time.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [title, scenario_id, volcano], properties: { title: { type: string, maxLength: 160, description: "What everyone sees, so it should not give the scenario away" }, scenario_id: { type: string }, volcano: { type: string } } } } } }
+      responses:
+        "201": { description: The run., content: { application/json: { schema: { $ref: "#/components/schemas/Run" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /v1/runs/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      operationId: getRun
+      x-permission: exercises.runs.read
+      summary: One exercise
+      description: While it runs, a caller without exercises.runs.control gets no scenario, steps or expectations.
+      responses:
+        "200": { description: The run., content: { application/json: { schema: { $ref: "#/components/schemas/Run" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      operationId: deleteRun
+      x-audit-action: exercise_run.delete
+      x-permission: exercises.runs.control
+      summary: Delete an ended exercise and its report
+      description: The made-up data the exercise left in other services stay.
+      responses:
+        "204": { description: Deleted. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /v1/runs/{id}/stop:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: stopRun
+      x-audit-action: exercise_run.stop
+      x-permission: exercises.runs.control
+      summary: End the running exercise now
+      responses:
+        "200": { description: The run., content: { application/json: { schema: { $ref: "#/components/schemas/Run" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /v1/runs/{id}/messages:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: sendMessage
+      x-audit-action: exercise_message.send
+      x-permission: exercises.runs.control
+      summary: Send the team a message that is not in the scenario
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [from, text], properties: { from: { type: string, maxLength: 120 }, text: { type: string, maxLength: 2000 } } } } } }
+      responses:
+        "200": { description: The run., content: { application/json: { schema: { $ref: "#/components/schemas/Run" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /v1/runs/{id}/notes:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: writeNote
+      x-audit-action: exercise_note.write
+      x-permission: exercises.runs.note
+      summary: Write a note for the debrief
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [text], properties: { text: { type: string, maxLength: 2000 } } } } } }
+      responses:
+        "200": { description: The run., content: { application/json: { schema: { $ref: "#/components/schemas/Run" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /v1/runs/{id}/steps/{step}:
+    parameters: [{ $ref: "#/components/parameters/Id" }, { name: step, in: path, required: true, schema: { type: string } }]
+    post:
+      operationId: changeStep
+      x-audit-action: exercise_step.update
+      x-permission: exercises.runs.control
+      summary: Begin a waiting step now, leave it out, or say when the team noticed it
+      description: clear takes back what noticed said, and the alarm's acknowledgement counts again.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [action], properties: { action: { type: string, enum: [start, skip, noticed, clear] }, at: { type: string, format: date-time, description: "For noticed; now by default" }, by: { type: string, maxLength: 200, description: "For noticed: who" } } } } } }
+      responses:
+        "200": { description: The run., content: { application/json: { schema: { $ref: "#/components/schemas/Run" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /v1/runs/{id}/expectations/{expectation}:
+    parameters: [{ $ref: "#/components/parameters/Id" }, { name: expectation, in: path, required: true, schema: { type: string } }]
+    post:
+      operationId: judgeExpectation
+      x-audit-action: exercise_expectation.judge
+      x-permission: exercises.runs.control
+      summary: Judge an expectation by hand
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [status], properties: { status: { type: string, enum: ["", done, missed, not_needed], description: "Empty gives it back to the automatic judging" }, at: { type: string, format: date-time, description: "For done; now by default. After the due time it counts as late" }, by: { type: string, maxLength: 200 }, note: { type: string, maxLength: 1000 } } } } } }
+      responses:
+        "200": { description: The run., content: { application/json: { schema: { $ref: "#/components/schemas/Run" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /v1/runs/{id}/debrief:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    put:
+      operationId: writeDebrief
+      x-audit-action: exercise_debrief.write
+      x-permission: exercises.runs.control
+      summary: Write what the team learned
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { went_well: { type: string, maxLength: 8000 }, improve: { type: string, maxLength: 8000 } } } } } }
+      responses:
+        "200": { description: The run., content: { application/json: { schema: { $ref: "#/components/schemas/Run" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }

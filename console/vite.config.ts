@@ -46,6 +46,7 @@ const services: Record<string, string> = {
   "/api/momenttensor": "http://localhost:8127",
   "/api/ashfall": "http://localhost:8130",
   "/api/terrain": "http://localhost:8131",
+  "/api/exercises": "http://localhost:8133",
   "/api/webhooks": "http://localhost:8132",
   "/api/weather": "http://localhost:8129",
   "/api/assistant": "http://localhost:8128",

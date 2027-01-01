@@ -34,6 +34,7 @@
     "@openkaldera/app-developer": "0.1.0",
     "@openkaldera/app-eruption": "0.1.0",
     "@openkaldera/app-event-streams": "0.1.0",
+    "@openkaldera/app-exercises": "0.1.0",
     "@openkaldera/app-gas": "0.1.0",
     "@openkaldera/app-thermal": "0.1.0",
     "@openkaldera/app-infrasound": "0.1.0",

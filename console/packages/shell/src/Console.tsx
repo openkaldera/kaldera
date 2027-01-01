@@ -16,7 +16,7 @@ import {
   type ShellContextValue,
   type TokenProvider,
 } from "@openkaldera/app-sdk";
-import { createQueryClient, SessionProvider, useSession } from "@openkaldera/sdk";
+import { createQueryClient, SessionProvider, useExercise, useSession } from "@openkaldera/sdk";
 import { EmptyState, Spinner } from "@openkaldera/ui";
 import { format, useLocale, useT } from "@openkaldera/i18n";
 import { AppBoundary } from "./AppBoundary";
@@ -82,7 +82,9 @@ export function ConsoleApp({ config }: { config: ConsoleConfig }) {
   }, [store]);
   // Names and descriptions come from each app's catalog, so the registry is rebuilt when the language changes.
   const locale = useLocale();
-  const registry = useMemo(() => new AppRegistry(config.apps, externals), [config.apps, externals, locale]);
+  const exercise = useExercise();
+  const apps = useMemo(() => config.apps.filter((a) => exercise || !a.exercise), [config.apps, exercise]);
+  const registry = useMemo(() => new AppRegistry(apps, externals), [apps, externals, locale]);
   const tokenProvider = config.tokenProvider ?? iamTokenExchange;
 
   const installFromUrl = useCallback(
@@ -141,7 +143,7 @@ export function ConsoleApp({ config }: { config: ConsoleConfig }) {
         ) : null,
       )}
       <Route path="/cli" element={<CommandLineSignIn />} />
-      <Route element={<RequireSession background={builtins} />}>
+      <Route element={<RequireSession />}>
         <Route
           element={
             <Frame
@@ -153,6 +155,7 @@ export function ConsoleApp({ config }: { config: ConsoleConfig }) {
               installFromUrl={installFromUrl}
               uninstall={uninstall}
               support={config.support}
+              background={<Background apps={builtins} />}
             />
           }
         >
@@ -174,13 +177,14 @@ export function ConsoleApp({ config }: { config: ConsoleConfig }) {
   );
 }
 
-function RequireSession({ background }: { background: Builtin[] }) {
-  const { token } = useSession();
-  if (!token) return <Navigate to="/sign-in" replace />;
+function RequireSession() {
+  return useSession().token ? <Outlet /> : <Navigate to="/sign-in" replace />;
+}
+
+function Background({ apps }: { apps: Builtin[] }) {
   return (
     <>
-      <Outlet />
-      {background.map(({ def }) => def.background && (
+      {apps.map(({ def }) => def.background && (
         <Quietly key={def.id}>
           <Suspense fallback={null}>
             <def.background />

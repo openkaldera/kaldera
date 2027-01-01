@@ -19,6 +19,7 @@ images:
   - { name: detector, digest: "", inputs: "", built_in: "0.1.0", carried: false }
   - { name: device, digest: "", inputs: "", built_in: "0.1.0", carried: false }
   - { name: events, digest: "", inputs: "", built_in: "0.1.0", carried: false }
+  - { name: exercises, digest: "", inputs: "", built_in: "0.1.0", carried: false }
   - { name: fdsnws, digest: "", inputs: "", built_in: "0.1.0", carried: false }
   - { name: federate, digest: "", inputs: "", built_in: "0.1.0", carried: false }
   - { name: fleet, digest: "", inputs: "", built_in: "0.1.0", carried: false }

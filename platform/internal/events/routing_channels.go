@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/smtp"
@@ -17,6 +18,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/openkaldera/kaldera/platform/internal/server"
 )
 
 // TelegramAPI is the Bot API base; tests point it at a fake.
@@ -72,6 +75,10 @@ func postJSON(ctx context.Context, url string, body any) error {
 }
 
 func (c Channel) Send(ctx context.Context, n Notification) error {
+	if server.Exercise() {
+		slog.Info("events: an alert was not sent: this is an exercise copy", "channel", c.Kind)
+		return nil
+	}
 	switch c.Kind {
 	case "telegram":
 		token, err := readSecret(c.Secret)

@@ -45,13 +45,13 @@ const config: ConsoleConfig = {
   ],
 };
 
-function mount(path: string) {
+function mount(path: string, cfg = config) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
       <SessionProvider>
         <MemoryRouter initialEntries={[path]}>
-          <ConsoleApp config={config} />
+          <ConsoleApp config={cfg} />
         </MemoryRouter>
       </SessionProvider>
     </QueryClientProvider>,
@@ -78,6 +78,38 @@ describe("ConsoleApp", () => {
     unmount();
     mount("/broken");
     expect((await screen.findByRole("link", { name: "Open without signing in" })).getAttribute("href")).toBe("/broken/field");
+  });
+
+  it("says on every page of an exercise copy that it is one, and shows the exercises app only there", async () => {
+    const practice = defineApp({ id: "practice", messages: msgs("Practice app", "x"), category: "applications", layer: "applications", version: "1.0.0", exercise: true, routes: [{ path: "", element: <h1>Practice home</h1> }] });
+    const answer = (exercise: boolean) =>
+      vi.stubGlobal("fetch", vi.fn(async (url: string) => (url.includes("/settings/public") ? new Response(JSON.stringify({ settings: {}, version: 1, exercise }), { headers: { "Content-Type": "application/json" } }) : new Response("unavailable", { status: 503 }))));
+    const open = (path: string) => mount(path, { ...config, apps: [...config.apps, practice] });
+
+    answer(false);
+    const ordinary = open("/practice");
+    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();
+    expect(screen.queryByRole("note")).toBeNull();
+    ordinary.unmount();
+
+    answer(true);
+    for (const [path, heading] of [["/practice", "Practice home"], ["/good?wall=1", "Good app home"]] as const) {
+      const { unmount } = open(path);
+      expect(await screen.findByRole("heading", { name: heading })).toBeTruthy();
+      expect(screen.getByRole("note").textContent).toContain("EXERCISE");
+      unmount();
+    }
+    sessionStorage.clear();
+    const signIn = open("/sign-in");
+    expect((await screen.findByRole("note")).textContent).toContain("Nothing here is real");
+    signIn.unmount();
+
+    // Without a connection, the last answer still holds.
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("unavailable", { status: 503 })));
+    setToken("test-token");
+    open("/good");
+    expect(await screen.findByRole("note")).toBeTruthy();
+    localStorage.removeItem("kal.exercise");
   });
 
   it("shows only the page in wall-display mode (?wall=1), with one link back", async () => {

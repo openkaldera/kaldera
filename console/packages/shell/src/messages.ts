@@ -2,6 +2,7 @@ import { defineMessages } from "@openkaldera/i18n";
 
 export const shellMessages = defineMessages("shell", {
   en: {
+    exerciseTitle: "EXERCISE",
     paletteEmptyHint: "Try an app name, a station code such as ST01, or a page.",
     exitWall: "Leave wall display",
     // Console frame
@@ -144,6 +145,7 @@ export const shellMessages = defineMessages("shell", {
     reloadApp: "Reload app",
   },
   id: {
+    exerciseTitle: "LATIHAN",
     paletteEmptyHint: "Coba nama aplikasi, kode stasiun seperti ST01, atau halaman.",
     exitWall: "Keluar dari tampilan dinding",
     consoleHome: "Beranda konsol",

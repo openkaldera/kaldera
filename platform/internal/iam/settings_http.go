@@ -6,6 +6,8 @@ import (
 	"net/http"
 
 	"github.com/openkaldera/kaldera/platform/internal/apierr"
+
+	"github.com/openkaldera/kaldera/platform/internal/server"
 )
 
 // GET /v1/settings/public: names and defaults for the sign-in page; no token needed, nothing personal in it.
@@ -17,7 +19,7 @@ func (s *Service) publicSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "no-cache")
-	writeJSON(w, http.StatusOK, map[string]any{"settings": v.Settings.Public(), "version": v.Version})
+	writeJSON(w, http.StatusOK, map[string]any{"settings": v.Settings.Public(), "version": v.Version, "exercise": server.Exercise()})
 }
 
 // GET /v1/settings: the whole document, for any signed-in caller.

@@ -1,4 +1,4 @@
-<!-- Translated from ../../getting-started/running.md version 1c3c3ab08a6f -->
+<!-- Translated from ../../getting-started/running.md version 98803727520b -->
 
 # Menjalankan platform secara lokal
 
@@ -15,6 +15,9 @@ make console-dev   # hanya konsol, dengan layanan yang sudah berjalan
 ```
 
 Masuk ke konsol demo sebagai `admin@kaldera.local` dengan kata sandi `dev-admin-password-123`.
+
+`scripts/local/demo.sh exercise` menjalankan demo sebagai salinan untuk melatih penanganan erupsi
+([exercises.md](../duty/exercises.md#secara-lokal)).
 
 Layanan analisis (RSAM, spektral, magnitudo, pengklasifikasi, detektor, penentu lokasi, kemiripan, tensor momen, lokasi
 sumber dari amplitudo, prakiraan, infrasonik, deformasi, termal, dan hujan abu) adalah program Python. Demo menjalankannya dengan

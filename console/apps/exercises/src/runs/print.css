@@ -1,0 +1,40 @@
+/* Only the report and the exercise banner; the page's frame neither clips nor scrolls it. */
+@page exercise {
+  margin: 12mm 12mm 18mm;
+  @bottom-center {
+    content: "EXERCISE · LATIHAN";
+    font: bold 9pt sans-serif;
+  }
+}
+
+@media print {
+  body:has(#exercise-report) *:not(:has(#exercise-report), #exercise-report, #exercise-report *, [data-exercise], [data-exercise] *) {
+    display: none;
+  }
+  body:has(#exercise-report),
+  body:has(#exercise-report) *:has(#exercise-report) {
+    display: block;
+    position: static;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    background: none;
+  }
+  body:has(#exercise-report) {
+    page: exercise;
+  }
+  body:has(#exercise-report) [data-exercise] {
+    position: static;
+    margin-bottom: 6mm;
+  }
+  #exercise-report .no-print,
+  #exercise-report [data-figure-actions] {
+    display: none;
+  }
+  #exercise-report tr {
+    break-inside: avoid;
+  }
+}

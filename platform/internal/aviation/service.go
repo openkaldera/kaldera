@@ -19,7 +19,9 @@ type Service struct {
 	Authz *authz.Authorizer
 	// Broadcast sends the email. Nil: email deliveries fail with broadcast_unavailable and can be retried.
 	Broadcast Broadcast
-	Now       func() time.Time
+	// Exercise marks every notice as an exercise, on a copy of the platform kept for rehearsals.
+	Exercise bool
+	Now      func() time.Time
 
 	routes []Route
 }

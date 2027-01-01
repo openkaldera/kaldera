@@ -335,6 +335,13 @@ permissions:
   webhooks.endpoints.update: { type: platform, relation: admin, routes: ["POST /v1/endpoints", "PATCH /v1/endpoints/{id}", "DELETE /v1/endpoints/{id}", "POST /v1/endpoints/{id}/rotate-secret"] }
   webhooks.deliveries.send: { type: platform, relation: admin, routes: ["POST /v1/endpoints/{id}/ping", "POST /v1/deliveries/{id}/redeliver"] }
 
+  # Exercises, on a copy of the platform kept for them
+  exercises.runs.read: { type: platform, relation: viewer, routes: ["GET /v1/status", "GET /v1/runs", "GET /v1/runs/{id}"] }
+  exercises.runs.note: { type: platform, relation: contributor, routes: ["POST /v1/runs/{id}/notes"] }
+  exercises.runs.control: { type: platform, relation: reviewer, delegable: false, routes: ["GET /v1/runs", "GET /v1/runs/{id}", "POST /v1/runs", "DELETE /v1/runs/{id}", "POST /v1/runs/{id}/stop", "POST /v1/runs/{id}/messages", "POST /v1/runs/{id}/steps/{step}", "POST /v1/runs/{id}/expectations/{expectation}", "PUT /v1/runs/{id}/debrief"] }
+  exercises.scenarios.read: { type: platform, relation: reviewer, routes: ["GET /v1/scenarios", "GET /v1/scenarios/{id}"] }
+  exercises.scenarios.update: { type: platform, relation: reviewer, routes: ["POST /v1/scenarios", "PUT /v1/scenarios/{id}", "DELETE /v1/scenarios/{id}"] }
+
   # ASL
   asl.sources.read: { type: platform, relation: viewer, routes: ["GET /v1/volcanoes", "GET /v1/volcanoes/{id}/grid", "GET /v1/summary", "GET /v1/locations", "GET /v1/surface", "GET /v1/dr", "GET /v1/calibrations", "GET /v1/calibrations/{id}", "GET /v1/alarms"] }
   asl.calibrations.run: { type: platform, relation: reviewer, routes: ["POST /v1/calibrations", "POST /v1/calibrations/{id}/review"] }
