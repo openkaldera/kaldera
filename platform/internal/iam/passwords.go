@@ -64,7 +64,10 @@ func (s *Service) endAllSessions(ctx context.Context, tx pgx.Tx, user int64, kee
 	if err != nil {
 		return 0, err
 	}
-	_, err = tx.Exec(ctx, `DELETE FROM mfa_tickets WHERE user_id = $1`, user)
+	if _, err = tx.Exec(ctx, `DELETE FROM mfa_tickets WHERE user_id = $1`, user); err != nil {
+		return 0, err
+	}
+	_, err = tx.Exec(ctx, `DELETE FROM mfa_challenges WHERE user_id = $1 AND purpose = $2`, user, challengeCLI)
 	return tag.RowsAffected(), err
 }
 

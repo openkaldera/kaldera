@@ -146,6 +146,7 @@ export const PERMISSION_INFO: Readonly<Record<string, PermissionInfo>> = {
   "iam.bindings.list": { type: "*", relation: "viewer", delegable: false },
   "iam.bindings.set": { type: "*", relation: "owner", delegable: false },
   "iam.checks.other": { type: "platform", relation: "owner", delegable: false },
+  "iam.cliSessions.create": { authenticated: true, delegable: false },
   "iam.groups.create": { type: "platform", relation: "owner", delegable: false },
   "iam.groups.delete": { type: "group", relation: "owner", delegable: false },
   "iam.groups.get": { type: "group", relation: "viewer", delegable: false },

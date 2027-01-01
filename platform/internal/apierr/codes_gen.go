@@ -135,6 +135,8 @@ var (
 	IamAppRefused = Code{"iam.app_refused", "App refused", 403, false}
 	// IamChallengeExpired: The confirmation took too long, so its challenge no longer counts.
 	IamChallengeExpired = Code{"iam.challenge_expired", "Challenge expired", 410, false}
+	// IamCLICodeInvalid: The code from the console is wrong, was used already or has expired, or the sign-in that gave it has ended.
+	IamCLICodeInvalid = Code{"iam.cli_code_invalid", "CLI code invalid", 410, false}
 	// IamMFAExists: The account already has this second factor.
 	IamMFAExists = Code{"iam.mfa_exists", "MFA exists", 409, false}
 	// IamMFAInvalid: The code or passkey was not accepted.
@@ -323,6 +325,7 @@ var All = []Code{
 	IamAccountInactive,
 	IamAppRefused,
 	IamChallengeExpired,
+	IamCLICodeInvalid,
 	IamMFAExists,
 	IamMFAInvalid,
 	IamMFALastFactor,

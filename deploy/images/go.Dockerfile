@@ -25,6 +25,7 @@ COPY contracts/go contracts/go
 COPY shared shared
 COPY platform platform
 COPY edge edge
+COPY cli/go.mod cli/
 RUN test -n "${MODULE}" -a -n "${CMD}" || (echo "MODULE and CMD are required" && exit 1)
 RUN --mount=type=cache,target=/root/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     cd "${MODULE}" && GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" go build -o /out/app \

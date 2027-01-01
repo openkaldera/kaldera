@@ -166,6 +166,7 @@ a 5xx is only there: a reply never holds it.
 | `iam.account_inactive` | 403 | The account is disabled or has expired. | Ask an administrator to enable or extend it. |
 | `iam.app_refused` | 403 | The person may not use the app the token is for, or the app is turned off. | Ask an administrator for access to the app. |
 | `iam.challenge_expired` | 410 | The confirmation took too long, so its challenge no longer counts. | Start the confirmation again. |
+| `iam.cli_code_invalid` | 410 | The code from the console is wrong, was used already or has expired, or the sign-in that gave it has ended. | Run kaldera login again. |
 | `iam.mfa_exists` | 409 | The account already has this second factor. | Use the one it has, or remove it first. |
 | `iam.mfa_invalid` | 401 | The code or passkey was not accepted. | Enter the code the authenticator app shows now, and check that the device's clock is right. |
 | `iam.mfa_last_factor` | 409 | This is the account's only second factor, and the account needs one. | Add another factor first, then remove this one. |

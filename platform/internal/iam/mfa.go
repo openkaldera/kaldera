@@ -314,7 +314,7 @@ func (s *Service) passwordSession(ctx context.Context, a account, from signInFro
 		return SignInResult{}, err
 	}
 	defer tx.Rollback(ctx)
-	id, err := s.createSession(ctx, tx, a, "password", from)
+	id, err := s.createSession(ctx, tx, a, "password", from, now.Add(UserTokenTTL))
 	if err != nil {
 		return SignInResult{}, err
 	}
@@ -558,7 +558,7 @@ func (s *Service) VerifySignIn(ctx context.Context, ticketValue string, p MFAPro
 		if _, err := tx.Exec(ctx, `DELETE FROM mfa_tickets WHERE id_hash = $1`, tokenHash(t.value)); err != nil {
 			return "", err
 		}
-		return s.createSession(ctx, tx, t.a, p.Method, from)
+		return s.createSession(ctx, tx, t.a, p.Method, from, now.Add(UserTokenTTL))
 	}, now.Add(UserTokenTTL))
 	if errors.Is(err, ErrMFAInvalid) {
 		s.ticketFailed(ctx, t.value)

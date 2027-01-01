@@ -104,6 +104,7 @@ Start with [Running the platform locally](getting-started/running.md), then
 
 | Guide | For |
 |---|---|
+| [command-line.md](operations/command-line.md) | The `kaldera` program: signing in, its commands, any API operation, scripts. |
 | [deployment.md](operations/deployment.md) | Installing an office cluster: operators, sync waves, Kafka, site data, OpenStack. |
 | [releases.md](operations/releases.md) | Versions, what a release holds, signing, the air gap, upgrades and rollback. |
 | [secrets.md](operations/secrets.md) | OpenBao and External Secrets, OpenFGA in the cluster, token signing keys. |

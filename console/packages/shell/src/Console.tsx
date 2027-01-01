@@ -18,6 +18,7 @@ import {
 import { createQueryClient, SessionProvider, useSession } from "@openkaldera/sdk";
 import { EmptyState, Spinner } from "@openkaldera/ui";
 import { format, useLocale, useT } from "@openkaldera/i18n";
+import { CommandLineSignIn } from "./CommandLineSignIn";
 import { ExternalApp } from "./ExternalApp";
 import { Frame } from "./frame/Frame";
 import type { ConsoleSupport } from "./help";
@@ -121,6 +122,7 @@ export function ConsoleApp({ config }: { config: ConsoleConfig }) {
     <StepUpHost />
     <Routes>
       <Route path="/sign-in" element={<SignIn />} />
+      <Route path="/cli" element={<CommandLineSignIn />} />
       <Route element={<RequireSession />}>
         <Route
           element={

@@ -1,4 +1,4 @@
-<!-- Translated from ../../architecture/auth.md version 48bc8725c567 -->
+<!-- Translated from ../../architecture/auth.md version 0343fe9bff12 -->
 
 # Identitas dan otorisasi
 
@@ -128,6 +128,16 @@ passkey atau aplikasi autentikator dengan tiket itu sebelum token apa pun diterb
 30 detik ke dua arah, dan setiap langkah waktu hanya diterima sekali. Faktor kedua yang salah dihitung per orang: 10
 kali dalam 15 menit menghasilkan 429.
 
+**Masuk dari baris perintah.** `kaldera login` memakai kode otorisasi dengan PKCE (RFC 7636, RFC 8252). Program membuka
+halaman `/cli` di konsol dengan SHA-256 dari rahasia yang dibuatnya. Orang yang sudah masuk menyetujui
+(`POST /v1/auth/cli/authorizations`), lalu konsol menyerahkan kode sekali pakai kepada program, lewat `127.0.0.1` atau
+dengan ditempelkan. Hanya program yang memegang rahasia itu yang dapat menukarnya (`POST /v1/auth/cli/token`) dengan
+sesi tersendiri, yang dicatat dengan metode `cli`. Kode berlaku sekali, selama 10 menit, dan gugur bersama sesi yang
+menyetujuinya. Bagi orang yang memiliki faktor kedua, menyetujui memerlukan step-up; sesi baru mempertahankan `amr` dan
+`auth_time`-nya dan berlaku 8 jam. Tanpa faktor kedua, sesi itu berakhir bersama sesi yang menyetujuinya, sehingga token
+curian tidak dapat memperpanjang dirinya. Device code (RFC 8628) tidak dipilih karena orang asing dapat mengirimkannya
+kepada rekan kerja untuk disetujui.
+
 **Token dan verifikasi ulang (step-up).** Token pengguna memuat `amr` (RFC 8176: `pwd`, lalu `mfa` dan `hwk`, `otp`,
 atau `rcv`) dan `auth_time`. Token aplikasi hasil pertukaran menyalin keduanya dari proses masuk asalnya, dan
 perpanjangan token mempertahankannya. Tindakan kritis memerlukan faktor kedua dari 10 menit terakhir, yang diperiksa
@@ -139,7 +149,7 @@ secara lokal oleh layanan dari token (`auth.RequireRecentMFA`), tanpa memanggil 
 | broadcast | `POST /v1/broadcasts/{id}/send`, `POST /v1/pages` |
 | events | `POST /v1/assessments/{id}/publish`, `POST /v1/assessments/{id}/withdraw` |
 | access | `POST /v1/access/ssh-certificates`, `POST /v1/access/station-sessions` |
-| iam | `PUT`/`DELETE /v1/bindings`, `POST /v1/presets/{id}/apply`, `PUT /v1/groups/{id}/members`, `POST /v1/groups` dan `PUT /v1/groups/{id}` dengan anggota, `POST /v1/users` dengan binding, `PUT /v1/users/{email}` yang mengaktifkan akun, `POST /v1/users/{email}/password/reset`, `DELETE /v1/users/{email}/mfa`, `PUT /v1/me/password` jika sudah memiliki faktor, `PUT /v1/settings` yang mengubah `security`, serta menambah atau menghapus faktor milik sendiri jika sudah ada satu faktor |
+| iam | `PUT`/`DELETE /v1/bindings`, `POST /v1/presets/{id}/apply`, `PUT /v1/groups/{id}/members`, `POST /v1/groups` dan `PUT /v1/groups/{id}` dengan anggota, `POST /v1/users` dengan binding, `PUT /v1/users/{email}` yang mengaktifkan akun, `POST /v1/users/{email}/password/reset`, `DELETE /v1/users/{email}/mfa`, `PUT /v1/me/password` jika sudah memiliki faktor, `PUT /v1/settings` yang mengubah `security`, serta menambah atau menghapus faktor milik sendiri jika sudah ada satu faktor, `POST /v1/auth/cli/authorizations` jika sudah memiliki faktor |
 
 Setiap operasi ini ditandai `x-step-up: true` dalam kontrak OpenAPI layanannya, termasuk jika verifikasi ulang hanya
 diminta untuk sebagian permintaan. Daftar itulah yang dibaca alat lain (contractgen memeriksa bahwa hanya operasi yang

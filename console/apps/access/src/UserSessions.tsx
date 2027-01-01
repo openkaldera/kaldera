@@ -4,7 +4,7 @@ import { readUserAgent, useEndUserSessions, usePlatformPermissions, useUserSessi
 import { Badge, Button, ConfirmDialog, Container, ErrorState, Loading, Pager, Table, Td, Th, usePaged, When } from "@openkaldera/ui";
 import { accessMessages } from "./messages";
 
-const METHODS = ["password", "webauthn", "totp", "recovery"] as const;
+const METHODS = ["password", "webauthn", "totp", "recovery", "cli"] as const;
 
 /** Where a person is signed in, with the administrator's way to end one session or all. */
 export function UserSessions({ email }: { email: string }) {

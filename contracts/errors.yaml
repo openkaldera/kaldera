@@ -497,6 +497,10 @@ errors:
     status: 410
     en: { cause: "The confirmation took too long, so its challenge no longer counts.", fix: "Start the confirmation again." }
     id: { cause: "Konfirmasi terlalu lama, sehingga tantangannya tidak berlaku lagi.", fix: "Mulai konfirmasinya lagi." }
+  iam.cli_code_invalid:
+    status: 410
+    en: { cause: "The code from the console is wrong, was used already or has expired, or the sign-in that gave it has ended.", fix: "Run kaldera login again." }
+    id: { cause: "Kode dari konsol salah, sudah dipakai, atau kedaluwarsa, atau sesi masuk yang memberikannya sudah berakhir.", fix: "Jalankan kaldera login lagi." }
   iam.mfa_exists:
     status: 409
     en: { cause: "The account already has this second factor.", fix: "Use the one it has, or remove it first." }

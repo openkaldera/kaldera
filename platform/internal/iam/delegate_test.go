@@ -116,6 +116,7 @@ var stepUp = []string{
 	"POST /v1/users", "PUT /v1/users/{email}", "POST /v1/users/{email}/password/reset", "PUT /v1/me/password", "DELETE /v1/users/{email}/mfa", "PUT /v1/settings",
 	"POST /v1/me/mfa/passkeys/options", "POST /v1/me/mfa/passkeys", "DELETE /v1/me/mfa/passkeys/{id}",
 	"POST /v1/me/mfa/totp/options", "POST /v1/me/mfa/totp", "DELETE /v1/me/mfa/totp", "POST /v1/me/mfa/recovery-codes",
+	"POST /v1/auth/cli/authorizations",
 }
 
 // Every IAM step-up route refuses a delegated token, even one traded for a sign-in with a fresh second factor:

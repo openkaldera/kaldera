@@ -8,6 +8,7 @@
 !shared/**
 !platform/**
 !edge/**
+!cli/go.mod
 !operator/**
 **/*_test.go
 **/testdata/**

@@ -9,6 +9,7 @@
 //	                                     console/apps/assistant/src/contract_gen.ts (see tools.go)
 //	contracts/openapi/*.yaml          -> platform/internal/audittrail/actions_gen.json and
 //	                                     platform/sdk/python/kaldera/service/actions_gen.py (see audit.go)
+//	contracts/openapi/*.yaml          -> cli/internal/operations/operations_gen.json (see cli.go)
 //	contracts/errors.yaml             -> platform/internal/apierr/codes_gen.go, console/packages/ui/src/errors_gen.ts
 //	                                     and docs/operations/errors.md with its translation (see errors.go)
 //
@@ -173,7 +174,12 @@ func Generate(root string) (map[string][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	cli, err := cliOperations(ops)
+	if err != nil {
+		return nil, err
+	}
 	out := map[string][]byte{
+		cliOut:    cli,
 		goOut:     goSrc,
 		tsOut:     tsFile(res.Types),
 		permOut:   append(permJSON, '\n'),

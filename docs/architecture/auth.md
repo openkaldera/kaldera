@@ -111,6 +111,15 @@ an enrolment ticket instead and sets up a passkey or an authenticator app with i
 code is accepted 30 seconds either side and each step once. Wrong second factors are counted per person: 10 in 15
 minutes give 429.
 
+**Signing in the command line.** `kaldera login` uses an authorization code with PKCE (RFC 7636, RFC 8252). It opens the
+console's `/cli` page with the SHA-256 of a secret it made. The signed-in person approves (`POST /v1/auth/cli/authorizations`)
+and the console hands a one-time code to the program, at `127.0.0.1` or by pasting. Only the program holding the secret
+can trade it (`POST /v1/auth/cli/token`) for a session of its own, recorded with the method `cli`. The code works once,
+for 10 minutes, and dies with the sign-in that approved it. Approving is a step-up for a person with a second factor; the
+new session keeps its `amr` and `auth_time` and lasts 8 hours. Without a second factor it ends with the approving
+sign-in, so a stolen token cannot prolong itself. A device code (RFC 8628) was not chosen: a stranger could send one to
+a colleague to approve.
+
 **Tokens and step-up.** User tokens carry `amr` (RFC 8176: `pwd`, then `mfa` and `hwk`, `otp` or `rcv`) and
 `auth_time`. Exchanged app tokens copy both from the sign-in they come from, and a refresh keeps them. Critical
 actions need a second factor from the last 10 minutes, checked locally by the service from the token
@@ -122,7 +131,7 @@ actions need a second factor from the last 10 minutes, checked locally by the se
 | broadcast | `POST /v1/broadcasts/{id}/send`, `POST /v1/pages` |
 | events | `POST /v1/assessments/{id}/publish`, `POST /v1/assessments/{id}/withdraw` |
 | access | `POST /v1/access/ssh-certificates`, `POST /v1/access/station-sessions` |
-| iam | `PUT`/`DELETE /v1/bindings`, `POST /v1/presets/{id}/apply`, `PUT /v1/groups/{id}/members`, `POST /v1/groups` and `PUT /v1/groups/{id}` with members, `POST /v1/users` with bindings, `PUT /v1/users/{email}` enabling an account, `POST /v1/users/{email}/password/reset`, `DELETE /v1/users/{email}/mfa`, `PUT /v1/me/password` once one has a factor, `PUT /v1/settings` changing `security`, and adding or removing one's own factors once one exists |
+| iam | `PUT`/`DELETE /v1/bindings`, `POST /v1/presets/{id}/apply`, `PUT /v1/groups/{id}/members`, `POST /v1/groups` and `PUT /v1/groups/{id}` with members, `POST /v1/users` with bindings, `PUT /v1/users/{email}` enabling an account, `POST /v1/users/{email}/password/reset`, `DELETE /v1/users/{email}/mfa`, `PUT /v1/me/password` once one has a factor, `PUT /v1/settings` changing `security`, and adding or removing one's own factors once one exists, `POST /v1/auth/cli/authorizations` once one has a factor |
 
 Each of these operations is marked `x-step-up: true` in its service's OpenAPI contract, also when it steps up only
 for some requests. That is the list other tools read (contractgen checks that only operations that change something,

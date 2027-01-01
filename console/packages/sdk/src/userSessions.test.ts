@@ -10,6 +10,7 @@ describe("readUserAgent", () => {
     ["Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/140.0 Mobile/15E148 Safari/604.1", "Chrome", "iPhone"],
     ["Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36", "Chrome", "Android"],
     ["curl/8.7.1", "curl", ""],
+    ["kaldera/0.1.0 (Macintosh; arm64)", "kaldera", "macOS"],
     ["Mozilla/5.0 (strange)", "", ""],
     ["", "", ""],
   ])("%s", (ua, browser, system) => expect(readUserAgent(ua)).toEqual({ browser, system }));

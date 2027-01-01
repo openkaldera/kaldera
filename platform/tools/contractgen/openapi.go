@@ -17,6 +17,7 @@ type Operation struct {
 	Method     string
 	Path       string
 	ID         string
+	Summary    string
 	Permission string
 	// StepUp is x-step-up: the operation asks for a person's recent second factor, always or for some requests,
 	// so only a person may take it: a delegated token never passes.
@@ -60,6 +61,7 @@ func readOperations(root string) ([]Operation, error) {
 				}
 				var op struct {
 					ID         string    `yaml:"operationId"`
+					Summary    string    `yaml:"summary"`
 					Permission string    `yaml:"x-permission"`
 					StepUp     yaml.Node `yaml:"x-step-up"`
 					Audit      string    `yaml:"x-audit"`
@@ -68,7 +70,7 @@ func readOperations(root string) ([]Operation, error) {
 				if err := node.Decode(&op); err != nil {
 					return nil, fmt.Errorf("%s %s %s: %w", f, method, path, err)
 				}
-				o := Operation{Service: service, Method: strings.ToUpper(method), Path: path, ID: op.ID, Permission: op.Permission, Audit: op.Audit, AuditAction: op.Action}
+				o := Operation{Service: service, Method: strings.ToUpper(method), Path: path, ID: op.ID, Summary: op.Summary, Permission: op.Permission, Audit: op.Audit, AuditAction: op.Action}
 				if op.StepUp.Kind != 0 {
 					if op.StepUp.Kind != yaml.ScalarNode || op.StepUp.Tag != "!!bool" || op.StepUp.Value != "true" {
 						errs = append(errs, fmt.Errorf("%s: %s: x-step-up is only ever true; leave it out otherwise", service, o.Route()))

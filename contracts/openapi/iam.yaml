@@ -409,7 +409,7 @@ components:
         created_at: { type: string, format: date-time }
         last_seen_at: { type: string, format: date-time, description: To the minute }
         expires_at: { type: string, format: date-time }
-        method: { type: string, enum: [password, webauthn, totp, recovery], description: The last step of the sign-in }
+        method: { type: string, enum: [password, webauthn, totp, recovery, cli], description: "The last step of the sign-in; cli for the command line, approved in the console" }
         ip: { type: string }
         user_agent: { type: string, description: "The browser as it names itself, which can be made up" }
         current: { type: boolean, description: The session this request was made with }
@@ -690,6 +690,68 @@ paths:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Error" }
         "501": { $ref: "#/components/responses/MFAError" }
+  /v1/auth/cli/authorizations:
+    post:
+      operationId: authorizeCLI
+      x-permission: iam.cliSessions.create
+      x-step-up: true
+      summary: Approve a sign-in on the command line
+      description: |
+        People only. Gives a one-time code, good for 10 minutes, that only the program holding the verifier of
+        code_challenge can trade for a session (PKCE, RFC 7636). A person with a second factor needs a recent one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code_challenge]
+              properties:
+                code_challenge: { type: string, pattern: "^[A-Za-z0-9_-]{43}$", description: Base64url SHA-256 of the verifier }
+      responses:
+        "201":
+          description: Approved.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, expires_at]
+                properties:
+                  code: { type: string }
+                  expires_at: { type: string, format: date-time }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/StepUpRequired" }
+  /v1/auth/cli/token:
+    post:
+      operationId: redeemCLICode
+      summary: Trade an approved code for a session
+      description: |
+        The first try spends the code, also one with the wrong verifier. The session keeps the second factor of the
+        sign-in that approved it and lasts 8 hours; without a second factor it ends when that sign-in does.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, code_verifier]
+              properties:
+                code: { type: string }
+                code_verifier: { type: string, pattern: "^[A-Za-z0-9._~-]{43,128}$" }
+      responses:
+        "200":
+          description: Signed in.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TokenGrant" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "410":
+          description: The code is wrong, spent or expired, or the sign-in that approved it has ended (iam.cli_code_invalid).
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
   /v1/me:
     get:
       operationId: getMe

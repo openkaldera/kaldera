@@ -2137,6 +2137,15 @@ export const accessibility = (locale: "en" | "id") => describe(`accessibility ($
     }
   }, 120_000);
 
+  it("/cli asks to approve the command line, with no axe violations", async () => {
+    const r = await check(`/cli?challenge=${"c".repeat(43)}&state=${"s".repeat(22)}&port=51234`, async () => {
+      await screen.findByRole("button", { name: /^(Approve|Setujui)$/ });
+    });
+    expect(r.crashed).toBeNull();
+    expect(r.violations).toEqual([]);
+    expect(r.h1s).toBe(1);
+  }, 120_000);
+
   it("/access/profile with the authenticator app setup and the step-up dialog open has no axe violations", async () => {
     const r = await check("/access/profile", async () => {
       await screen.findByRole("table", { name: /^Passkey/ });

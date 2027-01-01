@@ -1,4 +1,4 @@
-<!-- Translated from ../README.md version 2ce098a06451 -->
+<!-- Translated from ../README.md version a5547b7a342f -->
 
 # Dokumentasi pengembang Kaldera
 
@@ -102,6 +102,7 @@ Mulailah dari [Menjalankan platform secara lokal](getting-started/running.md), l
 
 | Panduan | Isi |
 |---|---|
+| [command-line.md](operations/command-line.md) | Program `kaldera`: cara masuk, perintahnya, operasi API apa pun, skrip. |
 | [deployment.md](operations/deployment.md) | Memasang kluster kantor: operator, gelombang sinkronisasi, Kafka, data lokasi, OpenStack. |
 | [releases.md](operations/releases.md) | Versi, isi sebuah rilis, penandatanganan, pemasangan tanpa internet, pemutakhiran, dan pengembalian. |
 | [secrets.md](operations/secrets.md) | OpenBao dan External Secrets, OpenFGA di kluster, kunci penandatangan token. |

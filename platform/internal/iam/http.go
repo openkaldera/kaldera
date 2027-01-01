@@ -93,6 +93,7 @@ func (s *Service) Handler() *http.ServeMux {
 	s.groupRoutes(mux)
 	s.bindingRoutes(mux)
 	s.mfaRoutes(mux)
+	s.cliRoutes(mux)
 	return mux
 }
 

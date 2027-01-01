@@ -373,7 +373,7 @@ func (s *Service) finishEnrolTicket(ctx context.Context, who mfaCaller, method s
 	if _, err := tx.Exec(ctx, `DELETE FROM mfa_tickets WHERE id_hash = $1`, tokenHash(who.ticket.value)); err != nil {
 		return SignedGrant{}, err
 	}
-	session, err := s.createSession(ctx, tx, who.a, method, from)
+	session, err := s.createSession(ctx, tx, who.a, method, from, s.now().Add(UserTokenTTL))
 	if err != nil {
 		return SignedGrant{}, err
 	}

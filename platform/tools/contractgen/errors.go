@@ -74,8 +74,8 @@ func messageKey(code string) string { return strings.ReplaceAll(code, ".", "_") 
 func goErrorName(code string) string {
 	var b strings.Builder
 	for _, w := range strings.FieldsFunc(code, func(r rune) bool { return r == '_' || r == '.' }) {
-		if w == "mfa" {
-			b.WriteString("MFA")
+		if w == "mfa" || w == "cli" {
+			b.WriteString(strings.ToUpper(w))
 			continue
 		}
 		b.WriteString(strings.ToUpper(w[:1]) + w[1:])
@@ -136,6 +136,7 @@ func errorTitle(code string) string {
 	}
 	t := strings.ReplaceAll(reason, "_", " ")
 	t = strings.ReplaceAll(strings.ToUpper(t[:1])+t[1:], "Mfa", "MFA")
+	t = strings.ReplaceAll(t, "Cli ", "CLI ")
 	return strings.ReplaceAll(strings.ReplaceAll(strings.ReplaceAll(t, "Iam ", "IAM "), " url", " URL"), "Whatsapp", "WhatsApp")
 }
 

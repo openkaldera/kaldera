@@ -1,4 +1,4 @@
-<!-- Translated from ../../operations/errors.md version 36e4013bdb4e -->
+<!-- Translated from ../../operations/errors.md version ef51211ede63 -->
 
 # Kode galat
 
@@ -169,6 +169,7 @@ Penyebab galat 5xx hanya ada di sana: balasan tidak pernah memuatnya.
 | `iam.account_inactive` | 403 | Akun ini dinonaktifkan atau sudah kedaluwarsa. | Minta administrator mengaktifkan atau memperpanjangnya. |
 | `iam.app_refused` | 403 | Orang ini tidak boleh memakai aplikasi tujuan token, atau aplikasinya dinonaktifkan. | Minta akses ke aplikasi itu kepada administrator. |
 | `iam.challenge_expired` | 410 | Konfirmasi terlalu lama, sehingga tantangannya tidak berlaku lagi. | Mulai konfirmasinya lagi. |
+| `iam.cli_code_invalid` | 410 | Kode dari konsol salah, sudah dipakai, atau kedaluwarsa, atau sesi masuk yang memberikannya sudah berakhir. | Jalankan kaldera login lagi. |
 | `iam.mfa_exists` | 409 | Akun ini sudah memiliki faktor kedua tersebut. | Gunakan yang sudah ada, atau hapus lebih dahulu. |
 | `iam.mfa_invalid` | 401 | Kode atau passkey tidak diterima. | Masukkan kode yang sekarang ditampilkan aplikasi autentikator, dan periksa jam perangkatnya. |
 | `iam.mfa_last_factor` | 409 | Ini satu-satunya faktor kedua akun ini, dan akun ini wajib memilikinya. | Tambahkan faktor lain lebih dahulu, lalu hapus yang ini. |

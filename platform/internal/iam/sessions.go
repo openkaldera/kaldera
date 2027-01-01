@@ -50,7 +50,7 @@ const sessionLive = `s.ended_at IS NULL AND NOT u.disabled AND (u.expires_at IS 
 
 // createSession records a new sign-in and returns its id, which every token made from it carries. Expired sessions
 // are dropped here: where people signed in from is kept no longer than it is useful (the audit trail has its own copy).
-func (s *Service) createSession(ctx context.Context, tx pgx.Tx, a account, method string, from signInFrom) (string, error) {
+func (s *Service) createSession(ctx context.Context, tx pgx.Tx, a account, method string, from signInFrom, exp time.Time) (string, error) {
 	b := make([]byte, 16)
 	if _, err := rand.Read(b); err != nil {
 		return "", err
@@ -60,7 +60,7 @@ func (s *Service) createSession(ctx context.Context, tx pgx.Tx, a account, metho
 		return "", err
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO user_sessions (id, user_id, created_at, last_seen_at, expires_at, method, ip, user_agent)
-		VALUES ($1, $2, $3, $3, $4, $5, $6, $7)`, id, a.id, now, a.capExpiry(now.Add(UserTokenTTL)), method, from.ip, agentText(from.agent)); err != nil {
+		VALUES ($1, $2, $3, $3, $4, $5, $6, $7)`, id, a.id, now, a.capExpiry(exp), method, from.ip, agentText(from.agent)); err != nil {
 		return "", err
 	}
 	return id, s.audit(ctx, tx, "user:"+a.email, "session.created", userName(a.email), from.detail("method="+method))

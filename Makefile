@@ -1,4 +1,4 @@
-GO_MODULES := contracts/go shared platform edge
+GO_MODULES := contracts/go shared platform edge cli
 
 .PHONY: e2e-assistant-drafts e2e-site-data e2e-gateway-mapping e2e-edge-seedlink e2e-mfa e2e-camera-recording e2e-infrasound e2e-broadcast e2e-aviation e2e-obslog e2e-lahar e2e-alarms e2e-gas e2e-deformation e2e-similarity e2e-momenttensor e2e-event-model e2e-thermal e2e-asl e2e-forecast e2e-planner e2e-twin e2e-twin-volcano e2e-twin-thermal notebooks-up notebooks-down notebooks-test e2e-notebooks e2e-station-access edge-tags e2e-access e2e-update e2e-programs e2e-capture edge-dist edge-rust-check build vet test fmt check stack-up stack-down e2e e2e-waveform demo demo-down loadtest iam-smoke console-dev console-build location-tools sci-python pride-pppar
 
@@ -184,6 +184,18 @@ edge-dist:
 		echo "agent $(EDGE_VERSION) $$t"; \
 		(cd edge && GOOS=$$os GOARCH=$$arch GOARM=$$arm CGO_ENABLED=0 go build -trimpath -tags $(EDGE_TAGS) -ldflags "-s -w -X github.com/openkaldera/kaldera/edge/stationagent.Version=$(EDGE_VERSION)" -o ../$$out/agent ./cmd/agent) || exit 1; \
 	done
+
+CLI_TARGETS ?= linux/amd64 linux/arm64 darwin/arm64 darwin/amd64 windows/amd64 windows/arm64
+
+.PHONY: cli-dist
+cli-dist:
+	@rm -rf dist/cli && mkdir -p dist/cli
+	@for t in $(CLI_TARGETS); do \
+		os=$${t%%/*}; arch=$${t#*/}; ext=; [ $$os = windows ] && ext=.exe; \
+		echo "kaldera $(VERSION) $$t"; \
+		(cd cli && GOOS=$$os GOARCH=$$arch CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$(VERSION)" -o ../dist/cli/kaldera-$$os-$$arch$$ext ./cmd/kaldera) || exit 1; \
+	done
+	@cd dist/cli && python3 -c 'import hashlib, pathlib; pathlib.Path("SHA256SUMS").write_text("".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in sorted(pathlib.Path(".").glob("kaldera-*"))))'
 
 console-build:
 	cd console && npm run build && npm test

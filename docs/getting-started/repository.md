@@ -1,7 +1,7 @@
 # Repository layout
 
-Where things are in the repository. It is one Go workspace (`go.work`) with four modules: `contracts/go`, `shared`,
-`edge` and `platform`. A pull request can change a contract, its generated code and its users together, and the
+Where things are in the repository. It is one Go workspace (`go.work`) with five modules: `contracts/go`, `shared`,
+`edge`, `platform` and `cli`. A pull request can change a contract, its generated code and its users together, and the
 edge builds and releases separately from the platform.
 
 | Path | What it is |
@@ -9,6 +9,7 @@ edge builds and releases separately from the platform.
 | `contracts/` | The platform's contracts: wire types (`go/wire`), OpenAPI specs, protobuf, Kafka topics, resource names (`resources.yaml`, `go/resname`) and the authorization model (`authz/`). |
 | `shared/` | Go helpers shared by the edge and the platform: durable files, GCF decoder, miniSEED 3 codec, SDS archive. |
 | `edge/` | What runs at stations and the office edge: the station agent (`cmd/agent`), the Scream! gateway (`cmd/gateway`), simulators. Station code: the SDKs in `sdk/<language>` (Go, Rust, Python), `driver` and `stationagent` (see [the edge SDK](../edge/sdk.md)). |
+| `cli/` | The `kaldera` command line (see [the command line](../operations/command-line.md)). `operations_gen.json` lists the API and is generated from the contracts. |
 | `platform/` | The services. Each command in `platform/cmd/` is one service; shared code is in `platform/internal/`. |
 | `platform/sdk/python` | Python SDK for applications: FDSN data as ObsPy objects, publishing derived streams. Only the standard library for HTTP. |
 | `services/` | Applications built on the platform (RSAM, detector, locator, magnitude, ML picker). `_template/` starts a new one. |

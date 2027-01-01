@@ -168,6 +168,7 @@ const developer = developerContent({
         "/v1/segments:upload": "/api/ingest",
         "/v1/stations/": "/api/device",
         "/v1/gateways": "/api/device",
+        "/v1/alarms": "/api/device",
         "/v1/observations": "/api/data",
         "/v1/channels/": "/api/data",
         "/v1/catalog": "/api/data",
