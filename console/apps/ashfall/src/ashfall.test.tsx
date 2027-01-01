@@ -4,9 +4,10 @@ import { MemoryRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ShellContext, type ShellContextValue } from "@openkaldera/app-sdk";
 import { setLocale } from "@openkaldera/i18n";
+import { chanceClass, chanceText, readPlaces, typedNumber } from "@openkaldera/registry";
 import { setToken } from "@openkaldera/sdk";
 import { AshfallPage } from "./AshfallPage";
-import { areaFrom, chanceClass, chanceText, draftFromHeight, EMPTY, firstSlot, gridPoint, HOUR, num, reachesEdge, readDraft, readPlaces, valueAt } from "./model";
+import { areaFrom, draftFromHeight, EMPTY, firstSlot, gridPoint, HEIGHT, HOUR, reachesEdge, readDraft, valueAt } from "./model";
 import { loadText } from "./texts";
 import { ashfallApi, run, scenario, volcano, type AshfallOptions } from "./test/fixtures";
 
@@ -78,7 +79,7 @@ describe("the numbers", () => {
 
 describe("eruption values", () => {
   it("refuses a number that may mean nine or nine thousand", () => {
-    expect([num("9000"), num("1,5"), num("0.125"), num("9,000"), num("9.000"), num("x"), num("")]).toEqual([9000, 1.5, 0.125, null, null, null, null]);
+    expect(["9000", "1,5", "0.125", "9,000", "9.000", "x", ""].map(typedNumber)).toEqual([9000, 1.5, 0.125, null, null, null, null]);
   });
   it("says what is wrong with each value, and sends a mass in kilograms", () => {
     const d = { ...EMPTY, colLo: "9000", colHi: "13000" };
@@ -95,11 +96,11 @@ describe("eruption values", () => {
 describe("a list of places", () => {
   const old = [{ id: "v1", name: "Village 1", lat: 0, lon: 0, elevation_m: null }];
   it("keeps the id of a known name, gives new ones, and names the lines it cannot read", () => {
-    const got = readPlaces([["Nama", "Lintang", "Bujur"], ["village 1", "-7,571", "100,453"], ["Désa Baru", "-7.5", "100"], ["Désa Baru", "-7.6", "100"], ["", "1", "2"], ["X", "99", "2"]], old)!;
+    const got = readPlaces([["Nama", "Lintang", "Bujur"], ["village 1", "-7,571", "100,453"], ["Désa Baru", "-7.5", "100"], ["Désa Baru", "-7.6", "100"], ["", "1", "2"], ["X", "99", "2"]], old, HEIGHT)!;
     expect(got.places.map((p) => [p.id, p.lat])).toEqual([["v1", -7.571], ["desa-baru", -7.5], ["desa-baru-2", -7.6]]);
     expect(got.bad).toEqual([5, 6]);
   });
-  it("needs the columns' names", () => expect(readPlaces([["a", "b"], ["1", "2"]], [])).toBeNull());
+  it("needs the columns' names", () => expect(readPlaces([["a", "b"], ["1", "2"]], [], HEIGHT)).toBeNull());
 });
 
 describe("the page", () => {

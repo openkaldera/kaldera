@@ -201,6 +201,7 @@ export const PERMISSION_INFO: Readonly<Record<string, PermissionInfo>> = {
   "logs.agentRequests.list": { type: "station", relation: "viewer", delegable: true },
   "logs.lines.push": { type: "station", relation: "device", delegable: false },
   "logs.lines.read": { type: "platform", relation: "log_reader", delegable: true },
+  "logs.requests.list": { authenticated: true, delegable: true },
   "logs.stations.list": { type: "station", relation: "viewer", delegable: true },
   "logs.stations.request": { type: "station", relation: "operator", delegable: false },
   "momenttensor.runs.create": { type: "catalogue", relation: "analyst", delegable: true },
@@ -280,6 +281,12 @@ export const PERMISSION_INFO: Readonly<Record<string, PermissionInfo>> = {
   "similarity.families.read": { type: "platform", relation: "viewer", delegable: true },
   "similarity.families.update": { type: "platform", relation: "reviewer", delegable: true },
   "similarity.templates.update": { type: "platform", relation: "reviewer", delegable: true },
+  "terrain.runs.read": { type: "platform", relation: "viewer", delegable: true },
+  "terrain.scenarios.approve": { type: "platform", relation: "reviewer", delegable: true },
+  "terrain.scenarios.update": { type: "platform", relation: "analyst", delegable: true },
+  "terrain.settings.update": { type: "platform", relation: "reviewer", delegable: true },
+  "terrain.surveys.delete": { type: "platform", relation: "reviewer", delegable: true },
+  "terrain.surveys.update": { type: "platform", relation: "analyst", delegable: true },
   "thermal.cameras.update": { type: "platform", relation: "analyst", delegable: true },
   "thermal.data.read": { type: "platform", relation: "viewer", delegable: true },
   "thermal.hotspots.import": { type: "platform", relation: "contributor", delegable: true },
@@ -302,6 +309,9 @@ export const PERMISSION_INFO: Readonly<Record<string, PermissionInfo>> = {
   "weather.forecasts.read": { type: "platform", relation: "viewer", delegable: true },
   "weather.stations.read": { type: "platform", relation: "viewer", delegable: true },
   "weather.stations.update": { type: "platform", relation: "reviewer", delegable: true },
+  "webhooks.deliveries.send": { type: "platform", relation: "admin", delegable: true },
+  "webhooks.endpoints.read": { type: "platform", relation: "operator", delegable: true },
+  "webhooks.endpoints.update": { type: "platform", relation: "admin", delegable: true },
 };
 
 /** Every permission name, sorted. */

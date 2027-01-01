@@ -54,6 +54,8 @@ spec:
       - { name: lahar, ensure: present, login: true, passwordSecret: { name: pg-role-lahar } }
       - { name: weather, ensure: present, login: true, passwordSecret: { name: pg-role-weather } }
       - { name: ashfall, ensure: present, login: true, passwordSecret: { name: pg-role-ashfall } }
+      - { name: terrain, ensure: present, login: true, passwordSecret: { name: pg-role-terrain } }
+      - { name: webhooks, ensure: present, login: true, passwordSecret: { name: pg-role-webhooks } }
       - { name: obslog, ensure: present, login: true, passwordSecret: { name: pg-role-obslog } }
       - { name: alarms, ensure: present, login: true, passwordSecret: { name: pg-role-alarms } }
       - { name: gas, ensure: present, login: true, passwordSecret: { name: pg-role-gas } }
@@ -177,6 +179,16 @@ apiVersion: postgresql.cnpg.io/v1
 kind: Database
 metadata: { name: ashfall, namespace: kaldera-data }
 spec: { name: ashfall, owner: ashfall, cluster: { name: kaldera-pg } }
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata: { name: terrain, namespace: kaldera-data }
+spec: { name: terrain, owner: terrain, cluster: { name: kaldera-pg } }
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata: { name: webhooks, namespace: kaldera-data }
+spec: { name: webhooks, owner: webhooks, cluster: { name: kaldera-pg } }
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: Database

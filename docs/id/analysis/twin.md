@@ -1,4 +1,4 @@
-<!-- Translated from ../../analysis/twin.md version 329a4b3757d1 -->
+<!-- Translated from ../../analysis/twin.md version 583dad625624 -->
 
 # Kembaran digital
 
@@ -171,9 +171,10 @@ disimpan hanya run model maju.
 - **Medan** (`GET /v1/volcanoes/{id}/terrain?half_km&cols`): model elevasinya saja, pada grid persegi yang berpusat di
   puncak, untuk hiposenter 3D di konsol dan permukaan yang lebih rinci pada tampilan 3D kembaran digital.
   - `half_km` adalah setengah sisi persegi (0,5 sampai 30, bawaan 8) dan `cols` adalah jumlah titik sepanjang satu sisi
-    (2 sampai 301, bawaan 161). Ketinggian dalam meter di atas permukaan laut, dan null bila ubin tidak memiliki nilai.
+    (2 sampai 601, bawaan 161). Ketinggian dalam meter di atas permukaan laut, dan null bila ubin tidak memiliki nilai.
   - `terrain` bernilai null bila `TWIN_DEM_DIR` tidak diisi atau tidak memiliki ubin di sana. Gunung api tanpa puncak
     menjawab 422.
+    Berkas `name.txt` di samping ubin menyebut asalnya, untuk halaman dan hasil yang memakainya.
 - **Model maju** (`POST /v1/volcanoes/{id}/forward`): sumber titik Mogi atau dislokasi persegi Okada (1985) dalam
   setengah ruang elastis (rasio Poisson 0,25). Posisi diukur dari puncak dan kedalaman di bawahnya, seperti pada layanan
   deformasi.

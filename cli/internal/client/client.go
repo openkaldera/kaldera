@@ -49,6 +49,8 @@ type Client struct {
 	URL       string
 	Token     string
 	UserAgent string
+	// LogRequests asks the platform to log every request, for the console's page Requests.
+	LogRequests bool
 	// StepUp proves a second factor again and puts the fresh token in Token. Nil when nobody is there to ask.
 	StepUp func(context.Context) error
 }
@@ -136,6 +138,9 @@ func (c *Client) send(ctx context.Context, r Request) (*http.Response, error) {
 		req.Header.Set("Authorization", "Bearer "+c.Token)
 	}
 	req.Header.Set("User-Agent", c.UserAgent)
+	if c.LogRequests {
+		req.Header.Set("X-Log-Request", "1")
+	}
 	for k, v := range r.Header {
 		req.Header.Set(k, v)
 	}

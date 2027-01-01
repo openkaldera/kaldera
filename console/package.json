@@ -58,6 +58,7 @@
     "@openkaldera/app-stream-health": "0.1.0",
     "@openkaldera/app-surveys": "0.1.0",
     "@openkaldera/app-tenant-apps": "0.1.0",
+    "@openkaldera/app-terrain": "0.1.0",
     "@openkaldera/app-twin": "0.1.0",
     "@openkaldera/app-updates": "0.1.0",
     "@openkaldera/app-ashfall": "0.1.0",

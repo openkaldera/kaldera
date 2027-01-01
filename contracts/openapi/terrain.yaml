@@ -1,0 +1,641 @@
+openapi: 3.1.0
+info:
+  title: kaldera terrain API
+  version: 0.1.0
+  description: |
+    Two things computed from elevation maps: where pyroclastic flows and lahars would run, for scenarios prepared in
+    advance, and how much a lava dome grows between surveys. Guidance for the people who decide, not a warning: show the
+    elevation map used, the values assumed and whether the model was validated for the volcano wherever a result is
+    shown.
+
+    Elevation maps. GeoTIFF with one band of heights in metres, in WGS84 degrees or a UTM zone (WGS84). kind ground is the
+    map flows run over (the newest in use; without one the twin's elevation tiles are used). kind dome is a survey of the
+    dome.
+
+    Flows. A flow follows the steepest way down and fills each cross-section to A = section x V^(2/3) until it has covered
+    B = planimetric x V^(2/3) (Iverson et al. 1998; Widiwijayanti et al. 2009). One run tries many variations of the start,
+    the volume, the two coefficients and the map's own error. The answer is the chance, in percent, that a place is
+    reached. A surge is an energy line from the summit: the chance over its range of height over length.
+
+    Scenarios. A change, or computing it again, makes a scenario a draft. The person who last changed it cannot approve it,
+    and it needs a finished run to be approved.
+
+    Dome volume. The later survey is moved onto the earlier one by the ground around the outline that did not change, then
+    the differences inside the outline are added up. plus_minus is 1.96 standard errors of what is left on that unmoved
+    ground. It does not hold an error both surveys share, such as wrong control points.
+
+    Limits. No timing of the flow itself (arrival is distance over a range of speeds), no erosion or bulking on the way, no
+    bridges or dams the map does not show, no blocks thrown, no gas.
+
+    Maps. Values start at the south-west corner, row by row to the north. Times are RFC 3339. Routes marked x-permission
+    need that permission on the platform.
+servers:
+  - url: https://platform.kaldera.internal
+security:
+  - bearer: []
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: signed token }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string } }
+    OfVolcano: { name: volcano, in: query, required: false, schema: { type: string }, description: "A registry volcano id; all volcanoes without it." }
+    Against: { name: against, in: query, required: false, schema: { type: string }, description: "An earlier map of the same volcano and kind to compare with." }
+  responses:
+    BadRequest: { description: "Invalid parameter or body.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Unauthorized: { description: "Missing, invalid or expired token.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Forbidden: { description: "The caller lacks the permission.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    NotFound: { description: "Not found.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Conflict: { description: "Someone else changed it first or its state does not allow this.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    TooLarge: { description: "The file is larger than the service takes.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Upstream: { description: "The registry or the object store did not answer.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  schemas:
+    Error:
+      type: object
+      description: Every refusal, as RFC 9457 Problem Details. docs/operations/errors.md lists the codes, why each happens and what to do.
+      required: [type, title, status, detail, code, request_id]
+      properties:
+        type: { type: string, format: uri, description: "The kind of error as a URI: https://openkaldera.org/errors/ and the code." }
+        title: { type: string, description: "The kind of error in a few words." }
+        status: { type: integer, description: "The response's HTTP status." }
+        detail: { type: string, description: "What is wrong, for people." }
+        code: { type: string, description: "The kind of error, always with the same status.", example: invalid_field }
+        request_id: { type: string, description: "The request in the logs; also in X-Request-Id." }
+        field: { type: string, description: "The field or parameter at fault, when it is one." }
+        details: { type: object, description: "More facts for a program, for some codes.", additionalProperties: true }
+    Range: { type: array, items: { type: number }, minItems: 2, maxItems: 2, description: "[lowest, highest]" }
+    Time: { type: string, format: date-time }
+    OptionalTime: { type: [string, "null"], format: date-time }
+    FlowValues:
+      type: object
+      additionalProperties: false
+      properties:
+        section: { type: number, minimum: 0.005, maximum: 1, default: 0.05, description: "A = section x V^(2/3), the cross-section a flow fills" }
+        planimetric: { type: number, minimum: 1, maximum: 1000, description: "B = planimetric x V^(2/3), the area it covers; 35 for pyroclastic flows and 200 for lahars by default" }
+        speed_ms: { $ref: "#/components/schemas/Range", description: "Metres a second, for arrival times; [10, 40] for pyroclastic flows and [3, 12] for lahars by default" }
+    Place:
+      type: object
+      required: [id, name, lat, lon]
+      additionalProperties: false
+      properties:
+        id: { type: string, pattern: "^[a-z0-9][a-z0-9-]{0,63}$" }
+        name: { type: string, maxLength: 80 }
+        lat: { type: number }
+        lon: { type: number }
+        population: { type: [integer, "null"], minimum: 0 }
+    Settings:
+      type: object
+      additionalProperties: false
+      description: What is left out takes its default.
+      properties:
+        flow:
+          type: object
+          additionalProperties: false
+          properties:
+            half_km: { type: number, minimum: 2, maximum: 30, default: 12, description: Half the side of the area flows run over }
+            members: { type: integer, minimum: 10, maximum: 200, default: 50, description: Variations per run }
+            terrain_error_m: { type: number, minimum: 0, maximum: 50, default: 5, description: "The elevation map's vertical error, one standard deviation" }
+            spread: { type: number, minimum: 0, maximum: 1, default: 0.35, description: "Spread of the two coefficients, one standard deviation of their natural logarithm" }
+            pyroclastic: { $ref: "#/components/schemas/FlowValues" }
+            lahar: { $ref: "#/components/schemas/FlowValues" }
+        dome:
+          type: object
+          additionalProperties: false
+          properties:
+            outline: { type: array, maxItems: 200, items: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }, description: "Corners around the dome as [longitude, latitude]; empty while nobody has drawn it" }
+            margin_m: { type: number, minimum: 0, maximum: 500, default: 30, description: "Ground this close outside the outline is not trusted to be unmoved" }
+            alike_m: { type: number, minimum: 1, maximum: 500, default: 20, description: "Errors this far apart are taken as independent" }
+            reference: { type: string, default: "", description: The survey volumes are counted from; empty for the oldest }
+        places: { type: array, maxItems: 500, items: { $ref: "#/components/schemas/Place" }, description: Besides the places along the rivers of the lahar service }
+    Validation:
+      type: object
+      required: [validated, note, by, at]
+      properties:
+        validated: { type: boolean }
+        note: { type: string, description: What it was compared with and how well it did }
+        by: { type: string }
+        at: { $ref: "#/components/schemas/OptionalTime" }
+    Volcano:
+      type: object
+      required: [id, display_name, lat, lon, elevation_m, ground_map, settings, settings_version, flow_settings, settings_updated_by, settings_updated_at, validation]
+      properties:
+        id: { type: string }
+        display_name: { type: string }
+        lat: { type: number }
+        lon: { type: number }
+        elevation_m: { type: [number, "null"] }
+        ground_map: { type: [string, "null"], description: "The uploaded map flows run over; null when the twin's elevation tiles are used" }
+        settings: { $ref: "#/components/schemas/Settings" }
+        settings_version: { type: integer, description: 0 while the defaults are in force }
+        flow_settings: { type: string, description: A mark of the settings a run depends on; a run with another one is older than they are }
+        settings_updated_by: { type: string }
+        settings_updated_at: { $ref: "#/components/schemas/OptionalTime" }
+        validation: { $ref: "#/components/schemas/Validation" }
+    Area:
+      type: object
+      required: [west, south, east, north]
+      properties: { west: { type: number }, south: { type: number }, east: { type: number }, north: { type: number } }
+    Method: { type: string, enum: [drone, lidar, aircraft, satellite, ground, other] }
+    Survey:
+      type: object
+      required: [name, id, volcano, kind, title, method, accuracy_m, note, excluded, surveyed_at, file_name, file_bytes, step_m, area, low_m, high_m, known, created_by, created_at]
+      properties:
+        name: { type: string }
+        id: { type: string }
+        volcano: { type: string }
+        kind: { type: string, enum: [ground, dome] }
+        title: { type: string }
+        method: { $ref: "#/components/schemas/Method" }
+        accuracy_m: { type: number, description: "Vertical accuracy stated by whoever made it, one standard deviation" }
+        note: { type: string }
+        excluded: { type: string, description: Why it is out of use; empty while it is in use }
+        surveyed_at: { $ref: "#/components/schemas/Time" }
+        file_name: { type: string }
+        file_bytes: { type: integer }
+        step_m: { type: number, description: Spacing of the heights kept }
+        area: { $ref: "#/components/schemas/Area" }
+        low_m: { type: number }
+        high_m: { type: number }
+        known: { type: number, minimum: 0, maximum: 1, description: Share of the area with a height }
+        created_by: { type: string }
+        created_at: { $ref: "#/components/schemas/Time" }
+    Shift:
+      type: object
+      required: [east_m, north_m, up_m]
+      description: How far the later survey lay off the earlier one before it was moved.
+      properties: { east_m: { type: number }, north_m: { type: number }, up_m: { type: number } }
+    SurveyMap:
+      type: object
+      required: [area, cols, rows, step_m, low, high, values, shift]
+      properties:
+        area: { $ref: "#/components/schemas/Area" }
+        cols: { type: integer }
+        rows: { type: integer }
+        step_m: { type: number }
+        low: { type: number }
+        high: { type: number }
+        values: { type: string, contentEncoding: base64, description: "Unsigned 16-bit little-endian numbers: 0 is none, 1 is low and 65535 is high" }
+        shift: { oneOf: [{ $ref: "#/components/schemas/Shift" }, { type: "null" }], description: "With against, how the map was moved; null without" }
+    Profile:
+      type: object
+      required: [distance_m, elevation_m, against_m]
+      properties:
+        distance_m: { type: array, items: { type: number } }
+        elevation_m: { type: array, items: { type: [number, "null"] } }
+        against_m: { type: [array, "null"], items: { type: [number, "null"] } }
+    Comparison:
+      type: object
+      required: [covered, volume_m3, plus_minus_m3]
+      additionalProperties: true
+      description: What changed inside the outline from one survey to another.
+      properties:
+        covered: { type: number, minimum: 0, maximum: 1, description: Share of the outline both surveys cover }
+        volume_m3: { type: [number, "null"], description: "Added less removed; null when they share nothing" }
+        plus_minus_m3: { type: [number, "null"] }
+        added_m3: { type: [number, "null"] }
+        removed_m3: { type: [number, "null"] }
+        error_m: { type: [number, "null"], description: What is left on unmoved ground after moving the survey }
+        highest_rise_m: { type: [number, "null"] }
+        shift: { oneOf: [{ $ref: "#/components/schemas/Shift" }, { type: "null" }] }
+        top_m: { type: array, items: { type: [number, "null"] }, description: The highest point inside the outline in each survey }
+    Growth:
+      type: object
+      required: [outline, reference, pending, surveys]
+      properties:
+        outline: { type: boolean, description: Whether the dome has an outline; without one nothing is compared }
+        reference: { type: [string, "null"], description: The survey volumes are counted from }
+        pending: { type: integer, description: Surveys whose comparisons are still being computed }
+        surveys:
+          type: array
+          items:
+            type: object
+            required: [survey, at, since_reference, before, since_before, rate]
+            properties:
+              survey: { type: string }
+              at: { $ref: "#/components/schemas/Time" }
+              since_reference: { oneOf: [{ $ref: "#/components/schemas/Comparison" }, { type: "null" }] }
+              before: { type: [string, "null"] }
+              since_before: { oneOf: [{ $ref: "#/components/schemas/Comparison" }, { type: "null" }] }
+              rate:
+                description: Null when the two surveys are less than an hour apart or share under 80 % of the dome
+                oneOf:
+                  - type: object
+                    required: [days, m3_per_day, plus_minus]
+                    properties: { days: { type: number }, m3_per_day: { type: number }, plus_minus: { type: number } }
+                  - { type: "null" }
+    Flow:
+      type: object
+      required: [kind, volume_m3, start]
+      additionalProperties: false
+      properties:
+        kind: { type: string, enum: [pyroclastic, lahar] }
+        volume_m3: { $ref: "#/components/schemas/Range", description: "Cubic metres, 1000 to 10 000 000 000" }
+        start:
+          type: object
+          required: [type]
+          properties:
+            type: { type: string, enum: [sector, river] }
+            azimuth_deg: { type: number, minimum: 0, maximum: 360, description: "sector: the way out of the summit, clockwise from north" }
+            spread_deg: { type: number, minimum: 0, maximum: 180, description: "sector: how far to each side" }
+            distance_m: { type: number, minimum: 0, maximum: 20000, description: "sector: from the summit" }
+            river: { type: string, description: "river: an id of the lahar service" }
+            distance_km: { type: number, minimum: 0, maximum: 30, description: "river: along the channel from its upper end" }
+        surge: { type: [array, "null"], items: { type: number, minimum: 0.05, maximum: 1.5 }, minItems: 2, maxItems: 2, description: "Pyroclastic flows only: height over length of the energy line, lowest and highest; null for none" }
+    ScenarioInput:
+      type: object
+      required: [title, reason, flow]
+      properties:
+        volcano: { type: string, description: Needed for a new scenario }
+        version: { type: integer, description: The version a change is made to }
+        title: { type: string, maxLength: 80 }
+        reason: { type: string, maxLength: 2000, description: "Why these values: past flows, studies, the dome's volume" }
+        flow: { $ref: "#/components/schemas/Flow" }
+    Version: { type: object, required: [version], properties: { version: { type: integer, description: The version that was read } } }
+    Scenario:
+      type: object
+      required: [name, id, volcano, version, state, title, reason, flow, created_by, created_at, updated_by, updated_at, approved_by, approved_at, run]
+      properties:
+        name: { type: string }
+        id: { type: string }
+        volcano: { type: string }
+        version: { type: integer }
+        state: { type: string, enum: [draft, approved, archived] }
+        title: { type: string }
+        reason: { type: string }
+        flow: { $ref: "#/components/schemas/Flow" }
+        created_by: { type: string }
+        created_at: { $ref: "#/components/schemas/Time" }
+        updated_by: { type: string }
+        updated_at: { $ref: "#/components/schemas/Time" }
+        approved_by: { type: string }
+        approved_at: { $ref: "#/components/schemas/OptionalTime" }
+        run: { oneOf: [{ $ref: "#/components/schemas/Run" }, { type: "null" }], description: "The newest run of this version, without its map" }
+    PlaceReached:
+      type: object
+      required: [id, name, kind, lat, lon, population, river, distance_km, chance, surge, covered, arrival_min]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        kind: { type: string, description: "place, or the kind the lahar service gives it" }
+        lat: { type: number }
+        lon: { type: number }
+        population: { type: [integer, "null"] }
+        river: { type: string }
+        distance_km: { type: [number, "null"] }
+        chance: { type: integer, description: "Percent of the variations whose flow reaches within 100 m" }
+        surge: { type: [integer, "null"] }
+        covered: { type: boolean, description: Whether the elevation map covers the place }
+        arrival_min: { type: [array, "null"], items: { type: number }, minItems: 2, maxItems: 2, description: "Minutes at the highest and the lowest speed; null when never reached" }
+    RiverReached:
+      type: object
+      required: [id, name, chance, furthest_km]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        chance: { type: integer, description: Percent of the variations that enter it }
+        furthest_km: { type: [array, "null"], items: { type: number }, description: "[half the variations, one in ten] run at least this far down it" }
+    RunSummary:
+      type: object
+      required: [summit, members, model, ground, flow_settings, runout_m, left_percent, start, places, rivers]
+      properties:
+        summit: { type: object, required: [lat, lon], properties: { lat: { type: number }, lon: { type: number } } }
+        members: { type: integer }
+        model: { type: object, additionalProperties: true, description: The model values used }
+        ground:
+          type: object
+          required: [source, id, title, step_m, half_km]
+          properties:
+            source: { type: string, enum: [map, tiles] }
+            id: { type: string, description: "The uploaded map; empty for tiles" }
+            title: { type: string }
+            key: { type: string }
+            step_m: { type: number }
+            half_km: { type: number }
+        flow_settings: { type: string }
+        runout_m: { type: array, items: { type: number }, description: "Straight distance from the start: one in ten at most, half, nine in ten at most" }
+        left_percent: { type: integer, description: Percent of the variations that ran off the map }
+        start: { type: object, additionalProperties: true }
+        places: { type: array, items: { $ref: "#/components/schemas/PlaceReached" } }
+        rivers: { type: array, items: { $ref: "#/components/schemas/RiverReached" } }
+    RunMap:
+      type: object
+      required: [e0_m, n0_m, step_m, cols, rows, flow, surge, runout_m, left_percent]
+      properties:
+        e0_m: { type: number, description: "The south-west point, metres east of the summit" }
+        n0_m: { type: number }
+        step_m: { type: number }
+        cols: { type: integer }
+        rows: { type: integer }
+        flow: { type: string, contentEncoding: base64, description: "One byte per point, percent" }
+        surge: { type: [string, "null"], contentEncoding: base64 }
+        runout_m: { type: array, items: { type: number } }
+        left_percent: { type: integer }
+    Run:
+      type: object
+      required: [name, id, volcano, scenario, scenario_version, flow, status, error, created_by, created_at, finished_at, seconds, model_version, summary]
+      properties:
+        name: { type: string }
+        id: { type: string }
+        volcano: { type: string }
+        scenario: { type: string }
+        scenario_version: { type: integer }
+        flow: { $ref: "#/components/schemas/Flow" }
+        status: { type: string, enum: [queued, running, done, failed] }
+        error: { type: string }
+        created_by: { type: string }
+        created_at: { $ref: "#/components/schemas/Time" }
+        finished_at: { $ref: "#/components/schemas/OptionalTime" }
+        seconds: { type: [number, "null"] }
+        model_version: { type: string }
+        summary: { oneOf: [{ $ref: "#/components/schemas/RunSummary" }, { type: "null" }], description: Null until done }
+        result: { description: "The map, only on GET /v1/runs/{id}; null until done", oneOf: [{ $ref: "#/components/schemas/RunMap" }, { type: "null" }] }
+paths:
+  /v1/volcanoes:
+    get:
+      operationId: listTerrainVolcanoes
+      x-permission: terrain.runs.read
+      summary: Every volcano with a position, its settings and whether the flow model was validated for it
+      responses:
+        "200": { description: The volcanoes., content: { application/json: { schema: { type: object, required: [volcanoes], properties: { volcanoes: { type: array, items: { $ref: "#/components/schemas/Volcano" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "502": { $ref: "#/components/responses/Upstream" }
+  /v1/volcanoes/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      operationId: getTerrainVolcano
+      x-permission: terrain.runs.read
+      summary: One volcano
+      responses:
+        "200": { description: The volcano., content: { application/json: { schema: { $ref: "#/components/schemas/Volcano" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "502": { $ref: "#/components/responses/Upstream" }
+  /v1/volcanoes/{id}/growth:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      operationId: getDomeGrowth
+      x-permission: terrain.runs.read
+      summary: The dome's volume at every survey in use and its rate of growth
+      responses:
+        "200": { description: The surveys by time., content: { application/json: { schema: { $ref: "#/components/schemas/Growth" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "502": { $ref: "#/components/responses/Upstream" }
+  /v1/volcanoes/{id}/settings:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    put:
+      operationId: updateTerrainSettings
+      x-permission: terrain.settings.update
+      x-audit-action: terrain_settings.update
+      summary: Replace a volcano's settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version, settings]
+              properties:
+                version: { type: integer, description: "The version this change is made to, 0 for the first" }
+                settings: { $ref: "#/components/schemas/Settings" }
+      responses:
+        "200": { description: The volcano., content: { application/json: { schema: { $ref: "#/components/schemas/Volcano" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "502": { $ref: "#/components/responses/Upstream" }
+  /v1/volcanoes/{id}/validation:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    put:
+      operationId: updateTerrainValidation
+      x-permission: terrain.scenarios.approve
+      x-audit-action: terrain_validation.update
+      summary: Say whether the flow model was validated against the volcano's own deposits
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [validated, note]
+              properties: { validated: { type: boolean }, note: { type: string, maxLength: 2000 } }
+      responses:
+        "200": { description: The volcano., content: { application/json: { schema: { $ref: "#/components/schemas/Volcano" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "502": { $ref: "#/components/responses/Upstream" }
+  /v1/surveys:
+    get:
+      operationId: listElevationMaps
+      x-permission: terrain.runs.read
+      summary: The elevation maps, oldest first
+      parameters:
+        - { $ref: "#/components/parameters/OfVolcano" }
+      responses:
+        "200": { description: The maps., content: { application/json: { schema: { type: object, required: [surveys], properties: { surveys: { type: array, items: { $ref: "#/components/schemas/Survey" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      operationId: uploadElevationMap
+      x-permission: terrain.surveys.update
+      x-audit-action: terrain_survey.create
+      summary: Keep a GeoTIFF as an elevation map
+      parameters:
+        - { name: volcano, in: query, required: true, schema: { type: string } }
+        - { name: kind, in: query, required: true, schema: { type: string, enum: [ground, dome] } }
+        - { name: surveyed_at, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: accuracy_m, in: query, required: true, schema: { type: number, minimum: 0.01, maximum: 100 } }
+        - { name: title, in: query, required: false, schema: { type: string, maxLength: 120 }, description: "The file name without it." }
+        - { name: method, in: query, required: false, schema: { type: string, enum: [drone, lidar, aircraft, satellite, ground, other], default: drone } }
+        - { name: note, in: query, required: false, schema: { type: string, maxLength: 2000 } }
+        - { name: file_name, in: query, required: false, schema: { type: string } }
+      requestBody: { required: true, content: { image/tiff: { schema: { type: string, format: binary } } } }
+      responses:
+        "201": { description: The map., content: { application/json: { schema: { $ref: "#/components/schemas/Survey" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "413": { $ref: "#/components/responses/TooLarge" }
+        "502": { $ref: "#/components/responses/Upstream" }
+  /v1/surveys/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    patch:
+      operationId: updateElevationMap
+      x-permission: terrain.surveys.update
+      x-audit-action: terrain_survey.update
+      summary: Change what is said about a map, or take it out of use with a reason
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string, maxLength: 120 }
+                method: { $ref: "#/components/schemas/Method" }
+                accuracy_m: { type: number, minimum: 0.01, maximum: 100 }
+                surveyed_at: { $ref: "#/components/schemas/Time" }
+                note: { type: string, maxLength: 2000 }
+                excluded: { type: string, maxLength: 500, description: The reason; empty to use it again }
+      responses:
+        "200": { description: The map., content: { application/json: { schema: { $ref: "#/components/schemas/Survey" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      operationId: deleteElevationMap
+      x-permission: terrain.surveys.delete
+      x-audit-action: terrain_survey.delete
+      summary: Remove a map and its file for good
+      responses:
+        "204": { description: Removed. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "502": { $ref: "#/components/responses/Upstream" }
+  /v1/surveys/{id}/map:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      operationId: getElevationMap
+      x-permission: terrain.runs.read
+      summary: The heights, or the change around the dome since another survey, for drawing
+      parameters:
+        - { $ref: "#/components/parameters/Against" }
+      responses:
+        "200": { description: The map., content: { application/json: { schema: { $ref: "#/components/schemas/SurveyMap" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "502": { $ref: "#/components/responses/Upstream" }
+  /v1/surveys/{id}/profile:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      operationId: getElevationProfile
+      x-permission: terrain.runs.read
+      summary: Heights along a line, for one map or two
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string }, description: "longitude,latitude" }
+        - { name: to, in: query, required: true, schema: { type: string }, description: "longitude,latitude" }
+        - { $ref: "#/components/parameters/Against" }
+      responses:
+        "200": { description: 300 points along the line., content: { application/json: { schema: { $ref: "#/components/schemas/Profile" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "502": { $ref: "#/components/responses/Upstream" }
+  /v1/scenarios:
+    get:
+      operationId: listFlowScenarios
+      x-permission: terrain.runs.read
+      summary: The scenarios, oldest first, each with the newest run of its present version
+      parameters:
+        - { $ref: "#/components/parameters/OfVolcano" }
+      responses:
+        "200": { description: The scenarios., content: { application/json: { schema: { type: object, required: [scenarios], properties: { scenarios: { type: array, items: { $ref: "#/components/schemas/Scenario" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      operationId: createFlowScenario
+      x-permission: terrain.scenarios.update
+      x-audit-action: terrain_scenario.create
+      summary: Prepare a scenario, as a draft, and compute it
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ScenarioInput" } } } }
+      responses:
+        "201": { description: The draft., content: { application/json: { schema: { $ref: "#/components/schemas/Scenario" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "502": { $ref: "#/components/responses/Upstream" }
+  /v1/scenarios/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    put:
+      operationId: updateFlowScenario
+      x-permission: terrain.scenarios.update
+      x-audit-action: terrain_scenario.update
+      summary: Change a scenario, which makes it a draft again, and compute it
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ScenarioInput" } } } }
+      responses:
+        "200": { description: The draft., content: { application/json: { schema: { $ref: "#/components/schemas/Scenario" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      operationId: archiveFlowScenario
+      x-permission: terrain.scenarios.update
+      x-audit-action: terrain_scenario.archive
+      summary: Take a scenario out of use; its runs stay
+      responses:
+        "200": { description: The archived scenario., content: { application/json: { schema: { $ref: "#/components/schemas/Scenario" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /v1/scenarios/{id}/run:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: runFlowScenario
+      x-permission: terrain.scenarios.update
+      x-audit-action: terrain_scenario.run
+      summary: Compute a scenario again with the present settings and elevation map; an approved one becomes a draft
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } } }
+      responses:
+        "202": { description: The draft, queued., content: { application/json: { schema: { $ref: "#/components/schemas/Scenario" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /v1/scenarios/{id}/approve:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: approveFlowScenario
+      x-permission: terrain.scenarios.approve
+      x-audit-action: terrain_scenario.approve
+      summary: Approve a computed draft that someone else wrote
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Version" } } } }
+      responses:
+        "200": { description: The approved scenario., content: { application/json: { schema: { $ref: "#/components/schemas/Scenario" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /v1/runs/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      operationId: getFlowRun
+      x-permission: terrain.runs.read
+      summary: One run with its map
+      responses:
+        "200": { description: The run., content: { application/json: { schema: { $ref: "#/components/schemas/Run" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /v1/runs/{id}/inputs:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      operationId: getFlowRunInputs
+      x-permission: terrain.runs.read
+      summary: Everything the run depended on, to repeat or check it
+      responses:
+        "200": { description: "The flow, the model values, the ground map's key, rivers, places and seed.", content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }

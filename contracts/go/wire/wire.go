@@ -43,7 +43,8 @@ type Rejection struct {
 	Detail string `json:"detail"`
 }
 
-// LogRequestHeader, with any value, asks the platform to log a station's request even though it succeeds.
+// LogRequestHeader, with any value, asks the platform to log a request even though it succeeds, for whoever builds the
+// agent or program that sent it.
 const LogRequestHeader = "X-Log-Request"
 
 // Heartbeat is sent by an agent so the platform can see link state and backlog.

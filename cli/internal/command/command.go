@@ -71,6 +71,7 @@ type app struct {
 	json      bool
 	yes       bool
 	allowHTTP bool
+	logReqs   bool
 	input     *bufio.Reader
 }
 
@@ -181,6 +182,7 @@ func (a *app) common() {
 	a.flags.BoolVar(&a.json, "json", false, "print JSON")
 	a.flags.BoolVar(&a.yes, "yes", false, "do not ask before a change that cannot be undone")
 	a.flags.BoolVar(&a.allowHTTP, "allow-http", false, "accept an address without encryption")
+	a.flags.BoolVar(&a.logReqs, "log-requests", false, "have the platform log every request, to see them in the console under Developer, Requests")
 }
 
 // find takes the command with the longest name that args start with.

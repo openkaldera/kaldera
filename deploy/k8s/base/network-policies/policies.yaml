@@ -33,7 +33,7 @@ metadata:
 spec:
   podSelector:
     matchExpressions:
-      - { key: app.kubernetes.io/name, operator: In, values: [ingest, wavearchive, seedlink, projector, qc, registry, events, health, alarms] }
+      - { key: app.kubernetes.io/name, operator: In, values: [ingest, wavearchive, seedlink, projector, qc, registry, events, health, alarms, webhooks] }
   policyTypes: [Egress]
   egress:
     - to:

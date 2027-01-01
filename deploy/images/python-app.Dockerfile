@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# The event applications (services/magnitude, classifier, detector and locator), similarity, momenttensor, infrasound, thermal and ashfall, with the platform SDK. Build from the
+# The event applications (services/magnitude, classifier, detector and locator), similarity, momenttensor, infrasound, thermal, ashfall and terrain, with the platform SDK. Build from the
 # repository root, one image per application:
 #   docker build -f deploy/images/python-app.Dockerfile --build-arg APP=magnitude -t harbor.local/kaldera/magnitude:0.1.0 .
 # Air-gapped: the base image comes from the Harbor mirror and packages from the internal PyPI mirror.
@@ -30,6 +30,7 @@ RUN test -n "${APP}" && pip install --index-url "${PIP_INDEX_URL}" "obspy==1.5.*
     && if [ "${APP}" = momenttensor ]; then pip install --index-url "${PIP_INDEX_URL}" "psycopg[binary]>=3.2,<4"; fi \
     && if [ "${APP}" = ashfall ]; then pip install --index-url "${PIP_INDEX_URL}" "psycopg[binary]>=3.2,<4"; fi \
     && if [ "${APP}" = infrasound ]; then pip install --index-url "${PIP_INDEX_URL}" "psycopg[binary]>=3.2,<4" "pillow>=13,<14"; fi \
+    && if [ "${APP}" = terrain ]; then pip install --index-url "${PIP_INDEX_URL}" "psycopg[binary]>=3.2,<4" "pillow>=13,<14"; fi \
     && if [ "${APP}" = thermal ]; then pip install --index-url "${PIP_INDEX_URL}" "psycopg[binary]>=3.2,<4" "pillow>=13,<14"; fi \
     && if [ "${APP}" = locator ]; then apt-get update && apt-get install -y --no-install-recommends libgfortran5 \
       && rm -rf /var/lib/apt/lists/*; fi

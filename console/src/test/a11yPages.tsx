@@ -40,6 +40,8 @@ import { laharApi } from "../../apps/lahar/src/test/fixtures";
 // end lahar
 import { weatherApi } from "../../apps/weather/src/test/fixtures";
 import { ashfallApi } from "../../apps/ashfall/src/test/fixtures";
+import { terrainApi } from "../../apps/terrain/src/test/fixtures";
+import { toolsApi } from "../../apps/developer/src/test/fixtures";
 // gas
 // Responses recorded from the gas service with its sample data.
 import { gasApi } from "../../apps/gas/src/test/fixtures";
@@ -579,7 +581,7 @@ function stationsWithComponents(): unknown {
       s.station_id === "ST01"
         ? { ...s, last_seen: seen, logs: { level: "info", until: new Date(Date.now() + 14 * 60_000).toISOString() },
             desired_remote_access: { session_id: "ss-0000000000000001", until: new Date(Date.now() + 20 * 60_000).toISOString() },
-            remote_access: { state: "connected", session_id: "ss-0000000000000001", until: new Date(Date.now() + 20 * 60_000).toISOString(), host_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEVoQh+I1EjDzNK40DdQOXbEMzghbY5POwbOMUNq0DpS" }, platform: "linux-arm64", computer: { cpu_percent: 23, cores: 4, load1: 0.62, memory_used: 9.1e8, memory_total: 4e9, disk_used: 2.9e10, disk_total: 3.1e10, temperature_c: 54.2, uptime_seconds: 190_000, agent_memory: 4.1e7 }, components: [{ name: "modbus-tilt", ok: true }, { name: "uplink", ok: true }], programs: [
+            remote_access: { state: "connected", session_id: "ss-0000000000000001", until: new Date(Date.now() + 20 * 60_000).toISOString(), host_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEVoQh+I1EjDzNK40DdQOXbEMzghbY5POwbOMUNq0DpS" }, platform: "linux-arm64", computer: { cpu_percent: 23, cores: 4, load1: 0.62, memory_used: 9.1e8, memory_total: 4e9, disk_used: 2.9e10, disk_total: 3.1e10, temperature_c: 54.2, uptime_seconds: 190_000, agent_memory: 4.1e7 }, disk_forecast: { full_at: new Date(Date.now() + 5 * 86_400_000).toISOString(), days: 5, bytes_per_day: 4e8 }, components: [{ name: "modbus-tilt", ok: true }, { name: "uplink", ok: true }], programs: [
             { name: "so2-sensor", version: "1.3.0", target: "1.3.0", run: "running", update: "confirmed", restarts: 0, since: seen },
             { name: "tilt-reader", version: "0.4.1", target: "0.4.1", run: "running", restarts: 1, since: seen },
           ] }
@@ -760,6 +762,8 @@ function respond(url: string, init?: RequestInit): Response {
   if (weather) return weather;
   const ashfall = ashfallApi(url, init);
   if (ashfall) return ashfall;
+  const terrain = terrainApi(url, init) ?? toolsApi(url, init);
+  if (terrain) return terrain;
   const gas = gasApi(url);
   if (gas) return gas;
   // infrasound
@@ -976,7 +980,7 @@ function respond(url: string, init?: RequestInit): Response {
   if (path === "/api/registry/v1/inventory") return json(inventoryFixture);
   if (/^\/api\/device\/v1\/stations\/[^/]+\/computer$/.test(path)) {
     const at = (i: number) => new Date(Date.now() - (60 - i) * 300_000).toISOString();
-    return json({ station_id: "ST01", step_seconds: 300, samples: Array.from({ length: 60 }, (_, i) => ({ time: at(i), cpu_percent: 20 + (i % 7), memory_used: 9e8, memory_total: 4e9, disk_used: 2.9e10, disk_total: 3.1e10, temperature_c: 50 + (i % 5) })) });
+    return json({ station_id: "ST01", step_seconds: 300, disk_forecast: { full_at: new Date(Date.now() + 5 * 86_400_000).toISOString(), days: 5, bytes_per_day: 4e8 }, samples: Array.from({ length: 60 }, (_, i) => ({ time: at(i), cpu_percent: 20 + (i % 7), memory_used: 9e8, memory_total: 4e9, disk_used: 2.9e10, disk_total: 3.1e10, temperature_c: 50 + (i % 5) })) });
   }
   if (path === "/api/device/v1/stations/status") return json(stationsWithComponents());
   if (path in FIX && FIX[path] !== null) return new Response(JSON.stringify(FIX[path]), { status: 200, headers: { "Content-Type": "application/json" } });
@@ -1317,6 +1321,11 @@ const PAGES = [
   "/ashfall?tab=scenarios",
   "/ashfall?tab=settings",
   "/ashfall?new=1&height=5000",
+  "/terrain",
+  "/terrain?scenario=fs_2",
+  "/terrain?tab=dome",
+  "/terrain?tab=maps",
+  "/terrain?tab=settings",
   // gas
   "/gas",
   "/gas/doas",
@@ -1392,6 +1401,7 @@ const PAGES = [
   "/obslog",
   "/obslog/log",
   "/obslog/log/new",
+  "/obslog/field",
   "/obslog/log/entries/obs-c4kwqpwv9w",
   "/obslog/shifts/sh-post-wh79kx3me6-20261205-1200",
   "/obslog/reports",
@@ -1453,6 +1463,10 @@ const PAGES = [
   "/developer/sdks",
   "/developer/sdks/edge",
   "/developer/guides/no-such-guide",
+  "/developer/requests",
+  "/developer/requests?whose=one",
+  "/developer/webhooks",
+  "/developer/webhooks?endpoint=wh_map&delivery=dl_2",
   // end developer
 ];
 

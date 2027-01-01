@@ -1,4 +1,4 @@
-<!-- Translated from ../README.md version a5547b7a342f -->
+<!-- Translated from ../README.md version 011cd4fa42c7 -->
 
 # Dokumentasi pengembang Kaldera
 
@@ -57,6 +57,8 @@ Mulailah dari [Menjalankan platform secara lokal](getting-started/running.md), l
 | [cameras.md](measurements/cameras.md) | Foto dan klip kamera sebagai aliran segmen, serta video langsung melalui relay. |
 | [lahar.md](measurements/lahar.md) | Sungai, alat ukur, detektor aliran, dan peringatan lahar. |
 | [ashfall.md](measurements/ashfall.md) | Peluang abu di tanah per tempat, skenario, dan validasinya untuk suatu gunung api. |
+| [flow-paths.md](measurements/flow-paths.md) | Ke mana awan panas atau lahar dengan ukuran tertentu mengalir, dan validasinya untuk suatu gunung api. |
+| [dome-growth.md](measurements/dome-growth.md) | Volume dan pertumbuhan kubah dari survei drone. |
 | [weather.md](measurements/weather.md) | Prakiraan angin menurut ketinggian, suhu, dan hujan, cara memilih sumbernya, dan stasiun cuaca. |
 
 ## Tugas jaga dan peringatan
@@ -86,6 +88,7 @@ Mulailah dari [Menjalankan platform secara lokal](getting-started/running.md), l
 |---|---|
 | [overview.md](console/overview.md) | Kerangka konsol, paket, aplikasi, pengujian. |
 | [build-an-app.md](console/build-an-app.md) | Membangun aplikasi bawaan atau pihak ketiga, dan izin yang dideklarasikannya. |
+| [developer-tools.md](console/developer-tools.md) | Melihat mengapa permintaan ditolak, dan webhook: menerima dan memeriksanya. |
 | [design.md](console/design.md) | Aturan desain: visual lebih dahulu, pemakaian layar yang baik, Inggris dan Indonesia, minimum 12 px, aksesibilitas. |
 
 ## Edge

@@ -1,4 +1,4 @@
-<!-- Translated from ../../architecture/overview.md version 0ece7be1c6ea -->
+<!-- Translated from ../../architecture/overview.md version d8cf6bad2d70 -->
 
 # Layanan dan aliran data
 
@@ -41,6 +41,7 @@ layanan ada di halaman API pada aplikasi Pengembang, yang dibangun dari `contrac
 | `weather` | 8129 | Prakiraan angin menurut ketinggian, suhu, dan hujan di atas setiap gunung api, diambil dari model cuaca, serta bacaan stasiun cuaca ([weather.md](../measurements/weather.md)). |
 | `obslog` | 8118 | Log pengamatan, giliran jaga, dan laporan berkala ([obslog.md](../duty/obslog.md)). |
 | `alarms` | 8119 | Papan alarm, perutean, jadwal piket, dan eskalasi ([alarms.md](../duty/alarms.md)). |
+| `webhooks` | 8132 | Alarm, kejadian katalog, dan penilaian yang dikirim ke alamat terdaftar di luar, ditandatangani dan dicoba lagi ([developer-tools.md](../console/developer-tools.md)). |
 | `gas` | 8120 | Geokimia gas: DOAS, MultiGAS, sampel, dan alarm gas ([gas.md](../measurements/gas.md)). |
 | `assistant` | 8128 | Asisten AI: percakapan pribadi yang dijawab penyedia model (nonaktif secara bawaan) melalui rute baca platform, dengan token yang didelegasikan orang tersebut; mengalirkan giliran percakapan sebagai server-sent events, menghitung pemakaian terhadap batas harian per orang dan per lokasi, dan menyimpan percakapan selama masa simpan yang ditetapkan di pengaturan. |
 | `backup` | | Penyalinan bucket, ClickHouse, dan OpenBao ke penyimpanan objek kedua melalui baris perintah, beserta pemulihannya ([backups.md](../operations/backups.md)). |
@@ -49,8 +50,9 @@ layanan ada di halaman API pada aplikasi Pengembang, yang dibangun dari `contrac
 Aplikasi di `services/` ditulis dengan Python: rantai seismik (detektor, pemilih fase ML, penentu lokasi di 8102,
 magnitudo, pengklasifikasi, RSAM, spektral; lihat [seismic.md](../seismology/seismic.md)), deformasi (8113, GNSS dengan PRIDE
 PPP-AR, tilt, EDM; [deformation.md](../measurements/deformation.md)), similarity (8121), ASL (8122), prakiraan (8124), termal
-(8125), infrasonik (8126), momenttensor (8127), dan ashfall (8130, abu di tanah dengan Tephra2;
-[ashfall.md](../measurements/ashfall.md)). `services/_template/` menjadi titik awal aplikasi baru. Masing-masing
+(8125), infrasonik (8126), momenttensor (8127), ashfall (8130, abu di tanah dengan Tephra2;
+[ashfall.md](../measurements/ashfall.md)), dan terrain (8131, jalur aliran dan pertumbuhan kubah;
+[flow-paths.md](../measurements/flow-paths.md)). `services/_template/` menjadi titik awal aplikasi baru. Masing-masing
 memiliki panduan di bawah [platform/](../seismology/seismic.md).
 
 Setiap layanan Go dibangun di atas `platform/internal/server`, yang memberikan perilaku yang sama:

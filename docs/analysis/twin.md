@@ -158,9 +158,10 @@ request time from the services that own them, as its own principal, and keeps on
   - The dome outline, lahar paths and ash fall are listed as later layers.
 - **Terrain** (`GET /v1/volcanoes/{id}/terrain?half_km&cols`): the elevation model alone, on a square grid centred on the
   summit, for the console's 3D hypocentres and the finer ground of the twin's 3D view.
-  - `half_km` is half the square's side (0.5 to 30, default 8) and `cols` the points along a side (2 to 301, default
+  - `half_km` is half the square's side (0.5 to 30, default 8) and `cols` the points along a side (2 to 601, default
     161). Heights are metres above sea level, and null where a tile has no value.
   - `terrain` is null when `TWIN_DEM_DIR` is unset or has no tile there. A volcano without a summit answers 422.
+    A file `name.txt` beside the tiles names where they come from, for the pages and results that use them.
 - **Forward models** (`POST /v1/volcanoes/{id}/forward`): a Mogi point source or an Okada (1985) rectangular
   dislocation in an elastic half-space (Poisson's ratio 0.25). Position is measured from the summit and depth below it,
   as the deformation service does.

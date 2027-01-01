@@ -1,7 +1,9 @@
 import { defineMessages } from "@openkaldera/app-sdk";
+import { toolsEn, toolsId } from "./tools/messages";
 
 export const messages = defineMessages("app.developer", {
   en: {
+    ...toolsEn,
     appName: "Developer",
     appDescription: "Guides, API references with try-it, the authorization model and the SDKs.",
     navHome: "Home",
@@ -192,6 +194,7 @@ export const messages = defineMessages("app.developer", {
     sdkBody_app: "Build an app for this console: its routes, navigation, messages, the permissions it declares and its tests.",
   },
   id: {
+    ...toolsId,
     appName: "Pengembang",
     appDescription: "Panduan, referensi API dengan uji coba, model otorisasi, dan SDK.",
     navHome: "Beranda",

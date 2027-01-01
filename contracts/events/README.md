@@ -20,9 +20,9 @@ Two kinds of payload travel on them:
 | `waveform.deadletter.v1` | FDSN SID | the refused miniSEED 3 record; headers `reason`, `gateway`, `received` | ingest | none; kept 30 days to investigate and replay |
 | `segment.meta.v1` | SID | `wire.Segment` JSON (metadata only; the bytes are in the object store at `key`) | ingest (`POST /v1/segments:upload`) | projector (ClickHouse `segment_index`) |
 | `resource.events.registry` | none (one partition) | CloudEvent, see below | registry | registry in other regions, through the MirrorMaker 2 copy `<region>.resource.events.registry`; the registry also reads its own topic at start to find where publishing stopped |
-| `event.catalog.v1` | event id | CloudEvent, see below | events | none in this repository yet; the input for alerting, bulletins and federation |
+| `event.catalog.v1` | event id | CloudEvent, see below | events | webhooks, which sends them to registered endpoints |
 | `alert.activity.v1` | none (one partition) | CloudEvent, see below | events | alarms (when `KAFKA_BROKERS` is set), which applies each transition to its alarm board |
-| `assessment.v1` | none (one partition) | CloudEvent, see below | events | none in this repository yet; kept ten years |
+| `assessment.v1` | none (one partition) | CloudEvent, see below | events | webhooks (only publish and withdraw); kept ten years |
 | `alerts.v1` | | reserved | none yet | none yet |
 | `asset.events.v1` | | reserved | none yet | none yet |
 | `fleet.rollout.v1` | | reserved for fleet rollouts | none yet | none yet |

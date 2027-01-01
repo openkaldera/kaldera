@@ -67,6 +67,11 @@ patches:
       - op: add
         path: /spec/template/spec/containers/0/env/-
         value: { name: FDSNWS_REGION, value: id-obs1 }
+  - target: { kind: Deployment, name: webhooks }
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: { name: WEBHOOKS_REGION, value: id-obs1 }
   - target: { kind: Deployment, name: events }
     patch: |-
       - op: add

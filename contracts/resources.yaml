@@ -125,6 +125,13 @@ types:
   - { type: ashfall_scenario, service: ashfall, pattern: "scenarios/{scenario}", parent: platform }
   - { type: ashfall_run, service: ashfall, pattern: "runs/{run}", parent: platform }
 
+  - { type: terrain_survey, service: terrain, pattern: "surveys/{survey}", parent: platform }
+  - { type: terrain_scenario, service: terrain, pattern: "scenarios/{scenario}", parent: platform }
+  - { type: terrain_run, service: terrain, pattern: "runs/{run}", parent: platform }
+
+  - { type: webhook_endpoint, service: webhooks, pattern: "endpoints/{endpoint}", parent: platform }
+  - { type: webhook_delivery, service: webhooks, pattern: "deliveries/{delivery}", parent: platform }
+
   - { type: asl_calibration, service: asl, pattern: "calibrations/{calibration}", parent: platform }
   - { type: asl_alarm, service: asl, pattern: "alarms/{alarm}", parent: platform }
 

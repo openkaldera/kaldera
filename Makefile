@@ -1,6 +1,6 @@
 GO_MODULES := contracts/go shared platform edge cli
 
-.PHONY: e2e-assistant-drafts e2e-site-data e2e-gateway-mapping e2e-edge-seedlink e2e-mfa e2e-camera-recording e2e-infrasound e2e-broadcast e2e-aviation e2e-obslog e2e-lahar e2e-alarms e2e-gas e2e-deformation e2e-similarity e2e-momenttensor e2e-event-model e2e-thermal e2e-asl e2e-forecast e2e-planner e2e-twin e2e-twin-volcano e2e-twin-thermal notebooks-up notebooks-down notebooks-test e2e-notebooks e2e-station-access edge-tags e2e-access e2e-update e2e-programs e2e-capture edge-dist edge-rust-check build vet test fmt check stack-up stack-down e2e e2e-waveform demo demo-down loadtest iam-smoke console-dev console-build location-tools sci-python pride-pppar
+.PHONY: e2e-terrain e2e-webhooks e2e-assistant-drafts e2e-site-data e2e-gateway-mapping e2e-edge-seedlink e2e-mfa e2e-camera-recording e2e-infrasound e2e-broadcast e2e-aviation e2e-obslog e2e-lahar e2e-alarms e2e-gas e2e-deformation e2e-similarity e2e-momenttensor e2e-event-model e2e-thermal e2e-asl e2e-forecast e2e-planner e2e-twin e2e-twin-volcano e2e-twin-thermal notebooks-up notebooks-down notebooks-test e2e-notebooks e2e-station-access edge-tags e2e-access e2e-update e2e-programs e2e-capture edge-dist edge-rust-check build vet test fmt check stack-up stack-down e2e e2e-waveform demo demo-down loadtest iam-smoke console-dev console-build location-tools sci-python pride-pppar
 
 build:
 	@for m in $(GO_MODULES); do echo "build $$m"; (cd $$m && go build ./...) || exit 1; done
@@ -113,6 +113,12 @@ e2e-lahar:
 
 e2e-alarms:
 	scripts/e2e/alarms.sh
+
+e2e-terrain:
+	scripts/e2e/terrain.sh
+
+e2e-webhooks:
+	scripts/e2e/webhooks.sh
 
 e2e-gas:
 	scripts/e2e/gas.sh
@@ -269,6 +275,7 @@ python-check:
 	cd services/forecast && $(PYTHON) -m ruff check . && $(PYTHON) -m ruff format --check . && $(PYTHON) -m mypy && $(PYTHON) -m pytest -q tests
 	cd services/thermal && $(PYTHON) -m ruff check . && $(PYTHON) -m ruff format --check . && $(PYTHON) -m mypy && $(PYTHON) -m pytest -q tests
 	cd services/ashfall && $(PYTHON) -m ruff check . && $(PYTHON) -m ruff format --check . && $(PYTHON) -m mypy && $(PYTHON) -m pytest -q tests
+	cd services/terrain && $(PYTHON) -m ruff check . && $(PYTHON) -m ruff format --check . && $(PYTHON) -m mypy && $(PYTHON) -m pytest -q tests
 	$(PYTHON) -m ruff check --line-length 120 --select E,W,F,I,N,UP,B,SIM,ANN,RUF scripts/test/acceptance
 	$(PYTHON) -m ruff format --check --line-length 120 scripts/test/acceptance
 	$(PYTHON) -m mypy --strict --ignore-missing-imports scripts/test/acceptance

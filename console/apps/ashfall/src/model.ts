@@ -1,16 +1,8 @@
+import { typedNumber, type PlaceNumber } from "@openkaldera/registry";
 import type { LonLat } from "@openkaldera/ui";
-import type { Eruption, Grid, Place, Run } from "./api";
+import type { Eruption, Grid, Run } from "./api";
 
 export const HOUR = 3_600_000;
-
-// Chances
-
-/** Chance classes, percent: each is drawn darker than the one before. Under the first, nothing is drawn. */
-export const CHANCES = [5, 20, 40, 60, 80] as const;
-export const chanceClass = (percent: number): number => CHANCES.reduce<number>((k, from, i) => (percent >= from ? i : k), -1);
-
-/** A few dozen variations cannot tell 0% from a small chance, nor 100% from a large one. */
-export const chanceText = (percent: number): string => (percent < 5 ? "<5%" : percent > 95 ? ">95%" : `${Math.round(percent)}%`);
 
 // The grid on the map
 
@@ -112,20 +104,11 @@ export function draftFromHeight(aboveSummitM: number, summitM: number): Draft {
   return { ...EMPTY, colLo: top(0.8), colHi: top(1.2) };
 }
 
-/** A coordinate or height as people write it, with a decimal comma or point; null when it is not a number. */
-function decimal(v: string): number | null {
-  const x = v.trim().replace(",", ".");
-  return x === "" || !Number.isFinite(Number(x)) ? null : Number(x);
-}
-
-/** A typed value. "9,000" and "9.000" are refused: one person means nine, another nine thousand. */
-export const num = (v: string): number | null => (/^\s*[1-9]\d{0,2}[.,]\d{3}\s*$/.test(v) ? null : decimal(v));
-
 export type DraftProblem = "number" | "order" | "low" | "range";
 export type DraftProblems = Partial<Record<"column" | "duration" | "mass" | "median" | "sigma", DraftProblem>>;
 
 function pair(lo: string, hi: string, least: number, most: number): [number, number] | DraftProblem {
-  const [a, b] = [num(lo), num(hi)];
+  const [a, b] = [typedNumber(lo), typedNumber(hi)];
   if (a === null || b === null) return "number";
   if (a > b) return "order";
   return a < least || b > most ? "range" : [a, b];
@@ -142,53 +125,13 @@ export function readDraft(d: Draft, summitM: number): { eruption: Eruption | nul
   if (column && column[0] < summitM + LEAST_ABOVE_M) problems.column = "low";
   const duration = keep("duration", pair(d.durLo, d.durHi, 0.05, 48));
   const mass = d.massKnown ? keep("mass", pair(d.massLo, d.massHi, 1e-4, 1e6)) : null;
-  const median = num(d.median);
-  const sigma = num(d.sigma);
+  const median = typedNumber(d.median);
+  const sigma = typedNumber(d.sigma);
   if (median === null || median < -4 || median > 7) problems.median = median === null ? "number" : "range";
   if (sigma === null || sigma < 0.3 || sigma > 4) problems.sigma = sigma === null ? "number" : "range";
   if (Object.keys(problems).length || !column || !duration || median === null || sigma === null) return { eruption: null, problems };
   return { eruption: { column_m: column, duration_h: duration, mass_kg: mass ? [mass[0] * TONNES, mass[1] * TONNES] : null, grain: { median_phi: median, sigma_phi: sigma } }, problems };
 }
 
-// Places
-
-const COLUMNS = {
-  name: ["name", "place", "village", "nama", "tempat", "desa"],
-  lat: ["lat", "latitude", "lintang"],
-  lon: ["lon", "lng", "long", "longitude", "bujur"],
-  elevation: ["elevation_m", "elevation", "height", "alt", "altitude", "ketinggian", "elevasi"],
-} as const;
-
-export function placeId(name: string, taken: Set<string>): string {
-  const base = name.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 56).replace(/-+$/, "") || "place";
-  let id = base;
-  for (let i = 2; taken.has(id); i++) id = `${base}-${i}`;
-  taken.add(id);
-  return id;
-}
-
-/** Rows of a table with a header line. A place already in the list, by name, keeps its id. `bad` holds the line numbers that cannot be read. */
-export function readPlaces(rows: string[][], existing: Place[]): { places: Place[]; bad: number[] } | null {
-  const head = (rows[0] ?? []).map((h) => h.trim().toLowerCase());
-  const col = (k: keyof typeof COLUMNS) => head.findIndex((h) => (COLUMNS[k] as readonly string[]).includes(h));
-  const [name, lat, lon, elevation] = [col("name"), col("lat"), col("lon"), col("elevation")];
-  if (name < 0 || lat < 0 || lon < 0) return null;
-  const known = new Map(existing.map((p) => [p.name.toLowerCase(), p.id]));
-  const taken = new Set(existing.map((p) => p.id));
-  const used = new Set<string>();
-  const places: Place[] = [];
-  const bad: number[] = [];
-  rows.slice(1).forEach((r, i) => {
-    const label = (r[name] ?? "").trim();
-    const y = decimal(r[lat] ?? "");
-    const x = decimal(r[lon] ?? "");
-    const raw = elevation < 0 ? "" : (r[elevation] ?? "").trim();
-    const z = raw === "" ? null : decimal(raw);
-    if (!label || label.length > 80 || y === null || Math.abs(y) > 90 || x === null || Math.abs(x) > 180 || (raw !== "" && (z === null || z < -430 || z > 9000))) return void bad.push(i + 2);
-    const old = known.get(label.toLowerCase());
-    const id = old && !used.has(old) ? old : placeId(label, taken);
-    used.add(id);
-    places.push({ id, name: label, lat: y, lon: x, elevation_m: z });
-  });
-  return { places, bad };
-}
+/** A place list may also give each place's height, metres above sea level. */
+export const HEIGHT: PlaceNumber = { columns: ["elevation_m", "elevation", "height", "alt", "altitude", "ketinggian", "elevasi"], low: -430, high: 9000 };

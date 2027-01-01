@@ -43,6 +43,7 @@ import (
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 	"github.com/openkaldera/kaldera/platform/internal/broadcast"
+	"github.com/openkaldera/kaldera/platform/internal/seal"
 	"github.com/openkaldera/kaldera/platform/internal/server"
 )
 
@@ -78,7 +79,7 @@ func main() {
 	if f := os.Getenv("BROADCAST_SECRETS_KEY_FILE"); f != "" {
 		key, err := os.ReadFile(f)
 		must(err)
-		svc.Sealer, err = broadcast.NewSealer(key)
+		svc.Sealer, err = seal.New(key)
 		must(err)
 	} else {
 		slog.Warn("broadcast: no BROADCAST_SECRETS_KEY_FILE; channel secrets can only be given as references (ref:env:…, ref:file:…)")

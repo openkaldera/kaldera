@@ -115,6 +115,7 @@ Dependencies point one way: `ui` ← `sdk` ← `registry`; `app-sdk` stands alon
 | Lahar & rain | `/lahar` | Applications |
 | Wind & weather | `/weather` | Applications |
 | Ash fall | `/ashfall` | Applications |
+| Flows & dome | `/terrain` | Applications |
 | Notebooks | `/notebooks` | Applications |
 | Observation log | `/obslog` | Applications |
 | Correlate | `/correlate` | Applications |

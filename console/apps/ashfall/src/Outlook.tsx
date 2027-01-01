@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
 import { formatDateTime, formatRelative, useDisplayZone } from "@openkaldera/app-sdk";
+import { ChanceCell, ChanceKey, CHANCES } from "@openkaldera/registry";
 import { Alert, Button, EmptyState, ErrorState, Loading, Panel, SegmentedControl } from "@openkaldera/ui";
 import { useOutlook, useScenarios, type Run, type Volcano } from "./api";
-import { ChanceKey } from "./ChanceMap";
 import { useAT } from "./messages";
-import { CHANCES, firstSlot, HOUR } from "./model";
-import { ChanceCell, LevelPicker, Result, type LevelChoice } from "./Result";
+import { firstSlot, HOUR } from "./model";
+import { LevelPicker, Result, type LevelChoice } from "./Result";
 import { when } from "./texts";
 
 export function Outlook({ v, now, level, onLevel, onScenarios }: LevelChoice & { v: Volcano; now: number; onScenarios: () => void }) {
@@ -48,7 +48,7 @@ export function Outlook({ v, now, level, onLevel, onScenarios }: LevelChoice & {
             <p className="text-xs text-fg-muted">{t("slotsHint")}{updated ? ` ${t("updated", { when: formatRelative(updated, now) })}` : ""}</p>
           </div>
           <Slots runs={runs} level={shownLevel} chosen={run.start} onChoose={setSlot} />
-          <ChanceKey />
+          <ChanceKey label={t("chance")} />
         </div>
       </Panel>
       <Result id={run.id} v={v} level={level} onLevel={onLevel} now={now} />

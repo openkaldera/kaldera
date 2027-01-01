@@ -229,3 +229,22 @@ spec:
         operations: [Read, Describe]
       - resource: { type: group, name: alarms, patternType: literal }
         operations: [Read]
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaUser
+metadata:
+  name: webhooks
+  labels:
+    strimzi.io/cluster: kaldera
+spec:
+  authentication:
+    type: tls
+  authorization:
+    type: simple
+    acls:
+      - resource: { type: topic, name: event.catalog.v1, patternType: literal }
+        operations: [Read, Describe]
+      - resource: { type: topic, name: assessment.v1, patternType: literal }
+        operations: [Read, Describe]
+      - resource: { type: group, name: webhooks, patternType: literal }
+        operations: [Read]

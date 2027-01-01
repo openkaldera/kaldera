@@ -1,0 +1,18 @@
+{
+  "name": "@openkaldera/app-terrain",
+  "version": "0.1.0",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "description": "Where pyroclastic flows and lahars would go, and how a dome grows between elevation surveys.",
+  "exports": {
+    ".": "./src/index.tsx"
+  },
+  "peerDependencies": {
+    "@openkaldera/app-sdk": "0.1.0",
+    "@openkaldera/registry": "0.1.0",
+    "@openkaldera/sdk": "0.1.0",
+    "@openkaldera/ui": "0.1.0",
+    "react": "^19.3.1"
+  }
+}

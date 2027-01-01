@@ -133,7 +133,7 @@ describe("waves", () => {
 
 const release = (version: string, platform: string, flavor = "standard"): Release => ({ name: `//fleet.openkaldera.org/flavors/${flavor}/releases/${version}/platforms/${platform}`, flavor, version, platform, sha256: "ab".repeat(32), size: 1, signature: "", url: "", uploaded_at: "2026-11-28T00:00:00Z", uploaded_by: "admin" });
 const station = (id: string, agent_version: string, platform = "linux-arm64", flavor = "standard"): FleetStation =>
-  ({ station_id: id, name: "", status: "online", last_seen: "", pending_bytes: 0, agent_version, desired_version: 1, channels: [], sample_interval_ms: 1000, platform, flavor, components: [], update: null, programs: [], computer: null }) as FleetStation;
+  ({ station_id: id, name: "", status: "online", last_seen: "", pending_bytes: 0, agent_version, desired_version: 1, channels: [], sample_interval_ms: 1000, platform, flavor, components: [], update: null, programs: [], computer: null, disk_forecast: null }) as FleetStation;
 
 describe("releases", () => {
   it("groups builds by version and puts each station under the version it runs", () => {

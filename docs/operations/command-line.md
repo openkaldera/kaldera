@@ -91,6 +91,8 @@ kaldera stations list --json
 - `--json` prints the service's answer; `kaldera logs --json` prints one object per line.
 - Results go to the standard output; questions and remarks go to the standard error.
 - The exit status is 0 when it worked, 1 when it failed, 2 when the command was typed wrongly.
+- `--log-requests` has the platform keep every request of the command, to see them in
+  [Developer → Requests](../console/developer-tools.md).
 - Changes that cannot be undone ask first; a script adds `--yes`.
 
 ## What stays on the server

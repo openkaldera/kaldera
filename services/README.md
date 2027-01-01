@@ -27,6 +27,7 @@ other catalogue that turns them on in its settings.
 | `thermal/` | Thermal monitoring over HTTP: ROI temperatures from thermal cameras, satellite hotspots, InSAR imports. |
 | `infrasound/` | Infrasound over HTTP: array processing, explosions into the catalogue, dome and rockfall tracking on camera stills. |
 | `ashfall/` | Ash fall forecasts over HTTP: the chance of each load by place, from many Tephra2 runs over the forecast wind. |
+| `terrain/` | Flow paths of pyroclastic flows and lahars, and a dome's volume between surveys, over HTTP, from elevation maps. |
 
 ## Starting a new service
 

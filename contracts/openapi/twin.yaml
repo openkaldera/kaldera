@@ -588,8 +588,9 @@ components:
         elevation_m: { type: array, items: { type: [number, "null"] }, description: Row by row from the south-west corner; null where the tiles have no height. }
     VolcanoTerrain:
       type: object
-      required: [origin, terrain]
+      required: [origin, name, terrain]
       properties:
+        name: { type: string, description: "What the elevation tiles are, from name.txt beside them; empty without it." }
         origin:
           type: object
           description: The summit in the registry, the grid's centre.
@@ -1063,7 +1064,7 @@ paths:
       summary: The ground around the summit from the deployment's elevation tiles
       parameters:
         - { name: half_km, in: query, required: false, schema: { type: number, minimum: 0.5, maximum: 30, default: 8 }, description: Half the side of the square. }
-        - { name: cols, in: query, required: false, schema: { type: integer, minimum: 2, maximum: 301, default: 161 }, description: Points along a side. }
+        - { name: cols, in: query, required: false, schema: { type: integer, minimum: 2, maximum: 601, default: 161 }, description: Points along a side. }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/VolcanoTerrain" } } } }
         "400": { description: A bad half_km or cols., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }

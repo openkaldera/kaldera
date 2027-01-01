@@ -71,3 +71,55 @@ func TestAgentRequests(t *testing.T) {
 		t.Errorf("loki down: %d", rec.Code)
 	}
 }
+
+func TestAPIRequests(t *testing.T) {
+	t0 := now.Add(-time.Minute).UnixNano()
+	f := &fakeLoki{body: func(r *http.Request) string {
+		lines := []string{`{"level":"warn","msg":"api request","request_id":"r1","method":"POST","path":"/v1/events","query":["dry_run"],"status":400,"duration_ms":4,"body_bytes":90,"caller":"user:me@x.test","via":"app:map","code":"invalid_field","error":"type is wrong","field":"type"}`,
+			`{"level":"info","msg":"api request","request_id":"r2","method":"GET","path":"/v1/events","status":200,"caller":"user:me@x.test.evil"}`}
+		var vals []string
+		for i, l := range lines {
+			b, _ := json.Marshal(l)
+			vals = append(vals, fmt.Sprintf(`["%d",%s]`, t0+int64(i), b))
+		}
+		return `{"status":"success","data":{"resultType":"streams","result":[{"stream":{"service":"events"},"values":[` + strings.Join(vals, ",") + `]}]}}`
+	}}
+	h := setup(t, f)
+	const path = "/v1/logs/requests"
+	var out struct {
+		Requests []APIRequest `json:"requests"`
+	}
+	rec := get(h, adminToken, path+"?caller=user:me@x.test&service=events&outcome=problems&request_id=r1")
+	if rec.Code != 200 || json.Unmarshal(rec.Body.Bytes(), &out) != nil || len(out.Requests) != 1 {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+	if a := out.Requests[0]; a.Service != "events" || a.Code != "invalid_field" || a.Field != "type" || a.Via != "app:map" || a.Query[0] != "dry_run" {
+		t.Errorf("%+v", a)
+	}
+	if q := f.last().URL.Query().Get("query"); q != `{service=~"events", level=~"warn", station=""} |= "\"msg\":\"api request\"" |= "\"caller\":\"user:me@x.test\"" |= "\"request_id\":\"r1\""` {
+		t.Errorf("query %s", q)
+	}
+	if rec := get(h, adminToken, path+"?caller=*"); rec.Code != 200 || strings.Count(rec.Body.String(), "request_id") != 2 {
+		t.Errorf("everyone: %d %s", rec.Code, rec.Body)
+	}
+	if rec := get(h, readerToken, path); rec.Code != 200 || !strings.Contains(f.last().URL.Query().Get("query"), `caller`) {
+		t.Errorf("own: %d %s", rec.Code, rec.Body)
+	}
+	for _, c := range []struct {
+		token, path string
+		want        int
+	}{
+		{"", path, 401},
+		{readerToken, path + "?caller=*", 403},
+		{readerToken, path + "?caller=service:rsam", 403},
+		{adminToken, path + `?caller=user:a%22b`, 400},
+		{adminToken, path + "?caller=device:ST01", 400},
+		{adminToken, path + "?service=a%7C.*", 400},
+		{adminToken, path + "?request_id=a%22", 400},
+		{adminToken, path + "?limit=5000", 400},
+	} {
+		if rec := get(h, c.token, c.path); rec.Code != c.want {
+			t.Errorf("%s: %d, want %d", c.path, rec.Code, c.want)
+		}
+	}
+}

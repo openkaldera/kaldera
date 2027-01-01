@@ -27,6 +27,7 @@ import (
 
 	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/audittrail"
+	"github.com/openkaldera/kaldera/platform/internal/requestlog"
 	"github.com/openkaldera/kaldera/platform/internal/server"
 	"github.com/openkaldera/kaldera/platform/internal/signedtoken"
 	"github.com/openkaldera/kaldera/shared/devicetls"
@@ -311,9 +312,17 @@ func (s *Store) certOnlyDevice(id string) bool {
 func (s *Store) Authenticate(r *http.Request) (Token, bool) {
 	if id, ok := devicetls.PeerDevice(r.TLS); ok {
 		audittrail.Identify(r.Context(), "device:"+id, "")
+		requestlog.Caller(r.Context(), "device:"+id, "")
 		return Token{Principal: "device:" + id, Subject: id, Kind: signedtoken.KindDevice}, true
 	}
 	t, ok := s.Verify(bearer(r))
+	if ok {
+		via := t.Actor
+		if via == "" && t.Kind == signedtoken.KindExchange {
+			via = "app:" + t.Audience
+		}
+		requestlog.Caller(r.Context(), t.Principal, via)
+	}
 	if ok && t.Kind == signedtoken.KindDevice && s.certOnlyDevice(t.Subject) {
 		return Token{}, false
 	}

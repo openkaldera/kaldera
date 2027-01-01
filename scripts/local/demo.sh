@@ -202,7 +202,7 @@ up() {
   down >/dev/null
   mkdir -p "$D/logs" "$BIN"
   : >"$D/services"
-  for n in ingest projector dataapi device registry iam wavearchive fdsnws seedlink qc health events live fleet logs access planner broadcast twin aviation lahar weather obslog alarms gas assistant; do
+  for n in ingest projector dataapi device registry iam wavearchive fdsnws seedlink qc health events live fleet logs access planner broadcast twin aviation lahar weather obslog alarms gas webhooks assistant; do
     (cd platform && go build -o "$BIN/$n" "./cmd/$n") || exit 1
   done
   for n in agent gateway screamsim camsim; do
@@ -386,6 +386,18 @@ EOF
   # The digital twin: polls the registry, device, QC, health, the Planner and the events service as service:twin
   # every 15 s and keeps its history in PostgreSQL. The volcano twin also reads deformation (which asks IAM, so the
   # twin's token is issued by IAM) and the RSAM and spectral series.
+  # Its ground is the made-up terrain of the sample volcano, written once.
+  local DEM="" top_lat top_lon
+  if [[ -n "${SCI_PYTHON:-}" ]] && "$SCI_PYTHON" -c "import PIL" 2>/dev/null; then
+    read -r top_lat top_lon < <(curl -sf -H "Authorization: Bearer $admin_tok" http://localhost:8082/v1/network |
+      python3 -c 'import json,sys; p=next(v for v in json.load(sys.stdin)["volcanoes"] if v["id"]=="volcano1")["placement"]; print(p["lat"], p["lon"])')
+    if [[ -s $D/dem/name.txt ]] || "$SCI_PYTHON" services/terrain/app.py sample-tiles --sample deploy/local/config/terrain.json \
+      --volcano volcano1 --lat "$top_lat" --lon "$top_lon" --out "$D/dem" >"$D/logs/terrain-tiles.log" 2>&1; then
+      DEM=$D/dem
+    else
+      echo "sample terrain not written: $D/logs/terrain-tiles.log"
+    fi
+  fi
   curl -sf -X POST -H "Authorization: Bearer $admin_tok" http://localhost:8091/v1/service-tokens \
     -d '{"kind":"service","subject":"twin","ttl_hours":720}' | sed -n 's/.*"token":"\([^"]*\)".*/\1/p' >"$D/twin.token"
   local TWIN_TOKEN_ENV=("TWIN_SERVICE_TOKEN_FILE=$D/twin.token")
@@ -394,7 +406,7 @@ EOF
     TWIN_REGISTRY_URL=http://localhost:8082 TWIN_DEVICE_URL=http://localhost:8084 TWIN_QC_URL=http://localhost:8098 \
     TWIN_HEALTH_URL=http://localhost:8095 TWIN_PLANNER_URL=http://localhost:8112 TWIN_EVENTS_URL=http://localhost:8099 \
     TWIN_DEFORMATION_URL=http://localhost:8113 TWIN_FDSNWS_URL=http://localhost:8088 TWIN_THERMAL_URL=http://localhost:8125 "${TWIN_TOKEN_ENV[@]}" \
-    TWIN_POLL_EVERY=15s TWIN_FORECAST_EVERY=5m "$BIN/twin"
+    TWIN_POLL_EVERY=15s TWIN_FORECAST_EVERY=5m ${DEM:+"TWIN_DEM_DIR=$DEM"} "$BIN/twin"
   # Aviation notices (VONA): its own token (service:aviation, issued by IAM) emails notices through Broadcast and
   # reads the registry's first volcano for the sample notices (aviation seed keeps what exists).
   local AVIATION_DB="postgres://aviation:aviation-dev@localhost:15432/aviation?sslmode=disable"
@@ -467,6 +479,20 @@ EOF
       "KALDERA_TOKEN=$(cat "$D/ashfall.token")" SHUTDOWN_DRAIN_DELAY=1 "$SCI_PYTHON" services/ashfall/app.py serve
   else
     echo "ashfall not started: needs make sci-python and make tephra2 once"
+  fi
+  # Flow paths and dome volumes over the made-up terrain, with sample scenarios and drone surveys; the maps go to the
+  # local S3 bucket "terrain".
+  if [[ -n $DEM ]] && "$SCI_PYTHON" -c "import psycopg" 2>/dev/null; then
+    curl -sf -X POST -H "Authorization: Bearer $admin_tok" http://localhost:8091/v1/service-tokens \
+      -d '{"kind":"service","subject":"terrain","ttl_hours":720}' | sed -n 's/.*"token":"\([^"]*\)".*/\1/p' >"$D/terrain.token"
+    start terrain TERRAIN_ADDR=:8131 \
+      "TERRAIN_DATABASE_URL=postgres://terrain:terrain-dev@localhost:15432/terrain?sslmode=disable" \
+      TERRAIN_IAM_URL=http://localhost:8091 TERRAIN_REGISTRY_URL=http://localhost:8082 TERRAIN_TWIN_URL=http://localhost:8115 \
+      TERRAIN_LAHAR_URL=http://localhost:8116 TERRAIN_SEED=deploy/local/config/terrain.json \
+      S3_ENDPOINT=localhost:18333 S3_ACCESS_KEY=kaldera-dev S3_SECRET_KEY=kaldera-dev-secret S3_BUCKET=terrain \
+      "KALDERA_TOKEN=$(cat "$D/terrain.token")" SHUTDOWN_DRAIN_DELAY=1 "$SCI_PYTHON" services/terrain/app.py serve
+  else
+    echo "terrain not started: needs make sci-python once"
   fi
   # Moment tensors: waveform inversion of located events, as service:momenttensor; Green's functions cached in $D.
   if [[ -n "${SCI_PYTHON:-}" ]]; then
@@ -572,6 +598,13 @@ EOF
     ALARMS_FDSNWS_URL=http://localhost:8088 ALARMS_REGISTRY_URL=http://localhost:8082 ALARMS_DEFORMATION_URL=http://localhost:8113 \
     ALARMS_FORECAST_URL=http://localhost:8124 ALARMS_CRITERIA_SEED=deploy/local/config/alarms-criteria.json \
     ALARMS_CONSOLE_URL=http://localhost:5173 "ALARMS_SERVICE_TOKEN_FILE=$D/alarms.token" "$BIN/alarms"
+  # Webhooks: alarms, events and assessments to registered endpoints. The demo lets an endpoint be on this machine.
+  curl -sf -X POST -H "Authorization: Bearer $admin_tok" http://localhost:8091/v1/service-tokens \
+    -d '{"kind":"service","subject":"webhooks","ttl_hours":720}' | sed -n 's/.*"token":"\([^"]*\)".*/\1/p' >"$D/webhooks.token"
+  [[ -s $D/webhooks-secrets.key ]] || (umask 077 && openssl rand -hex 32 >"$D/webhooks-secrets.key")
+  start webhooks WEBHOOKS_ADDR=:8132 "WEBHOOKS_DATABASE_URL=postgres://webhooks:webhooks-dev@localhost:15432/webhooks?sslmode=disable" \
+    "WEBHOOKS_SECRETS_KEY_FILE=$D/webhooks-secrets.key" WEBHOOKS_PRIVATE_NETWORKS=127.0.0.0/8 WEBHOOKS_ALARMS_URL=http://localhost:8119 \
+    WEBHOOKS_ALARMS_EVERY=5s "WEBHOOKS_TOKEN_FILE=$D/webhooks.token" "$BIN/webhooks"
   # The AI assistant: its own token (service:assistant, issued by IAM) only asks IAM for each turn's delegated token;
   # the tools read with that. Settings are seeded from deploy/local/config/assistant.json with the provider off. To turn
   # a model on, put its key in .state/assistant/provider.key (never committed) and choose the provider in Assistant,

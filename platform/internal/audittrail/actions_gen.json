@@ -1152,6 +1152,36 @@
   "similarity POST /v1/templates": {
     "action": "template.create"
   },
+  "terrain DELETE /v1/scenarios/{}": {
+    "action": "terrain_scenario.archive"
+  },
+  "terrain DELETE /v1/surveys/{}": {
+    "action": "terrain_survey.delete"
+  },
+  "terrain PATCH /v1/surveys/{}": {
+    "action": "terrain_survey.update"
+  },
+  "terrain POST /v1/scenarios": {
+    "action": "terrain_scenario.create"
+  },
+  "terrain POST /v1/scenarios/{}/approve": {
+    "action": "terrain_scenario.approve"
+  },
+  "terrain POST /v1/scenarios/{}/run": {
+    "action": "terrain_scenario.run"
+  },
+  "terrain POST /v1/surveys": {
+    "action": "terrain_survey.create"
+  },
+  "terrain PUT /v1/scenarios/{}": {
+    "action": "terrain_scenario.update"
+  },
+  "terrain PUT /v1/volcanoes/{}/settings": {
+    "action": "terrain_settings.update"
+  },
+  "terrain PUT /v1/volcanoes/{}/validation": {
+    "action": "terrain_validation.update"
+  },
   "thermal DELETE /v1/insar/datasets/{}": {
     "action": "insar_dataset.delete"
   },
@@ -1208,5 +1238,23 @@
   },
   "weather POST /v1/stations": {
     "action": "station.create"
+  },
+  "webhooks DELETE /v1/endpoints/{}": {
+    "action": "webhook_endpoint.delete"
+  },
+  "webhooks PATCH /v1/endpoints/{}": {
+    "action": "webhook_endpoint.update"
+  },
+  "webhooks POST /v1/deliveries/{}/redeliver": {
+    "action": "webhook_delivery.redeliver"
+  },
+  "webhooks POST /v1/endpoints": {
+    "action": "webhook_endpoint.create"
+  },
+  "webhooks POST /v1/endpoints/{}/ping": {
+    "action": "webhook_endpoint.ping"
+  },
+  "webhooks POST /v1/endpoints/{}/rotate-secret": {
+    "action": "webhook_endpoint.rotate_secret"
   }
 }

@@ -22,6 +22,7 @@ import (
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 	"github.com/openkaldera/kaldera/platform/internal/authz/authztest"
 	"github.com/openkaldera/kaldera/platform/internal/docstore"
+	"github.com/openkaldera/kaldera/platform/internal/seal"
 )
 
 const (
@@ -72,7 +73,7 @@ func newFixture(t *testing.T) *fixture {
 		authz.Tuple{User: "user:" + analyst, Relation: "analyst", Object: authz.Platform},
 		authz.Tuple{User: "user:" + viewer, Relation: "viewer", Object: authz.Platform},
 	)
-	sealer, err := NewSealer([]byte(strings.Repeat("ab", 32)))
+	sealer, err := seal.New([]byte(strings.Repeat("ab", 32)))
 	if err != nil {
 		t.Fatal(err)
 	}

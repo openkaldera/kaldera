@@ -44,7 +44,7 @@ class JsonFormatter(logging.Formatter):
         if record.exc_info and record.exc_info[0]:
             out.setdefault("error", f"{record.exc_info[0].__name__}: {record.exc_info[1]}")
             out["stack"] = self.formatException(record.exc_info)
-        return json.dumps(out, default=str)
+        return json.dumps(out, default=str, separators=(",", ":"))  # the form that log searches match
 
 
 def _level(n: int) -> str:

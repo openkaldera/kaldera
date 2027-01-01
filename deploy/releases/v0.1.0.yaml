@@ -46,7 +46,9 @@ images:
   - { name: seedlink, digest: "", inputs: "", built_in: "0.1.0", carried: false }
   - { name: similarity, digest: "", inputs: "", built_in: "0.1.0", carried: false }
   - { name: spectral, digest: "", inputs: "", built_in: "0.1.0", carried: false }
+  - { name: terrain, digest: "", inputs: "", built_in: "0.1.0", carried: false }
   - { name: thermal, digest: "", inputs: "", built_in: "0.1.0", carried: false }
   - { name: twin, digest: "", inputs: "", built_in: "0.1.0", carried: false }
   - { name: wavearchive, digest: "", inputs: "", built_in: "0.1.0", carried: false }
   - { name: weather, digest: "", inputs: "", built_in: "0.1.0", carried: false }
+  - { name: webhooks, digest: "", inputs: "", built_in: "0.1.0", carried: false }

@@ -302,6 +302,26 @@ spec:
     ports:
     - protocol: TCP
       port: 8130
+  - to:
+    - podSelector:
+        matchExpressions:
+        - key: app.kubernetes.io/name
+          operator: In
+          values:
+          - terrain
+    ports:
+    - protocol: TCP
+      port: 8131
+  - to:
+    - podSelector:
+        matchExpressions:
+        - key: app.kubernetes.io/name
+          operator: In
+          values:
+          - webhooks
+    ports:
+    - protocol: TCP
+      port: 8132
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -940,3 +960,47 @@ spec:
     ports:
     - protocol: TCP
       port: 8130
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ingress-versions-from-health-8131
+spec:
+  podSelector:
+    matchExpressions:
+    - key: app.kubernetes.io/name
+      operator: In
+      values:
+      - terrain
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: health
+    ports:
+    - protocol: TCP
+      port: 8131
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ingress-versions-from-health-8132
+spec:
+  podSelector:
+    matchExpressions:
+    - key: app.kubernetes.io/name
+      operator: In
+      values:
+      - webhooks
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: health
+    ports:
+    - protocol: TCP
+      port: 8132

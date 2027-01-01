@@ -44,10 +44,12 @@ images:
   - { name: kaldera/seedlink, newName: harbor.local/kaldera/seedlink, newTag: "0.1.0" }
   - { name: kaldera/similarity, newName: harbor.local/kaldera/similarity, newTag: "0.1.0" }
   - { name: kaldera/spectral, newName: harbor.local/kaldera/spectral, newTag: "0.1.0" }
+  - { name: kaldera/terrain, newName: harbor.local/kaldera/terrain, newTag: "0.1.0" }
   - { name: kaldera/thermal, newName: harbor.local/kaldera/thermal, newTag: "0.1.0" }
   - { name: kaldera/twin, newName: harbor.local/kaldera/twin, newTag: "0.1.0" }
   - { name: kaldera/wavearchive, newName: harbor.local/kaldera/wavearchive, newTag: "0.1.0" }
   - { name: kaldera/weather, newName: harbor.local/kaldera/weather, newTag: "0.1.0" }
+  - { name: kaldera/webhooks, newName: harbor.local/kaldera/webhooks, newTag: "0.1.0" }
 patches:
   - target: { kind: Deployment, name: notebooks-hub }
     patch: |-
@@ -82,6 +84,10 @@ patches:
       - { op: test, path: /spec/jobTemplate/spec/template/spec/containers/0/name, value: backup }
       - { op: add, path: /spec/jobTemplate/spec/template/spec/containers/0/env/-, value: { name: KALDERA_RELEASE, value: "0.1.0" } }
   - target: { kind: CronJob, name: backup-segments-cold }
+    patch: |-
+      - { op: test, path: /spec/jobTemplate/spec/template/spec/containers/0/name, value: backup }
+      - { op: add, path: /spec/jobTemplate/spec/template/spec/containers/0/env/-, value: { name: KALDERA_RELEASE, value: "0.1.0" } }
+  - target: { kind: CronJob, name: backup-terrain }
     patch: |-
       - { op: test, path: /spec/jobTemplate/spec/template/spec/containers/0/name, value: backup }
       - { op: add, path: /spec/jobTemplate/spec/template/spec/containers/0/env/-, value: { name: KALDERA_RELEASE, value: "0.1.0" } }
@@ -269,6 +275,10 @@ patches:
     patch: |-
       - { op: test, path: /spec/template/spec/containers/0/name, value: spectral }
       - { op: add, path: /spec/template/spec/containers/0/env/-, value: { name: KALDERA_RELEASE, value: "0.1.0" } }
+  - target: { kind: Deployment, name: terrain }
+    patch: |-
+      - { op: test, path: /spec/template/spec/containers/0/name, value: terrain }
+      - { op: add, path: /spec/template/spec/containers/0/env/-, value: { name: KALDERA_RELEASE, value: "0.1.0" } }
   - target: { kind: Deployment, name: thermal }
     patch: |-
       - { op: test, path: /spec/template/spec/containers/0/name, value: thermal }
@@ -284,6 +294,10 @@ patches:
   - target: { kind: Deployment, name: weather }
     patch: |-
       - { op: test, path: /spec/template/spec/containers/0/name, value: weather }
+      - { op: add, path: /spec/template/spec/containers/0/env/-, value: { name: KALDERA_RELEASE, value: "0.1.0" } }
+  - target: { kind: Deployment, name: webhooks }
+    patch: |-
+      - { op: test, path: /spec/template/spec/containers/0/name, value: webhooks }
       - { op: add, path: /spec/template/spec/containers/0/env/-, value: { name: KALDERA_RELEASE, value: "0.1.0" } }
   - target: { kind: Job, name: access-migrate }
     patch: |-
@@ -389,6 +403,10 @@ patches:
     patch: |-
       - { op: test, path: /spec/template/spec/containers/0/name, value: migrate }
       - { op: add, path: /spec/template/spec/containers/0/env/-, value: { name: KALDERA_RELEASE, value: "0.1.0" } }
+  - target: { kind: Job, name: terrain-migrate }
+    patch: |-
+      - { op: test, path: /spec/template/spec/containers/0/name, value: migrate }
+      - { op: add, path: /spec/template/spec/containers/0/env/-, value: { name: KALDERA_RELEASE, value: "0.1.0" } }
   - target: { kind: Job, name: thermal-migrate }
     patch: |-
       - { op: test, path: /spec/template/spec/containers/0/name, value: migrate }
@@ -398,6 +416,10 @@ patches:
       - { op: test, path: /spec/template/spec/containers/0/name, value: migrate }
       - { op: add, path: /spec/template/spec/containers/0/env/-, value: { name: KALDERA_RELEASE, value: "0.1.0" } }
   - target: { kind: Job, name: weather-migrate }
+    patch: |-
+      - { op: test, path: /spec/template/spec/containers/0/name, value: migrate }
+      - { op: add, path: /spec/template/spec/containers/0/env/-, value: { name: KALDERA_RELEASE, value: "0.1.0" } }
+  - target: { kind: Job, name: webhooks-migrate }
     patch: |-
       - { op: test, path: /spec/template/spec/containers/0/name, value: migrate }
       - { op: add, path: /spec/template/spec/containers/0/env/-, value: { name: KALDERA_RELEASE, value: "0.1.0" } }

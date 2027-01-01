@@ -2,13 +2,12 @@ import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { Lock } from "lucide-react";
 import { formatRelative } from "@openkaldera/app-sdk";
-import { useChosenVolcano, VolcanoMissing } from "@openkaldera/registry";
+import { typedNumber, useChosenVolcano, VolcanoMissing } from "@openkaldera/registry";
 import { usePlatformPermissions } from "@openkaldera/sdk";
 import { Alert, Button, EmptyState, ErrorState, Loading, PageHeader, tabId, Tabs, useNow } from "@openkaldera/ui";
 import { useVolcanoes, type Volcano } from "./api";
 import { Eruptions, RunDialog } from "./Eruptions";
 import { useAT } from "./messages";
-import { num } from "./model";
 import { Outlook } from "./Outlook";
 import { Guidance } from "./Result";
 import { Scenarios } from "./Scenarios";
@@ -72,7 +71,7 @@ function ForVolcano({ v, can }: { v: Volcano; can: (p: string) => boolean }) {
         </div>
       </div>
       {mayRun && params.get("new") === "1" && (
-        <RunDialog v={v} heightM={num(params.get("height") ?? "")} onClose={() => change({ new: null, height: null })} onDone={(run) => change({ new: null, height: null, tab: "eruptions", run })} />
+        <RunDialog v={v} heightM={typedNumber(params.get("height") ?? "")} onClose={() => change({ new: null, height: null })} onDone={(run) => change({ new: null, height: null, tab: "eruptions", run })} />
       )}
     </>
   );

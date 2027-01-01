@@ -24,6 +24,10 @@ st.remove_sensitivity(inv)
 | Health | `report_heartbeat` | `KALDERA_HEALTH_URL`, :8095 |
 | Alarms | `signal` | `KALDERA_ALARMS_URL`, :8119 |
 
+`Client(log_requests=True)`, or `KALDERA_LOG_REQUESTS=1`, lists every request in the console under Developer, Requests.
+`kaldera.webhooks.verify` checks a webhook's signature and returns its event. Both are described in
+[developer-tools.md](../../../docs/console/developer-tools.md).
+
 The platform serves miniSEED 2.4 by default, so the result is a normal `obspy.Stream`. Ask for the stored
 records with `get_waveforms_bytes(..., format="miniseed3")`.
 

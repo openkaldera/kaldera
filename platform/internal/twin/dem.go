@@ -6,13 +6,15 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 )
 
 // DEM is a local elevation model of SRTM-style tiles (one degree each, named like S08E100.hgt, big-endian 16-bit
 // metres, rows from the north, 1201 or 3601 a side), so an air-gapped site draws its terrain without a tile server.
 type DEM struct {
-	Dir string
+	Dir  string
+	Name string // what the tiles are, from name.txt beside them
 
 	mu    sync.Mutex
 	tiles map[string]*hgt
@@ -29,7 +31,8 @@ func NewDEM(dir string) (*DEM, error) {
 	if st, err := os.Stat(dir); err != nil || !st.IsDir() {
 		return nil, fmt.Errorf("twin: the DEM directory %q is not readable", dir)
 	}
-	return &DEM{Dir: dir, tiles: map[string]*hgt{}}, nil
+	name, _ := os.ReadFile(filepath.Join(dir, "name.txt"))
+	return &DEM{Dir: dir, Name: strings.TrimSpace(string(name)), tiles: map[string]*hgt{}}, nil
 }
 
 func tileName(lat, lon float64) string {

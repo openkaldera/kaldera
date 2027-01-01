@@ -11,6 +11,8 @@ const GuidePage = page(() => import("./guides/GuidesPages"), "GuidePage");
 const ApiPage = page(() => import("./api/ApiPages"), "ApiPage");
 const ServicePage = page(() => import("./api/ApiPages"), "ServicePage");
 const AuthorizationPage = page(() => import("./authz/AuthorizationPage"), "AuthorizationPage");
+const RequestsPage = page(() => import("./tools/RequestsPage"), "RequestsPage");
+const WebhooksPage = page(() => import("./tools/WebhooksPage"), "WebhooksPage");
 const SdksPage = page(() => import("./sdks/SdkPages"), "SdksPage");
 const SdkPage = page(() => import("./sdks/SdkPages"), "SdkPage");
 
@@ -30,8 +32,7 @@ const guideSections: AppNavItem[] = guideNav.map((s) => ({
 
 /**
  * The platform for the people who build on it: the repository's guides, every service's API reference with
- * "try it", the authorization model and the SDKs. Calls made from here use the person's own access, so the app
- * declares no permissions of its own.
+ * "try it", the authorization model and the SDKs, and tools to watch requests and manage webhooks.
  */
 export const app = defineApp({
   id: "developer",
@@ -39,9 +40,9 @@ export const app = defineApp({
   category: "platform",
   layer: "platform",
   version: "0.1.0",
-  permissions: [],
+  permissions: ["logs.lines.read", "logs.requests.list", "webhooks.deliveries.send", "webhooks.endpoints.read", "webhooks.endpoints.update"],
   icon: CodeXml,
-  keywords: ["developer", "api", "openapi", "reference", "guides", "docs", "documentation", "sdk", "permissions", "authorization", "pengembang", "dokumentasi", "panduan"],
+  keywords: ["developer", "api", "openapi", "reference", "guides", "docs", "documentation", "sdk", "permissions", "authorization", "webhook", "request inspector", "pengembang", "dokumentasi", "panduan"],
   contentWidth: "full",
   routes: [
     { path: "", element: <HomePage /> },
@@ -51,11 +52,17 @@ export const app = defineApp({
     { path: "api", element: <ApiPage /> },
     { path: "api/:service", element: <ServicePage />, title: "serviceTitle" },
     { path: "authorization", element: <AuthorizationPage /> },
+    { path: "requests", element: <RequestsPage /> },
+    { path: "webhooks", element: <WebhooksPage /> },
     { path: "sdks", element: <SdksPage /> },
     { path: "sdks/:id", element: <SdkPage />, title: "sdkTitle" },
   ],
   navigation: [
     { text: "navHome", path: "", end: true },
+    { type: "section", text: "navTools", items: [
+      { text: "navRequests", path: "requests" },
+      { text: "navWebhooks", path: "webhooks" },
+    ] },
     { text: "navGuides", path: "guides", end: true },
     ...guideSections,
     { type: "section", text: "navReference", items: [

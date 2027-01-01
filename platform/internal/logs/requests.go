@@ -55,8 +55,7 @@ func (s *Service) agentRequests(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	q := r.URL.Query()
-	station := q.Get("station")
+	station := r.URL.Query().Get("station")
 	if !stationName.MatchString(station) {
 		apierr.Error(w, "station is required", http.StatusBadRequest)
 		return
@@ -70,34 +69,71 @@ func (s *Service) agentRequests(w http.ResponseWriter, r *http.Request) {
 		apierr.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
-	start, end, err := parseRange(url.Values{"start": q["start"], "end": q["end"]}, s.now())
-	if err != nil {
-		apierr.Error(w, err.Error(), http.StatusBadRequest)
+	a, ok := s.requestRange(w, r)
+	if !ok {
 		return
+	}
+	got, truncated, ok := readRequests(s, w, r, agentRequestsQuery(station, a.problems), a, func(l *agentLine, service, at string) bool {
+		l.Time, l.Service = at, service
+		return l.Station == station
+	})
+	if !ok {
+		return
+	}
+	out := agentRequestsOut{Requests: make([]AgentRequest, len(got)), Truncated: truncated}
+	for i, l := range got {
+		out.Requests[i] = l.AgentRequest
+	}
+	writeJSON(w, out)
+}
+
+type agentLine struct {
+	AgentRequest
+	Station string `json:"station"`
+}
+
+type requestRange struct {
+	start, end time.Time
+	problems   bool
+	limit      int
+}
+
+// requestRange reads the parameters both lists of requests take.
+func (s *Service) requestRange(w http.ResponseWriter, r *http.Request) (requestRange, bool) {
+	q := r.URL.Query()
+	a := requestRange{limit: DefaultLimit}
+	var err error
+	if a.start, a.end, err = parseRange(url.Values{"start": q["start"], "end": q["end"]}, s.now()); err != nil {
+		apierr.Error(w, err.Error(), http.StatusBadRequest)
+		return a, false
 	}
 	outcome := cmp.Or(q.Get("outcome"), "all")
 	if outcome != "all" && outcome != "problems" {
 		apierr.Error(w, `outcome must be "all" or "problems"`, http.StatusBadRequest)
-		return
+		return a, false
 	}
-	limit := DefaultLimit
+	a.problems = outcome == "problems"
 	if v := q.Get("limit"); v != "" {
-		if limit, err = strconv.Atoi(v); err != nil || limit < 1 || limit > MaxLimit {
+		if a.limit, err = strconv.Atoi(v); err != nil || a.limit < 1 || a.limit > MaxLimit {
 			apierr.Error(w, "limit must be between 1 and 1000", http.StatusBadRequest)
-			return
+			return a, false
 		}
 	}
+	return a, true
+}
+
+// readRequests reads lines of requests, newest first, keeping those that keep takes, and whether older ones remain.
+func readRequests[T any](s *Service, w http.ResponseWriter, r *http.Request, query string, a requestRange, keep func(line *T, service, at string) bool) ([]T, bool, bool) {
 	ctx, cancel := s.ctx(r)
 	defer cancel()
-	res, err := s.Loki.streams(ctx, agentRequestsQuery(station, outcome == "problems"), start, end, limit, "backward")
+	res, err := s.Loki.streams(ctx, query, a.start, a.end, a.limit, "backward")
 	if err != nil {
 		s.unavailable(w, r, err)
-		return
+		return nil, false, false
 	}
-	out := agentRequestsOut{Requests: []AgentRequest{}}
 	type found struct {
-		ts  int64
-		req AgentRequest
+		ts   int64
+		line T
 	}
 	var all []found
 	n := 0
@@ -105,21 +141,17 @@ func (s *Service) agentRequests(w http.ResponseWriter, r *http.Request) {
 		for _, v := range st.Values {
 			n++
 			ns, err := strconv.ParseInt(v[0], 10, 64)
-			var line struct {
-				AgentRequest
-				Station string `json:"station"`
-			}
-			if err != nil || json.Unmarshal([]byte(v[1]), &line) != nil || line.Station != station {
+			var line T
+			if err != nil || json.Unmarshal([]byte(v[1]), &line) != nil || !keep(&line, st.Stream["service"], time.Unix(0, ns).UTC().Format(time.RFC3339Nano)) {
 				continue
 			}
-			line.Time, line.Service = time.Unix(0, ns).UTC().Format(time.RFC3339Nano), st.Stream["service"]
-			all = append(all, found{ns, line.AgentRequest})
+			all = append(all, found{ns, line})
 		}
 	}
 	slices.SortStableFunc(all, func(a, b found) int { return cmp.Compare(b.ts, a.ts) })
-	for _, f := range all[:min(limit, len(all))] {
-		out.Requests = append(out.Requests, f.req)
+	out := make([]T, min(a.limit, len(all)))
+	for i := range out {
+		out[i] = all[i].line
 	}
-	out.Truncated = n >= limit
-	writeJSON(w, out)
+	return out, n >= a.limit, true
 }

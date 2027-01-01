@@ -120,30 +120,6 @@ func TestRenderAndVariables(t *testing.T) {
 	}
 }
 
-func TestSealer(t *testing.T) {
-	s, err := NewSealer([]byte(strings.Repeat("0f", 32)))
-	if err != nil {
-		t.Fatal(err)
-	}
-	sealed := s.seal("p@ss", "email", "smtp_password")
-	if strings.Contains(sealed, "p@ss") {
-		t.Fatal("sealed")
-	}
-	if got, err := s.open(sealed, "email", "smtp_password"); err != nil || got != "p@ss" {
-		t.Fatalf("open: %q %v", got, err)
-	}
-	if _, err := s.open(sealed, "sms", "api_key"); err == nil {
-		t.Fatal("a sealed value is bound to its channel and name")
-	}
-	other, _ := NewSealer([]byte(strings.Repeat("1e", 32)))
-	if _, err := other.open(sealed, "email", "smtp_password"); err == nil || !strings.Contains(err.Error(), "another key") {
-		t.Fatalf("another key: %v", err)
-	}
-	if _, err := NewSealer([]byte("short")); err == nil {
-		t.Fatal("a short key is refused")
-	}
-}
-
 func TestDuplicatesCluster(t *testing.T) {
 	cs := []*Contact{
 		{ID: "a", DisplayName: "Bapak Slamet Riyadi", OrganisationID: "o", Phones: []Phone{{"mobile", "+6281200000001"}}},

@@ -118,16 +118,18 @@ var (
 	ownRandom = map[string]string{
 		"internal/api/id.go":                "the shared identifiers",
 		"internal/audittrail/audittrail.go": "an entry's id, made before it is sent so that a repeat is recognised",
-		"internal/broadcast/secrets.go":     "keys",
 		"internal/iam/delegate.go":          "token ids",
 		"internal/iam/mfa.go":               "challenges and tickets",
 		"internal/iam/mfa_crypto.go":        "keys and recovery codes",
 		"internal/iam/passwords.go":         "salts and temporary passwords",
 		"internal/iam/sessions.go":          "session ids, which are secret",
 		"internal/live/seal.go":             "keys",
+		"internal/seal/seal.go":             "nonces",
 		"internal/server/server.go":         "request ids",
 		"internal/watchdog/notify.go":       "message ids",
+		"internal/webhooks/endpoints.go":    "the secrets deliveries are signed with",
 		"cmd/iam/keys.go":                   "keys",
+		"cmd/webhooks/main.go":              "keys",
 	}
 )
 

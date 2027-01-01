@@ -45,6 +45,8 @@ const services: Record<string, string> = {
   "/api/infrasound": "http://localhost:8126",
   "/api/momenttensor": "http://localhost:8127",
   "/api/ashfall": "http://localhost:8130",
+  "/api/terrain": "http://localhost:8131",
+  "/api/webhooks": "http://localhost:8132",
   "/api/weather": "http://localhost:8129",
   "/api/assistant": "http://localhost:8128",
 };
@@ -181,11 +183,11 @@ const developer = developerContent({
   },
 });
 
-export default defineConfig({
-  plugins: [react(), tailwindcss(), contentSecurityPolicy(), devApps(), developer, fieldNotes],
 /** Field notes opens without a signal, from the phone. */
 const fieldNotes = offlinePage({ path: "/obslog/field", module: "apps/obslog/src/field/FieldPage.tsx", fonts: /\/inter-latin-wght-normal[^/]*\.woff2$/ });
 
+export default defineConfig({
+  plugins: [react(), tailwindcss(), contentSecurityPolicy(), devApps(), developer, fieldNotes],
   build: {
     // Never inline fonts as data: URLs: the CSP allows fonts from 'self' only, and a blocked font is a console error
     // on every page. Other small assets keep Vite's default.

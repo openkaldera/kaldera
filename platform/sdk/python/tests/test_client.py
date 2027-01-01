@@ -91,6 +91,14 @@ def test_waveforms_request(server: str) -> None:
     assert r["headers"]["Authorization"] == "Bearer tok"
 
 
+def test_requests_are_logged_only_when_asked(server: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    Handler.queued.extend([(200, b'{"volcanoes": []}')] * 2)
+    client(server).volcanoes()
+    monkeypatch.setenv("KALDERA_LOG_REQUESTS", "1")
+    client(server).volcanoes()
+    assert [r["headers"].get("X-Log-Request") for r in Handler.requests] == [None, "1"]
+
+
 def test_no_data_and_errors(server: str) -> None:
     c = client(server)
     Handler.queued.append((204, b""))

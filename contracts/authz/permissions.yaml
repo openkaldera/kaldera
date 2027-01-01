@@ -178,6 +178,7 @@ permissions:
   # Logs
   logs.lines.read: { type: platform, relation: log_reader, routes: ["GET /v1/logs/services", "GET /v1/logs/stations", "GET /v1/logs/volume", "GET /v1/logs/lines"] }
   logs.lines.push: { type: station, relation: device, delegable: false, routes: ["POST /v1/logs/push"] }
+  logs.requests.list: { authenticated: true, routes: ["GET /v1/logs/requests"] }
   logs.agentRequests.list: { type: station, relation: viewer, routes: ["GET /v1/logs/agent-requests"] }
   logs.stations.list: { type: station, relation: viewer, routes: ["GET /v1/logs/stations", "GET /v1/logs/services"] }
   logs.stations.request: { type: station, relation: operator, delegable: false, routes: ["PUT /v1/stations/{id}/desired-state/logs"] }
@@ -320,6 +321,19 @@ permissions:
   ashfall.scenarios.update: { type: platform, relation: analyst, routes: ["POST /v1/scenarios", "PUT /v1/scenarios/{id}", "DELETE /v1/scenarios/{id}"] }
   ashfall.scenarios.approve: { type: platform, relation: reviewer, routes: ["POST /v1/scenarios/{id}/approve", "PUT /v1/volcanoes/{id}/validation"] }
   ashfall.settings.update: { type: platform, relation: reviewer, routes: ["PUT /v1/volcanoes/{id}/settings"] }
+
+  # Flow paths and dome volumes
+  terrain.runs.read: { type: platform, relation: viewer, routes: ["GET /v1/volcanoes", "GET /v1/volcanoes/{id}", "GET /v1/volcanoes/{id}/growth", "GET /v1/surveys", "GET /v1/surveys/{id}/map", "GET /v1/surveys/{id}/profile", "GET /v1/scenarios", "GET /v1/runs/{id}", "GET /v1/runs/{id}/inputs"] }
+  terrain.surveys.update: { type: platform, relation: analyst, routes: ["POST /v1/surveys", "PATCH /v1/surveys/{id}"] }
+  terrain.surveys.delete: { type: platform, relation: reviewer, routes: ["DELETE /v1/surveys/{id}"] }
+  terrain.scenarios.update: { type: platform, relation: analyst, routes: ["POST /v1/scenarios", "PUT /v1/scenarios/{id}", "DELETE /v1/scenarios/{id}", "POST /v1/scenarios/{id}/run"] }
+  terrain.scenarios.approve: { type: platform, relation: reviewer, routes: ["POST /v1/scenarios/{id}/approve", "PUT /v1/volcanoes/{id}/validation"] }
+  terrain.settings.update: { type: platform, relation: reviewer, routes: ["PUT /v1/volcanoes/{id}/settings"] }
+
+  # Webhooks: an endpoint sends alarms and assessments out of the platform
+  webhooks.endpoints.read: { type: platform, relation: operator, routes: ["GET /v1/event-types", "GET /v1/endpoints", "GET /v1/endpoints/{id}", "GET /v1/deliveries", "GET /v1/deliveries/{id}"] }
+  webhooks.endpoints.update: { type: platform, relation: admin, routes: ["POST /v1/endpoints", "PATCH /v1/endpoints/{id}", "DELETE /v1/endpoints/{id}", "POST /v1/endpoints/{id}/rotate-secret"] }
+  webhooks.deliveries.send: { type: platform, relation: admin, routes: ["POST /v1/endpoints/{id}/ping", "POST /v1/deliveries/{id}/redeliver"] }
 
   # ASL
   asl.sources.read: { type: platform, relation: viewer, routes: ["GET /v1/volcanoes", "GET /v1/volcanoes/{id}/grid", "GET /v1/summary", "GET /v1/locations", "GET /v1/surface", "GET /v1/dr", "GET /v1/calibrations", "GET /v1/calibrations/{id}", "GET /v1/alarms"] }

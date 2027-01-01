@@ -72,6 +72,9 @@ var ServiceGrants = []Tuple{
 	{User: "service:lahar", Relation: "writer", Object: Platform},
 	{User: "service:weather", Relation: "viewer", Object: Platform},
 	{User: "service:ashfall", Relation: "viewer", Object: Platform},
+	{User: "service:terrain", Relation: "viewer", Object: Platform},
+	{User: "service:webhooks", Relation: "viewer", Object: Platform},
+	{User: "service:webhooks", Relation: "signaller", Object: Platform}, // an endpoint it turned off
 	{User: "service:gas", Relation: "viewer", Object: Platform},
 	{User: "service:gas", Relation: "writer", Object: Platform},
 	{User: "service:gas", Relation: "viewer", Object: MainCatalogue},

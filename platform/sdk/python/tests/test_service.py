@@ -140,6 +140,26 @@ def test_a_refusal_with_an_unread_body_closes_the_connection(
     assert call("GET", "/v1/things/next")[:2] == (200, {"id": "next", "by": "ana@x.test"})
 
 
+def test_a_programs_refusals_and_what_is_asked_for_are_logged(connect: Start, caplog: pytest.LogCaptureFixture) -> None:
+    call, _ = connect(Demo())
+    caplog.set_level(logging.INFO)
+    app, person = token(sub="map", kind="service"), token(sub="ana@x.test", kind="exchange", aud="map")
+    call("POST", "/v1/things?dry_run=secret", '{"bad": true}', app)
+    call("PUT", "/v1/things/1", "{}", person)
+    call("GET", "/v1/things/1", None, app)
+    call("POST", "/v1/things", '{"bad": true}', ANA)
+    call("PUT", "/v1/things/1", "{}", token(sub="ST01", kind="device"))
+    lines = [r.__dict__ for r in caplog.records if r.message == "api request"]
+    assert [(r["caller"], r["status"], r["code"], r["levelname"]) for r in lines] == [
+        ("service:map", 422, "unprocessable", "WARNING"),
+        ("user:ana@x.test", 403, "permission_denied", "WARNING"),
+    ]
+    assert lines[0]["query"] == ["dry_run"]
+    assert lines[0]["body_bytes"] == 13
+    assert lines[1]["via"] == "app:map"
+    assert "secret" not in str(lines)
+
+
 def test_a_handler_can_authorize_on_its_own_resource(connect: Start) -> None:
     call, _ = connect(PerResource())
     assert call("GET", "/v1/mine")[:2] == (200, {"by": "ana@x.test"})
@@ -363,6 +383,7 @@ def test_log_lines_follow_the_convention() -> None:
     line = JsonFormatter("gas").format(rec)
     got = json.loads(line)
     assert "\n" not in line
+    assert '"msg":"failed twice"' in line, "the logs service searches for this form"
     assert got.pop("stack").startswith("Traceback")
     assert got == {
         "time": "2026-12-26T13:00:00.250Z",

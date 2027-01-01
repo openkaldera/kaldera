@@ -1,0 +1,269 @@
+openapi: 3.1.0
+info:
+  title: kaldera webhooks API
+  version: 0.1.0
+  description: |
+    Sends what happens on the platform to other systems: alarms, changes to the main catalogue's events and published
+    assessments. An administrator registers an endpoint, an address that takes an HTTP POST, and chooses the event types.
+
+    Request. The body is a CloudEvent 1.0 in JSON (content type application/cloudevents+json), at most a few hundred
+    kilobytes. Three headers follow Standard Webhooks: webhook-id (the event's id, the same on every try),
+    webhook-timestamp (Unix seconds of this try) and webhook-signature, "v1," and the base64 HMAC-SHA-256 of
+    "<webhook-id>.<webhook-timestamp>.<body>" with the bytes after whsec_ in the secret, decoded from base64. For a day
+    after a new secret the header holds a second signature, made with the old one, after a space. Check the signature over
+    the raw body, refuse a timestamp more than five minutes away, and drop an id already handled.
+
+    Answer. Any 2xx within ten seconds means delivered. Anything else, a redirect included, is tried again after 10 s, 1 min,
+    5 min, 30 min, 2 h, 6 h, 12 h and 24 h; then the delivery has failed. 410 turns the endpoint off at once. An endpoint that
+    takes nothing for five days is turned off, and an alarm says so. Events can arrive out of order and, rarely, twice.
+
+    Addresses. https and a public address, except in the networks the deployment names in WEBHOOKS_PRIVATE_NETWORKS, where
+    plain http is taken too. Ports other than 443 may be closed by the deployment's network policy.
+
+    Data. An alarm's event leaves out who was paged and what people wrote. An event or an assessment is the whole record,
+    with its authors' addresses. What an endpoint receives leaves the platform, so only an administrator can add one.
+
+    Deliveries are kept for 14 days. Times are RFC 3339. Routes marked x-permission need that permission on the platform.
+servers:
+  - url: https://platform.kaldera.internal
+security:
+  - bearer: []
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: signed token }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string } }
+  responses:
+    BadRequest: { description: "Invalid parameter or body.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Unauthorized: { description: "Missing, invalid or expired token.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Forbidden: { description: "The caller lacks the permission.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    NotFound: { description: "Not found.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Conflict: { description: "Someone else changed it first or its state does not allow this.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  schemas:
+    Error:
+      type: object
+      description: Every refusal, as RFC 9457 Problem Details. docs/operations/errors.md lists the codes, why each happens and what to do.
+      required: [type, title, status, detail, code, request_id]
+      properties:
+        type: { type: string, format: uri, description: "The kind of error as a URI: https://openkaldera.org/errors/ and the code." }
+        title: { type: string, description: "The kind of error in a few words." }
+        status: { type: integer, description: "The response's HTTP status." }
+        detail: { type: string, description: "What is wrong, for people." }
+        code: { type: string, description: "The kind of error, always with the same status.", example: invalid_field }
+        request_id: { type: string, description: "The request in the logs; also in X-Request-Id." }
+        field: { type: string, description: "The field or parameter at fault, when it is one." }
+        details: { type: object, description: "More facts for a program, for some codes.", additionalProperties: true }
+    Event:
+      type: object
+      description: A CloudEvent 1.0.
+      required: [specversion, id, source, type, subject, time, datacontenttype, data]
+      properties:
+        specversion: { type: string, const: "1.0" }
+        id: { type: string, description: The same on every try and at every endpoint }
+        source: { type: string, example: kaldera/dev/alarms }
+        type: { type: string, example: id.kaldera.alarm.raised }
+        subject: { type: string, description: The id of what it is about }
+        time: { type: string, format: date-time }
+        datacontenttype: { type: string, const: application/json }
+        kalderaregion: { type: string }
+        kalderasequence: { type: integer }
+        kalderaactor: { type: string }
+        data: { type: object, additionalProperties: true, description: "The alarm, the event or the assessment after the change" }
+    EventType:
+      type: object
+      required: [type, group, description, sample]
+      properties:
+        type: { type: string }
+        group: { type: string, enum: [alarms, events, assessments] }
+        description: { type: string }
+        sample: { $ref: "#/components/schemas/Event" }
+    EndpointInput:
+      type: object
+      description: A change may leave fields out; they keep their value.
+      properties:
+        version: { type: integer, description: "For a change: the version it is made to" }
+        display_name: { type: string, maxLength: 80 }
+        url: { type: string, format: uri, maxLength: 500 }
+        types: { type: array, items: { type: string }, minItems: 1, maxItems: 50, description: "Event types, or a group of them such as id.kaldera.alarm.*" }
+        volcanoes: { type: array, items: { type: string }, maxItems: 100, description: "Only events that name one of these volcanoes; empty for all. An alarm about a station or a service names no volcano." }
+        min_severity: { type: string, enum: ["", low, medium, high, critical], description: Alarms below it are left out; empty for all }
+        note: { type: string, maxLength: 1000 }
+        active: { type: boolean, default: true }
+    Endpoint:
+      type: object
+      required: [name, id, display_name, url, types, volcanoes, min_severity, note, active, stopped, failing_since, last_success_at, last_error, old_secret_until, version, created_at, created_by, updated_at, updated_by]
+      properties:
+        name: { type: string }
+        id: { type: string }
+        display_name: { type: string }
+        url: { type: string }
+        types: { type: array, items: { type: string } }
+        volcanoes: { type: array, items: { type: string } }
+        min_severity: { type: string }
+        note: { type: string }
+        active: { type: boolean }
+        stopped: { type: string, description: Why the service turned it off; empty when it did not }
+        failing_since: { type: [string, "null"], format: date-time, description: The first failure since the last success }
+        last_success_at: { type: [string, "null"], format: date-time }
+        last_error: { type: string }
+        old_secret_until: { type: [string, "null"], format: date-time, description: Until when deliveries are also signed with the secret before this one }
+        version: { type: integer }
+        created_at: { type: string, format: date-time }
+        created_by: { type: string }
+        updated_at: { type: string, format: date-time }
+        updated_by: { type: string }
+        secret: { type: string, description: "whsec_ and 32 bytes in base64; only in the answer that made it" }
+    Attempt:
+      type: object
+      required: [at, status, duration_ms, error, response]
+      properties:
+        at: { type: string, format: date-time }
+        status: { type: integer, description: The HTTP status of the answer; 0 without one }
+        duration_ms: { type: integer }
+        error: { type: string, description: Empty when it was taken }
+        response: { type: string, description: The first 2 KB of the answer }
+    Delivery:
+      type: object
+      required: [name, id, endpoint_id, event_id, event_type, subject, created_at, status, next_at, tries, attempts]
+      properties:
+        name: { type: string }
+        id: { type: string }
+        endpoint_id: { type: string }
+        event_id: { type: string }
+        event_type: { type: string, description: "An event type, or id.kaldera.webhook.ping for a test" }
+        subject: { type: string }
+        created_at: { type: string, format: date-time }
+        status: { type: string, enum: [pending, delivered, failed, cancelled], description: cancelled when the endpoint was off before it could be sent }
+        next_at: { type: [string, "null"], format: date-time }
+        tries: { type: integer, description: Since it was made or last sent again by a person }
+        attempts: { type: array, items: { $ref: "#/components/schemas/Attempt" }, description: "The last 20, oldest first" }
+        body: { $ref: "#/components/schemas/Event", description: "What was sent; not in the list" }
+paths:
+  /v1/event-types:
+    get:
+      operationId: listWebhookEventTypes
+      x-permission: webhooks.endpoints.read
+      summary: Every event type an endpoint can ask for, each with a sample
+      responses:
+        "200": { description: The event types., content: { application/json: { schema: { type: object, required: [event_types], properties: { event_types: { type: array, items: { $ref: "#/components/schemas/EventType" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /v1/endpoints:
+    get:
+      operationId: listWebhookEndpoints
+      x-permission: webhooks.endpoints.read
+      summary: The endpoints by name
+      responses:
+        "200": { description: The endpoints., content: { application/json: { schema: { type: object, required: [endpoints], properties: { endpoints: { type: array, items: { $ref: "#/components/schemas/Endpoint" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      operationId: createWebhookEndpoint
+      x-permission: webhooks.endpoints.update
+      x-audit-action: webhook_endpoint.create
+      summary: Register an endpoint; the answer holds its secret, which is not shown again
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/EndpointInput" } } } }
+      responses:
+        "201": { description: The endpoint with its secret., content: { application/json: { schema: { $ref: "#/components/schemas/Endpoint" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /v1/endpoints/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      operationId: getWebhookEndpoint
+      x-permission: webhooks.endpoints.read
+      summary: One endpoint
+      responses:
+        "200": { description: The endpoint., content: { application/json: { schema: { $ref: "#/components/schemas/Endpoint" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      operationId: updateWebhookEndpoint
+      x-permission: webhooks.endpoints.update
+      x-audit-action: webhook_endpoint.update
+      summary: Change an endpoint, or turn it on or off
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/EndpointInput" } } } }
+      responses:
+        "200": { description: The endpoint., content: { application/json: { schema: { $ref: "#/components/schemas/Endpoint" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      operationId: deleteWebhookEndpoint
+      x-permission: webhooks.endpoints.update
+      x-audit-action: webhook_endpoint.delete
+      summary: Remove an endpoint and its deliveries
+      responses:
+        "204": { description: Removed. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /v1/endpoints/{id}/rotate-secret:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: rotateWebhookSecret
+      x-permission: webhooks.endpoints.update
+      x-audit-action: webhook_endpoint.rotate_secret
+      summary: Make a new secret; the old one signs too for 24 hours
+      responses:
+        "200": { description: The endpoint with its new secret., content: { application/json: { schema: { $ref: "#/components/schemas/Endpoint" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /v1/endpoints/{id}/ping:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: pingWebhookEndpoint
+      x-permission: webhooks.deliveries.send
+      x-audit-action: webhook_endpoint.ping
+      summary: Send a test event of type id.kaldera.webhook.ping
+      responses:
+        "202": { description: The delivery on its way., content: { application/json: { schema: { $ref: "#/components/schemas/Delivery" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /v1/deliveries:
+    get:
+      operationId: listWebhookDeliveries
+      x-permission: webhooks.endpoints.read
+      summary: The deliveries, newest first, without their bodies
+      parameters:
+        - { name: endpoint, in: query, required: false, schema: { type: string } }
+        - { name: status, in: query, required: false, schema: { type: string, enum: [pending, delivered, failed, cancelled] } }
+        - { name: before, in: query, required: false, schema: { type: string } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+      responses:
+        "200": { description: The deliveries., content: { application/json: { schema: { type: object, required: [deliveries, next], properties: { deliveries: { type: array, items: { $ref: "#/components/schemas/Delivery" } }, next: { type: string, description: Pass it as before for the next page; empty at the end } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /v1/deliveries/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      operationId: getWebhookDelivery
+      x-permission: webhooks.endpoints.read
+      summary: One delivery with what was sent and every try
+      responses:
+        "200": { description: The delivery., content: { application/json: { schema: { $ref: "#/components/schemas/Delivery" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /v1/deliveries/{id}/redeliver:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: redeliverWebhook
+      x-permission: webhooks.deliveries.send
+      x-audit-action: webhook_delivery.redeliver
+      summary: Send a delivery again, whatever became of it
+      responses:
+        "202": { description: The delivery on its way., content: { application/json: { schema: { $ref: "#/components/schemas/Delivery" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }

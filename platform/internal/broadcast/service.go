@@ -16,6 +16,7 @@ import (
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
 	"github.com/openkaldera/kaldera/platform/internal/docstore"
+	"github.com/openkaldera/kaldera/platform/internal/seal"
 )
 
 type Service struct {
@@ -25,7 +26,7 @@ type Service struct {
 	// Providers send each channel's messages; a channel without one uses the simulated provider.
 	Providers map[string]Provider
 	// Sealer encrypts the channel secrets written through the API. Nil: only references to secrets are accepted.
-	Sealer *Sealer
+	Sealer *seal.Sealer
 	// Resolver reads referenced secrets (ref:env:…, ref:file:…).
 	Resolver SecretResolver
 	// Webhooks holds the shared secrets inbound provider callbacks are verified with.

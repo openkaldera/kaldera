@@ -821,6 +821,9 @@
     "type": "platform",
     "relation": "log_reader"
   },
+  "logs.requests.list": {
+    "authenticated": true
+  },
   "logs.stations.list": {
     "type": "station",
     "relation": "viewer"
@@ -1145,6 +1148,30 @@
     "type": "platform",
     "relation": "reviewer"
   },
+  "terrain.runs.read": {
+    "type": "platform",
+    "relation": "viewer"
+  },
+  "terrain.scenarios.approve": {
+    "type": "platform",
+    "relation": "reviewer"
+  },
+  "terrain.scenarios.update": {
+    "type": "platform",
+    "relation": "analyst"
+  },
+  "terrain.settings.update": {
+    "type": "platform",
+    "relation": "reviewer"
+  },
+  "terrain.surveys.delete": {
+    "type": "platform",
+    "relation": "reviewer"
+  },
+  "terrain.surveys.update": {
+    "type": "platform",
+    "relation": "analyst"
+  },
   "thermal.cameras.update": {
     "type": "platform",
     "relation": "analyst"
@@ -1232,5 +1259,17 @@
   "weather.stations.update": {
     "type": "platform",
     "relation": "reviewer"
+  },
+  "webhooks.deliveries.send": {
+    "type": "platform",
+    "relation": "admin"
+  },
+  "webhooks.endpoints.read": {
+    "type": "platform",
+    "relation": "operator"
+  },
+  "webhooks.endpoints.update": {
+    "type": "platform",
+    "relation": "admin"
   }
 }

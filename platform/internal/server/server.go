@@ -45,6 +45,7 @@ import (
 
 	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/audittrail"
+	"github.com/openkaldera/kaldera/platform/internal/requestlog"
 	"github.com/openkaldera/kaldera/platform/internal/version"
 	"github.com/openkaldera/kaldera/shared/devicetls"
 )
@@ -258,7 +259,8 @@ func middleware(service string, trail audittrail.Sink, next http.Handler) http.H
 			id = newRequestID()
 		}
 		w.Header().Set("X-Request-Id", id)
-		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
+		r, seen := requestlog.Watch(r)
+		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK, seen: seen}
 		start := time.Now()
 		defer func() {
 			if p := recover(); p != nil {
@@ -270,8 +272,10 @@ func middleware(service string, trail audittrail.Sink, next http.Handler) http.H
 				if !rec.wrote {
 					apierr.Write(rec, apierr.Internal, "internal error")
 				}
+				seen.Done(r, id, rec.status)
 				return
 			}
+			seen.Done(r, id, rec.status)
 			level := slog.LevelDebug
 			if rec.status >= 500 {
 				level = slog.LevelError
@@ -363,6 +367,7 @@ type statusRecorder struct {
 	http.ResponseWriter
 	status int
 	wrote  bool
+	seen   *requestlog.Entry
 }
 
 func (s *statusRecorder) WriteHeader(code int) {
@@ -374,6 +379,9 @@ func (s *statusRecorder) WriteHeader(code int) {
 
 func (s *statusRecorder) Write(b []byte) (int, error) {
 	s.wrote = true
+	if s.status >= 400 {
+		s.seen.Refusal(b)
+	}
 	return s.ResponseWriter.Write(b)
 }
 

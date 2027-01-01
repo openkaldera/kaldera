@@ -1,0 +1,44 @@
+[project]
+name = "kaldera-terrain"
+version = "0.1.0"
+description = "Flow paths of pyroclastic flows and lahars, and dome volumes from repeated elevation surveys"
+license = {text = "AGPL-3.0-only"}
+requires-python = ">=3.10"
+dependencies = ["kaldera", "numpy>=1.26", "pillow>=11", "psycopg[binary]>=3.2"]
+
+[project.optional-dependencies]
+test = ["pytest", "pyyaml"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["terrain"]
+
+[tool.setuptools.package-data]
+terrain = ["migrations/*.sql"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "N", "UP", "B", "SIM", "ANN", "A", "C4", "RET", "RUF", "D1"]
+ignore = ["D105", "D107", "RUF001", "RUF002", "RUF003", "N818"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D1", "ANN401"]
+
+[tool.mypy]
+strict = true
+python_version = "3.10"
+files = ["app.py", "terrain", "tests"]
+mypy_path = "../../platform/sdk/python"
+
+[[tool.mypy.overrides]]
+module = ["obspy", "obspy.*", "psycopg", "psycopg.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+pythonpath = [".", "../../platform/sdk/python"]

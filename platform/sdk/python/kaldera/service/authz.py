@@ -32,18 +32,27 @@ class Caller:
     kind: str  # user, exchange, delegated, service, device
     subject: str
     via: str = ""  # the service acting for the person with a delegated token
+    app: str = ""  # app:<its name>, when the token was exchanged for that app
 
     @property
     def actor(self) -> str:
         """How the caller is recorded in created_by and recorded_by: a person's email, else kind:subject."""
         return self.subject if self.kind in ("user", "exchange", "delegated") else f"{self.kind}:{self.subject}"
 
+    @property
+    def principal(self) -> str:
+        """The caller as the access rules name it."""
+        return (
+            f"user:{self.subject}" if self.kind in ("user", "exchange", "delegated") else f"{self.kind}:{self.subject}"
+        )
+
 
 class Denied(Exception):  # noqa: N818
-    """A refusal: 401, 403 or 503."""
+    """A refusal: 401, 403 or 503. caller is who was refused, when the token was good."""
 
-    def __init__(self, status: int, message: str) -> None:
+    def __init__(self, status: int, message: str, caller: Caller | None = None) -> None:
         super().__init__(message)
+        self.caller = caller
         self.status = status
         self.message = message
 
@@ -68,6 +77,19 @@ def claims(token: str) -> dict[str, object]:
     except (ValueError, json.JSONDecodeError):
         return {}
     return out if isinstance(out, dict) else {}
+
+
+def _caller(token: str) -> Caller | None:
+    c = claims(token)
+    kind, sub = str(c.get("kind", "")), str(c.get("sub", ""))
+    if not kind or not sub:
+        return None
+    return Caller(
+        kind,
+        sub,
+        via=str(c.get("act", "")) if kind == "delegated" else "",
+        app=f"app:{c.get('aud', '')}" if kind == "exchange" else "",
+    )
 
 
 class Authorizer:
@@ -99,16 +121,15 @@ class Authorizer:
                     self._cache.clear()
                 self._cache[key] = (now + self.ttl_s, allowed)
         if not allowed:
-            raise Denied(403, f"not allowed: needs {permission}")
+            raise Denied(403, f"not allowed: needs {permission}", _caller(token))
         return token
 
     def require(self, authorization: str | None, permission: str, resource: str = PLATFORM) -> Caller:
         """The caller when allowed on the resource; Denied otherwise."""
-        c = claims(self.allow(authorization, permission, resource))
-        kind, sub = str(c.get("kind", "")), str(c.get("sub", ""))
-        if not kind or not sub:
+        c = _caller(self.allow(authorization, permission, resource))
+        if c is None:
             raise Denied(401, "invalid or expired token")
-        return Caller(kind, sub, str(c.get("act", "")) if kind == "delegated" else "")
+        return c
 
     def _ask(self, token: str, permission: str, resource: str) -> bool:
         q = urllib.parse.urlencode({"resource": resource, "permission": permission})

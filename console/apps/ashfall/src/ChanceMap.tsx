@@ -1,28 +1,10 @@
 import { useMemo, useState } from "react";
+import { CHANCE_FILL, chanceClassText, ChanceKey, CHANCES, chanceText } from "@openkaldera/registry";
 import { GeoMap, type LonLat, type MapOverlay, type MapPoint } from "@openkaldera/ui";
 import type { FullRun, Grid } from "./api";
 import { useAT } from "./messages";
-import { areaFrom, CHANCES, chanceText, gridPoint, reachesEdge, valueAt } from "./model";
+import { areaFrom, gridPoint, reachesEdge, valueAt } from "./model";
 import { awayText, fromSummit, levelText } from "./texts";
-
-/** One colour per chance class, light to dark, each with the text colour that stays readable on it. */
-export const FILL = [20, 32, 44, 56, 92].map((p) => `color-mix(in srgb, var(--c-accent) ${p}%, var(--c-surface))`);
-export const INK = ["var(--c-fg)", "var(--c-fg)", "var(--c-fg)", "var(--c-fg)", "var(--c-surface)"];
-
-export function ChanceKey() {
-  const t = useAT();
-  return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
-      <span>{t("chance")}</span>
-      {CHANCES.map((from, i) => (
-        <span key={from} className="inline-flex items-center gap-1 tabular-nums">
-          <span aria-hidden className="inline-block size-3 rounded-sm border border-line" style={{ background: FILL[i] }} />
-          {i === CHANCES.length - 1 ? `≥ ${from}%` : `${from}–${CHANCES[i + 1]}%`}
-        </span>
-      ))}
-    </div>
-  );
-}
 
 /** The corners of what the map must show: the summit, the places and wherever the lowest load has a chance. */
 function corners(run: FullRun, grid: Grid): LonLat[] {
@@ -58,10 +40,10 @@ export function ChanceMap({ run, grid, level, name }: { run: FullRun; grid: Grid
         <path
           key={CHANCES[i]}
           data-band={CHANCES[i]}
-          fill={FILL[i]}
+          fill={CHANCE_FILL[i]}
           d={rings.map((ring) => `M${ring.map((p) => { const at = project(p); return `${at.x.toFixed(1)},${at.y.toFixed(1)}`; }).join("L")}Z`).join("")}
         >
-          <title>{i === CHANCES.length - 1 ? `≥ ${CHANCES[i]}%` : `${CHANCES[i]}–${CHANCES[i + 1]}%`}</title>
+          <title>{chanceClassText(i)}</title>
         </path>
       ),
     );
@@ -76,7 +58,7 @@ export function ChanceMap({ run, grid, level, name }: { run: FullRun; grid: Grid
   return (
     <div className="flex flex-col gap-2">
       <GeoMap label={t("mapAria", { volcano: name, level: levelText(t, run.levels[level] ?? 0) })} points={points} links={[]} hiddenCount={0} extent={extent} underlay={underlay} overlay={overlay} onPick={setSpot} />
-      <ChanceKey />
+      <ChanceKey label={t("chance")} />
       {reachesEdge(values, grid.side, CHANCES[0]) && <p className="text-sm text-fg">{t("beyondArea", { km: grid.half_km })}</p>}
       <p aria-live="polite" className="text-xs text-fg-muted">
         {!spot || !away

@@ -20,6 +20,8 @@
 !services/thermal/thermal/**
 !services/ashfall/app.py
 !services/ashfall/ashfall/**
+!services/terrain/app.py
+!services/terrain/terrain/**
 !scripts/tools/build-location-tools.sh
 !scripts/tools/build-tephra2.sh
 **/__pycache__/**

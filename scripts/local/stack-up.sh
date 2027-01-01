@@ -26,6 +26,8 @@ create_database twin
 create_database lahar
 create_database weather
 create_database ashfall
+create_database terrain
+create_database webhooks
 create_database aviation
 create_database obslog
 create_database alarms

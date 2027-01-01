@@ -1,0 +1,13 @@
+name: terrain
+owner: observatory-analysts
+language: python
+entry: app.py
+layer: applications
+inputs:
+  volcanoes: { from: registry }
+  ground: { from: twin volcano terrain } # where no elevation map was uploaded
+  rivers: { from: lahar rivers and places } # optional
+outputs:
+  http: { port: 8131, api: contracts/openapi/terrain.yaml }
+permissions: [registry.network.read, twin.volcanoes.read, lahar.status.read]
+freshness: on demand

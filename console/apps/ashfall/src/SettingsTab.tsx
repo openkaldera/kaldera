@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import { formatNumber, useDisplayZone, useNotify } from "@openkaldera/app-sdk";
+import { readPlaces, typedNumber } from "@openkaldera/registry";
 import { Alert, Button, ConfirmDialog, Dialog, download, ErrorNote, FormField, IconButton, Input, Panel, parseCsv, Textarea, toCsv, Toggle } from "@openkaldera/ui";
 import { useSaveSettings, useSaveValidation, type Place, type Settings, type Volcano } from "./api";
 import { useAT } from "./messages";
-import { num, readPlaces } from "./model";
+import { HEIGHT } from "./model";
 import { validationText, when } from "./texts";
 
 const MODEL = ["diffusion_m2s", "fall_time_s", "eddy_m2s", "lithic_kgm3", "pumice_kgm3", "alpha", "beta", "mass_spread"] as const;
@@ -20,12 +21,12 @@ const formOf = (s: Settings): Form => ({
 });
 
 function within(v: string, [low, high]: [number, number], whole = false): number | null {
-  const x = num(v);
+  const x = typedNumber(v);
   return x === null || x < low || x > high || (whole && !Number.isInteger(x)) ? null : x;
 }
 
 function levelsOf(v: string): number[] | null {
-  const xs = v.split(/[;\s]+/).filter(Boolean).map(num);
+  const xs = v.split(/[;\s]+/).filter(Boolean).map(typedNumber);
   return xs.length < 1 || xs.length > 4 || xs.some((x, i) => x === null || x < 0.01 || x > 10_000 || (i > 0 && x <= xs[i - 1]!)) ? null : (xs as number[]);
 }
 
@@ -149,12 +150,12 @@ export function SettingsTab({ v, canEdit, canValidate }: { v: Volcano; canEdit: 
 function ImportDialog({ existing, onClose, onDone }: { existing: Place[]; onClose: () => void; onDone: (p: Place[]) => void }) {
   const t = useAT();
   const [text, setText] = useState("");
-  const read = text.trim() ? readPlaces(parseCsv(text), existing) : null;
+  const read = text.trim() ? readPlaces(parseCsv(text), existing, HEIGHT) : null;
   const many = (read?.places.length ?? 0) > 500;
   return (
     <Dialog
       open title={t("importTitle")} description={t("importBody")} onClose={onClose}
-      footer={<><Button onClick={onClose}>{t("cancel")}</Button><Button variant="primary" disabled={!read || read.places.length === 0 || read.bad.length > 0 || many} onClick={() => read && onDone(read.places)}>{t("useList")}</Button></>}
+      footer={<><Button onClick={onClose}>{t("cancel")}</Button><Button variant="primary" disabled={!read || read.places.length === 0 || read.bad.length > 0 || many} onClick={() => read && onDone(read.places.map(({ more, ...p }) => ({ ...p, elevation_m: more })))}>{t("useList")}</Button></>}
     >
       <div className="flex flex-col gap-4">
         <FormField label={t("importFile")}>

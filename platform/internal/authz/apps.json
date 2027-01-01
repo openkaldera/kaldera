@@ -327,7 +327,13 @@
     "developer": {
       "kind": "console",
       "source": "console/apps/developer/src/index.tsx",
-      "permissions": []
+      "permissions": [
+        "logs.lines.read",
+        "logs.requests.list",
+        "webhooks.deliveries.send",
+        "webhooks.endpoints.read",
+        "webhooks.endpoints.update"
+      ]
     },
     "eruption": {
       "kind": "console",
@@ -356,7 +362,8 @@
         "obslog.log.read",
         "registry.network.read",
         "registry.network.readPreciseLocation",
-        "seedlink.streams.read"
+        "seedlink.streams.read",
+        "terrain.runs.read"
       ]
     },
     "event-streams": {
@@ -790,6 +797,19 @@
       "source": "console/apps/tenant-apps/src/index.tsx",
       "permissions": [
         "dataapi.apps.list"
+      ]
+    },
+    "terrain": {
+      "kind": "console",
+      "source": "console/apps/terrain/src/index.tsx",
+      "permissions": [
+        "lahar.status.read",
+        "terrain.runs.read",
+        "terrain.scenarios.approve",
+        "terrain.scenarios.update",
+        "terrain.settings.update",
+        "terrain.surveys.delete",
+        "terrain.surveys.update"
       ]
     },
     "thermal": {
@@ -1580,6 +1600,53 @@
           "ingest.streams.append"
         ],
         "freshness": "3m"
+      }
+    },
+    "terrain": {
+      "kind": "tenant",
+      "source": "services/terrain/service.yaml",
+      "permissions": [
+        "lahar.status.read",
+        "registry.network.read",
+        "twin.volcanoes.read"
+      ],
+      "manifest": {
+        "name": "terrain",
+        "owner": "observatory-analysts",
+        "language": "python",
+        "entry": "app.py",
+        "layer": "applications",
+        "inputs": {
+          "ground": [
+            {
+              "from": "twin volcano terrain"
+            }
+          ],
+          "rivers": [
+            {
+              "from": "lahar rivers and places"
+            }
+          ],
+          "volcanoes": [
+            {
+              "from": "registry"
+            }
+          ]
+        },
+        "outputs": {
+          "http": [
+            {
+              "api": "contracts/openapi/terrain.yaml",
+              "port": 8131
+            }
+          ]
+        },
+        "permissions": [
+          "registry.network.read",
+          "twin.volcanoes.read",
+          "lahar.status.read"
+        ],
+        "freshness": "on demand"
       }
     },
     "thermal": {

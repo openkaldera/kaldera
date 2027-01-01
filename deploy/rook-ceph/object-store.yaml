@@ -90,3 +90,11 @@ spec:
   store: kaldera
   displayName: thermal InSAR rasters
   quotas: { maxBuckets: 1 }
+---
+apiVersion: ceph.rook.io/v1
+kind: CephObjectStoreUser
+metadata: { name: terrain, namespace: rook-ceph }
+spec:
+  store: kaldera
+  displayName: terrain elevation maps
+  quotas: { maxBuckets: 1 }

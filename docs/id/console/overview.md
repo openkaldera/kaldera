@@ -1,4 +1,4 @@
-<!-- Translated from ../../console/overview.md version 412b589026d1 -->
+<!-- Translated from ../../console/overview.md version 84d4991e1905 -->
 
 # Konsol
 
@@ -123,6 +123,7 @@ mengimpor aplikasi lain.
 | Lahar & hujan | `/lahar` | Aplikasi |
 | Angin & cuaca | `/weather` | Aplikasi |
 | Hujan abu | `/ashfall` | Aplikasi |
+| Aliran & kubah | `/terrain` | Aplikasi |
 | Notebook | `/notebooks` | Aplikasi |
 | Log pengamatan | `/obslog` | Aplikasi |
 | Korelasi | `/correlate` | Aplikasi |

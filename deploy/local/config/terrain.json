@@ -1,0 +1,34 @@
+{
+  "kind": "terrain.sample",
+  "volcanoes": {
+    "volcano1": {
+      "note": "Sample values for the demonstration, not a study of a real volcano.",
+      "top_m": 2930,
+      "valleys": [[165, 172], [182, 186], [196, 192], [222, 200], [256, 240]],
+      "settings": {
+        "flow": { "half_km": 20, "members": 50 },
+        "dome": {
+          "outline": [[100.4474, -7.5408], [100.4471, -7.5396], [100.4460, -7.5391], [100.4447, -7.5393], [100.4441, -7.5404], [100.4442, -7.5416], [100.4450, -7.5424], [100.4463, -7.5423], [100.4471, -7.5417]],
+          "margin_m": 30
+        },
+        "places": [
+          { "id": "south-post", "name": "South Post", "lat": -7.5870, "lon": 100.4410, "population": 12 },
+          { "id": "east-town", "name": "East Town", "lat": -7.5300, "lon": 100.6000, "population": 21000 }
+        ]
+      },
+      "surveys": [
+        { "title": "Before the new dome", "days_ago": 172, "grown": 0.02 },
+        { "title": "First month", "days_ago": 141, "grown": 0.25 },
+        { "title": "Second month", "days_ago": 110, "grown": 0.62 },
+        { "title": "Fourth month", "days_ago": 62, "grown": 0.95 },
+        { "title": "Fifth month", "days_ago": 27, "grown": 1.45 },
+        { "title": "Latest flight", "days_ago": 5, "grown": 2.1 }
+      ],
+      "scenarios": [
+        { "title": "Dome collapse to the south-west", "flow": { "kind": "pyroclastic", "volume_m3": [1000000, 4000000], "start": { "type": "sector", "azimuth_deg": 210, "spread_deg": 30, "distance_m": 600 }, "surge": [0.3, 0.45] } },
+        { "title": "Lahar in the Gamma after heavy rain", "flow": { "kind": "lahar", "volume_m3": [300000, 1200000], "start": { "type": "river", "river": "gamma", "distance_km": 3 } } },
+        { "title": "Large collapse in any direction", "approved": false, "flow": { "kind": "pyroclastic", "volume_m3": [5000000, 20000000], "start": { "type": "sector", "azimuth_deg": 180, "spread_deg": 180, "distance_m": 800 }, "surge": [0.25, 0.4] } }
+      ]
+    }
+  }
+}

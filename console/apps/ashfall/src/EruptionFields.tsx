@@ -1,7 +1,8 @@
 import { formatNumber } from "@openkaldera/app-sdk";
+import { typedNumber } from "@openkaldera/registry";
 import { Checkbox, FieldError, FormField, Input } from "@openkaldera/ui";
 import { useAT } from "./messages";
-import { LEAST_ABOVE_M, MAX_COLUMN_M, num, type Draft, type DraftProblem, type DraftProblems } from "./model";
+import { LEAST_ABOVE_M, MAX_COLUMN_M, type Draft, type DraftProblem, type DraftProblems } from "./model";
 import { whole } from "./texts";
 
 type Props = { draft: Draft; onChange: (d: Draft) => void; problems: DraftProblems; summitM: number };
@@ -11,7 +12,7 @@ export function EruptionFields({ draft: d, onChange, problems, summitM }: Props)
   const set = (patch: Partial<Draft>) => onChange({ ...d, ...patch });
   const least = whole(summitM + LEAST_ABOVE_M);
   const say = (p: DraftProblem | undefined, low: number, high: number) => (!p ? null : p === "number" ? t("errNumber") : p === "order" ? t("errOrder") : p === "low" ? t("errColumn", { least }) : t("errRange", { low: formatNumber(low, { maximumFractionDigits: 4 }), high: formatNumber(high) }));
-  const top = num(d.colHi);
+  const top = typedNumber(d.colHi);
   return (
     <div className="flex flex-col gap-4">
       <Pair

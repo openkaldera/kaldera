@@ -26,7 +26,7 @@ export function buildUrl(base: string, path: string, params: Param[], values: Re
 export const missing = (path: string, values: Record<string, string>) =>
   [...path.matchAll(/\{([^}]+)\}/g)].map((m) => m[1]!).filter((n) => !(values[n] ?? "").trim());
 
-export type TryResult = { status: number; statusText: string; ms: number; contentType: string; bytes: number; body: string; json: boolean; truncated: boolean };
+export type TryResult = { status: number; statusText: string; ms: number; contentType: string; bytes: number; body: string; json: boolean; truncated: boolean; requestId: string };
 
 const SHOW = 200_000;
 
@@ -40,7 +40,7 @@ export class RefusedError extends Error {
 /** Sends a GET with the signed-in person's token. Throws RefusedError, before anything is sent, for other methods. */
 export async function send(method: string, url: string, fetchImpl: typeof fetch = (u, i) => fetch(u, i)): Promise<TryResult> {
   if (!canSend(method)) throw new RefusedError(method);
-  const headers = new Headers({ Accept: "application/json" });
+  const headers = new Headers({ Accept: "application/json", "X-Log-Request": "1" });
   const token = getToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
   const init: RequestInit = { method: "GET", headers };
@@ -62,7 +62,7 @@ export async function send(method: string, url: string, fetchImpl: typeof fetch 
     }
   }
   const truncated = body.length > SHOW;
-  return { status: res.status, statusText: res.statusText, ms, contentType, bytes: buf.byteLength, body: truncated ? body.slice(0, SHOW) : body, json, truncated };
+  return { status: res.status, statusText: res.statusText, ms, contentType, bytes: buf.byteLength, body: truncated ? body.slice(0, SHOW) : body, json, truncated, requestId: res.headers.get("X-Request-Id") ?? "" };
 }
 
 const shellQuote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;

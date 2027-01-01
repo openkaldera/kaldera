@@ -57,7 +57,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
   { className, invalid, type = "text", ...props },
   ref,
 ) {
-  return <input ref={ref} type={type} aria-invalid={invalid || undefined} {...props} className={clsx(inputClass, className)} />;
+  return <input ref={ref} type={type} aria-invalid={invalid || undefined} {...props} className={clsx(inputClass, type === "file" && "h-auto py-1 file:me-3 file:rounded-md file:border-0 file:bg-tonal file:px-2.5 file:py-1 file:font-medium file:text-fg", className)} />;
 });
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean }>(function Textarea(

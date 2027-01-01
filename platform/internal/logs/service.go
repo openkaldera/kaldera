@@ -36,6 +36,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/logs/stations", s.labelList("station", "stations"))
 	mux.HandleFunc("POST /v1/logs/push", agentlog.Handler(s.push))
 	mux.HandleFunc("GET /v1/logs/agent-requests", s.agentRequests)
+	mux.HandleFunc("GET /v1/logs/requests", s.apiRequests)
 	mux.HandleFunc("GET /v1/logs/volume", s.volume)
 	mux.HandleFunc("GET /v1/logs/lines", s.lines)
 }

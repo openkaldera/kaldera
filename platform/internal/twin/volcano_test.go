@@ -337,6 +337,9 @@ func TestVolcanoTerrain(t *testing.T) {
 	if err := os.WriteFile(dir+"/"+tileName(vt.Origin.Lat, vt.Origin.Lon), b, 0o600); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.WriteFile(dir+"/name.txt", []byte("Sample terrain\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	d, err := NewDEM(dir)
 	if err != nil {
 		t.Fatal(err)
@@ -346,7 +349,10 @@ func TestVolcanoTerrain(t *testing.T) {
 	if g := vt.Terrain; g == nil || g.Cols != 21 || g.Rows != 21 || g.E0 != -3000 || g.StepM != 300 || len(g.Height) != 441 || g.Height[0] == nil || g.Height[20] == nil || *g.Height[20] <= *g.Height[0] {
 		t.Errorf("terrain: %+v", g)
 	}
-	for _, bad := range []string{"half_km=0", "half_km=31", "half_km=NaN", "cols=1", "cols=302", "cols=x"} {
+	if vt.Name != "Sample terrain" {
+		t.Errorf("name: %q", vt.Name)
+	}
+	for _, bad := range []string{"half_km=0", "half_km=31", "half_km=NaN", "cols=1", "cols=602", "cols=x"} {
 		fx.refused(400, "a", "GET", "/v1/volcanoes/volcano1/terrain?"+bad, adminTok, nil)
 	}
 	fx.refused(422, "no summit", "GET", "/v1/volcanoes/other/terrain", adminTok, nil)

@@ -20,7 +20,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
 from .. import version
-from . import audit
+from . import audit, requestlog
 from .authz import Authorizer, Caller, Denied
 from .problems import Problem, content_type, denied
 
@@ -246,6 +246,8 @@ def make_handler(
             url = urllib.parse.urlsplit(self.path)
             path = url.path.rstrip("/") or "/"
             status = 500
+            self.caller: Caller | None = None
+            self.body_bytes = 0
             try:
                 status, body = self._dispatch(method, path, url.query)
             except Exception:
@@ -255,6 +257,19 @@ def make_handler(
             with contextlib.suppress(BrokenPipeError, ConnectionResetError):
                 self._send(status, body, rid)
             if path not in ("/healthz", "/readyz", "/version"):
+                requestlog.write(
+                    log,
+                    rid=rid,
+                    method=method,
+                    path=path,
+                    query=url.query,
+                    status=status,
+                    seconds=time.monotonic() - t0,
+                    body_bytes=self.body_bytes,
+                    caller=self.caller,
+                    asked=bool(self.headers.get(requestlog.HEADER)),
+                    answer=body,
+                )
                 log.info(
                     "request",
                     extra={
@@ -291,8 +306,9 @@ def make_handler(
             caller = Caller("", "")
             if api.authorizes:
                 try:
-                    caller = authz.require(header, perm)
+                    caller = self.caller = authz.require(header, perm)
                 except Denied as d:
+                    self.caller = d.caller
                     return self._refuse(d.status, d.message)
             elif not (header or "").lower().startswith("bearer "):
                 return self._refuse(401, "missing bearer token")
@@ -304,6 +320,7 @@ def make_handler(
                 if n > (max_upload if upload else api.max_body):
                     return self._refuse(413, "request body too large")
                 raw = self.rfile.read(n) if n else b""
+                self.body_bytes = len(raw)
                 if upload:
                     pass
                 elif raw.strip():
@@ -318,7 +335,7 @@ def make_handler(
 
             def auth(permission: str, resource: str) -> Caller:
                 nonlocal acting
-                acting = authz.require(header, permission, resource)
+                acting = self.caller = authz.require(header, permission, resource)
                 return acting
 
             req = Request(
@@ -330,6 +347,7 @@ def make_handler(
             except ApiError as e:
                 return e.status, Problem(e.status, e.message, e.code, e.field)
             except Denied as e:
+                self.caller = self.caller or e.caller
                 return e.status, denied(e)
             status, answer = (out.status, out.body) if isinstance(out, Reply) else (req.status, out)
             if not req.unchanged:

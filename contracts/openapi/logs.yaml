@@ -234,7 +234,63 @@ components:
           items: { $ref: "#/components/schemas/AgentRequest" }
           description: Newest first.
         truncated: { type: boolean, description: Older requests remain in the range. }
+    ApiRequest:
+      type: object
+      required: [time, service, method, path, status, duration_ms, body_bytes, request_id]
+      properties:
+        time: { type: string, format: date-time }
+        service: { type: string }
+        method: { type: string }
+        path: { type: string }
+        query: { type: array, items: { type: string }, description: "The names of the query's parameters, not their values." }
+        status: { type: integer }
+        duration_ms: { type: integer }
+        body_bytes: { type: integer, description: The size of the request's body. }
+        request_id: { type: string }
+        caller: { type: string, description: "user:<email> or service:<name>; absent when the token was missing or not valid." }
+        via: { type: string, description: The app or service that acted for the person. }
+        code: { type: string, description: "For a refusal, its code." }
+        error: { type: string }
+        field: { type: string, description: The field at fault. }
+    ApiRequests:
+      type: object
+      required: [requests, truncated]
+      properties:
+        requests: { type: array, items: { $ref: "#/components/schemas/ApiRequest" }, description: Newest first. }
+        truncated: { type: boolean, description: Older requests remain in the range. }
 paths:
+  /v1/logs/requests:
+    get:
+      operationId: listApiRequests
+      summary: What people and programs asked of the platform's APIs, and what became of it
+      description: |
+        For whoever builds a program on the platform. The request of a program, or of an app that acts for a
+        person, is kept when it was refused. Any other is kept only when it carried the header X-Log-Request. At most 300 a minute are kept for a caller in each
+        replica of a service. Everyone sees their own; those of other callers need logs.lines.read on the platform.
+      x-permission: logs.requests.list
+      parameters:
+        - { name: caller, in: query, required: false, schema: { type: string }, description: "user:<email>, service:<name>, or * for every caller. The caller of this operation without it." }
+        - $ref: "#/components/parameters/start"
+        - $ref: "#/components/parameters/end"
+        - { name: service, in: query, required: false, schema: { type: string } }
+        - name: outcome
+          in: query
+          description: problems leaves out the requests that succeeded.
+          schema: { type: string, enum: [all, problems], default: all }
+        - { name: request_id, in: query, required: false, schema: { type: string }, description: Only this request. }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 1000, default: 200 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiRequests" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "502": { $ref: "#/components/responses/Unavailable" }
   /v1/logs/agent-requests:
     get:
       operationId: listAgentRequests

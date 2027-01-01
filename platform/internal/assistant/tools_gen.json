@@ -4472,133 +4472,239 @@
         "path": "/v1/entries",
         "permission": "obslog.log.write",
         "request_schema": {
-          "properties": {
-            "activity": {
-              "items": {
-                "properties": {
-                  "count": {
-                    "default": 1,
-                    "maximum": 500,
-                    "minimum": 1,
-                    "type": "integer"
-                  },
-                  "direction": {
-                    "enum": [
-                      "N",
-                      "NE",
-                      "E",
-                      "SE",
-                      "S",
-                      "SW",
-                      "W",
-                      "NW"
-                    ],
-                    "type": "string"
-                  },
-                  "kind": {
-                    "enum": [
-                      "avalanche",
-                      "rockfall",
-                      "pyroclastic_flow"
-                    ],
-                    "type": "string"
-                  },
-                  "place": {
-                    "maxLength": 80,
-                    "type": "string"
-                  },
-                  "runout_m": {
-                    "oneOf": [
-                      {
-                        "type": "number"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "kind",
-                  "direction"
-                ],
-                "type": "object"
-              },
-              "maxItems": 30,
-              "type": "array"
-            },
-            "frames": {
-              "items": {
-                "properties": {
-                  "sha256": {
-                    "type": "string"
-                  },
-                  "sid": {
-                    "type": "string"
-                  },
-                  "start": {
-                    "type": "string"
-                  },
-                  "station": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "sid",
-                  "sha256",
-                  "start"
-                ],
-                "type": "object"
-              },
-              "maxItems": 6,
-              "type": "array"
-            },
-            "incandescence": {
-              "default": "none",
-              "enum": [
-                "none",
-                "weak",
-                "moderate",
-                "strong"
-              ],
-              "type": "string"
-            },
-            "notes": {
-              "maxLength": 2000,
-              "type": "string"
-            },
-            "observed_at": {
-              "format": "date-time",
-              "type": "string"
-            },
-            "plume": {
+          "allOf": [
+            {
               "properties": {
-                "colour": {
+                "activity": {
+                  "items": {
+                    "properties": {
+                      "count": {
+                        "default": 1,
+                        "maximum": 500,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "direction": {
+                        "enum": [
+                          "N",
+                          "NE",
+                          "E",
+                          "SE",
+                          "S",
+                          "SW",
+                          "W",
+                          "NW"
+                        ],
+                        "type": "string"
+                      },
+                      "kind": {
+                        "enum": [
+                          "avalanche",
+                          "rockfall",
+                          "pyroclastic_flow"
+                        ],
+                        "type": "string"
+                      },
+                      "place": {
+                        "maxLength": 80,
+                        "type": "string"
+                      },
+                      "runout_m": {
+                        "oneOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "direction"
+                    ],
+                    "type": "object"
+                  },
+                  "maxItems": 30,
+                  "type": "array"
+                },
+                "frames": {
+                  "items": {
+                    "properties": {
+                      "sha256": {
+                        "type": "string"
+                      },
+                      "sid": {
+                        "type": "string"
+                      },
+                      "start": {
+                        "type": "string"
+                      },
+                      "station": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "sid",
+                      "sha256",
+                      "start"
+                    ],
+                    "type": "object"
+                  },
+                  "maxItems": 6,
+                  "type": "array"
+                },
+                "incandescence": {
+                  "default": "none",
                   "enum": [
-                    "",
-                    "white",
-                    "grey",
-                    "dark_grey",
-                    "black"
+                    "none",
+                    "weak",
+                    "moderate",
+                    "strong"
                   ],
                   "type": "string"
                 },
-                "drift": {
+                "notes": {
+                  "maxLength": 2000,
+                  "type": "string"
+                },
+                "observed_at": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "photos": {
+                  "by the id POST /v1/entry-photos gives.": null,
+                  "description": "Pictures the observer took",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 6,
+                  "type": "array"
+                },
+                "plume": {
+                  "properties": {
+                    "colour": {
+                      "enum": [
+                        "",
+                        "white",
+                        "grey",
+                        "dark_grey",
+                        "black"
+                      ],
+                      "type": "string"
+                    },
+                    "drift": {
+                      "enum": [
+                        "",
+                        "N",
+                        "NE",
+                        "E",
+                        "SE",
+                        "S",
+                        "SW",
+                        "W",
+                        "NW",
+                        "vertical"
+                      ],
+                      "type": "string"
+                    },
+                    "height_m": {
+                      "oneOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "intensity": {
+                      "enum": [
+                        "",
+                        "thin",
+                        "moderate",
+                        "thick"
+                      ],
+                      "type": "string"
+                    },
+                    "observed": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                },
+                "position": {
+                  "anyOf": [
+                    {
+                      "properties": {
+                        "accuracy_m": {
+                          "oneOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "lat": {
+                          "maximum": 90,
+                          "minimum": -90,
+                          "type": "number"
+                        },
+                        "lon": {
+                          "maximum": 180,
+                          "minimum": -180,
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "lat",
+                        "lon"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Where the observer stood. Everyone who may read the log sees it."
+                },
+                "post_id": {
+                  "description": "Required on create; an entry stays at its post.",
+                  "type": "string"
+                },
+                "sounds": {
+                  "items": {
+                    "enum": [
+                      "rumble",
+                      "booming",
+                      "explosion",
+                      "roar"
+                    ],
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "summit": {
                   "enum": [
-                    "",
-                    "N",
-                    "NE",
-                    "E",
-                    "SE",
-                    "S",
-                    "SW",
-                    "W",
-                    "NW",
-                    "vertical"
+                    "clear",
+                    "partly_covered",
+                    "covered"
                   ],
                   "type": "string"
                 },
-                "height_m": {
+                "visibility": {
+                  "enum": [
+                    "good",
+                    "moderate",
+                    "poor",
+                    "nil"
+                  ],
+                  "type": "string"
+                },
+                "visibility_km": {
                   "oneOf": [
                     {
                       "type": "number"
@@ -4608,79 +4714,39 @@
                     }
                   ]
                 },
-                "intensity": {
+                "weather": {
                   "enum": [
-                    "",
-                    "thin",
-                    "moderate",
-                    "thick"
+                    "clear",
+                    "partly_cloudy",
+                    "overcast",
+                    "fog",
+                    "drizzle",
+                    "rain",
+                    "heavy_rain",
+                    "storm"
                   ],
                   "type": "string"
-                },
-                "observed": {
-                  "type": "boolean"
                 }
               },
               "type": "object"
             },
-            "post_id": {
-              "description": "Required on create; an entry stays at its post.",
-              "type": "string"
-            },
-            "sounds": {
-              "items": {
-                "enum": [
-                  "rumble",
-                  "booming",
-                  "explosion",
-                  "roar"
-                ],
-                "type": "string"
-              },
-              "type": "array"
-            },
-            "summit": {
-              "enum": [
-                "clear",
-                "partly_covered",
-                "covered"
-              ],
-              "type": "string"
-            },
-            "visibility": {
-              "enum": [
-                "good",
-                "moderate",
-                "poor",
-                "nil"
-              ],
-              "type": "string"
-            },
-            "visibility_km": {
-              "oneOf": [
-                {
-                  "type": "number"
+            {
+              "properties": {
+                "client_id": {
+                  "description": "The note's id on its device, with written_at. Sending the same person's note again returns the entry made the first time.",
+                  "pattern": "^[A-Za-z0-9-]{16,64}$",
+                  "type": "string"
                 },
-                {
-                  "type": "null"
+                "written_at": {
+                  "description": "When the note was written on the device.",
+                  "format": "date-time",
+                  "type": "string"
                 }
-              ]
-            },
-            "weather": {
-              "enum": [
-                "clear",
-                "partly_cloudy",
-                "overcast",
-                "fog",
-                "drizzle",
-                "rain",
-                "heavy_rain",
-                "storm"
-              ],
-              "type": "string"
+              },
+              "type": "object"
             }
-          },
-          "type": "object"
+          ],
+          "description": "An observation written without a connection and sent later."
         }
       }
     }

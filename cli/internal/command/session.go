@@ -51,7 +51,7 @@ func (a *app) client() (*client.Client, error) {
 			return nil, err
 		}
 	}
-	c := &client.Client{URL: url, Token: token, UserAgent: a.userAgent()}
+	c := &client.Client{URL: url, Token: token, UserAgent: a.userAgent(), LogRequests: a.logReqs}
 	if token != "" {
 		return c, nil
 	}

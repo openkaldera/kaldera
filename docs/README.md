@@ -59,6 +59,8 @@ Start with [Running the platform locally](getting-started/running.md), then
 | [cameras.md](measurements/cameras.md) | Camera stills and clips as segment streams, and live video through the relay. |
 | [lahar.md](measurements/lahar.md) | Rivers, gauges, flow detectors and lahar warnings. |
 | [ashfall.md](measurements/ashfall.md) | The chance of ash on the ground by place, scenarios, and validating it for a volcano. |
+| [flow-paths.md](measurements/flow-paths.md) | Where a pyroclastic flow or lahar of a given size would go, and validating it for a volcano. |
+| [dome-growth.md](measurements/dome-growth.md) | A dome's volume and growth from drone surveys. |
 | [weather.md](measurements/weather.md) | Forecast wind by height, temperature and rain, choosing their source, and weather stations. |
 
 ## Duty and warnings
@@ -88,6 +90,7 @@ Start with [Running the platform locally](getting-started/running.md), then
 |---|---|
 | [overview.md](console/overview.md) | The shell, the packages, the apps, tests. |
 | [build-an-app.md](console/build-an-app.md) | Building a built-in or third-party app, and the permissions it declares. |
+| [developer-tools.md](console/developer-tools.md) | Seeing why a request was refused, and webhooks: receiving and checking them. |
 | [design.md](console/design.md) | Design rules: visual first, the screen used wisely, English and Indonesian, 12 px minimum, accessibility. |
 
 ## Edge

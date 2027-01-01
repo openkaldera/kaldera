@@ -1,10 +1,10 @@
 import { Download } from "lucide-react";
 import { formatRelative, useDisplayZone } from "@openkaldera/app-sdk";
+import { ChanceCell } from "@openkaldera/registry";
 import { Alert, Button, download, EmptyState, ErrorState, FigureStrip, Loading, Panel, SegmentedControl, toCsv } from "@openkaldera/ui";
 import { unfinished, useRun, type FullRun, type Grid, type PlaceForecast, type Volcano } from "./api";
-import { ChanceMap, FILL, INK } from "./ChanceMap";
+import { ChanceMap } from "./ChanceMap";
 import { useAT } from "./messages";
-import { chanceClass, chanceText } from "./model";
 import { arrivalText, awayText, basis, columnText, durationText, levelText, loadText, massText, validationText, when } from "./texts";
 
 export type LevelChoice = { level: number; onLevel: (i: number) => void };
@@ -12,16 +12,6 @@ export type LevelChoice = { level: number; onLevel: (i: number) => void };
 export function LevelPicker({ levels, level, onLevel }: LevelChoice & { levels: number[] }) {
   const t = useAT();
   return <SegmentedControl size="xs" label={t("levelLabel")} value={String(level)} onChange={(v) => onLevel(Number(v))} options={levels.map((l, i) => ({ value: String(i), label: levelText(t, l) }))} />;
-}
-
-/** A chance on its class's colour. */
-export function ChanceCell({ percent, className = "" }: { percent: number; className?: string }) {
-  const k = chanceClass(percent);
-  return (
-    <td className={`whitespace-nowrap px-2 py-1.5 text-right tabular-nums ${k < 0 ? "text-fg-muted" : "font-semibold"} ${className}`} style={k < 0 ? undefined : { background: FILL[k], color: INK[k] }}>
-      {chanceText(percent)}
-    </td>
-  );
 }
 
 export function Result({ id, v, level, onLevel, now }: LevelChoice & { id: string; v: Volcano; now: number }) {

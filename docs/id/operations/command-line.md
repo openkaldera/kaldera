@@ -1,4 +1,4 @@
-<!-- Translated from ../../operations/command-line.md version c6dd234bf87c -->
+<!-- Translated from ../../operations/command-line.md version 1b49c0851707 -->
 
 # Baris perintah
 
@@ -94,6 +94,8 @@ kaldera stations list --json
 - `--json` menampilkan jawaban layanan; `kaldera logs --json` menampilkan satu objek per baris.
 - Hasil ditulis ke standard output; pertanyaan dan catatan ke standard error.
 - Status keluar 0 jika berhasil, 1 jika gagal, 2 jika perintah salah ketik.
+- `--log-requests` membuat platform menyimpan setiap permintaan perintah itu, untuk dilihat di
+  [Pengembang → Permintaan](../console/developer-tools.md).
 - Perubahan yang tidak dapat dibatalkan meminta konfirmasi; skrip menambahkan `--yes`.
 
 ## Yang tetap di server

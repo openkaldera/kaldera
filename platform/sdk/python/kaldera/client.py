@@ -177,6 +177,8 @@ class Client(DataMixin):
     registry_url  registry, default $KALDERA_REGISTRY_URL or http://localhost:8082
     health_url  health service, default $KALDERA_HEALTH_URL or http://localhost:8095
     alarms_url  alarms service, default $KALDERA_ALARMS_URL or http://localhost:8119
+    log_requests  have the platform log every request, to see them in the console under Developer, Requests; default
+                  $KALDERA_LOG_REQUESTS. A refused request of a service is logged without it
     """
 
     def __init__(
@@ -191,6 +193,7 @@ class Client(DataMixin):
         registry_url: str | None = None,
         health_url: str | None = None,
         alarms_url: str | None = None,
+        log_requests: bool | None = None,
     ) -> None:
         self.fdsn_url = (fdsn_url or os.environ.get("KALDERA_FDSN_URL", "http://localhost:8088")).rstrip("/")
         self.ingest_url = (ingest_url or os.environ.get("KALDERA_INGEST_URL", "http://localhost:8081")).rstrip("/")
@@ -208,6 +211,9 @@ class Client(DataMixin):
         self.health_url = (health_url or os.environ.get("KALDERA_HEALTH_URL", "http://localhost:8095")).rstrip("/")
         self.alarms_url = (alarms_url or os.environ.get("KALDERA_ALARMS_URL", "http://localhost:8119")).rstrip("/")
         self.timeout = timeout
+        if log_requests is None:
+            log_requests = os.environ.get("KALDERA_LOG_REQUESTS", "").lower() in ("1", "true", "yes")
+        self.log_requests = log_requests
 
     @property
     def token(self) -> str:
@@ -225,6 +231,8 @@ class Client(DataMixin):
     ) -> bytes:
         token = self.token
         h = {"Authorization": f"Bearer {token}"} if token else {}
+        if self.log_requests:
+            h["X-Log-Request"] = "1"
         h.update(headers or {})
         req = urllib.request.Request(url, data=body, method=method, headers=h)
         try:

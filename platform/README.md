@@ -12,6 +12,7 @@ The Go services that run in the office Kubernetes cluster. Every service, its po
 | `internal/api/` | What every operation does around its rules: the caller, the permission, a bounded body, JSON answers, refusals, audit lines. A new service's `service.go` starts from it; see `internal/obslog/service.go`. |
 | `internal/apierr/` | The one shape of a refused request, and its codes, generated from `contracts/errors.yaml`. |
 | `internal/docstore/` | Records kept as whole documents in serialised transactions, in PostgreSQL or in memory. A service declares its collections (`store.go`) and its migrations (`postgres.go`). |
+| `internal/requestlog/`, `internal/seal/` | The line a request leaves for Developer → Requests, and encryption of secrets kept in a database. |
 | `internal/auth/`, `internal/authz/`, `internal/signedtoken/`, `internal/dataaccess/` | Who the caller is (tokens, device certificates), what they may do (OpenFGA), and which streams they may read or write. |
 | `internal/archive/`, `internal/waveform/`, `internal/segments/`, `internal/objectstore/` | The miniSEED 3 archive, record validation and watermarks, segment files, the S3 client. |
 | `internal/clickhouse/`, `internal/kafkaconn/`, `internal/kafkastats/`, `internal/lease/` | ClickHouse and Kafka clients, and leader election with a Kubernetes Lease. |

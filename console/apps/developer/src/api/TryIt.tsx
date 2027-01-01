@@ -1,9 +1,11 @@
 import { useId, useState } from "react";
+import { Link } from "react-router";
 import { clsx } from "clsx";
 import { Play, ShieldAlert, Terminal } from "lucide-react";
 import { formatBytes, formatNumber, useT } from "@openkaldera/app-sdk";
 import { Button, ErrorState, Input, Select } from "@openkaldera/ui";
 import { Code } from "../markdown/Markdown";
+import { useBase } from "../content/useContent";
 import { messages } from "../messages";
 import { baseFor, deref, exampleOf, type JsonObject, type Operation, type Param, type Service } from "./openapi";
 import { buildUrl, canSend, curl, missing, send, type TryResult } from "./request";
@@ -41,6 +43,7 @@ function ParamInput({ doc, p, value, onChange }: { doc: JsonObject; p: Param; va
 
 function Result({ r }: { r: TryResult }) {
   const t = useT(messages);
+  const base = useBase();
   return (
     <div className="space-y-2" aria-live="polite">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
@@ -50,6 +53,7 @@ function Result({ r }: { r: TryResult }) {
         <span className="tabular-nums text-fg-muted">{t("timing", { ms: formatNumber(r.ms) })}</span>
         <span className="tabular-nums text-fg-muted">{formatBytes(r.bytes)}</span>
         {r.contentType && <span className="font-mono text-xs text-fg-subtle">{r.contentType}</span>}
+        {r.requestId && <Link to={`${base}/requests?id=${encodeURIComponent(r.requestId)}`} className="text-link hover:underline">{t("seeRequest")}</Link>}
       </div>
       {r.body ? <Code text={r.body} lang={r.json ? "json" : ""} label={t("responseBody")} /> : <p className="text-sm text-fg-muted">{r.bytes ? t("binaryBody") : t("emptyBody")}</p>}
       {r.truncated && <p className="text-xs text-fg-subtle">{t("truncated")}</p>}
