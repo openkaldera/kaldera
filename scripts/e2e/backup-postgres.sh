@@ -128,6 +128,7 @@ patches:
     patch: |-
       - { op: replace, path: /spec/configuration/endpointURL, value: "http://s3.kaldera-data.svc:8333" }
       - { op: remove, path: /spec/configuration/endpointCA }
+      - { op: add, path: /spec/configuration/data/immediateCheckpoint, value: true }
 YAML
 }
 site ""
