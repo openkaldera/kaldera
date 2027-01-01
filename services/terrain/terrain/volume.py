@@ -42,7 +42,8 @@ def _align(a: Grid, b: Grid, stable: Mask) -> tuple[Grid, dict[str, float] | Non
     shift = np.zeros(3)
     moved = b
     e, n = a.nodes()
-    gn, ge = np.gradient(a.z, a.step)
+    gn: Array = np.gradient(a.z, a.step, axis=0)
+    ge: Array = np.gradient(a.z, a.step, axis=1)
     for _ in range(4):
         d = moved.z - a.z
         ok = stable & np.isfinite(d) & np.isfinite(ge) & np.isfinite(gn)

@@ -21,7 +21,8 @@ def test_utm_of_a_known_place() -> None:
 
 
 def slope(e: Array, n: Array) -> Array:
-    return 1000 + 0.1 * e - 0.2 * n
+    z: Array = 1000 + 0.1 * e - 0.2 * n
+    return z
 
 
 @pytest.mark.parametrize("utm", [True, False])

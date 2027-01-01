@@ -7,7 +7,7 @@ ruff==0.17.8
 types-PyYAML
 pyyaml>=6
 obspy==1.5.*
-numpy<3
+numpy==2.6.*
 scipy>=1.11,<2
 scikit-learn>=1.4,<2
 joblib>=1.3

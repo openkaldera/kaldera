@@ -43,7 +43,8 @@ def heights(e: Array, n: Array, top: float, valleys: list[list[float]]) -> Array
     for bearing, bend in valleys:
         d, _ = near(_channel(bearing, bend), e, n)
         z -= (25 + 110 * np.minimum(1, r / 2000) * np.exp(-r / 9000)) * np.exp(-((d / (170 + r / 90)) ** 2))
-    return np.maximum(z, 1)
+    ground: Array = np.maximum(z, 1)
+    return ground
 
 
 def tiles(out: Path, lat0: float, lon0: float, doc: dict[str, Any]) -> list[str]:
