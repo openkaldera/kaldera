@@ -24,6 +24,7 @@ export * from "./recordings";
 export * from "./cameraLive";
 export * from "./liveHls";
 export * from "./fleet";
+export * from "./agentRequests";
 export * from "./snapshot";
 export * from "./pagelife";
 export * from "./catalogueStream";

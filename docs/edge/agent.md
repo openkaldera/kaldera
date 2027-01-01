@@ -125,7 +125,8 @@ transport does not touch drivers, programs or the buffer.
 ## Station logs
 
 With `AGENT_LOGS_URL` set to the platform's logs service, the agent sends the station's log lines there; the
-console shows them in the Logs app and on the station's Logs tab. Without it nothing is sent.
+console shows them in the Logs app and on the station's Logs tab. Without it nothing is sent. In the office deployment
+the device host takes them (`https://device.…`, only `POST /v1/logs/push`).
 
 What it sends:
 - its own warnings and errors;
@@ -157,6 +158,42 @@ by default) is part of the station's desired state (`PUT /v1/stations/{id}/desir
 | `AGENT_LOG_RATE` | 60 | Lines a minute, in bursts of up to 200. Lines over it are dropped and counted in one line. |
 | `AGENT_LOG_FULL_RATE` | 600 | Lines a minute while full logs are asked for. |
 | `AGENT_LOG_BUFFER` | 4194304 | Bytes of lines kept while the link is down, in `<DATA_DIR>/logbuffer`, apart from the data buffer; the oldest are dropped first. |
+
+## Checking an agent
+
+While you build an agent, or when a station misbehaves, keep the **Agent workbench** open beside your editor: in the
+console, Stations, Agent workbench, then choose the station. One button opens it in its own window. It has:
+
+- a strip of what works: heartbeat, token, requests, readings, rejected readings, backlog, drivers and programs, log;
+- one live stream of the agent's requests, as the platform saw them, and its log lines, which you can filter, pause and
+  clear. Requests that went well are folded into one row per address;
+- an inspector: for a request, why it was refused, what to do, the rejected readings by channel and reason, and the log
+  lines the platform wrote for the same request; for a log line, its fields and the request it is about;
+- under **Try it**, agent settings and a test reading with the station's own names filled in;
+- each channel's newest stored reading, its trend and its age.
+
+The platform always keeps the requests it refused and those with rejected readings. It keeps the ones that succeed only
+when they carry the header `X-Log-Request` (any value), which the agent sends while full logs are on. An agent you write
+from scratch can send it on every request while you develop. At most 600 requests a minute are kept for a station, for as
+long as the platform keeps its logs, and never a token or a body. A request without a valid token shows only if it names
+its station: in the path, as a heartbeat does, or in a batch's `station_id`. A program can read the same list from
+`GET /v1/logs/agent-requests?station=ST01`.
+
+`POST /v1/batches` answers 200 even when it rejected some of the readings, and says why in `rejections`. Do not send
+those again: they will be rejected again.
+
+| `reason` | What is wrong |
+|---|---|
+| `station_mismatch` | The reading names another station than its batch |
+| `invalid_sequence` | `seq` is missing or 0; it starts at 1 for each channel |
+| `invalid_value` | The value is not a finite number |
+| `missing_time` | The reading has no time |
+| `time_out_of_range` | The time is over 30 days ago or over 5 minutes ahead: check the clock |
+| `unknown_channel` | The registry has no such channel for the station |
+| `unit_mismatch` | The unit is not the channel's |
+
+The agent logs a warning, "readings rejected", when the reasons change. Its other errors end in the request ID, which
+finds the request in the Logs app.
 
 ## Try it locally
 

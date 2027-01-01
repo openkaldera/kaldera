@@ -194,6 +194,7 @@ export const PERMISSION_INFO: Readonly<Record<string, PermissionInfo>> = {
   "live.recordings.request": { type: "platform", relation: "contributor", delegable: true },
   "live.settings.read": { type: "platform", relation: "viewer", delegable: true },
   "live.settings.update": { type: "platform", relation: "operator", delegable: true },
+  "logs.agentRequests.list": { type: "station", relation: "viewer", delegable: true },
   "logs.lines.push": { type: "station", relation: "device", delegable: false },
   "logs.lines.read": { type: "platform", relation: "log_reader", delegable: true },
   "logs.stations.list": { type: "station", relation: "viewer", delegable: true },

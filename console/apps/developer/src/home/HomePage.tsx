@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { clsx } from "clsx";
-import { AppWindow, BookOpen, Hash, KeyRound, Package, Rocket, Route, Search, ShieldCheck, type LucideIcon } from "lucide-react";
+import { AppWindow, BookOpen, Hash, Radio, KeyRound, Package, Rocket, Route, Search, ShieldCheck, type LucideIcon } from "lucide-react";
 import { formatNumber, useT } from "@openkaldera/app-sdk";
 import { Button, Card, Container, EmptyState, PageHeader, inputClass, shortList } from "@openkaldera/ui";
 import { resolveHref } from "../content/links";
@@ -91,6 +91,7 @@ function Overview({ dev }: { dev: Developer }) {
         <ul className="divide-y divide-line pb-2">
           <Destination to={href("start", "guides")} icon={Rocket} title={t("quickStart")} body={t("quickStartBody")} />
           <Destination to={href("app", "guides")} icon={AppWindow} title={t("quickApp")} body={t("quickAppBody")} />
+          <Destination to="/stations/workbench" icon={Radio} title={t("quickAgent")} body={t("quickAgentBody")} />
           <Destination to={`${base}/guides`} icon={BookOpen} title={t("allGuides", { count: dev.guides.length })} body={shortList(dev.sections.map((s) => s.title), 5)} />
         </ul>
       </Container>

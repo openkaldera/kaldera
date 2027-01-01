@@ -74,6 +74,24 @@ spec:
         paths:
           - { path: /v1/releases/, pathType: Prefix, backend: { service: { name: fleet, port: { name: http } } } }
 ---
+# Stations' log lines, on the device host; reading logs stays behind the console
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: station-logs
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: 9m        # 1000 lines of 8 KiB
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [device.office.kaldera.lan]
+      secretName: device-tls
+  rules:
+    - host: device.office.kaldera.lan
+      http:
+        paths:
+          - { path: /v1/logs/push, pathType: Exact, backend: { service: { name: logs, port: { name: http } } } }
+---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:

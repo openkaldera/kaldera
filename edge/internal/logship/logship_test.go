@@ -5,6 +5,8 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -302,5 +304,38 @@ func TestHandler(t *testing.T) {
 	if len(k.lines) != 2 || !strings.HasSuffix(k.lines[0].Line, `"level":"warn","msg":"upload failed","station":"ST01","error":"status 401","token":"[REDACTED]"}`) ||
 		k.lines[0].Level != Warn || k.lines[1].Level != Debug || k.lines[1].Service != "agent" {
 		t.Fatalf("%+v", k.lines)
+	}
+}
+
+func TestDamagedBufferIsReplaced(t *testing.T) {
+	c := &clock{t: time.Date(2026, 11, 29, 10, 0, 0, 0, time.UTC)}
+	k := &sink{}
+	dir := filepath.Join(t.TempDir(), "logbuffer")
+	s := newShipper(t, c, k, Options{Dir: dir})
+	for i := range 3 {
+		s.Add("agent", Warn, fmt.Sprintf("old %d", i))
+		if err := s.flush(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.Close()
+	segs, _ := filepath.Glob(filepath.Join(dir, "*.seg"))
+	b, err := os.ReadFile(segs[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	b[10] ^= 0xff
+	if err := os.WriteFile(segs[0], b, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	s = newShipper(t, c, k, Options{Dir: dir})
+	s.Add("agent", Warn, "new")
+	drain(t, s)
+	if len(k.lines) != 1 || k.lines[0].Line != "new" {
+		t.Fatalf("sent %+v, want only the new line", k.lines)
+	}
+	if kept, _ := filepath.Glob(filepath.Join(dir+".damaged", "*.seg")); len(kept) == 0 {
+		t.Fatal("the damaged buffer was not kept")
 	}
 }

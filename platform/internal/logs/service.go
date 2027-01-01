@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/openkaldera/kaldera/contracts/go/resname"
+	"github.com/openkaldera/kaldera/platform/internal/agentlog"
 	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
@@ -33,7 +34,8 @@ type Service struct {
 func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/logs/services", s.labelList("service", "services"))
 	mux.HandleFunc("GET /v1/logs/stations", s.labelList("station", "stations"))
-	mux.HandleFunc("POST /v1/logs/push", s.push)
+	mux.HandleFunc("POST /v1/logs/push", agentlog.Handler(s.push))
+	mux.HandleFunc("GET /v1/logs/agent-requests", s.agentRequests)
 	mux.HandleFunc("GET /v1/logs/volume", s.volume)
 	mux.HandleFunc("GET /v1/logs/lines", s.lines)
 }

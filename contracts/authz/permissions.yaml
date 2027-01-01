@@ -174,6 +174,7 @@ permissions:
   # Logs
   logs.lines.read: { type: platform, relation: log_reader, routes: ["GET /v1/logs/services", "GET /v1/logs/stations", "GET /v1/logs/volume", "GET /v1/logs/lines"] }
   logs.lines.push: { type: station, relation: device, delegable: false, routes: ["POST /v1/logs/push"] }
+  logs.agentRequests.list: { type: station, relation: viewer, routes: ["GET /v1/logs/agent-requests"] }
   logs.stations.list: { type: station, relation: viewer, routes: ["GET /v1/logs/stations", "GET /v1/logs/services"] }
   logs.stations.request: { type: station, relation: operator, delegable: false, routes: ["PUT /v1/stations/{id}/desired-state/logs"] }
 

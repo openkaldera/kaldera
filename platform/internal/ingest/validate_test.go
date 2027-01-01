@@ -54,6 +54,37 @@ func TestValidateSplitsGoodAndBadItems(t *testing.T) {
 	}
 }
 
+func TestRejectionsAreCountedByReasonAndChannel(t *testing.T) {
+	now := time.Date(2026, 10, 16, 12, 0, 0, 0, time.UTC)
+	b := wire.Batch{StationID: "ST01", Items: []wire.Observation{good(now, 1)}}
+	for i := range 3 {
+		o := good(now, uint64(i+2))
+		o.Unit = "mm"
+		b.Items = append(b.Items, o)
+	}
+	late := good(now.Add(time.Hour), 9)
+	b.Items = append(b.Items, late)
+	for i := range 40 {
+		o := good(now, uint64(i+10))
+		o.ChannelID = "nope-" + string(rune('a'+i))
+		b.Items = append(b.Items, o)
+	}
+	res, err := Validate(b, registry(t), now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Rejections) != maxRejections || len(res.Invalid) != 44 {
+		t.Fatalf("%d kinds of %d rejected", len(res.Rejections), len(res.Invalid))
+	}
+	u, l, n := res.Rejections[0], res.Rejections[1], res.Rejections[2]
+	if u.Reason != "unit_mismatch" || u.ChannelID != "tilt-x" || u.Count != 3 || !strings.Contains(u.Detail, `"mm"`) {
+		t.Errorf("unit: %+v", u)
+	}
+	if l.Reason != "time_out_of_range" || l.Count != 1 || n.Reason != "unknown_channel" || n.ChannelID != "nope-a" {
+		t.Errorf("time %+v, channel %+v", l, n)
+	}
+}
+
 func TestDeadLetterKeepsNonFiniteValueAsText(t *testing.T) {
 	d := telemetry.DeadLetter{Reason: "non-finite value", Observation: wire.Observation{StationID: "ST01", Value: math.Inf(1)}}
 	b, err := telemetry.MarshalDeadLetter(d)

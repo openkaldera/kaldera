@@ -211,6 +211,9 @@ up() {
   # The stack's start-up also seeds OpenFGA with the grants of the demo's administrator and principals.
   ./scripts/local/stack-up.sh >/dev/null || { echo "dependencies failed to start"; exit 1; }
   export AUTHZ_URL=http://localhost:18060
+  # Docker Desktop keeps showing a container the old size of a file that is written all the time, so the log collector
+  # would stop reading it; touching the file refreshes the size.
+  [[ $(uname) == Darwin ]] && start log-refresh bash -c 'while sleep 3; do touch "$0"/*.log; done' "$D/logs"
   # The Go binaries record their commit when built; the Python services take it from here, as their images set it.
   KALDERA_COMMIT=$(git rev-parse HEAD 2>/dev/null || true)
   export KALDERA_COMMIT

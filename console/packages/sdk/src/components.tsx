@@ -8,7 +8,8 @@ import type { StationRow } from "./schemas";
 // Station views shared by several apps (overview, stations, network). Station pages live in the stations app,
 // so the links point there.
 
-export function StationTable({ rows, label }: { rows: StationRow[]; label: string }) {
+/** `to` is where each station leads; its own page when left out. */
+export function StationTable({ rows, label, to = (id) => `/stations/${encodeURIComponent(id)}` }: { rows: StationRow[]; label: string; to?: (id: string) => string }) {
   const t = useT(sdkMessages);
   return (
     <Table label={label}>
@@ -26,7 +27,7 @@ export function StationTable({ rows, label }: { rows: StationRow[]; label: strin
         {rows.map((s) => (
           <tr key={s.station_id} className="hover:bg-surface-2/60">
             <Td>
-              <Link to={`/stations/${encodeURIComponent(s.station_id)}`} className="font-medium text-link hover:underline">
+              <Link to={to(s.station_id)} className="font-medium text-link hover:underline">
                 {s.station_id}
               </Link>
             </Td>

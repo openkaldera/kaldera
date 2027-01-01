@@ -40,6 +40,7 @@ import (
 
 	"github.com/openkaldera/kaldera/contracts/go/resname"
 	"github.com/openkaldera/kaldera/contracts/go/wire"
+	"github.com/openkaldera/kaldera/platform/internal/agentlog"
 	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
@@ -117,8 +118,8 @@ func main() {
 	}
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST /v1/batches", h.postBatch)
-	mux.HandleFunc("POST /v1/segments:upload", h.postSegment)
+	mux.HandleFunc("POST /v1/batches", agentlog.Handler(h.postBatch))
+	mux.HandleFunc("POST /v1/segments:upload", agentlog.Handler(h.postSegment))
 	mux.HandleFunc("POST /v1/waveforms:upload", h.postWaveforms)
 	mux.HandleFunc("POST /v1/streams:append", h.postAppend)
 	mux.HandleFunc("GET /v1/waveforms/watermarks", h.getWatermarks)
@@ -137,14 +138,19 @@ func (h *handler) postBatch(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
 	var b wire.Batch
 	if err := json.NewDecoder(r.Body).Decode(&b); err != nil {
+		if t, ok := h.auth.Authenticate(r); ok {
+			agentlog.Caller(r.Context(), t)
+		}
 		apierr.Error(w, "bad batch: "+err.Error(), http.StatusBadRequest)
 		return
 	}
+	agentlog.Station(r.Context(), b.StationID)
 	// Authorize before revealing whether the station exists.
 	t, ok := h.auth.Require(w, r, func(auth.Token) bool { return true })
 	if !ok {
 		return
 	}
+	agentlog.Caller(r.Context(), t)
 	if allowed, err := h.access.CheckToken(r.Context(), t, "ingest.batches.create", b.StationID); err != nil || !allowed {
 		forbidden(w, err)
 		return
@@ -199,7 +205,9 @@ func (h *handler) postBatch(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	writeJSON(w, wire.BatchResult{Accepted: len(res.Valid), Rejected: len(res.Invalid)})
+	out := wire.BatchResult{Accepted: len(res.Valid), Rejected: len(res.Invalid), Rejections: res.Rejections}
+	agentlog.Result(r.Context(), out)
+	writeJSON(w, out)
 }
 
 // producer authenticates an upload and returns its producer: the caller's device id or service name. A producer

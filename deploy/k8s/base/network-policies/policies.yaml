@@ -164,7 +164,7 @@ metadata:
 spec:
   podSelector:
     matchExpressions:
-      - { key: app.kubernetes.io/name, operator: In, values: [console, ingest, device, fdsnws, fleet] }
+      - { key: app.kubernetes.io/name, operator: In, values: [console, ingest, device, fdsnws, fleet, logs] }
   policyTypes: [Ingress]
   ingress:
     - from:
@@ -176,6 +176,7 @@ spec:
         - { protocol: TCP, port: 8084 }
         - { protocol: TCP, port: 8088 }
         - { protocol: TCP, port: 8100 }
+        - { protocol: TCP, port: 8103 }
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

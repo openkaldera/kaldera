@@ -35,6 +35,8 @@ type Client struct {
 	HTTP      *http.Client
 	// Plain turns request compression off, for a platform that does not yet accept gzip bodies.
 	Plain bool
+	// LogRequests, while it answers true, asks the platform to log this station's requests, as during full logs.
+	LogRequests func() bool
 }
 
 // gzipFrom is the body size from which JSON requests are sent gzip-compressed: smaller ones gain nothing.
@@ -62,7 +64,7 @@ func (c *Client) newRequest(ctx context.Context, method, url string, body []byte
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("Authorization", "Bearer "+c.Token)
+	c.identify(req)
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
@@ -70,6 +72,13 @@ func (c *Client) newRequest(ctx context.Context, method, url string, body []byte
 		req.Header.Set("Content-Encoding", "gzip")
 	}
 	return req, nil
+}
+
+func (c *Client) identify(req *http.Request) {
+	req.Header.Set("Authorization", "Bearer "+c.Token)
+	if c.LogRequests != nil && c.LogRequests() {
+		req.Header.Set(wire.LogRequestHeader, "1")
+	}
 }
 
 // New returns a client with a timeout on every request.
@@ -116,7 +125,7 @@ func (c *Client) PushLogs(ctx context.Context, p wire.LogPush) error {
 	defer resp.Body.Close()
 	msg, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 	if resp.StatusCode/100 != 2 {
-		return &StatusError{Op: "log push", Code: resp.StatusCode, Message: problem.Text(msg)}
+		return &StatusError{Op: "log push", Code: resp.StatusCode, Message: problem.Text(msg), RequestID: resp.Header.Get("X-Request-Id")}
 	}
 	return nil
 }
@@ -157,7 +166,7 @@ func (c *Client) do(ctx context.Context, method, url string, body []byte, out an
 	defer resp.Body.Close()
 	data, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if resp.StatusCode/100 != 2 {
-		return fmt.Errorf("uplink: %s %s: status %d: %s", method, url, resp.StatusCode, problem.Text(data))
+		return &StatusError{Op: method + " " + url, Code: resp.StatusCode, Message: problem.Text(data), RequestID: resp.Header.Get("X-Request-Id")}
 	}
 	if out != nil && len(data) > 0 {
 		if err := json.Unmarshal(data, out); err != nil {
@@ -182,7 +191,7 @@ func (c *Client) UploadSegmentWithin(ctx context.Context, timeout time.Duration,
 		return err
 	}
 	req.ContentLength = size
-	req.Header.Set("Authorization", "Bearer "+c.Token)
+	c.identify(req)
 	req.Header.Set("Content-Type", contentType)
 	req.Header.Set("X-Producer-Id", c.StationID)
 	req.Header.Set("X-Segment-Sid", sid)
@@ -198,7 +207,7 @@ func (c *Client) UploadSegmentWithin(ctx context.Context, timeout time.Duration,
 	defer resp.Body.Close()
 	msg, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 	if resp.StatusCode != http.StatusOK {
-		return &StatusError{Op: "segment upload", Code: resp.StatusCode, Message: problem.Text(msg)}
+		return &StatusError{Op: "segment upload", Code: resp.StatusCode, Message: problem.Text(msg), RequestID: resp.Header.Get("X-Request-Id")}
 	}
 	return nil
 }
@@ -208,10 +217,16 @@ type StatusError struct {
 	Op      string
 	Code    int
 	Message string
+	// RequestID finds the request in the platform's logs.
+	RequestID string
 }
 
 func (e *StatusError) Error() string {
-	return fmt.Sprintf("uplink: %s: status %d: %s", e.Op, e.Code, e.Message)
+	s := fmt.Sprintf("uplink: %s: status %d: %s", e.Op, e.Code, e.Message)
+	if e.RequestID != "" {
+		s += " (request " + e.RequestID + ")"
+	}
+	return s
 }
 
 func (e *StatusError) Permanent() bool {

@@ -28,7 +28,23 @@ type Batch struct {
 type BatchResult struct {
 	Accepted int `json:"accepted"`
 	Rejected int `json:"rejected"`
+	// Rejections say why readings were rejected, for at most 20 kinds of refusal.
+	Rejections []Rejection `json:"rejections,omitempty"`
 }
+
+// Rejection is how many of a batch's readings from one channel were rejected for one reason.
+type Rejection struct {
+	// Reason is station_mismatch, invalid_sequence, invalid_value, missing_time, time_out_of_range, unknown_channel or
+	// unit_mismatch.
+	Reason    string `json:"reason"`
+	ChannelID string `json:"channel_id"`
+	Count     int    `json:"count"`
+	// Detail is about the first of them, for people.
+	Detail string `json:"detail"`
+}
+
+// LogRequestHeader, with any value, asks the platform to log a station's request even though it succeeds.
+const LogRequestHeader = "X-Log-Request"
 
 // Heartbeat is sent by an agent so the platform can see link state and backlog.
 type Heartbeat struct {

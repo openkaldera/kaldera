@@ -706,6 +706,8 @@
         "health.platform.read",
         "iam.serviceTokens.create",
         "iam.serviceTokens.list",
+        "logs.agentRequests.list",
+        "logs.lines.read",
         "logs.stations.request",
         "planner.maintenance.list",
         "planner.tasks.list",

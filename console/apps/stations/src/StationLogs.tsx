@@ -12,7 +12,7 @@ export function StationLogsPanel({ station, requestReason }: { station: StationR
   return <LogsView station={station.station_id} actions={<FullLogs station={station} requestReason={requestReason} />} />;
 }
 
-function FullLogs({ station, requestReason }: { station: StationRow; requestReason: string | undefined }) {
+export function FullLogs({ station, requestReason }: { station: StationRow; requestReason: string | undefined }) {
   const t = useT(stationsMessages);
   const now = useNow(1000);
   const set = useSetLogRequest(station.station_id);

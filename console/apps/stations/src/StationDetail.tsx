@@ -25,7 +25,7 @@ export function StationDetail() {
   const view = views.find((v) => v.code === id);
   const row = status.data?.stations.find((s) => s.station_id === id);
   const resource = view?.site?.station_name || resourceName("station", view?.site?.monitors[0] ?? NO_VOLCANO, id);
-  const perms = usePermissions(resource, ["device.desiredState.update", "logs.stations.request", "access.stationSessions.create"]);
+  const perms = usePermissions(resource, ["device.desiredState.update", "logs.agentRequests.list", "logs.stations.request", "access.stationSessions.create"]);
   const platform = usePlatformPermissions(["logs.lines.read"]);
   // A station without an agent has nothing to configure, read logs from or open remotely.
   const allowed = (id: Section) =>
@@ -83,7 +83,14 @@ export function StationDetail() {
       <Tabs label={t("stationSections")} tabs={groups.map((g) => ({ id: g[0]!, label: t(`tab_${g[0]!}`) }))} value={group[0]!} onChange={setTab} panelId="station-panel" />
       <div className="mt-[var(--d-gap-l)] flex flex-col gap-[var(--d-gap-l)]" role="tabpanel" id="station-panel" aria-labelledby={tabId("station-panel", group[0]!)}>
         {group.length > 1 && (
-          <SegmentedControl label={t(`tab_${group[0]!}`)} value={tab} onChange={setTab} options={group.map((id) => ({ value: id, label: t(`tab_${id}`) }))} />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <SegmentedControl label={t(`tab_${group[0]!}`)} value={tab} onChange={setTab} options={group.map((id) => ({ value: id, label: t(`tab_${id}`) }))} />
+            {group[0] === "agent" && perms.can("logs.agentRequests.list") && (
+              <Link to={`/stations/workbench?station=${encodeURIComponent(view.code)}`} className={buttonClass("secondary")}>
+                {t("workbenchOpen")}
+              </Link>
+            )}
+          </div>
         )}
         {tab === "overview" && <StationSummary view={view} now={now} onOpen={setTab} />}
         {tab === "health" && <StationHealth view={view} now={now} />}

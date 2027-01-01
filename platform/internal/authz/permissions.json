@@ -792,6 +792,10 @@
     "type": "platform",
     "relation": "operator"
   },
+  "logs.agentRequests.list": {
+    "type": "station",
+    "relation": "viewer"
+  },
   "logs.lines.push": {
     "type": "station",
     "relation": "device",

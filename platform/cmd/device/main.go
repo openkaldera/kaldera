@@ -60,6 +60,7 @@ import (
 
 	"github.com/openkaldera/kaldera/contracts/go/resname"
 	"github.com/openkaldera/kaldera/contracts/go/wire"
+	"github.com/openkaldera/kaldera/platform/internal/agentlog"
 	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
@@ -139,14 +140,14 @@ func main() {
 
 func (s *service) handler() *http.ServeMux {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /v1/stations/{id}/desired-state", s.getDesired)
+	mux.HandleFunc("GET /v1/stations/{id}/desired-state", agentlog.Handler(s.getDesired))
 	mux.HandleFunc("PUT /v1/stations/{id}/desired-state", s.putDesired)
 	mux.HandleFunc("PUT /v1/stations/{id}/desired-state/agent", s.putAgent)
 	mux.HandleFunc("PUT /v1/stations/{id}/desired-state/programs/{name}", s.putProgram)
 	mux.HandleFunc("PUT /v1/stations/{id}/desired-state/logs", s.putLogs)
 	mux.HandleFunc("PUT /v1/stations/{id}/desired-state/remote-access", s.putRemoteAccess)
 	mux.HandleFunc("PUT /v1/stations/{id}/desired-state/clips", s.putClips)
-	mux.HandleFunc("POST /v1/stations/{id}/heartbeat", s.heartbeat)
+	mux.HandleFunc("POST /v1/stations/{id}/heartbeat", agentlog.Handler(s.heartbeat))
 	mux.HandleFunc("GET /v1/stations/status", s.status)
 	mux.HandleFunc("POST /v1/gateways/{id}/status", s.gatewayStatus)
 	mux.HandleFunc("GET /v1/gateways", s.listGateways)
@@ -167,10 +168,12 @@ func desiredName(station string) string {
 // requireStation authenticates the request, answers 404 for a station this service does not know, and checks
 // permission on the station.
 func (s *service) requireStation(w http.ResponseWriter, r *http.Request, permission, station string) (auth.Token, bool) {
+	agentlog.Station(r.Context(), station)
 	t, ok := s.auth.Require(w, r, func(auth.Token) bool { return true })
 	if !ok {
 		return t, false
 	}
+	agentlog.Caller(r.Context(), t)
 	name := desiredName(station)
 	if _, known := s.reg.Get(station); !known || name == "" {
 		apierr.Error(w, "unknown station", http.StatusNotFound)

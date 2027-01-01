@@ -114,6 +114,9 @@ func Run(ctx context.Context, cfg Config) error {
 		cfg.Poll = 5 * time.Minute
 	}
 	client := uplink.New(cfg.IngestURL, cfg.DeviceURL, cfg.StationID, cfg.Token)
+	if s := cfg.Logs; s != nil {
+		client.LogRequests = func() bool { _, _, full := s.Full(); return full }
+	}
 	if p := cfg.Programs; p != nil {
 		p.Start()
 		defer p.Close()
@@ -411,6 +414,7 @@ func uplinkLoop(ctx context.Context, samplerStopped <-chan struct{}, client *upl
 	var drainDeadline time.Time
 	backoff := newBackoff(500*time.Millisecond, 30*time.Second)
 	accepted := 0
+	rejected := "" // the kinds of refusal last logged
 
 	for {
 		if ctx.Err() != nil && drainDeadline.IsZero() {
@@ -465,8 +469,26 @@ func uplinkLoop(ctx context.Context, samplerStopped <-chan struct{}, client *upl
 		if err := log.Ack(recs[len(recs)-1].Next); err != nil {
 			return fmt.Errorf("ack: %w", err)
 		}
+		if now := rejectionKinds(res.Rejections); now != rejected {
+			if now != "" {
+				slog.Warn("readings rejected", "accepted", res.Accepted, "rejected", res.Rejected, "rejections", res.Rejections)
+			} else {
+				slog.Info("readings accepted again")
+			}
+			rejected = now
+		}
 		slog.Debug("batch acknowledged", "accepted", res.Accepted, "rejected", res.Rejected, "cursor", log.Cursor())
 	}
+}
+
+// rejectionKinds names what is wrong with the readings, so a fault that lasts is logged once and not with every batch.
+func rejectionKinds(rs []wire.Rejection) string {
+	kinds := make([]string, len(rs))
+	for i, r := range rs {
+		kinds[i] = r.ChannelID + " " + r.Reason
+	}
+	slices.Sort(kinds)
+	return strings.Join(kinds, "\n")
 }
 
 func samplerIdle(stopped <-chan struct{}) bool {

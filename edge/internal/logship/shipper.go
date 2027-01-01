@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math/rand"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -86,7 +87,18 @@ func New(opt Options) (*Shipper, error) {
 	if opt.Push == nil {
 		return nil, errors.New("logship: Push is required")
 	}
-	buf, err := buffer.Open(filepath.Clean(opt.Dir), max(opt.MaxBytes/8, 64<<10))
+	dir := filepath.Clean(opt.Dir)
+	buf, err := buffer.Open(dir, max(opt.MaxBytes/8, 64<<10))
+	if errors.Is(err, buffer.ErrCorrupt) {
+		// Waiting log lines matter less than the ones to come: start afresh, and keep the damaged ones for a look.
+		opt.Log.Warn("log buffer damaged; starting a new one", "err", err, "kept_in", dir+".damaged")
+		if err = os.RemoveAll(dir + ".damaged"); err == nil {
+			err = os.Rename(dir, dir+".damaged")
+		}
+		if err == nil {
+			buf, err = buffer.Open(dir, max(opt.MaxBytes/8, 64<<10))
+		}
+	}
 	if err != nil {
 		return nil, fmt.Errorf("logship: open buffer: %w", err)
 	}

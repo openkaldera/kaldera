@@ -91,6 +91,7 @@ export const permissionMessages = defineMessages("app.access.permissions", {
     "name.iam.apps.use": "Open apps",
     "name.iam.apps.useAll": "Open every app",
     "name.iam.checks.other": "Check what other people may do",
+    "name.logs.agentRequests.list": "See what station agents sent and what was refused",
     "name.logs.stations.request": "Request full logs from stations",
   },
   id: {
@@ -182,6 +183,7 @@ export const permissionMessages = defineMessages("app.access.permissions", {
     "name.iam.apps.use": "Membuka aplikasi",
     "name.iam.apps.useAll": "Membuka semua aplikasi",
     "name.iam.checks.other": "Memeriksa apa yang boleh dilakukan orang lain",
+    "name.logs.agentRequests.list": "Melihat apa yang dikirim agen stasiun dan apa yang ditolak",
     "name.logs.stations.request": "Meminta log lengkap dari stasiun",
   },
 });

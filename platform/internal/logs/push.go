@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/openkaldera/kaldera/contracts/go/wire"
+	"github.com/openkaldera/kaldera/platform/internal/agentlog"
 	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/authz"
@@ -33,6 +34,7 @@ func (s *Service) push(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	agentlog.Caller(r.Context(), tok)
 	var in wire.LogPush
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxPushBody)).Decode(&in); err != nil {
 		apierr.Error(w, "bad body: "+err.Error(), http.StatusBadRequest)

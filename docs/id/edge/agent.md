@@ -1,4 +1,4 @@
-<!-- Translated from ../../edge/agent.md version a267924dae87 -->
+<!-- Translated from ../../edge/agent.md version 7d36a45d2a3e -->
 
 # Agen stasiun
 
@@ -134,7 +134,8 @@ miniSEED dari gateway kantor ([seismic.md](../seismology/seismic.md)). Uplink be
 ## Log stasiun
 
 Jika `AGENT_LOGS_URL` diisi dengan layanan log platform, agen mengirimkan baris log stasiun ke sana; konsol
-menampilkannya di aplikasi Log dan di tab Log stasiun. Tanpa itu, tidak ada yang dikirim.
+menampilkannya di aplikasi Log dan di tab Log stasiun. Tanpa itu, tidak ada yang dikirim. Pada pemasangan kantor, host
+device menerimanya (`https://device.…`, hanya `POST /v1/logs/push`).
 
 Yang dikirimnya:
 - peringatan dan galatnya sendiri;
@@ -168,6 +169,44 @@ dengan waktunya sendiri. Layanan log menerima baris sebuah stasiun hanya dengan 
 | `AGENT_LOG_RATE` | 60 | Baris per menit, dengan lonjakan paling banyak 200. Baris yang melebihinya dibuang dan jumlahnya dicatat dalam satu baris. |
 | `AGENT_LOG_FULL_RATE` | 600 | Baris per menit selama log lengkap diminta. |
 | `AGENT_LOG_BUFFER` | 4194304 | Byte baris yang disimpan selama tautan terputus, di `<DATA_DIR>/logbuffer`, terpisah dari penyangga data; yang tertua dibuang lebih dahulu. |
+
+## Memeriksa agen
+
+Saat Anda membangun agen, atau saat sebuah stasiun bermasalah, biarkan **Meja kerja agen** terbuka di samping editor: di
+konsol, Stasiun, Meja kerja agen, lalu pilih stasiunnya. Satu tombol membukanya di jendela sendiri. Isinya:
+
+- baris ringkas apa yang berfungsi: heartbeat, token, permintaan, pembacaan, pembacaan ditolak, antrean, driver dan
+  program, log;
+- satu aliran langsung berisi permintaan agen, sebagaimana dilihat platform, dan baris lognya, yang dapat disaring,
+  dijeda, dan dibersihkan. Permintaan yang berhasil dilipat menjadi satu baris per alamat;
+- pemeriksa: untuk sebuah permintaan, alasan penolakan, apa yang harus dilakukan, pembacaan yang ditolak menurut kanal
+  dan alasan, serta baris log yang ditulis platform untuk permintaan yang sama; untuk sebuah baris log, bidangnya dan
+  permintaan yang dimaksud;
+- di bawah **Coba**, pengaturan agen dan satu pembacaan uji dengan nama stasiun itu sudah terisi;
+- pembacaan tersimpan terbaru dari setiap kanal, trennya, dan umurnya.
+
+Platform selalu menyimpan catatan permintaan yang ditolaknya dan yang pembacaannya ditolak. Permintaan yang berhasil
+dicatat hanya jika membawa header `X-Log-Request` (nilai apa pun), yang dikirim agen selama log lengkap aktif. Agen yang
+Anda tulis dari awal dapat mengirimnya pada setiap permintaan selama pengembangan. Paling banyak 600 permintaan per menit
+dicatat untuk satu stasiun, selama platform menyimpan lognya, dan tidak pernah token atau isinya. Permintaan tanpa token
+yang sah muncul hanya jika menyebut stasiunnya: di alamatnya, seperti heartbeat, atau di `station_id` sebuah kelompok
+pembacaan. Program dapat membaca daftar yang sama dari `GET /v1/logs/agent-requests?station=ST01`.
+
+`POST /v1/batches` menjawab 200 meskipun sebagian pembacaan ditolak, dan menyebutkan alasannya di `rejections`. Jangan
+mengirimnya lagi: pembacaan itu akan ditolak lagi.
+
+| `reason` | Apa yang salah |
+|---|---|
+| `station_mismatch` | Pembacaan menyebut stasiun yang berbeda dari kelompoknya |
+| `invalid_sequence` | `seq` tidak ada atau 0; nomor dimulai dari 1 untuk setiap kanal |
+| `invalid_value` | Nilainya bukan bilangan terhingga |
+| `missing_time` | Pembacaan tidak memiliki waktu |
+| `time_out_of_range` | Waktunya lebih dari 30 hari lalu atau lebih dari 5 menit di depan: periksa jam |
+| `unknown_channel` | Registri tidak memiliki kanal itu untuk stasiun ini |
+| `unit_mismatch` | Satuannya bukan satuan kanal itu |
+
+Agen mencatat peringatan "readings rejected" saat alasannya berubah. Galat lainnya diakhiri dengan ID permintaan, yang
+menemukan permintaan itu di aplikasi Log.
 
 ## Mencobanya secara lokal
 

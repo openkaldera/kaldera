@@ -513,6 +513,15 @@ function logsApi(path: string, url: string): Response | null {
     !notStations.includes(l.station ?? "") &&
     (!text || l.message.toLowerCase().includes(text)) && (levels.length === 0 || levels.includes(l.level)) && (services.length === 0 || services.includes(l.service)) && (!q.get("request_id") || l.request_id === q.get("request_id"));
   if (path === "/api/logs/v1/logs/services") return json({ services: stations.length ? ["agent", "program:tilt-reader"] : ["agent", "agent-st01", "fleet", "iam", "ingest", "program:tilt-reader", "registry"] });
+  if (path === "/api/logs/v1/logs/agent-requests") {
+    const base = { method: "POST", duration_ms: 12, caller: `device:${q.get("station")}` };
+    const problems = [
+      { ...base, time: at(40), service: "ingest", path: "/v1/batches", status: 200, body_bytes: 2100, request_id: "req-a1", accepted: 18, rejected: 2, rejections: [{ reason: "unknown_channel", channel_id: "so2", count: 2, detail: "unknown channel so2" }] },
+      { ...base, time: at(300), service: "device", path: "/v1/stations/ST01/heartbeat", status: 401, body_bytes: 0, request_id: "req-a2", caller: "", code: "unauthenticated", error: "unauthorized" },
+    ];
+    const done = { ...base, time: at(10), service: "logs", path: "/v1/logs/push", status: 200, body_bytes: 800, request_id: "req-a3" };
+    return json({ requests: q.get("outcome") === "problems" ? problems : [done, ...problems], truncated: false });
+  }
   if (path === "/api/logs/v1/logs/stations") return json({ stations: ["ST01", "ST03"] });
   if (path === "/api/logs/v1/logs/lines") {
     const end = q.get("end");
@@ -1158,6 +1167,9 @@ const PAGES = [
   "/logs?station=ST01",
   "/logs?mode=patterns&level=warn",
   "/logs?not_station=ST01&start=2026-11-29T10:00:00Z&end=2026-11-29T11:00:00Z",
+  "/stations/workbench",
+  "/stations/workbench?station=ST04",
+  "/stations/workbench?station=NONE",
   "/stations/ST01?tab=logs",
   "/stations/ST04?tab=logs",
   "/stations/ST01?tab=remote",
@@ -1787,6 +1799,23 @@ export const accessibility = (locale: "en" | "id") => describe(`accessibility ($
       await screen.findByText(/kalstation@station-st04$/);
       await screen.findByRole("button", { name: /id_ed25519-cert\.pub/ });
       await screen.findByText(/^(Waiting for the station|Menunggu stasiun)$/);
+    });
+    expect(r.crashed).toBeNull();
+    expect(r.violations).toEqual([]);
+  }, 120_000);
+
+  it("/stations/workbench?station=ST01 shows the checks, one stream, and the detail of what is chosen in it", async () => {
+    const r = await check("/stations/workbench?station=ST01", async () => {
+      expect(await screen.findByText("unknown channel so2")).toBeTruthy();
+      const stream = await screen.findByRole("listbox");
+      await within(stream).findByRole("option", { name: /upload failed; will retry/ });
+      fireEvent.click(within(stream).getByRole("option", { name: /401.*heartbeat/ }));
+      await screen.findByText(/^(The token is missing|Token tidak ada|Token hilang)/);
+      expect(screen.getByText("req-a2")).toBeTruthy();
+      fireEvent.click(screen.getByRole("radio", { name: /^(Problems|Masalah)/ }));
+      expect(within(stream).queryByRole("option", { name: /logs\/push/ })).toBeNull();
+      fireEvent.click(screen.getByRole("radio", { name: /^(Try it|Coba)$/ }));
+      await screen.findByText(/STATION_ID=ST01/);
     });
     expect(r.crashed).toBeNull();
     expect(r.violations).toEqual([]);

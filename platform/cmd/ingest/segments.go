@@ -9,6 +9,7 @@ import (
 	kafka "github.com/segmentio/kafka-go"
 
 	"github.com/openkaldera/kaldera/contracts/go/wire"
+	"github.com/openkaldera/kaldera/platform/internal/agentlog"
 	"github.com/openkaldera/kaldera/platform/internal/apierr"
 	"github.com/openkaldera/kaldera/platform/internal/dataaccess"
 	"github.com/openkaldera/kaldera/platform/internal/inventory"
@@ -31,6 +32,7 @@ func (h *handler) postSegment(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	agentlog.Caller(r.Context(), t)
 	if h.segStore == nil {
 		apierr.Error(w, "segment storage not configured", http.StatusServiceUnavailable)
 		return

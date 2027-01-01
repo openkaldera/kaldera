@@ -151,6 +151,21 @@ components:
       properties:
         accepted: { type: integer }
         rejected: { type: integer }
+        rejections:
+          type: array
+          maxItems: 20
+          description: Why readings of a batch were rejected, by reason and channel. Left out for waveforms.
+          items: { $ref: "#/components/schemas/Rejection" }
+    Rejection:
+      type: object
+      required: [reason, channel_id, count, detail]
+      properties:
+        reason:
+          type: string
+          enum: [station_mismatch, invalid_sequence, invalid_value, missing_time, time_out_of_range, unknown_channel, unit_mismatch]
+        channel_id: { type: string }
+        count: { type: integer, description: Readings of this channel rejected for this reason. }
+        detail: { type: string, description: "What is wrong with the first of them, for people." }
     Heartbeat:
       type: object
       properties:

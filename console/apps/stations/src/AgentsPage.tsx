@@ -68,7 +68,7 @@ export function AgentsPage() {
             />
             <ListFilter count={counts.all} value={query} onChange={setQuery} label={t("filterStationsById")} />
           </div>
-          {rows.length === 0 ? <EmptyState title={t("noStationsMatch")} description={t("tryADifferentFilter")} /> : <StationTable rows={page} label={t("stations")} />}
+          {rows.length === 0 ? <EmptyState title={t("noStationsMatch")} description={t("tryADifferentFilter")} /> : <StationTable rows={page} to={(id) => `/stations/workbench?station=${encodeURIComponent(id)}`} label={t("stations")} />}
           {rows.length > 25 && <Pager {...pager} noun={t("stationsNoun")} />}
         </Container>
       )}
