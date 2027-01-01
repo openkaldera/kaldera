@@ -150,7 +150,7 @@ class Channel:
             burst = False
             if over[i] or sudden[i]:
                 loud = fast[i] > self.tuning.trigger_on * lta
-                burst = loud and over[i]
+                burst = bool(loud and over[i])
                 if loud and sudden[i]:
                     self._onset(start + i * period)
             if self.on_for < 0:

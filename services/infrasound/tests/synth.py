@@ -80,7 +80,7 @@ def tremor(amp: float, dur: float, seed: int = 3) -> Any:
     raw = raw / raw.std() * amp * np.clip(np.minimum(grid, dur - grid) / 10, 0, 1)
 
     def f(t: Array) -> Array:
-        return np.interp(t, grid, raw, left=0.0, right=0.0)
+        return np.asarray(np.interp(t, grid, raw, left=0.0, right=0.0), dtype=np.float64)
 
     return f
 
@@ -137,7 +137,7 @@ def scene(
     img[yy > by] = rock
     rng = np.random.default_rng(1)
     img = img + rng.normal(0, 3, img.shape)
-    return np.repeat(np.clip(img, 0, 255)[:, :, None], 3, axis=2).astype(np.uint8)
+    return np.asarray(np.repeat(np.clip(img, 0, 255)[:, :, None], 3, axis=2), dtype=np.uint8)
 
 
 def frame(img: np.ndarray[Any, Any], thermal: bool = False) -> Frame:

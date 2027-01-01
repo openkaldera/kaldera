@@ -17,6 +17,8 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from typing import Any, Protocol
 
+import numpy as np
+
 from . import analysis
 from .frames import FrameError, decode
 from .settings import CAMERA, VOLCANO, CameraTuning, VolcanoTuning, camera_tuning, volcano_tuning
@@ -201,7 +203,7 @@ class Collector:
         samples = analysis.frame_samples(self.store, tune, vt, th.temps, at, sha)
         t = th.temps[th.temps == th.temps]
         row = FrameRow(
-            sid, sha, at, "ok", th.source, float(t.min()) if t.size else None, float(t.max()) if t.size else None
+            sid, sha, at, "ok", th.source, float(np.min(t)) if t.size else None, float(np.max(t)) if t.size else None
         )
         self.store.put_frame(row, samples)
         return row

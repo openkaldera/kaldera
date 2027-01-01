@@ -81,8 +81,8 @@ def _grid(
     pe: Array, pn: Array, v: Array, s: Array, ge: Array, gn: Array, gd: Array
 ) -> tuple[float, float, float, float, float]:
     """Every node of the grid, with the volume change solved by weighted least squares at each (it is linear)."""
-    e, n, d = np.meshgrid(ge, gn, gd, indexing="ij")
-    e, n, d = e.ravel()[:, None], n.ravel()[:, None], d.ravel()[:, None]
+    me, mn, md = np.meshgrid(ge, gn, gd, indexing="ij")
+    e, n, d = me.ravel()[:, None], mn.ravel()[:, None], md.ravel()[:, None]
     ue, un, uu = mogi(e, n, d, 1.0, pe[None, :], pn[None, :])
     g = np.concatenate([ue, un, uu], axis=1) / s[None, :]
     y = v / s

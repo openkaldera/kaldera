@@ -26,7 +26,8 @@ LN10 = math.log(10.0)
 
 def log_spreading(dist_m: Array, spreading: float, attenuation_per_m: float) -> Array:
     """log of exp(-B r) / r_km^n."""
-    return -attenuation_per_m * dist_m - spreading * np.log(dist_m / 1000.0)
+    out: Array = -attenuation_per_m * dist_m - spreading * np.log(dist_m / 1000.0)
+    return out
 
 
 @dataclass(frozen=True)

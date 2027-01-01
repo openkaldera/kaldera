@@ -117,7 +117,7 @@ def _integral(t0: Array, t1: Array, tf: float, p: float) -> Array:
     """∫ (tf − t)^(−p) dt over [t0, t1], every t1 < tf."""
     a, b = tf - t0, tf - t1
     if abs(p - 1) < 1e-9:
-        return np.log(a / b)
+        return np.asarray(np.log(a / b), dtype=np.float64)
     q = 1 - p
     return np.asarray((a**q - b**q) / q, dtype=np.float64)
 

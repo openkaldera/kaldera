@@ -79,7 +79,8 @@ def test_lag_and_correlated_differential_time() -> None:
     t = np.arange(0, 20, dt)
 
     def wavelet(at: float) -> np.ndarray:
-        return np.exp(-(((t - at) / 0.06) ** 2)) * np.sin(2 * np.pi * 7 * (t - at))
+        out: np.ndarray = np.exp(-(((t - at) / 0.06) ** 2)) * np.sin(2 * np.pi * 7 * (t - at))
+        return out
 
     delay, cc = lag(wavelet(5.0), wavelet(5.037), dt, 0.15)
     assert delay == pytest.approx(0.037, abs=0.003) and cc > 0.95

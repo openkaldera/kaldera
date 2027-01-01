@@ -198,7 +198,7 @@ def sliding(
         if est is not None and est.velocity_m_s > max_velocity_m_s * 4:
             est = None
         b = beam(seg, rate, geo, est.sx, est.sy) if est else seg.mean(axis=0)
-        out.append(WindowResult(start / rate, win / rate, est, float(np.sqrt(np.mean(b**2))), float(np.abs(b).max())))
+        out.append(WindowResult(start / rate, win / rate, est, float(np.sqrt(np.mean(b**2))), float(np.max(np.abs(b)))))
     return out, filt
 
 

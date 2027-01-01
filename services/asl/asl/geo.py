@@ -68,7 +68,8 @@ class Terrain:
             + h[y0 + 1, x0] * (1 - fx) * fy
             + h[y0 + 1, x0 + 1] * fx * fy
         )
-        return np.where(inside, z, np.nan)
+        out: Array = np.where(inside, z, np.nan)
+        return out
 
 
 def terrain_from_scene(scene: dict[str, Any]) -> Terrain | None:

@@ -62,9 +62,9 @@ def test_beam_aligns_the_elements() -> None:
     tr = plane_wave(GEO, 100.0, 20.0, 90.0, 340.0)
     t = math.radians(270.0)
     b = beam(tr, 100.0, GEO, math.sin(t) / 340.0, math.cos(t) / 340.0)
-    assert float(np.abs(b).max()) == pytest.approx(1.0, abs=0.05)
+    assert float(np.max(np.abs(b))) == pytest.approx(1.0, abs=0.05)
     wrong = beam(tr, 100.0, GEO, -math.sin(t) / 340.0, -math.cos(t) / 340.0)
-    assert float(np.abs(wrong).max()) < 0.8
+    assert float(np.max(np.abs(wrong))) < 0.8
 
 
 def test_too_few_or_collinear_elements_give_no_estimate() -> None:

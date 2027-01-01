@@ -109,7 +109,7 @@ def describe(
     k = max(1, round(rate * 0.5))
     env = np.convolve(env, np.ones(k) / k, mode="same")
     peak_i = int(np.argmax(env))
-    peak = float(np.abs(b).max())
+    peak = float(np.max(np.abs(b)))
     above = np.flatnonzero(env >= 0.25 * env[peak_i])
     first, last = int(above[0]), int(above[-1])
     duration = max(1.0 / rate, (last - first) / rate)
@@ -150,7 +150,7 @@ def acoustic_seismic_ratio(peak_pa: float, seismic: Array | None) -> tuple[float
     """(ASR in Pa per m/s, the seismic peak in µm/s) from the filtered seismic velocity over the arrival."""
     if seismic is None or not len(seismic):
         return None, None
-    pv = float(np.abs(seismic).max())
+    pv = float(np.max(np.abs(seismic)))
     if pv <= 0 or not math.isfinite(pv):
         return None, None
     return round(peak_pa / pv, 1), round(pv * 1e6, 4)

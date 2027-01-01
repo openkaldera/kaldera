@@ -108,7 +108,7 @@ def sliding_ncc(template: Array, data: Array) -> Array:
     floor = 1e-10 * max(float(np.median(var)), 1e-30)
     with np.errstate(invalid="ignore", divide="ignore"):
         out = np.where(var > floor, num / (tn * np.sqrt(np.maximum(var, floor))), 0.0)
-    return np.clip(out, -1.0, 1.0)
+    return np.asarray(np.clip(out, -1.0, 1.0), dtype=np.float64)
 
 
 @dataclass(frozen=True)
