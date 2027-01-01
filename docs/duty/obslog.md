@@ -12,7 +12,7 @@ service is `platform/cmd/obslog` with its code in `platform/internal/obslog`, an
 |---|---|
 | Post | An observation post of a volcano: its place, the bearing from the post to the summit (used to draw what the post sees), its distance, an optional camera stream and whether it is active. |
 | Shift | One post's watch of a few hours (`settings.shift_hours`: 4, 6, 8, 12 or 24, from `shift_start_hour`, in the volcano's time zone). Opened by its first entry; open or signed. |
-| Entry | One observation: time, weather, visibility, summit visibility, the plume (colour, intensity, height above the summit, drift), runs of avalanches, rockfalls or pyroclastic flows (direction, run-out, count, place), incandescence, sounds, notes and up to 6 camera frames. |
+| Entry | One observation: time, weather, visibility, summit visibility, the plume (colour, intensity, height above the summit, drift), runs of avalanches, rockfalls or pyroclastic flows (direction, run-out, count, place), incandescence, sounds, notes, up to 6 camera frames and, from a field note, up to 6 photos and the position. |
 | Report | A periodic report for a volcano, kind and period: its data, the narrative and recommendations, the version and the report it corrects. It moves draft → submitted → signed. |
 | Report template | How one volcano's reports of the chosen kinds are laid out: language, letterhead, footer and an ordered list of blocks. Optional. |
 | Publication | A signed report's hand-over to Broadcast, with its state and delivery totals. |
@@ -26,6 +26,36 @@ An entry goes into the shift of its post that holds its time; an inactive post t
 entries is kept (set it inactive instead of deleting it). Entries can be edited or deleted while their shift is open.
 Signing a shift needs at least one entry and freezes the shift and every entry in it, in the database: triggers refuse
 any UPDATE or DELETE of a signed shift or of its entries (SQLSTATE 55000), and new entries for its hours are refused.
+
+### Field notes
+
+**Observation log → Field notes** (`/obslog/field`) is for places without a signal. Open it once with a signal and signed in
+as someone who may write: the phone then keeps the page and the list of posts, and the page says when it is ready.
+Add it to the home screen to open it like an app; iPhones delete a website's data after some days without use unless
+it is there.
+
+A note has the same choices as an observation, up to 6 photos and, if the observer adds it, the position. The position
+is measured only when they press the button, and everyone who may read the log sees it. Photos are made smaller, and
+the place and device the camera wrote in the file are left out.
+
+| State | Meaning |
+|---|---|
+| Waiting | On this phone only. It is sent when there is a signal and its author is signed in, while any page of the console is open. |
+| Sent | In the log. It stays listed for a day, without its photos. |
+| Not accepted | The log refused it and the reason is shown. Change it and save it again, or delete it. |
+
+- Sending a note twice makes one entry: the phone gives each note an id (`client_id`), and the log answers a repeat with
+  the entry it already has.
+- The entry goes into the shift of the time it was observed, and shows when it was written and when it arrived.
+- A note written before its shift was signed is accepted after it, marked **Arrived late**. It is frozen like the rest
+  of the shift, but the shift's count and signature do not cover it.
+- Signing out does not delete waiting notes. Only their author can send them, but they are not encrypted: lock the
+  phone.
+
+The normal form offers to keep an observation on the device too, when saving it finds no connection.
+
+The page needs HTTPS and a production build; the development server does not keep it. The console's web server must send
+`geolocation=(self)` in `Permissions-Policy` for the position, as `deploy/images/console` does.
 
 ## Reports and their data
 

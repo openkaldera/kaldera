@@ -53,38 +53,42 @@ func (s *Service) templateRoutes(mux *http.ServeMux) {
 		c.Reply(204, nil)
 	})
 	s.handle(mux, "POST /v1/report-templates/{volcano}/preview", update, s.previewTemplate)
-	s.handle(mux, "POST /v1/report-pictures", write, func(c *call) {
-		var in struct {
-			Data []byte `json:"data"`
+	s.handle(mux, "POST /v1/report-pictures", write, func(c *call) { c.addPicture("add report picture") })
+	s.handle(mux, "GET /v1/report-pictures/{id}", read, func(c *call) { c.replyPicture() })
+}
+
+func (c *call) addPicture(action string) {
+	var in struct {
+		Data []byte `json:"data"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(c.W, c.R.Body, maxPictureBody)).Decode(&in); err != nil {
+		api.BadField("data", "send a JPEG or PNG picture of at most 2 MB, base64 in data")
+	}
+	p := &Picture{Data: in.Data, By: c.Actor, At: c.Now}
+	switch {
+	case bytes.HasPrefix(in.Data, []byte("\xff\xd8\xff")):
+		p.Type = "image/jpeg"
+	case bytes.HasPrefix(in.Data, []byte("\x89PNG\r\n\x1a\n")):
+		p.Type = "image/png"
+	default:
+		api.BadField("data", "the picture must be a JPEG or PNG")
+	}
+	sum := sha256.Sum256(in.Data)
+	p.ID = hex.EncodeToString(sum[:])
+	c.write(func(t tx) {
+		var old Picture
+		if !t.Get(kPictures, p.ID, &old) {
+			t.Add(kPictures, p.ID, p)
 		}
-		if err := json.NewDecoder(http.MaxBytesReader(c.W, c.R.Body, maxPictureBody)).Decode(&in); err != nil {
-			api.BadField("data", "send a JPEG or PNG picture of at most 2 MB, base64 in data")
-		}
-		p := &Picture{Data: in.Data, By: c.Actor, At: c.Now}
-		switch {
-		case bytes.HasPrefix(in.Data, []byte("\xff\xd8\xff")):
-			p.Type = "image/jpeg"
-		case bytes.HasPrefix(in.Data, []byte("\x89PNG\r\n\x1a\n")):
-			p.Type = "image/png"
-		default:
-			api.BadField("data", "the picture must be a JPEG or PNG")
-		}
-		sum := sha256.Sum256(in.Data)
-		p.ID = hex.EncodeToString(sum[:])
-		c.write(func(t tx) {
-			var old Picture
-			if !t.Get(kPictures, p.ID, &old) {
-				t.Add(kPictures, p.ID, p)
-			}
-		})
-		c.Audit("add report picture", api.Platform, "picture", p.ID)
-		c.Reply(201, map[string]string{"id": p.ID})
 	})
-	s.handle(mux, "GET /v1/report-pictures/{id}", read, func(c *call) {
-		c.read(func(t tx) {
-			p := mustPicture(t, c.Path("id"))
-			c.Reply(200, map[string]any{"id": p.ID, "type": p.Type, "data": p.Data})
-		})
+	c.Audit(action, api.Platform, "picture", p.ID)
+	c.Reply(201, map[string]string{"id": p.ID})
+}
+
+func (c *call) replyPicture() {
+	c.read(func(t tx) {
+		p := mustPicture(t, c.Path("id"))
+		c.Reply(200, map[string]any{"id": p.ID, "type": p.Type, "data": p.Data})
 	})
 }
 

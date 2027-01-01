@@ -65,6 +65,10 @@ Inside pages:
   page must give its own way back. Draw it with `Workspace` from `@openkaldera/ui`, and set `contentWidth: "full"`. `help` in the definition (`AppHelp`: summary, topics, shortcuts with an optional
   `group`) feeds the help drawer and the Help centre. A topic with `pages` (route paths) also gets those pages a book icon, "How to read", that opens it beside the charts. `useShell().openHelp()` opens help from the app's own
   controls.
+- `offline` in the definition gives the app one page that opens without a connection or a session, such as Field notes. The
+  shell shows it outside its frame, so the page cannot use `useShell()` and asks for sign-in itself. Name its file in
+  `offlinePage` in `console/vite.config.ts`, which keeps one page per console. `background` mounts a component that
+  draws nothing while someone is signed in, to finish work such as sending what waits.
 
 ### Pages about one volcano
 

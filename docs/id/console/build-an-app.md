@@ -1,4 +1,4 @@
-<!-- Translated from ../../console/build-an-app.md version ea3a64c111c0 -->
+<!-- Translated from ../../console/build-an-app.md version ec7efc3146e9 -->
 
 # Membuat aplikasi
 
@@ -72,6 +72,11 @@ Di dalam halaman:
   panel bantuan dan Pusat bantuan. Topik yang memiliki `pages` (jalur rute) juga memberi halaman-halaman itu ikon buku,
   "Cara membaca", yang membuka topik tersebut di samping grafik. `useShell().openHelp()` membuka bantuan dari kontrol
   milik aplikasi sendiri.
+- `offline` dalam definisi memberi aplikasi satu halaman yang dapat dibuka tanpa koneksi atau sesi, seperti Catatan lapangan.
+  Shell menampilkannya di luar bingkainya, sehingga halaman itu tidak dapat memakai `useShell()` dan meminta pengguna masuk
+  dengan caranya sendiri. Sebut berkasnya dalam `offlinePage` di `console/vite.config.ts`, yang menyimpan satu halaman per
+  konsol. `background` memasang komponen yang tidak menggambar apa pun selama seseorang masuk, untuk menyelesaikan pekerjaan
+  seperti mengirim yang masih menunggu.
 
 ### Halaman tentang satu gunung api
 

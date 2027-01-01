@@ -2,7 +2,7 @@
 import { useId, type ReactNode } from "react";
 import { clsx } from "clsx";
 
-const chip = "flex min-h-11 cursor-pointer select-none items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent";
+const chip = "flex min-h-11 cursor-pointer select-none items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent text-center h-full";
 const off = "bg-tonal text-fg hover:bg-tonal-hover";
 const on = "bg-accent-soft text-accent ring-2 ring-inset ring-accent";
 

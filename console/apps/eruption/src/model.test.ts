@@ -3,9 +3,9 @@ import { format } from "@openkaldera/i18n";
 import type { NetworkDocument } from "@openkaldera/registry";
 import type { StationState, StreamInfo } from "@openkaldera/sdk";
 import demo from "../../../src/test/fixtures/demo.json";
-import type { Alarm, AviationState, Eruptions } from "./api";
+import type { Alarm, AviationState, Entry, Eruptions } from "./api";
 import { eruptionMessages, type T } from "./messages";
-import { concerns, fromInput, happenings, HOUR, isVertical, listStart, needs, pick, plumes, stationsOf, toInput, trend } from "./model";
+import { concerns, fromInput, happenings, HOUR, isVertical, listStart, needs, people, pick, plumes, stationsOf, toInput, trend } from "./model";
 import { answers, eruption } from "./test/fixtures";
 
 const NOW = Date.parse("2026-12-05T03:20:00.000Z");
@@ -16,6 +16,14 @@ const state = (key: string, status: StationState["status"]): [string, StationSta
 const stream = (station: string, channel = "H_H_Z", rate = 100) => ({ sid: `FDSN:XX_${station}_00_${channel}`, network: "XX", station, location: "00", channel: channel.replaceAll("_", ""), sample_rate: rate }) as unknown as StreamInfo;
 const alarm = (over: Partial<Alarm>): Alarm => ({ id: "a", source: "health", severity: "high", title: "Alarm", subject: { kind: "platform", id: "x" }, state: "raised", shelved: false, raised_at: at(5), acknowledged_by: "", ...over });
 const due = (over: Partial<AviationState> = {}): AviationState => ({ volcano: "volcano1", colour_code: "red", last_notice: { id: "n", sent_at: at(10) }, open: null, due: { state: "ok", due_at: at(-60) }, ...over });
+
+describe("people in the field", () => {
+  it("shows each person's newest position, and none that is old", () => {
+    const entry = (who: string, minutes: number, lat: number | null) => ({ id: `${who}${minutes}`, observed_at: at(minutes), written_at: at(minutes), created_by: who, activity: [], sounds: [], notes: "", position: lat === null ? null : { lat, lon: 100 } }) as unknown as Entry;
+    const found = people([entry("ana", 90, -7.5), entry("ana", 30, -7.6), entry("ana", 5, null), entry("budi", 10, -7.4), entry("citra", 60 * 13, -7.3)], NOW);
+    expect(found.map((p) => [p.who, p.lat])).toEqual([["budi", -7.4], ["ana", -7.6]]);
+  });
+});
 
 describe("times", () => {
   it.each(["Asia/Jakarta", "UTC", "America/Anchorage"])("a time typed in %s comes back as the same moment", (tz) => {

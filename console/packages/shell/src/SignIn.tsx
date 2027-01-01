@@ -9,7 +9,7 @@ import { initialSignIn, signInReducer } from "./signInFlow";
 import { SecondStep } from "./SignInSecondStep";
 
 /** Sign-in with a platform account (IAM), or a static access token for break-glass and automation. */
-export function SignIn() {
+export function SignIn({ offline = [] }: { /** Pages this device can open without signing in. */ offline?: { to: string; text: string }[] }) {
   // The observatory's name and its default language and theme, before anyone has signed in.
   const pub = usePublicSettings();
   const observatory = pub.data?.observatory.name || pub.data?.observatory.short_name || "";
@@ -138,6 +138,13 @@ export function SignIn() {
               </>
             )}
           </Card>
+          {offline.map((o) => (
+            <p key={o.to} className="mt-4 text-center text-sm">
+              <a href={o.to} className="text-link hover:underline">
+                {o.text}
+              </a>
+            </p>
+          ))}
         </div>
       </main>
       <footer className="px-4 pb-6 text-center text-xs text-fg-muted">

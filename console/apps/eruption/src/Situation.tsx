@@ -37,7 +37,7 @@ function LevelBlock({ levels, state, clock }: { levels: Levels | undefined; stat
   );
 }
 
-export type Rights = { declare: boolean; note: boolean; level: boolean; notice: boolean; broadcast: boolean; ashfall: boolean; acknowledge: boolean };
+export type Rights = { declare: boolean; note: boolean; level: boolean; notice: boolean; broadcast: boolean; ashfall: boolean; flows: boolean; acknowledge: boolean };
 
 export function Situation({ name, volcano, tz, now, record, recordState, levels, levelState, aviation, plume, rights, clock, onDialog, onWrite, onWall }: {
   name: string;
@@ -100,6 +100,7 @@ export function Situation({ name, volcano, tz, now, record, recordState, levels,
         {rights.level && <Link to={volcanoLink("/assessment/new", volcano)} className={link}>{t("changeLevel")}</Link>}
         {rights.notice && <Link to={volcanoLink("/aviation/compose", volcano)} className={link}>{t("aviationNotice")}</Link>}
         {rights.ashfall && <Link to={`${volcanoLink("/ashfall", volcano)}&tab=eruptions&new=1${plume ? `&height=${plume.height}` : ""}`} className={link}>{t("ashForecast")}</Link>}
+        {rights.flows && <Link to={volcanoLink("/terrain", volcano)} className={link}>{t("flowPaths")}</Link>}
         {rights.broadcast && <Link to="/broadcast/compose" className={link}>{t("broadcast")}</Link>}
         {rights.note && <Button variant="primary" className={`${button} max-sm:order-first`} onClick={onWrite}>{t("writeLog")}</Button>}
         {onWall && <span className="contents max-md:hidden"><IconButton icon={Maximize} label={t("fullScreen")} onClick={onWall} /></span>}

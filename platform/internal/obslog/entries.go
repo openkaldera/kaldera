@@ -1,8 +1,11 @@
 package obslog
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"math"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -125,21 +128,38 @@ func (s *Service) logRoutes(mux *http.ServeMux) {
 		postID, _ := b["post_id"].(string)
 		e := parseEntry(b, &Entry{}, c.Now)
 		e.ID = api.NewID("obs")
+		note := c.fieldNote(b, e)
 		e.CreatedBy, e.CreatedAt, e.UpdatedBy, e.UpdatedAt = c.Actor, c.Now, c.Actor, c.Now
 		zone := s.zones(c.Ctx())
+		var sent *Entry
 		c.write(func(t tx) {
+			if old, ok := getEntry(t, e.ID); note && ok {
+				sent = old
+				return
+			}
+			mustPhotos(t, e)
 			p := mustPost(t, postID)
 			if !p.Active {
 				api.Refuse(apierr.ObslogPostInactive, "post %s is inactive", p.DisplayName)
 			}
 			e.PostID, e.Volcano = p.ID, p.Volcano
 			loc, _ := zone(p.Volcano)
-			c.attach(t, e, p, loc)
+			if sh, ok := getShift(t, shiftAt(p, e.ObservedAt, loc, getSettings(t)).ID); note && ok && sh.Status == "signed" && e.WrittenAt.Before(*sh.SignedAt) {
+				e.ShiftID, e.Late, e.Signed = sh.ID, true, true
+			} else {
+				c.attach(t, e, p, loc)
+			}
 			t.Add(kEntries, e.ID, e)
 		})
+		if sent != nil {
+			c.Reply(200, entryOut(*sent))
+			return
+		}
 		c.Audit("create entry", nameOf("observation_entry", e.ID), "shift", e.ShiftID)
 		c.Reply(201, entryOut(*e))
 	})
+	s.handle(mux, "POST /v1/entry-photos", write, func(c *call) { c.addPicture("add observation photo") })
+	s.handle(mux, "GET /v1/entry-photos/{id}", read, func(c *call) { c.replyPicture() })
 	s.handle(mux, "PUT /v1/entries/{id}", write, func(c *call) {
 		b := c.Object(false)
 		var e *Entry
@@ -150,6 +170,7 @@ func (s *Service) logRoutes(mux *http.ServeMux) {
 				api.Refuse(apierr.ObslogShiftSigned, "the entry's shift was signed: it can no longer change")
 			}
 			e = parseEntry(b, old, c.Now)
+			mustPhotos(t, e)
 			e.UpdatedBy, e.UpdatedAt = c.Actor, c.Now
 			p := mustPost(t, old.PostID)
 			loc, _ := zone(p.Volcano)
@@ -177,6 +198,35 @@ func (s *Service) logRoutes(mux *http.ServeMux) {
 		c.Audit("delete entry", nameOf("observation_entry", id))
 		c.Reply(204, nil)
 	})
+}
+
+var clientIDPattern = regexp.MustCompile(`^[A-Za-z0-9-]{16,64}$`)
+
+// fieldNote reads what a note written without a connection adds, and tells whether the entry is one. Its id comes from
+// the one its device gave it, so that a note sent again finds the entry made the first time.
+func (c *call) fieldNote(b map[string]any, e *Entry) bool {
+	id, hasID := b["client_id"].(string)
+	written, hasTime := b["written_at"].(string)
+	if !hasID && !hasTime {
+		return false
+	}
+	if !clientIDPattern.MatchString(id) {
+		api.BadField("client_id", "client_id is 16 to 64 letters, digits and hyphens")
+	}
+	at, err := time.Parse(time.RFC3339, written)
+	if err != nil {
+		api.BadField("written_at", "written_at must be a date-time")
+	}
+	at = at.UTC()
+	sum := sha256.Sum256([]byte(c.Actor + "\n" + id))
+	e.ID, e.WrittenAt = "obs-"+hex.EncodeToString(sum[:16]), &at
+	return true
+}
+
+func mustPhotos(t tx, e *Entry) {
+	for _, id := range e.Photos {
+		mustPicture(t, id)
+	}
 }
 
 func mustShift(t tx, id string) *Shift {
@@ -313,7 +363,52 @@ func parseEntry(b map[string]any, base *Entry, now time.Time) *Entry {
 	if e.Frames == nil {
 		e.Frames = []Frame{}
 	}
+	if v, ok := b["photos"]; ok {
+		e.Photos = parsePhotos(v)
+	}
+	if e.Photos == nil {
+		e.Photos = []string{}
+	}
+	if v, ok := b["position"]; ok {
+		e.Position = parsePosition(v)
+	}
 	return &e
+}
+
+func parsePhotos(v any) []string {
+	list, isList := v.([]any)
+	if !isList || len(list) > 6 {
+		api.BadField("photos", "photos must be a list of at most 6 picture ids")
+	}
+	out := []string{}
+	for _, x := range list {
+		id, _ := x.(string)
+		if !hashPattern.MatchString(id) {
+			api.BadField("photos", "each photo is the id of an uploaded picture")
+		}
+		if !slices.Contains(out, id) {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+func parsePosition(v any) *Position {
+	if v == nil {
+		return nil
+	}
+	m, _ := v.(map[string]any)
+	lat, ok1 := m["lat"].(float64)
+	lon, ok2 := m["lon"].(float64)
+	if !ok1 || !ok2 || math.Abs(lat) > 90 || math.Abs(lon) > 180 {
+		api.BadField("position", "position needs lat and lon in degrees")
+	}
+	p := &Position{Lat: lat, Lon: lon}
+	optNumber(m, "accuracy_m", &p.AccuracyM)
+	if p.AccuracyM != nil && *p.AccuracyM < 0 {
+		api.BadField("position", "position accuracy_m must not be negative")
+	}
+	return p
 }
 
 func parsePlume(m map[string]any) Plume {

@@ -39,6 +39,8 @@ const config: ConsoleConfig = {
       layer: "applications",
       version: "1.0.0",
       routes: [{ path: "", element: <Boom /> }],
+      offline: { path: "field", element: <h1>Works anywhere</h1>, link: "Open without signing in", prepared: () => true },
+      background: Boom,
     }),
   ],
 };
@@ -66,6 +68,16 @@ describe("ConsoleApp", () => {
     sessionStorage.clear();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it("opens an app's offline page without a session, and leads to it from the sign-in page", async () => {
+    sessionStorage.clear();
+    const { unmount } = mount("/broken/field");
+    expect(await screen.findByRole("heading", { name: "Works anywhere" })).toBeTruthy();
+    expect(screen.queryByRole("banner")).toBeNull();
+    unmount();
+    mount("/broken");
+    expect((await screen.findByRole("link", { name: "Open without signing in" })).getAttribute("href")).toBe("/broken/field");
   });
 
   it("shows only the page in wall-display mode (?wall=1), with one link back", async () => {

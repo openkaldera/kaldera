@@ -5,6 +5,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { developerContent } from "./apps/developer/src/build/contentPlugin";
+import { offlinePage } from "./packages/shell/src/build/offlinePage";
 
 // Each backend service is reached through a path prefix, so the browser never talks to
 // a service port directly and needs no CORS configuration.
@@ -68,7 +69,9 @@ const CSP = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
+  // Pictures and clips are fetched with the person's token and shown from memory.
+  "img-src 'self' data: blob:",
+  "media-src 'self' blob:",
   "font-src 'self'",
   ["connect-src 'self'", ...APP_ORIGINS].join(" "),
   ["frame-src 'self'", ...APP_ORIGINS, ...(NOTEBOOKS_ORIGIN ? [NOTEBOOKS_ORIGIN] : [])].join(" "),
@@ -179,7 +182,10 @@ const developer = developerContent({
 });
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), contentSecurityPolicy(), devApps(), developer],
+  plugins: [react(), tailwindcss(), contentSecurityPolicy(), devApps(), developer, fieldNotes],
+/** Field notes opens without a signal, from the phone. */
+const fieldNotes = offlinePage({ path: "/obslog/field", module: "apps/obslog/src/field/FieldPage.tsx", fonts: /\/inter-latin-wght-normal[^/]*\.woff2$/ });
+
   build: {
     // Never inline fonts as data: URLs: the CSP allows fonts from 'self' only, and a blocked font is a console error
     // on every page. Other small assets keep Vite's default.

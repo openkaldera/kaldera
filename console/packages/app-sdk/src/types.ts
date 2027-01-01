@@ -113,8 +113,25 @@ export type AppDefinition = {
   /** Whether the app's pages are each about one volcano; false when left out. A route can say otherwise. */
   volcano?: VolcanoScope;
   help?: AppHelp;
+  offline?: OfflinePage;
+  /** Work without a page of its own, mounted while someone is signed in. It draws nothing, and its failure is only logged. */
+  background?: ComponentType;
   /** Absolute paths without a page of their own that open one of this app's ("/seismic" → "/seismic/picker"). */
   redirects?: { from: string; to: string }[];
+};
+
+/**
+ * A page that must open without a connection or a session. The shell shows it full screen, outside its frame, so it
+ * cannot use the shell's hooks and does its own asking for sign-in. The console's build must also keep its files on the
+ * device (offlinePage in vite.config.ts).
+ */
+export type OfflinePage = {
+  /** Relative to the app's base path. */
+  path: string;
+  element: ReactNode;
+  /** The link to it on the sign-in page, a catalog key, shown while `prepared` says this device has what it needs. */
+  link: string;
+  prepared: () => boolean;
 };
 
 /** Identity for type checking; validation happens when the shell registers the app. */

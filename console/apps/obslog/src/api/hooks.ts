@@ -15,6 +15,7 @@ import {
   templateSchema,
   volcanoSchema,
   type EntryInput,
+  type FirstSent,
   type Post,
   type ReportKind,
   type Settings,
@@ -49,10 +50,11 @@ export const qs = (o: Record<string, string | number | undefined>) => {
 };
 const json = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });
 
-export function useVolcanoes() {
+export function useVolcanoes(enabled = true) {
   return useQuery({
     queryKey: ok.volcanoes,
     queryFn: async () => (await apiFetch(`${BASE}/volcanoes`, z.object({ volcanoes: z.array(volcanoSchema) }))).volcanoes,
+    enabled,
     staleTime: 5 * 60_000,
   });
 }
@@ -119,7 +121,9 @@ function useInvalidate() {
 export function useSaveEntry() {
   const inv = useInvalidate();
   return useMutation({
-    mutationFn: ({ id, input }: { id: string | null; input: Partial<EntryInput> }) =>
+    // Without a connection it must fail at once, so that the form can offer to keep the observation on the device.
+    networkMode: "always",
+    mutationFn: ({ id, input }: { id: string | null; input: Partial<EntryInput & FirstSent> }) =>
       id ? apiFetch(`${BASE}/entries/${encodeURIComponent(id)}`, entrySchema, json("PUT", input)) : apiFetch(`${BASE}/entries`, entrySchema, json("POST", input)),
     onSuccess: inv,
   });
@@ -210,11 +214,11 @@ export function usePreview() {
   return useMutation({ mutationFn: (x: TemplateInput) => apiFetch(`${templatePath(x.volcano)}/preview`, reportSchema, json("POST", x)) });
 }
 
-export function usePicture(id: string) {
+export function usePicture(id: string, of: "report-pictures" | "entry-photos" = "report-pictures") {
   return useQuery({
-    queryKey: ok.picture(id),
+    queryKey: [...ok.picture(id), of],
     queryFn: async () => {
-      const p = await apiFetch(`${BASE}/report-pictures/${encodeURIComponent(id)}`, pictureSchema);
+      const p = await apiFetch(`${BASE}/${of}/${encodeURIComponent(id)}`, pictureSchema);
       return `data:${p.type};base64,${p.data}`;
     },
     enabled: !!id,

@@ -1,4 +1,4 @@
-<!-- Translated from ../../duty/obslog.md version d57ab1a625d0 -->
+<!-- Translated from ../../duty/obslog.md version bf59146666e4 -->
 
 # Log pengamatan dan laporan berkala
 
@@ -14,7 +14,7 @@ adalah `platform/cmd/obslog` dengan kode di `platform/internal/obslog`, dan kont
 |---|---|
 | Pos | Pos pengamatan sebuah gunung api: tempatnya, arah dari pos ke puncak (dipakai untuk menggambar apa yang terlihat dari pos), jaraknya, aliran kamera opsional, dan apakah pos itu aktif. |
 | Giliran jaga | Penjagaan satu pos selama beberapa jam (`settings.shift_hours`: 4, 6, 8, 12, atau 24, mulai dari `shift_start_hour`, dalam zona waktu gunung api). Dibuka oleh entri pertamanya; terbuka atau ditandatangani. |
-| Entri | Satu pengamatan: waktu, cuaca, jarak pandang, keterlihatan puncak, kepulan (warna, intensitas, tinggi di atas puncak, arah hanyut), rentetan guguran, runtuhan batu, atau awan panas (arah, jarak luncur, jumlah, tempat), sinar api, suara, catatan, dan paling banyak 6 bingkai kamera. |
+| Entri | Satu pengamatan: waktu, cuaca, jarak pandang, keterlihatan puncak, kepulan (warna, intensitas, tinggi di atas puncak, arah hanyut), rentetan guguran, runtuhan batu, atau awan panas (arah, jarak luncur, jumlah, tempat), sinar api, suara, catatan, paling banyak 6 bingkai kamera, dan, dari catatan lapangan, paling banyak 6 foto serta posisi. |
 | Laporan | Laporan berkala untuk sebuah gunung api, jenis, dan periode: datanya, narasi dan rekomendasi, versi, dan laporan yang dikoreksinya. Laporan bergerak draf → diajukan → ditandatangani. |
 | Templat laporan | Tata letak laporan satu gunung api untuk jenis yang dipilih: bahasa, kop surat, catatan kaki, dan daftar blok yang berurutan. Opsional. |
 | Publikasi | Penyerahan laporan yang sudah ditandatangani ke Broadcast, dengan status dan jumlah pengirimannya. |
@@ -29,6 +29,37 @@ yang memiliki entri dipertahankan (jadikan tidak aktif alih-alih menghapusnya). 
 giliran jaganya masih terbuka. Menandatangani giliran jaga memerlukan sedikitnya satu entri dan membekukan giliran itu
 beserta setiap entri di dalamnya, di basis data: trigger menolak setiap UPDATE atau DELETE pada giliran jaga yang
 sudah ditandatangani atau pada entrinya (SQLSTATE 55000), dan entri baru untuk jam-jamnya ditolak.
+
+### Catatan lapangan
+
+**Log pengamatan → Catatan lapangan** (`/obslog/field`) dibuat untuk tempat tanpa sinyal. Buka sekali selagi ada sinyal dan
+sudah masuk sebagai orang yang boleh menulis: ponsel lalu menyimpan halaman itu beserta daftar pos, dan halaman memberi
+tahu bila sudah siap. Tambahkan ke layar utama agar dapat dibuka seperti aplikasi; iPhone menghapus data situs web yang
+beberapa hari tidak dipakai, kecuali situs itu ada di layar utama.
+
+Sebuah catatan memiliki pilihan yang sama dengan pengamatan, paling banyak 6 foto, dan posisi bila pengamat
+menambahkannya. Posisi hanya diukur ketika tombolnya ditekan, dan semua orang yang boleh membaca log dapat melihatnya.
+Foto diperkecil, dan tempat serta perangkat yang ditulis kamera di dalam berkasnya dibuang.
+
+| Status | Artinya |
+|---|---|
+| Menunggu | Hanya ada di ponsel ini. Catatan dikirim saat ada sinyal dan penulisnya sudah masuk, selama salah satu halaman konsol terbuka. |
+| Terkirim | Sudah ada di log. Catatan tetap tampil selama sehari, tanpa fotonya. |
+| Tidak diterima | Log menolaknya dan alasannya ditampilkan. Ubah lalu simpan lagi, atau hapus. |
+
+- Mengirim catatan dua kali tetap menghasilkan satu entri: ponsel memberi tiap catatan sebuah id (`client_id`), dan log
+  menjawab kiriman ulang dengan entri yang sudah ada.
+- Entri masuk ke giliran jaga sesuai waktu pengamatannya, dan menunjukkan kapan ditulis dan kapan diterima.
+- Catatan yang ditulis sebelum giliran jaganya ditandatangani tetap diterima sesudahnya, dengan tanda **Datang
+  terlambat**. Catatan itu dibekukan seperti isi giliran jaga lainnya, tetapi tidak tercakup oleh jumlah entri dan tanda
+  tangan giliran itu.
+- Keluar dari konsol tidak menghapus catatan yang menunggu. Hanya penulisnya yang dapat mengirimnya, tetapi catatan itu
+  tidak dienkripsi: kunci ponsel Anda.
+
+Formulir biasa juga menawarkan untuk menyimpan pengamatan di perangkat bila koneksi tidak ada saat disimpan.
+
+Halaman ini memerlukan HTTPS dan build produksi; server pengembangan tidak menyimpannya. Server web konsol harus
+mengirim `geolocation=(self)` dalam `Permissions-Policy` agar posisi dapat dibaca, seperti pada `deploy/images/console`.
 
 ## Laporan dan datanya
 

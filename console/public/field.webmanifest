@@ -1,0 +1,11 @@
+{
+  "name": "kaldera field notes",
+  "short_name": "Field notes",
+  "id": "/obslog/field",
+  "start_url": "/obslog/field",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [{ "src": "/kaldera-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

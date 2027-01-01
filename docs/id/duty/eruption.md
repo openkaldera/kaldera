@@ -1,4 +1,4 @@
-<!-- Translated from ../../duty/eruption.md version ffb7314d0ae0 -->
+<!-- Translated from ../../duty/eruption.md version 7173debb19ce -->
 
 # Halaman erupsi
 
@@ -72,6 +72,7 @@ lengkap, dengan cuaca dan jarak pandang, ditulis di [log pengamatan](obslog.md) 
 
 ## Yang tidak dilakukan
 
-Kawasan rawan bencana adalah peta perencanaan: halaman ini tidak meramalkan ke mana aliran akan bergerak. Posisi orang
-di lapangan tidak ditampilkan. Catatan ini tidak diterbitkan ke Kafka;
+Kawasan rawan bencana adalah peta perencanaan: halaman ini tidak meramalkan ke mana aliran akan bergerak. Peta
+dan daftar di bawahnya menunjukkan tempat orang di lapangan terakhir menulis pengamatan beserta posisinya
+([Catatan lapangan](obslog.md#catatan-lapangan)) dalam 12 jam terakhir. Tidak ada yang dilacak di antara dua catatan. Catatan ini tidak diterbitkan ke Kafka;
 program lain membacanya dari API atau aliran perubahan (`eruption` dan `eruption-note` pada `GET /v1/events/stream`).

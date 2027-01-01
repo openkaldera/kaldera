@@ -1,5 +1,6 @@
-/** Makes a chosen photo small enough to keep with a report: JPEG, at most 1600 px on its long side. Small PNGs, such as logos, stay as they are. */
+/** Makes a chosen photo small enough to keep: JPEG, at most 1600 px on its long side. */
 const LONGEST = 1600;
+const MOST = 1_900_000;
 const KEEP_BELOW = 300_000;
 
 const base64 = (b: Blob) =>
@@ -10,8 +11,14 @@ const base64 = (b: Blob) =>
     r.readAsDataURL(b);
   });
 
+/** A picture for a report. Small ones, such as logos, stay as they are. */
 export async function pictureData(file: File): Promise<string> {
   if (/^image\/(png|jpeg)$/.test(file.type) && file.size <= KEEP_BELOW) return base64(file);
+  return photoData(file);
+}
+
+/** A photo from a phone. Always drawn again, which leaves out the place and the device the camera wrote in the file. */
+export async function photoData(file: File): Promise<string> {
   const img = await createImageBitmap(file);
   const k = Math.min(1, LONGEST / Math.max(img.width, img.height));
   const c = document.createElement("canvas");
@@ -23,7 +30,9 @@ export async function pictureData(file: File): Promise<string> {
   g.fillRect(0, 0, c.width, c.height);
   g.drawImage(img, 0, 0, c.width, c.height);
   img.close();
-  const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", 0.85));
+  const draw = (quality: number) => new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", quality));
+  let blob = await draw(0.85);
+  if (blob && blob.size > MOST) blob = await draw(0.6);
   if (!blob) throw new Error("no picture");
   return base64(blob);
 }

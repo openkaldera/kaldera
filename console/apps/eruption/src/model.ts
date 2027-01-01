@@ -91,6 +91,25 @@ export function namesFrom(rota: Rota | undefined): (email: string) => string {
   return (email) => names.get(email.toLowerCase()) || email.split("@")[0] || email;
 }
 
+// People in the field
+
+/** Older than this, a position says nothing about where someone is. */
+const POSITION_FOR = 12 * HOUR;
+
+export type Person = { who: string; at: string; lat: number; lon: number };
+
+/** Where each person last wrote an observation with their position, newest first. Nobody is followed between notes. */
+export function people(entries: Entry[], now: number): Person[] {
+  const last = new Map<string, Person>();
+  for (const e of entries) {
+    const at = e.written_at ?? e.observed_at;
+    if (!e.position || now - Date.parse(at) > POSITION_FOR) continue;
+    const held = last.get(e.created_by);
+    if (!held || Date.parse(at) > Date.parse(held.at)) last.set(e.created_by, { who: e.created_by, at, lat: e.position.lat, lon: e.position.lon });
+  }
+  return [...last.values()].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+}
+
 // Plume
 
 export type Plume = { at: string; height: number; direction: string };

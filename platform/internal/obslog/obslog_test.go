@@ -3,6 +3,7 @@ package obslog
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -132,6 +133,53 @@ func TestLogFlow(t *testing.T) {
 	fx.refused(409, "inactive", "POST", "/v1/entries", observerTok, entryBody(post, fx.clock.Add(-7*time.Hour), nil))
 	fx.must(403, "PUT", "/v1/posts/"+post, analystTok, map[string]any{"active": true})
 	fx.refused(409, "volcano", "PUT", "/v1/posts/"+post, adminTok, map[string]any{"volcano": "elsewhere"})
+}
+
+// A note written in the field can be sent twice, and can arrive after its shift was signed.
+func TestFieldNotes(t *testing.T) {
+	fx := newFixture(t)
+	post := fx.post()
+	at := fx.clock.Add(-30 * time.Minute)
+	photo := fx.must(201, "POST", "/v1/entry-photos", observerTok, map[string]any{"data": []byte("\xff\xd8\xff picture")})["id"].(string)
+	fx.must(403, "POST", "/v1/entry-photos", viewerTok, map[string]any{"data": []byte("\xff\xd8\xff picture")})
+	note := func(client string, observed, written time.Time) map[string]any {
+		return entryBody(post, observed, func(b map[string]any) {
+			b["client_id"], b["written_at"], b["photos"] = client, written.Format(time.RFC3339), []any{photo}
+			b["position"] = map[string]any{"lat": -1.5, "lon": 101.25, "accuracy_m": 8.0}
+		})
+	}
+	first := fx.must(201, "POST", "/v1/entries", observerTok, note("0123456789abcdef0", at, at.Add(time.Minute)))
+	again := fx.must(200, "POST", "/v1/entries", observerTok, note("0123456789abcdef0", at, at.Add(time.Minute)))
+	if first["id"] != again["id"] || first["written_at"] != at.Add(time.Minute).Format(time.RFC3339) || first["created_at"] == first["written_at"] {
+		t.Errorf("sent twice: %v and %v", first, again)
+	}
+	if p := first["position"].(map[string]any); p["lat"] != -1.5 || len(first["photos"].([]any)) != 1 {
+		t.Errorf("position and photos: %v", first)
+	}
+	other := fx.must(201, "POST", "/v1/entries", analystTok, note("0123456789abcdef0", at, at))
+	if other["id"] == first["id"] {
+		t.Error("another person's note with the same id is another entry")
+	}
+	if pic := fx.must(200, "GET", "/v1/entry-photos/"+photo, viewerTok, nil); pic["type"] != "image/jpeg" {
+		t.Errorf("photo: %v", pic["type"])
+	}
+	fx.refused(400, "client_id", "POST", "/v1/entries", observerTok, note("short", at, at))
+	fx.refused(400, "position", "POST", "/v1/entries", observerTok, entryBody(post, at, func(b map[string]any) { b["position"] = map[string]any{"lat": 91.0, "lon": 0.0} }))
+	fx.refused(404, "picture", "POST", "/v1/entries", observerTok, entryBody(post, at, func(b map[string]any) { b["photos"] = []any{strings.Repeat("0", 64)} }))
+
+	shift := first["shift_id"].(string)
+	fx.must(200, "POST", "/v1/shifts/"+shift+"/sign", observerTok, map[string]any{})
+	fx.clock = fx.clock.Add(time.Hour)
+	late := fx.must(201, "POST", "/v1/entries", observerTok, note("late-note-00000001", at, at.Add(time.Minute)))
+	if late["late"] != true || late["signed"] != true || late["shift_id"] != shift {
+		t.Errorf("a note written before the signing: %v", late)
+	}
+	fx.refused(409, "signed", "POST", "/v1/entries", observerTok, note("late-note-00000002", at, fx.clock))
+	fx.refused(409, "signed", "PUT", "/v1/entries/"+late["id"].(string), observerTok, map[string]any{"notes": "changed"})
+	sh := fx.must(200, "GET", "/v1/shifts/"+shift, viewerTok, nil)
+	if sh["entry_count"].(float64) != 2 || len(sh["entries"].([]any)) != 3 {
+		t.Errorf("the signed shift keeps its count and shows the late note: %v", sh)
+	}
 }
 
 func TestReportFlow(t *testing.T) {

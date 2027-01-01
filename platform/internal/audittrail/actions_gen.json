@@ -813,6 +813,9 @@
   "obslog POST /v1/entries": {
     "action": "entry.create"
   },
+  "obslog POST /v1/entry-photos": {
+    "action": "entry_photo.add"
+  },
   "obslog POST /v1/posts": {
     "action": "post.create"
   },

@@ -67,6 +67,7 @@ belongs in the [observation log](obslog.md) and appears in the same list.
 
 ## What it does not do
 
-The hazard zones are a planning map: the page does not forecast where a flow will go. It has no positions of people in
-the field. The record is not published to Kafka;
+The hazard zones are a planning map: the page does not forecast where a flow will go. The map and
+the list under it show where people in the field last wrote an observation with their position
+([Field notes](obslog.md#field-notes)) in the last 12 hours. Nobody is followed between notes. The record is not published to Kafka;
 other programs read it from the API or the change stream (`eruption` and `eruption-note` on `GET /v1/events/stream`).

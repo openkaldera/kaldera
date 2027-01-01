@@ -4,11 +4,12 @@
  */
 import { useState } from "react";
 import { Link } from "react-router";
-import { Clock, Lock, Plus } from "lucide-react";
+import { Clock, Lock, NotebookPen, Plus } from "lucide-react";
 import { VolcanoMissing } from "@openkaldera/registry";
-import { Badge, Button, buttonClass, Card, EmptyState, ErrorState, Loading, PageHeader, useNow } from "@openkaldera/ui";
+import { Alert, Badge, Button, buttonClass, Card, EmptyState, ErrorState, Loading, PageHeader, useNow } from "@openkaldera/ui";
 import { useEntries, usePosts } from "../api/hooks";
 import type { Entry, Post } from "../api/schemas";
+import { useNotes } from "../field/outbox";
 import { op } from "../shared/paths";
 import { usePerms } from "../shared/perms";
 import { useVolcano } from "../shared/volcano";
@@ -30,6 +31,7 @@ export function OverviewPage() {
   const entries = useEntries({ volcano: volcano?.id, from, limit: 300 }, !!volcano);
   const canWrite = perms.can("obslog.log.write");
   const [all, setAll] = useState(false);
+  const unsent = (useNotes().notes ?? []).filter((n) => n.state === "waiting" || n.state === "refused").length;
 
   if (query.isPending) return <Loading label={t("loading")} />;
   if (query.isError) return <ErrorState error={query.error} onRetry={() => query.refetch()} />;
@@ -44,7 +46,25 @@ export function OverviewPage() {
 
   return (
     <>
-      <PageHeader title={t("logTitle")} description={t("logDescription", { volcano: volcano.display_name })} />
+      <PageHeader
+        title={t("logTitle")}
+        description={t("logDescription", { volcano: volcano.display_name })}
+        actions={
+          canWrite && (
+            <Link to={op("field")} className={buttonClass("secondary")}>
+              <NotebookPen aria-hidden className="size-4" />
+              {t("fieldTitle")}
+            </Link>
+          )
+        }
+      />
+      {unsent > 0 && (
+        <div className="mb-[var(--d-gap)]">
+          <Alert type="warning" action={<Link to={op("field")} className="text-sm text-link hover:underline">{t("fieldSee")}</Link>}>
+            {t("fieldUnsent", { count: unsent })}
+          </Alert>
+        </div>
+      )}
       {posts.isError ? (
         <ErrorState error={posts.error} onRetry={() => posts.refetch()} />
       ) : posts.isPending ? (

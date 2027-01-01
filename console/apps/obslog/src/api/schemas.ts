@@ -80,6 +80,9 @@ export type Activity = z.infer<typeof activitySchema>;
 export const frameSchema = z.object({ sid: z.string(), sha256: z.string(), start: z.string(), station: str });
 export type Frame = z.infer<typeof frameSchema>;
 
+export const positionSchema = z.object({ lat: z.number(), lon: z.number(), accuracy_m: num });
+export type Position = z.infer<typeof positionSchema>;
+
 export const entrySchema = z.object({
   id: z.string(),
   post_id: z.string(),
@@ -96,13 +99,21 @@ export const entrySchema = z.object({
   sounds: list(z.enum(SOUNDS)),
   notes: str,
   frames: list(frameSchema),
+  photos: list(z.string()),
+  position: positionSchema.nullish().transform((v) => v ?? null),
+  written_at: strOrNull,
+  late: z.boolean().catch(false),
   signed: z.boolean().catch(false),
   created_by: str,
+  created_at: str,
   updated_by: str,
   updated_at: str,
 });
 export type Entry = z.infer<typeof entrySchema>;
-export type EntryInput = Omit<Entry, "id" | "shift_id" | "volcano" | "signed" | "created_by" | "updated_by" | "updated_at"> & { post_id: string };
+export type EntryInput = Omit<Entry, "id" | "shift_id" | "volcano" | "written_at" | "late" | "signed" | "created_by" | "created_at" | "updated_by" | "updated_at">;
+
+/** What the log needs to know a new observation again when it is sent a second time. */
+export type FirstSent = { client_id: string; written_at: string };
 
 export const shiftWithEntriesSchema = shiftSchema.extend({ entries: list(entrySchema) });
 

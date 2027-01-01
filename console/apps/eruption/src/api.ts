@@ -83,6 +83,8 @@ const entrySchema = z.object({
   activity: list(z.object({ kind: z.string(), direction: str })),
   sounds: list(z.string()),
   notes: str,
+  position: z.object({ lat: z.number(), lon: z.number() }).nullish(),
+  written_at: z.string().nullish(),
   created_by: str,
 });
 export type Entry = z.infer<typeof entrySchema>;

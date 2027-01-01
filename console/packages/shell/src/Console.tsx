@@ -1,9 +1,10 @@
-import { StrictMode, Suspense, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { Component, StrictMode, Suspense, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, Navigate, Outlet, Route, Routes, useParams } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
+  appText,
   isAllowedAppUrl,
   parseManifest,
   ShellContext,
@@ -18,6 +19,7 @@ import {
 import { createQueryClient, SessionProvider, useSession } from "@openkaldera/sdk";
 import { EmptyState, Spinner } from "@openkaldera/ui";
 import { format, useLocale, useT } from "@openkaldera/i18n";
+import { AppBoundary } from "./AppBoundary";
 import { CommandLineSignIn } from "./CommandLineSignIn";
 import { ExternalApp } from "./ExternalApp";
 import { Frame } from "./frame/Frame";
@@ -52,6 +54,8 @@ export type ConsoleConfig = {
   /** Support contact shown in the help centre. */
   support?: ConsoleSupport;
 };
+
+type Builtin = Extract<RegisteredApp, { kind: "builtin" }>;
 
 /** Mounts the console into a DOM element with every provider it needs. */
 export function renderConsole(element: HTMLElement, config: ConsoleConfig): void {
@@ -117,13 +121,27 @@ export function ConsoleApp({ config }: { config: ConsoleConfig }) {
     [store],
   );
 
+  const builtins = registry.apps.filter((a): a is Builtin => a.kind === "builtin");
   return (
     <>
     <StepUpHost />
     <Routes>
-      <Route path="/sign-in" element={<SignIn />} />
+      <Route path="/sign-in" element={<SignIn offline={builtins.flatMap((a) => (a.def.offline?.prepared() ? [{ to: `${a.summary.basePath}/${a.def.offline.path}`, text: appText(a.def, a.def.offline.link) }] : []))} />} />
+      {builtins.map((a) =>
+        a.def.offline ? (
+          <Route
+            key={`offline:${a.summary.id}`}
+            path={`${a.summary.basePath}/${a.def.offline.path}`}
+            element={
+              <AppBoundary appName={a.summary.name}>
+                <Suspense fallback={<Spinner label={format(shellMessages, "loadingApp", { app: a.summary.name })} />}>{a.def.offline.element}</Suspense>
+              </AppBoundary>
+            }
+          />
+        ) : null,
+      )}
       <Route path="/cli" element={<CommandLineSignIn />} />
-      <Route element={<RequireSession />}>
+      <Route element={<RequireSession background={builtins} />}>
         <Route
           element={
             <Frame
@@ -144,11 +162,9 @@ export function ConsoleApp({ config }: { config: ConsoleConfig }) {
           {registry.apps.flatMap((a) =>
             a.kind === "builtin" ? (a.def.redirects ?? []).map((r) => <Route key={`redirect:${r.from}`} path={r.from} element={<Navigate to={r.to} replace />} />) : [],
           )}
-          {registry.apps
-            .filter((a): a is Extract<RegisteredApp, { kind: "builtin" }> => a.kind === "builtin")
-            .map((a) => (
-              <Route key={a.summary.id} path={`${a.summary.basePath}/*`} element={<BuiltinApp app={a} />} />
-            ))}
+          {builtins.map((a) => (
+            <Route key={a.summary.id} path={`${a.summary.basePath}/*`} element={<BuiltinApp app={a} />} />
+          ))}
           <Route path="/ext/:appId/*" element={<ExternalAppRoute registry={registry} tokenProvider={tokenProvider} />} />
           <Route path="*" element={<NotFound />} />
         </Route>
@@ -158,10 +174,35 @@ export function ConsoleApp({ config }: { config: ConsoleConfig }) {
   );
 }
 
-function RequireSession() {
+function RequireSession({ background }: { background: Builtin[] }) {
   const { token } = useSession();
   if (!token) return <Navigate to="/sign-in" replace />;
-  return <Outlet />;
+  return (
+    <>
+      <Outlet />
+      {background.map(({ def }) => def.background && (
+        <Quietly key={def.id}>
+          <Suspense fallback={null}>
+            <def.background />
+          </Suspense>
+        </Quietly>
+      ))}
+    </>
+  );
+}
+
+/** Background work that fails must not take the page with it. */
+class Quietly extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: Error) {
+    console.error("background work stopped", error);
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
 }
 
 function NotFound() {
@@ -180,7 +221,7 @@ function NotFound() {
   );
 }
 
-function BuiltinApp({ app }: { app: Extract<RegisteredApp, { kind: "builtin" }> }) {
+function BuiltinApp({ app }: { app: Builtin }) {
   // Apps load their pages lazily, so each app is its own bundle and the console starts fast.
   return (
     <Suspense fallback={<Spinner label={format(shellMessages, "loadingApp", { app: app.summary.name })} />}>

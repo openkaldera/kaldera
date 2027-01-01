@@ -67,6 +67,13 @@ type Frame struct {
 	Station string `json:"station"`
 }
 
+// Position is where the observer stood, as their phone measured it.
+type Position struct {
+	Lat       float64  `json:"lat"`
+	Lon       float64  `json:"lon"`
+	AccuracyM *float64 `json:"accuracy_m"`
+}
+
 // Entry is one visual observation from a post.
 type Entry struct {
 	ID            string     `json:"id"`
@@ -84,11 +91,18 @@ type Entry struct {
 	Sounds        []string   `json:"sounds"`
 	Notes         string     `json:"notes"`
 	Frames        []Frame    `json:"frames"`
-	Signed        bool       `json:"signed"`
-	CreatedBy     string     `json:"created_by"`
-	CreatedAt     time.Time  `json:"created_at"`
-	UpdatedBy     string     `json:"updated_by"`
-	UpdatedAt     time.Time  `json:"updated_at"`
+	// Photos are pictures the observer took, by id.
+	Photos   []string  `json:"photos"`
+	Position *Position `json:"position"`
+	// WrittenAt is set on a field note: when it was written on the device. CreatedAt is when it arrived.
+	WrittenAt *time.Time `json:"written_at"`
+	// Late marks a field note that arrived after its shift was signed: the signature does not cover it.
+	Late      bool      `json:"late"`
+	Signed    bool      `json:"signed"`
+	CreatedBy string    `json:"created_by"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedBy string    `json:"updated_by"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 // Report is a periodic report from draft to signed. A signed report is never written again: a correction is a new

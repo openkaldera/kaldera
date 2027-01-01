@@ -10,8 +10,9 @@ import * as api from "./api";
 import { Camera } from "./Camera";
 import { Happened } from "./Happened";
 import type { MsgKey } from "./messages";
-import { concerns, happenings, HOUR, isRsam, isVertical, listStart, namesFrom, needs, pick, plumes, stationsOf, WINDOW } from "./model";
+import { concerns, happenings, HOUR, isRsam, isVertical, listStart, namesFrom, needs, people, pick, plumes, stationsOf, WINDOW } from "./model";
 import { Needs } from "./Needs";
+import { People } from "./People";
 import { RecordDialog, type DialogState } from "./RecordDialog";
 import { missingParts, useClock, useET } from "./shared";
 import { Shaking } from "./Shaking";
@@ -20,7 +21,7 @@ import { SixHours, type Mark } from "./SixHours";
 import { StationMap } from "./StationMap";
 import { Trust } from "./Trust";
 
-const NO_RIGHTS: Rights = { declare: false, note: false, level: false, notice: false, broadcast: false, ashfall: false, acknowledge: false };
+const NO_RIGHTS: Rights = { declare: false, note: false, level: false, notice: false, broadcast: false, ashfall: false, flows: false, acknowledge: false };
 const MAIN = resourceName("catalogue", "main");
 
 export function EruptionPage() {
@@ -49,7 +50,7 @@ function Board({ id, name }: { id: string; name: string }) {
   api.useLiveRecord(id);
 
   const main = usePermissions(MAIN, ["events.eruptions.declare", "events.eruptions.note", "events.assessments.write"]);
-  const platform = usePlatformPermissions(["alarms.alarms.respond", "aviation.notices.create", "broadcast.messages.create", "ashfall.runs.create"]);
+  const platform = usePlatformPermissions(["alarms.alarms.respond", "aviation.notices.create", "broadcast.messages.create", "ashfall.runs.create", "terrain.runs.read"]);
   // A screen in a room is open to anyone who walks past, so it only shows.
   const rights: Rights = wall ? NO_RIGHTS : {
     declare: main.can("events.eruptions.declare"),
@@ -58,6 +59,7 @@ function Board({ id, name }: { id: string; name: string }) {
     notice: platform.can("aviation.notices.create"),
     broadcast: platform.can("broadcast.messages.create"),
     ashfall: platform.can("ashfall.runs.create"),
+    flows: platform.can("terrain.runs.read"),
     acknowledge: platform.can("alarms.alarms.respond"),
   };
 
@@ -96,6 +98,7 @@ function Board({ id, name }: { id: string; name: string }) {
   const nameOf = useMemo(() => namesFrom(rota.data), [rota.data]);
   const alarms = useMemo(() => (allAlarms.data?.alarms ?? []).filter((a) => concerns(a, id, doc)), [allAlarms.data, id, doc]);
   const plume = useMemo(() => plumes(observations.data?.observations ?? [], entries.data?.entries ?? [], summitM), [observations.data, entries.data, summitM]);
+  const inField = useMemo(() => people(entries.data?.entries ?? [], minute), [entries.data, minute]);
   const items = useMemo(
     () =>
       happenings(t, {
@@ -174,6 +177,11 @@ function Board({ id, name }: { id: string; name: string }) {
         <>
           {camera}
           {sixHours}
+          {inField.length > 0 && (
+            <div className="rounded-xl bg-surface p-4">
+              <People people={inField} doc={doc} volcano={id} nameOf={nameOf} clock={clock} />
+            </div>
+          )}
           {happened}
         </>
       ) : (
@@ -185,7 +193,7 @@ function Board({ id, name }: { id: string; name: string }) {
           </div>
           <div className="flex min-w-0 flex-col gap-4 max-lg:order-2 lg:order-1 lg:min-h-0">
             {camera}
-            <StationMap doc={doc} volcano={id} name={name} stations={stations} wall={wall} />
+            <StationMap doc={doc} volcano={id} name={name} stations={stations} people={inField} nameOf={nameOf} clock={clock} wall={wall} />
           </div>
           <div className="relative order-3 min-w-0 md:min-h-96 lg:min-h-0">{happened}</div>
         </div>

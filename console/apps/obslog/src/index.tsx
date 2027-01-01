@@ -2,6 +2,7 @@ import { lazy, type ReactNode } from "react";
 import { Binoculars } from "lucide-react";
 import { defineApp } from "@openkaldera/app-sdk";
 import { obslogMessages } from "./messages";
+import { readPrepared } from "./field/prepared";
 import { Frame } from "./shared/Frame";
 import type { ObslogPermission } from "./shared/perms";
 
@@ -17,6 +18,9 @@ const PrintPage = named(() => import("./reports/PrintPage"), "PrintPage");
 const TemplatePage = named(() => import("./settings/TemplatePage"), "TemplatePage");
 const SettingsPage = named(() => import("./settings/SettingsPage"), "SettingsPage");
 
+const FieldPage = named(() => import("./field/FieldPage"), "FieldPage");
+const FieldSender = named(() => import("./field/send"), "FieldSender");
+
 const page = (need: ObslogPermission, el: ReactNode) => <Frame need={need}>{el}</Frame>;
 
 /** The observation log at the posts and the periodic reports drafted from the platform's data, signed by a second person and published. */
@@ -31,12 +35,13 @@ export const app = defineApp({
     "obslog.reports.publish", "dataapi.segments.read", "broadcast.contacts.list",
   ],
   icon: Binoculars,
-  keywords: ["observation", "observer", "post", "shift", "plume", "avalanche", "rockfall", "incandescence", "daily report", "weekly report", "monthly report", "pos pengamatan", "pengamat", "laporan harian", "laporan mingguan", "guguran", "awan panas", "sinar api"],
+  keywords: ["observation", "observer", "field notes", "offline", "catatan lapangan", "post", "shift", "plume", "avalanche", "rockfall", "incandescence", "daily report", "weekly report", "monthly report", "pos pengamatan", "pengamat", "laporan harian", "laporan mingguan", "guguran", "awan panas", "sinar api"],
   contentWidth: "full",
   help: {
     summary: "helpSummary",
     topics: [
       { title: "helpLogTitle", body: "helpLogBody" },
+      { title: "helpFieldTitle", body: "helpFieldBody" },
       { title: "helpReportTitle", body: "helpReportBody" },
       { title: "helpTemplateTitle", body: "helpTemplateBody" },
       { title: "helpSignTitle", body: "helpSignBody" },
@@ -44,6 +49,8 @@ export const app = defineApp({
     ],
   },
   volcano: true,
+  offline: { path: "field", element: <FieldPage />, link: "fieldSignInLink", prepared: () => readPrepared() !== null },
+  background: FieldSender,
   routes: [
     { path: "", element: page("obslog.log.read", <OverviewPage />) },
     { path: "log", element: page("obslog.log.read", <LogPage />) },

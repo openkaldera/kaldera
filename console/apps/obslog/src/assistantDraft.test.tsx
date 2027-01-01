@@ -93,7 +93,7 @@ describe("assistant draft mapping", () => {
   });
 
   it("takes an observation's known fields, never frames or another post", () => {
-    const base: EntryInput = { post_id: "p-1", observed_at: "2026-12-20T00:00:00.000Z", weather: "clear", visibility: "good", visibility_km: null, summit: "clear", plume: { observed: false, colour: "", intensity: "", height_m: null, drift: "" }, activity: [], incandescence: "none", sounds: [], notes: "", frames: [] };
+    const base: EntryInput = { post_id: "p-1", observed_at: "2026-12-20T00:00:00.000Z", weather: "clear", visibility: "good", visibility_km: null, summit: "clear", plume: { observed: false, colour: "", intensity: "", height_m: null, drift: "" }, activity: [], incandescence: "none", sounds: [], notes: "", frames: [], photos: [], position: null };
     const out = entryFromDraft({ ...ENTRY_FIELDS, incandescence: "bright" }, base, [POST_S]);
     expect(out).toEqual({
       ...base,
