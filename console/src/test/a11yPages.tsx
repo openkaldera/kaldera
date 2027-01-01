@@ -601,7 +601,7 @@ function spectralApi(path: string, url: string): Response | null {
   if (!spectralStreams) return null;
   if (path === "/api/fdsnws/v1/streams") {
     const base = FIX["/api/fdsnws/v1/streams"] as { streams: unknown[] };
-    const extra = SPECTRAL_LOCS.map(([loc, cha]) => ({ sid: `FDSN:XX_ST01_${loc}_${cha.split("").join("_")}`, network: "XX", station: "ST01", location: loc, channel: cha, kind: "scalar", sample_rate: 1 / 60, sensor: loc === "SS" ? "SSAM band, derived" : "ratio, derived", ...(loc === "SS" ? { gain_unit: "COUNTS" } : loc === "DR" ? { gain: 100, gain_unit: "CM2" } : { gain: 1000, gain_unit: "RATIO" }) }));
+    const extra = SPECTRAL_LOCS.map(([loc, cha]) => ({ sid: `FDSN:XX_ST01_${loc}_${cha.split("").join("_")}`, network: "XX", station: "ST01", location: loc, channel: cha, kind: "scalar", sample_rate: 1 / 60, sensor: loc === "SS" ? "SSAM band, derived" : "ratio, derived", downloadable: true, ...(loc === "SS" ? { gain_unit: "COUNTS" } : loc === "DR" ? { gain: 100, gain_unit: "CM2" } : { gain: 1000, gain_unit: "RATIO" }) }));
     return json({ streams: [...base.streams, ...extra] });
   }
   const q = new URLSearchParams(url.split("?")[1] ?? "");
@@ -899,10 +899,19 @@ function respond(url: string, init?: RequestInit): Response {
     if (path === "/api/iam/v1/groups") return json({ groups: [interns, guests] });
     if (path === "/api/iam/v1/groups/g-interns") return json(interns);
   }
+  // The archive holds the vertical channels, with a gap.
+  if (path === "/api/fdsnws/fdsnws/availability/1/query") {
+    const q = new URLSearchParams(url.split("?")[1] ?? "");
+    const [a, b] = [Date.parse(`${q.get("starttime")}Z`), Date.parse(`${q.get("endtime")}Z`)];
+    const part = (f: number) => new Date(a + f * (b - a)).toISOString();
+    return json({
+      datasources: (q.get("station") ?? "").split(",").map((station) => ({ network: "XX", station, location: "00", channel: "HHZ", samplerate: 100, timespans: [[part(0), part(0.4)], [part(0.5), part(1)]] })),
+    });
+  }
   // ST01's hourly GNSS RINEX: the stream, its files, and two missing hours.
   if (path === "/api/fdsnws/v1/streams") {
     const base = FIX["/api/fdsnws/v1/streams"] as { streams: unknown[] };
-    return json({ streams: [...base.streams, { sid: "FDSN:XX_ST01_GN_R_Y_X", network: "XX", station: "ST01", location: "GN", channel: "RYX", kind: "file", sample_rate: 0, sensor: "GNSS receiver (RINEX 3, hourly)" }] });
+    return json({ streams: [...base.streams, { sid: "FDSN:XX_ST01_GN_R_Y_X", network: "XX", station: "ST01", location: "GN", channel: "RYX", kind: "file", sample_rate: 0, sensor: "GNSS receiver (RINEX 3, hourly)", downloadable: true }] });
   }
   // Cameras: two still streams and a clip stream at ST01, and two live feeds (one at ST01, one at a post).
   if (path === "/api/data/v1/segments/streams") return json({ streams: cameraStreams() });
@@ -994,7 +1003,7 @@ function respond(url: string, init?: RequestInit): Response {
 function cameraStreams() {
   const now = Date.now();
   const latest = (ago: number, sha: string) => ({ start: new Date(now - ago * 1000).toISOString(), sha256: sha.padStart(64, "a"), size: "30000" });
-  const base = { network: "XX", station: "ST01", restricted: false, files: "800", bytes: "24000000", files_24h: "700", bytes_24h: "21000000", first: new Date(now - 7 * 86_400_000).toISOString() };
+  const base = { network: "XX", station: "ST01", restricted: false, downloadable: true, files: "800", bytes: "24000000", files_24h: "700", bytes_24h: "21000000", first: new Date(now - 7 * 86_400_000).toISOString() };
   return [
     { ...base, sid: "FDSN:XX_ST01_CM_Y_I_V", kind: "image", format: "jpeg", segment_seconds: 30, sensor: "Crater camera, visible", latest: latest(40, "1") },
     { ...base, sid: "FDSN:XX_ST01_CT_Y_I_T", kind: "image", format: "jpeg", segment_seconds: 60, sensor: "Crater camera, thermal", latest: latest(900, "2") },
@@ -1057,6 +1066,8 @@ const PAGES = [
   "/stations/ST03",
   "/stations/ST04",
   "/data?station=ST01&channel=tilt-x",
+  "/data/archive",
+  "/data/archive?station=ST02&from=2026-11-01T00:00:00.000Z&to=2026-12-20T00:00:00.000Z",
   "/surveys",
   "/surveys/readings",
   "/audit",

@@ -4,7 +4,7 @@
   "license": "AGPL-3.0-only",
   "private": true,
   "type": "module",
-  "description": "Query observations by station and channel, plot them and check sequence gaps.",
+  "description": "Query sensor readings by station and channel, and find and download archived waveforms.",
   "exports": {
     ".": "./src/index.tsx"
   },

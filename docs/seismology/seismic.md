@@ -56,10 +56,11 @@ spectral). Their results go into the events service (`platform/cmd/events`, code
   inventory, and forwards `/fdsnws/event/1/` to the events service when `EVENTS_URL` is set. The archive holds
   miniSEED 3, which ObsPy cannot read yet, so dataselect returns miniSEED 2.4 in 512-byte records by default
   (`format=miniseed3` returns the stored records); a rate SEED 2.4 cannot express exactly is refused. Each selection
-  may span 31 days and a response 512 MB. Streams the token cannot read are left out. FDSN availability
+  may span 31 days and a response 512 MB. Streams the token cannot download are left out, and a request
+  for only streams it may view is refused with 403. FDSN availability
   (`/fdsnws/availability/1/query` and `/extent`) is answered from the archive index; a span breaks where records are
   more than 1.5 sample periods apart. `GET /v1/export` streams one stream's samples as CSV, miniSEED 2.4 or 3, a day
-  at a time; `GET /v1/streams` and `GET /v1/series` (min/max buckets, at most `max_points`) feed charts. For the console's charts
+  at a time, and breaks the connection off when the archive fails part-way; `GET /v1/streams` and `GET /v1/series` (min/max buckets, at most `max_points`) feed charts. For the console's charts
   it also serves two little-endian binary endpoints (`platform/internal/fdsnws/charts.go`, which documents the
   formats): `GET /v1/waveform` (raw samples stitched into contiguous segments, at most 4 000 000 per request) and
   `GET /v1/envelope` (min and max per `bucket_ms`, buckets aligned to the epoch so tiles cache; optional `filter`

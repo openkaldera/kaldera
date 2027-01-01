@@ -7,11 +7,11 @@ import { authzObject, parseName, PLATFORM_NAME, type Grant } from "@openkaldera/
  * in the Access app.
  */
 export const SHAREABLE_ROLES: Readonly<Record<string, readonly string[]>> = {
-  platform: ["admin", "owner", "reviewer", "analyst", "operator", "viewer", "precise_location_reader", "remote_access_requester", "log_reader", "app_user", "assistant_user"],
+  platform: ["admin", "owner", "reviewer", "analyst", "operator", "data_downloader", "viewer", "precise_location_reader", "remote_access_requester", "log_reader", "app_user", "assistant_user"],
   group: ["owner", "member"],
-  volcano: ["owner", "analyst", "operator", "viewer", "precise_location_reader", "remote_access_requester"],
-  station: ["owner", "operator", "viewer", "precise_location_reader", "remote_access_requester"],
-  stream: ["owner", "operator", "viewer"],
+  volcano: ["owner", "analyst", "operator", "data_downloader", "viewer", "precise_location_reader", "remote_access_requester"],
+  station: ["owner", "operator", "data_downloader", "viewer", "precise_location_reader", "remote_access_requester"],
+  stream: ["owner", "operator", "data_downloader", "viewer"],
   site: ["owner", "operator", "viewer", "precise_location_reader"],
   asset: ["owner", "operator", "viewer"],
   instrument: ["owner", "operator", "viewer"],
@@ -38,6 +38,7 @@ export const ROLE_ORDER = [
   "reviewer",
   "analyst",
   "operator",
+  "data_downloader",
   "viewer",
   "member",
   "app_user",

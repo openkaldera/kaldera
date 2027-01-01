@@ -10,5 +10,5 @@ outputs:
     - { location: SS, channel: "UX[0-F]" } # SSAM, one stream per band, lowest first
     - { location: FI, channel: UXZ } # Frequency Index x1000
     - { location: DS, channel: UXZ } # DSAR x1000
-permissions: [fdsnws.stations.read, fdsnws.streams.read, health.heartbeats.report, ingest.streams.append]
+permissions: [fdsnws.stations.read, fdsnws.streams.download, health.heartbeats.report, ingest.streams.append]
 freshness: 3m

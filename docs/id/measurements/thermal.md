@@ -1,4 +1,4 @@
-<!-- Translated from ../../measurements/thermal.md version ba394ee0db22 -->
+<!-- Translated from ../../measurements/thermal.md version c098186af976 -->
 
 # Termal
 
@@ -88,7 +88,7 @@ Izin-izin ini ada di bagian `thermal.*` di `contracts/authz/permissions.yaml`, s
 - `thermal.settings.update` (peninjau): pengaturan gunung api.
 
 Layanan bertanya kepada IAM untuk setiap permintaan (`THERMAL_IAM_URL`). Aplikasi Termal mendeklarasikan kelima izin ini
-dan `registry.network.read`. Layanannya sendiri memerlukan `registry.network.read` dan `dataapi.segments.read` sebagai
+dan `registry.network.read`. Layanannya sendiri memerlukan `registry.network.read`, `dataapi.segments.read`, dan `dataapi.segments.download` sebagai
 `service:thermal`.
 
 ## Menjalankannya

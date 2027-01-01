@@ -1,4 +1,4 @@
-<!-- Translated from ../../analysis/notebooks.md version e49b184b5629 -->
+<!-- Translated from ../../analysis/notebooks.md version c1809eaf43df -->
 
 # Notebook
 
@@ -35,7 +35,8 @@ Notebook adalah aplikasi seperti aplikasi lain: orang memerlukan `app_user` pada
 kepada seseorang atau sebuah grup di aplikasi Identitas & akses. Preset **External researcher** sudah mencakupnya. Apa
 yang boleh dilakukan sebuah notebook adalah irisan antara apa yang boleh dilakukan orangnya dan apa yang
 dideklarasikan aplikasi Notebook (`console/apps/notebooks/src/index.tsx`): membaca stasiun, aliran, waveform,
-peristiwa, dan katalog, serta memilih fase di dalam katalog.
+peristiwa, dan katalog, serta memilih fase di dalam katalog. Membaca gelombang, ekspor sensor lengkap, dan berkas stasiun
+memerlukan peran [pengunduh data](../architecture/auth.md), yang diberikan preset itu pada stasiun yang dicantumkan.
 
 ## Isolasi
 

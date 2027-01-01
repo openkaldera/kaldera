@@ -95,7 +95,7 @@ The service asks IAM for every request with the caller's token (`GET /v1/me/perm
 answer gives 503. The Similarity app declares these four and `fdsnws.streams.read`; the Picker app declares
 `similarity.families.read`. As `service:similarity` it calls `events.catalogues.get`, `events.eventTypes.list`,
 `events.events.create`, `events.events.get`, `events.events.update`, `fdsnws.stations.read` and
-`fdsnws.streams.read` (`service.yaml`): viewer of the platform, analyst in main.
+`fdsnws.streams.download` (`service.yaml`): data downloader on the platform, analyst in main.
 
 ## Running it
 

@@ -178,12 +178,20 @@ always granted on it.
 
 | Role | Can |
 |---|---|
-| `viewer` | read metadata and data |
-| `analyst` | `viewer`, plus pick in a catalogue (on the platform: create catalogues) |
+| `viewer` | read metadata and see data on screen |
+| `data_downloader` | `viewer`, plus download waveforms, sensor readings and station files |
+| `analyst` | `data_downloader`, plus pick in a catalogue (on the platform: create catalogues) |
 | `reviewer` | `analyst`, plus review, finalise, reject and restore |
-| `operator` | manage stations, sites, equipment, programs, rollouts and feeds |
+| `operator` | `data_downloader`, plus manage stations, sites, equipment, programs, rollouts and feeds |
 | `owner` | everything on the resource, including granting roles on it |
 | `admin` | on the platform only: owner of everything |
+
+**Downloading is separate from viewing.** `data_downloader` can be granted on the platform, a volcano, a station or a
+single stream, to a person, a group, a service, or everyone signed in (`user:*`). Without it the services refuse raw
+data: FDSN dataselect, `GET /v1/export`, `GET /v1/observations/export`, and files from `GET /v1/segments/content` other
+than previews and the stills and clips a page shows. Charts and pictures on screen, and live waveforms over SeedLink,
+need only `viewer`; someone determined can record what they see. Services that read raw data hold the role, and so must
+the token another region uses for [dataselect](federation.md).
 
 Narrow relations are granted on purpose and never implied by `viewer`: `precise_location_reader`, `device` (a
 station's own agent), `writer` (appends to streams), `measurer`, `locator` and `classifier` (applications on a
@@ -217,7 +225,8 @@ a convenience, never the only barrier: services check every request, so an app w
 shows nothing. The presets (`GET /v1/presets`, applied with `POST /v1/presets/{id}/apply`) cover the common cases:
 administrator, operator, viewer, analyst, volcano analyst, seismologist, staff, and three narrower ones. Guest gets the
 overview, cameras and help apps and listed stations; external researcher gets the picker, notebooks and help, listed
-stations and the official catalogue; intern gets the picker, network and help and reads every station. An external
+stations, whose data they may download, and the official catalogue; intern gets the picker, network and help and views
+every station. An external
 researcher or intern picks in a catalogue of their own ([seismic](../seismology/seismic.md)).
 
 ## Audit trail

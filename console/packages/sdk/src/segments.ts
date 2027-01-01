@@ -4,9 +4,8 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { format } from "@openkaldera/i18n";
-import { ApiError, apiFetch, getToken } from "./api";
-import { sdkMessages } from "./messages";
+import { apiFetch } from "./api";
+import { downloadExport } from "./downloads";
 
 export const segmentSchema = z.object({
   sid: z.string(),
@@ -71,17 +70,6 @@ export function segmentFileName(s: Pick<Segment, "sid" | "start" | "format">): s
   return `${[net, sta, loc, cha.join("")].filter((x) => x !== undefined && x !== "").join("_")}_${stamp}.${ext}`;
 }
 
-/** Downloads one file with the session token (a plain link would not carry it). */
-export async function downloadSegment(s: Pick<Segment, "sid" | "sha256" | "start" | "format">): Promise<void> {
-  const token = getToken();
-  const res = await fetch(segmentContentUrl(s.sid, s.sha256), { headers: token ? { Authorization: `Bearer ${token}` } : {} });
-  if (!res.ok) throw new ApiError(res.status, format(sdkMessages, "downloadFailed", { status: res.status }));
-  const href = URL.createObjectURL(await res.blob());
-  const a = document.createElement("a");
-  a.href = href;
-  a.download = segmentFileName(s);
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(href), 10_000);
+export function downloadSegment(s: Pick<Segment, "sid" | "sha256" | "start" | "format">): Promise<void> {
+  return downloadExport(`${segmentContentUrl(s.sid, s.sha256)}&download=1`, { name: segmentFileName(s) });
 }

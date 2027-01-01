@@ -101,11 +101,11 @@ func TestBindings(t *testing.T) {
 	for _, want := range []string{
 		"user:vera@x.test [viewer] via " + st01 + "#viewer false group=<nil>",
 		"user:gina@x.test [viewer] via " + st01 + "#viewer false group=<nil>",
-		"user:sam@x.test [operator owner precise_location_reader remote_access_requester viewer] via " + st01 + "#owner false group=<nil>",
+		"user:sam@x.test [data_downloader operator owner precise_location_reader remote_access_requester viewer] via " + st01 + "#owner false group=<nil>",
 		"device:ST01 [device] via " + st01 + "#device false group=<nil>",
 		"group:geodesy [viewer] via " + v1 + "#viewer true group=<nil>",
 		"user:gina@x.test [viewer] via " + v1 + "#viewer true group=group:geodesy",
-		"user:admin@x.test [operator owner precise_location_reader remote_access_requester viewer] via //iam.openkaldera.org/platform#admin true group=<nil>",
+		"user:admin@x.test [data_downloader operator owner precise_location_reader remote_access_requester viewer] via //iam.openkaldera.org/platform#admin true group=<nil>",
 		"user:viewer@x.test [viewer] via //iam.openkaldera.org/platform#viewer true group=<nil>",
 	} {
 		if !lines[want] {
@@ -238,6 +238,7 @@ func TestPresetsAndNewUsers(t *testing.T) {
 		t.Errorf("researcher apps: %v", me)
 	}
 	for perm, want := range map[string]bool{"fdsnws.stations.read&resource=" + st01: true, "fdsnws.stations.read&resource=" + st02: false,
+		"dataapi.observations.download&resource=" + st01: true, "dataapi.observations.download&resource=" + st02: false,
 		"events.catalogues.get&resource=" + mainName: true, "events.events.create&resource=" + mainName: false} {
 		if _, got := e.do("GET", "/v1/check?permission="+perm, res, nil); got["allowed"] != want {
 			t.Errorf("researcher %s: %v", perm, got)

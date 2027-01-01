@@ -1,4 +1,4 @@
-<!-- Translated from ../../console/overview.md version 41bdb23b425e -->
+<!-- Translated from ../../console/overview.md version 412b589026d1 -->
 
 # Konsol
 
@@ -102,7 +102,7 @@ mengimpor aplikasi lain.
 | Kesehatan aliran | `/stream-health` | Aliran data |
 | Gelombang langsung | `/live` | Aliran data |
 | Kamera | `/cameras` (dinding, video langsung, galeri, penyimpanan) | Aliran data |
-| Penjelajah data | `/data` | Aliran data |
+| Penjelajah data | `/data` (bacaan sensor, arsip gelombang) | Aliran data |
 | Survei & dataset | `/surveys` | Aliran data |
 | Kesehatan layanan | `/services` | Layanan data |
 | Aliran peristiwa | `/event-streams` | Layanan data |

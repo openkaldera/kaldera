@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { useT } from "@openkaldera/app-sdk";
 import { useSearchParams } from "react-router";
 import { RefreshCw, Download } from "lucide-react";
-import { downloadExport, observationsExportUrl, useObservations, useStationStatus } from "@openkaldera/sdk";
+import { downloadExport, observationsExportUrl, resourceName, useObservations, usePermissions, useStationStatus } from "@openkaldera/sdk";
 import { Button, EmptyState, ErrorState, FillHeight, Select, TimeSeriesChart, Workspace } from "@openkaldera/ui";
 import { dataMessages } from "../messages";
 import { SamplesTable } from "./SamplesTable";
@@ -40,6 +40,7 @@ export function DataExplorer() {
   const station = params.get("station") ?? stations[0]?.station_id ?? "";
   const stationRow = stations.find((s) => s.station_id === station);
   const channels = stationRow?.channels ?? [];
+  const perms = usePermissions(station ? resourceName("station", "-", station) : null, ["dataapi.observations.download"]);
   const channel = params.get("channel") && channels.some((c) => c.id === params.get("channel"))
     ? (params.get("channel") as string)
     : (channels[0]?.id ?? "");
@@ -113,7 +114,7 @@ export function DataExplorer() {
       }
       actions={
         <>
-          <Button size="sm" onClick={exportCsv} disabled={!station || !channel || exporting}>
+          <Button size="sm" onClick={exportCsv} disabled={!station || !channel || exporting || !perms.can("dataapi.observations.download")} disabledReason={station ? perms.reason("dataapi.observations.download") : undefined}>
             <Download aria-hidden className="size-4" />
             {t("exportCsv")}
           </Button>

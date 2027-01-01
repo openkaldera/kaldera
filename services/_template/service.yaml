@@ -9,5 +9,5 @@ inputs: # what the service reads, by kind (streams, events, segments, observatio
 outputs: # what it publishes; a kind may list several specs
   streams: { location: EX, channel: UXZ } # one derived stream per station, published with stream append
   http: { port: 8199, api: contracts/openapi/example-service.yaml } # its own API, if it has one
-permissions: [fdsnws.stations.read, fdsnws.streams.read, ingest.streams.append] # every one it calls, from contracts/authz/permissions.yaml
+permissions: [fdsnws.stations.read, fdsnws.streams.download, ingest.streams.append] # every one it calls, from contracts/authz/permissions.yaml
 freshness: 3m # how old its newest output may get

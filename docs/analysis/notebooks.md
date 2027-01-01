@@ -30,7 +30,8 @@ platform's data through its APIs, with their own access, and reach nothing else.
 
 Notebooks is an app like any other: people need `app_user` on `app:notebooks`, given to a person or a group in Identity & access. The **External researcher** preset includes it. What a notebook may do is the overlap of what its person
 may do and what the Notebooks app declares (`console/apps/notebooks/src/index.tsx`): reading stations, streams,
-waveforms, events and catalogues, and picking in catalogues.
+waveforms, events and catalogues, and picking in catalogues. Reading waveforms, full sensor exports and station files
+needs the [data downloader](../architecture/auth.md) role, which the preset gives on the listed stations.
 
 ## Isolation
 

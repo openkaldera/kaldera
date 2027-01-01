@@ -38,6 +38,19 @@ func TestServiceGrantsFitTheModel(t *testing.T) {
 	}
 }
 
+// Services that read raw samples or files need the download role; the ones that only draw on results do not.
+func TestServicesThatDownload(t *testing.T) {
+	az := New(NewFake(ServiceGrants...))
+	for user, want := range map[string]bool{
+		"service:rsam": true, "service:qc": true, "service:deformation": true, "service:thermal": true,
+		"service:planner": false, "service:weather": false,
+	} {
+		if ok, err := az.CheckRelation(context.Background(), user, "data_downloader", Platform); err != nil || ok != want {
+			t.Errorf("%s: %v %v", user, ok, err)
+		}
+	}
+}
+
 // noGrants are the deployed workloads that call no other service as themselves: the platform's core services check
 // callers' tokens, and the rest are infrastructure or the console.
 var noGrants = map[string]bool{

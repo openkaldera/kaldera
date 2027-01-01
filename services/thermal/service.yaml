@@ -10,5 +10,5 @@ inputs:
 outputs:
   http: { port: 8125, api: contracts/openapi/thermal.yaml }
   objects: { bucket: thermal } # InSAR rasters and their reduced grids
-permissions: [registry.network.read, dataapi.segments.read]
+permissions: [registry.network.read, dataapi.segments.download, dataapi.segments.read]
 freshness: 5m

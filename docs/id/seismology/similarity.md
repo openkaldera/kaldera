@@ -1,4 +1,4 @@
-<!-- Translated from ../../seismology/similarity.md version ebbce06a4f30 -->
+<!-- Translated from ../../seismology/similarity.md version 330a45c0fefd -->
 
 # Kemiripan bentuk gelombang
 
@@ -102,7 +102,7 @@ Layanan ini bertanya kepada IAM untuk setiap permintaan dengan token pemanggil (
 tidak menjawab, hasilnya 503. Aplikasi Gempa berulang mendeklarasikan keempat izin ini dan `fdsnws.streams.read`;
 aplikasi Peristiwa seismik mendeklarasikan `similarity.families.read`. Sebagai `service:similarity`, layanan ini
 memanggil `events.catalogues.get`, `events.eventTypes.list`, `events.events.create`, `events.events.get`,
-`events.events.update`, `fdsnws.stations.read`, dan `fdsnws.streams.read` (`service.yaml`): pembaca pada platform,
+`events.events.update`, `fdsnws.stations.read`, dan `fdsnws.streams.download` (`service.yaml`): pengunduh data pada platform,
 analis di main.
 
 ## Menjalankannya

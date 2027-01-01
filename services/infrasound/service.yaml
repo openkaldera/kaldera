@@ -18,6 +18,6 @@ permissions:
     events.events.get,
     events.events.update,
     fdsnws.stations.read,
-    fdsnws.streams.read,
+    fdsnws.streams.download,
   ]
 freshness: 3m

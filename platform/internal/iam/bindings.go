@@ -561,8 +561,8 @@ func apps(ids ...string) []PresetBinding {
 	return out
 }
 
-func listed(typ, param string) PresetBinding {
-	return PresetBinding{Role: "viewer", Param: param, Type: typ}
+func listed(role, typ, param string) PresetBinding {
+	return PresetBinding{Role: role, Param: param, Type: typ}
 }
 
 var Presets = []Preset{
@@ -570,7 +570,7 @@ var Presets = []Preset{
 		Bindings: []PresetBinding{{Role: "admin", Resource: platformName}}},
 	{ID: "operator", DisplayName: "Operator", Description: "Manages stations, sites, equipment, programs, rollouts and feeds; reads everything; every app.",
 		Bindings: []PresetBinding{{Role: "operator", Resource: platformName}, {Role: "viewer", Resource: mainName}, everyApp()}},
-	{ID: "viewer", DisplayName: "Viewer", Description: "Reads every station and the official catalogue; every app.",
+	{ID: "viewer", DisplayName: "Viewer", Description: "Reads every station and the official catalogue, without downloading data; every app.",
 		Bindings: []PresetBinding{{Role: "viewer", Resource: platformName}, {Role: "viewer", Resource: mainName}, everyApp()}},
 	{ID: "analyst", DisplayName: "Analyst", Description: "Reads every station; picks in the official catalogue and creates catalogues; every app.",
 		Bindings: []PresetBinding{{Role: "analyst", Resource: platformName}, {Role: "analyst", Resource: mainName}, everyApp()}},
@@ -578,13 +578,13 @@ var Presets = []Preset{
 		Bindings: []PresetBinding{{Role: "analyst", Param: "volcanoes", Type: "volcano"}, {Role: "viewer", Resource: mainName}, everyApp()}},
 	{ID: "seismologist", DisplayName: "Seismologist", Description: "An analyst who also reviews, finalises and rejects official events.",
 		Bindings: []PresetBinding{{Role: "analyst", Resource: platformName}, {Role: "reviewer", Resource: mainName}, everyApp()}},
-	{ID: "staff", DisplayName: "Staff", Description: "Reads every station and the official catalogue; every app.",
+	{ID: "staff", DisplayName: "Staff", Description: "Reads every station and the official catalogue, without downloading data; every app.",
 		Bindings: []PresetBinding{{Role: "viewer", Resource: platformName}, {Role: "viewer", Resource: mainName}, everyApp()}},
 	{ID: "guest", DisplayName: "Guest", Description: "A few public-facing apps; data of listed stations, or none.",
-		Bindings: append(apps("cameras", "help", "overview"), listed("station", "stations"))},
-	{ID: "external-researcher", DisplayName: "External researcher", Description: "Reads listed stations and the official catalogue; the picker and notebooks. Give them a catalogue of their own to pick in.",
-		Bindings: append(apps("help", "notebooks", "picker"), PresetBinding{Role: "viewer", Resource: mainName}, listed("station", "stations"))},
-	{ID: "intern", DisplayName: "Intern", Description: "Reads every station and the official catalogue; picker and network. Set the grant to end with the term.",
+		Bindings: append(apps("cameras", "help", "overview"), listed("viewer", "station", "stations"))},
+	{ID: "external-researcher", DisplayName: "External researcher", Description: "Reads and downloads the data of listed stations, and reads the official catalogue; the picker and notebooks. Give them a catalogue of their own to pick in.",
+		Bindings: append(apps("help", "notebooks", "picker"), PresetBinding{Role: "viewer", Resource: mainName}, listed("data_downloader", "station", "stations"))},
+	{ID: "intern", DisplayName: "Intern", Description: "Reads every station and the official catalogue, without downloading data; picker and network. Set the grant to end with the term.",
 		Bindings: append(apps("help", "network", "picker"), PresetBinding{Role: "viewer", Resource: platformName}, PresetBinding{Role: "viewer", Resource: mainName})},
 }
 

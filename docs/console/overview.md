@@ -94,7 +94,7 @@ Dependencies point one way: `ui` ← `sdk` ← `registry`; `app-sdk` stands alon
 | Stream health | `/stream-health` | Streams |
 | Live waveforms | `/live` | Streams |
 | Cameras | `/cameras` (wall, live video, gallery, storage) | Streams |
-| Data explorer | `/data` | Streams |
+| Data explorer | `/data` (sensor readings, waveform archive) | Streams |
 | Surveys & datasets | `/surveys` | Streams |
 | Service health | `/services` | Data services |
 | Event streams | `/event-streams` | Data services |

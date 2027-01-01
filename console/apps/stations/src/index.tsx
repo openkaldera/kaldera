@@ -19,7 +19,7 @@ export const app = defineApp({
   version: "2.0.0",
   permissions: [
     "access.stationSessions.create", "access.stationSessions.list", "access.targets.list", "dataapi.observations.read",
-    "dataapi.segments.read", "device.desiredState.get", "device.desiredState.update", "device.stations.getStatus",
+    "dataapi.segments.read", "dataapi.segments.download", "device.desiredState.get", "device.desiredState.update", "device.stations.getStatus",
     "device.status.read", "fdsnws.streams.read", "health.platform.read", "iam.serviceTokens.create",
     "iam.serviceTokens.list", "logs.agentRequests.list", "logs.lines.read", "logs.stations.request", "planner.maintenance.list", "planner.tasks.list", "qc.stations.read", "qc.streams.read",
     "registry.acquisitions.get", "registry.assets.get", "registry.datasets.get", "registry.instruments.get", "registry.inventory.read", "registry.inventory.update",

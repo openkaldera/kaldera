@@ -108,7 +108,7 @@ func (s *Service) parse(service, permission string, w http.ResponseWriter, r *ht
 }
 
 func (s *Service) dataselect(w http.ResponseWriter, r *http.Request) {
-	req, _, readable, ok := s.parse("dataselect", "fdsnws.streams.read", w, r)
+	req, tok, downloadable, ok := s.parse("dataselect", "fdsnws.streams.download", w, r)
 	if !ok {
 		return
 	}
@@ -118,7 +118,18 @@ func (s *Service) dataselect(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	matches := Select(s.inv(), req.Selections, streamReader(readable))
+	matches := Select(s.inv(), req.Selections, streamReader(downloadable))
+	if len(matches) == 0 {
+		readable, err := s.Access.ObjectsToken(r.Context(), tok, "fdsnws.streams.read")
+		if err != nil {
+			dataaccess.Unavailable(w, err)
+			return
+		}
+		if len(Select(s.inv(), req.Selections, streamReader(readable))) > 0 {
+			fdsnError(w, http.StatusForbidden, viewOnly)
+			return
+		}
+	}
 	var out []byte
 	seq := 1
 	sent := map[string]bool{}

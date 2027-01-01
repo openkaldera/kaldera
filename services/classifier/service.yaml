@@ -16,7 +16,7 @@ permissions:
     events.eventTypes.list,
     events.events.classify,
     events.events.get,
-    fdsnws.streams.read,
+    fdsnws.streams.download,
     health.heartbeats.report,
   ]
 freshness: 1m

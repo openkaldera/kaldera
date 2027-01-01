@@ -16,6 +16,8 @@ export const mediaStreamSchema = z.object({
   segment_seconds: z.number(),
   sensor: z.string().nullish().transform((v) => v ?? ""),
   restricted: z.boolean().nullish().transform((v) => v ?? false),
+  /** Whether the caller may download the files, not only view them. */
+  downloadable: z.boolean().optional(),
   files: num,
   bytes: num,
   files_24h: num,

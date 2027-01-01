@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Download } from "lucide-react";
 import { formatBytes, formatDateTime, useShell, useT } from "@openkaldera/app-sdk";
-import { downloadSegment, useSegmentCompleteness, useSegments, useStreams, type Segment, type StreamInfo } from "@openkaldera/sdk";
+import { downloadSegment, useDownloadReason, useSegmentCompleteness, useSegments, useStreams, type Segment, type StreamInfo } from "@openkaldera/sdk";
 import { Container, ErrorState, Loading, Pager, SegmentedControl, shortDuration, StatusGlyph, Table, Td, Th, usePaged } from "@openkaldera/ui";
 import { stationsMessages } from "./messages";
 import { HOUR_MS, hourCells, hourWindow, missingRuns } from "./model";
@@ -75,7 +75,7 @@ function SegmentStream({ stream }: { stream: StreamInfo }) {
         </>
       )}
       <div className="mt-4">
-        <FileList segments={list.data ?? []} pending={list.isPending} error={list.isError ? list.error : null} onRetry={() => list.refetch()} />
+        <FileList downloadable={stream.downloadable} segments={list.data ?? []} pending={list.isPending} error={list.isError ? list.error : null} onRetry={() => list.refetch()} />
       </div>
     </Container>
   );
@@ -118,10 +118,11 @@ function HourStrip({ cells }: { cells: { start: number; present: boolean }[] }) 
   );
 }
 
-function FileList({ segments, pending, error, onRetry }: { segments: Segment[]; pending: boolean; error: Error | null; onRetry: () => void }) {
+function FileList({ downloadable, segments, pending, error, onRetry }: { downloadable?: boolean; segments: Segment[]; pending: boolean; error: Error | null; onRetry: () => void }) {
   const t = useT(stationsMessages);
   const { notify } = useShell();
   const [busy, setBusy] = useState<string | null>(null);
+  const refused = useDownloadReason(downloadable);
   const rows = [...segments].sort((a, b) => b.start.localeCompare(a.start));
   const { rows: page, pager } = usePaged(rows, "", 24);
   if (pending) return <Loading label={t("filesList")} />;
@@ -139,6 +140,7 @@ function FileList({ segments, pending, error, onRetry }: { segments: Segment[]; 
   };
   return (
     <>
+      {refused && <p className="mb-2 text-sm text-fg-muted">{refused}</p>}
       <Table label={t("filesList")}>
         <thead>
           <tr>
@@ -159,7 +161,8 @@ function FileList({ segments, pending, error, onRetry }: { segments: Segment[]; 
                 <Td className="whitespace-nowrap">
                   <button
                     type="button"
-                    disabled={busy === s.sha256}
+                    disabled={busy === s.sha256 || !!refused}
+                    title={refused}
                     onClick={() => download(s)}
                     aria-label={t("filesDownloadOne", { hour: `${utcDay(start)} ${utcTime(start)}` })}
                     className="inline-flex items-center gap-1.5 tabular-nums text-link hover:underline disabled:text-fg-muted"

@@ -9,5 +9,5 @@ inputs:
   registry: { network: true } # station and site positions, manual EDM readings
 outputs:
   http: { port: 8113, api: contracts/openapi/deformation.yaml }
-permissions: [registry.network.read, dataapi.observations.read, dataapi.segments.read]
+permissions: [registry.network.read, dataapi.observations.download, dataapi.segments.download, dataapi.segments.read]
 freshness: 26h

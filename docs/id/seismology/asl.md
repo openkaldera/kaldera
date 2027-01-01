@@ -1,4 +1,4 @@
-<!-- Translated from ../../seismology/asl.md version f5b5004449b0 -->
+<!-- Translated from ../../seismology/asl.md version 4b23eeb1621c -->
 
 # Lokasi sumber dari amplitudo
 
@@ -93,7 +93,7 @@ Bagian `asl.*` dalam `contracts/authz/permissions.yaml`, pada platform (lihat
 
 Layanan ini bertanya kepada IAM untuk setiap permintaan (`ASL_IAM_URL`). Aplikasi Amplitudo & spektrum mendeklarasikan
 keduanya, serta `events.settings.update` untuk menulis faktor tapak yang diterima. Sebagai `service:asl`, layanan ini
-memanggil `events.events.get`, `fdsnws.stations.read`, `fdsnws.streams.read`, `ingest.streams.append`, dan
+memanggil `events.events.get`, `fdsnws.stations.read`, `fdsnws.streams.download`, `ingest.streams.append`, dan
 `twin.volcanoes.read` (`service.yaml`).
 
 ## Menjalankannya

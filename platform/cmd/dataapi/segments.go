@@ -46,6 +46,16 @@ func (a *api) segmentAccess(w http.ResponseWriter, r *http.Request) (string, boo
 	return sid, true
 }
 
+// canDownloadStream authorizes taking a file out, for a caller who may read sid.
+func (a *api) canDownloadStream(w http.ResponseWriter, r *http.Request, sid string) bool {
+	tok, downloadable, ok := a.access.Require(w, r, a.auth, "dataapi.segments.download")
+	if ok && !downloadable.Has(dataaccess.StreamID(sid)) {
+		a.refuseDownload(w, r, tok, "dataapi.segments.read", dataaccess.StreamID(sid))
+		return false
+	}
+	return ok
+}
+
 // canReadStreams authorizes a read of every one of sids.
 func (a *api) canReadStreams(w http.ResponseWriter, r *http.Request, sids ...string) bool {
 	_, readable, ok := a.access.Require(w, r, a.auth, "dataapi.segments.read")
@@ -160,10 +170,15 @@ func (a *api) segmentContent(w http.ResponseWriter, r *http.Request) {
 		apierr.Error(w, "no such segment", http.StatusNotFound) // the hash must belong to this stream
 		return
 	}
+	ct, media := mediaTypes[row.Format]
+	thumb, download := r.URL.Query().Get("thumb") == "1", !media || r.URL.Query().Get("download") == "1"
+	if !thumb && download && !a.canDownloadStream(w, r, sid) {
+		return
+	}
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'")
 	w.Header().Set("Cache-Control", "private, max-age=31536000, immutable") // content-addressed
-	if r.URL.Query().Get("thumb") == "1" {
+	if thumb {
 		if !segments.ImageFormats[row.Format] {
 			apierr.Error(w, "only a still has a preview", http.StatusBadRequest)
 			return
@@ -183,14 +198,13 @@ func (a *api) segmentContent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer rs.Close()
-	ct, media := mediaTypes[row.Format]
 	if !media {
 		ct = "application/octet-stream"
 	}
 	w.Header().Set("Content-Type", ct)
 	w.Header().Set("X-Segment-Format", row.Format)
 	disposition := "attachment"
-	if media && r.URL.Query().Get("download") != "1" {
+	if !download {
 		disposition = "inline"
 	}
 	w.Header().Set("Content-Disposition", disposition+`; filename="`+sha+`"`)

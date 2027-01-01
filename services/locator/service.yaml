@@ -19,6 +19,6 @@ permissions:
     events.events.locate,
     events.relocations.work,
     fdsnws.stations.read,
-    fdsnws.streams.read,
+    fdsnws.streams.download,
   ]
 freshness: 1m

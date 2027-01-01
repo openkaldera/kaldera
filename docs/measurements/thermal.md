@@ -82,7 +82,7 @@ These are in the `thermal.*` section of `contracts/authz/permissions.yaml`, all 
 - `thermal.settings.update` (reviewer): volcano settings.
 
 The service asks IAM for each request (`THERMAL_IAM_URL`). The Thermal app declares these five permissions and
-`registry.network.read`. The service itself needs `registry.network.read` and `dataapi.segments.read` as
+`registry.network.read`. The service itself needs `registry.network.read`, `dataapi.segments.read` and `dataapi.segments.download` as
 `service:thermal`.
 
 ## Running it

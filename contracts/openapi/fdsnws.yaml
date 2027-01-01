@@ -180,6 +180,7 @@ components:
         sensor: { type: string }
         gain: { type: number, description: "Overall sensitivity, counts per gain_unit" }
         gain_unit: { type: string, description: "For example M/S" }
+        downloadable: { type: boolean, description: "The caller may download the stream, not only view it" }
     StreamKind:
       type: string
       enum: [waveform, scalar, log, file, image, video, spectrum]
@@ -357,11 +358,11 @@ paths:
   /fdsnws/dataselect/1/query:
     get:
       operationId: dataselectQuery
-      x-permission: fdsnws.streams.read
+      x-permission: fdsnws.streams.download
       summary: miniSEED for one selection
       description: >-
         quality, minimumlength and longestonly are accepted and ignored. starttime and endtime are required. Only
-        waveform, scalar and log streams are returned.
+        waveform, scalar and log streams that the caller may download are returned.
       parameters:
         - $ref: "#/components/parameters/Network"
         - $ref: "#/components/parameters/Station"
@@ -382,13 +383,14 @@ paths:
         "204": { description: No data. }
         "400": { $ref: "#/components/responses/FdsnError" }
         "401": { $ref: "#/components/responses/FdsnRefused" }
+        "403": { description: "The caller may view the streams but not download them.", content: { text/plain: { schema: { type: string } } } }
         "503": { $ref: "#/components/responses/FdsnRefused" }
         "404": { description: "No data, with nodata=404." }
         "413": { $ref: "#/components/responses/FdsnTooLarge" }
     post:
       operationId: dataselectQueryPost
       x-audit: none
-      x-permission: fdsnws.streams.read
+      x-permission: fdsnws.streams.download
       summary: miniSEED for several selections
       requestBody:
         required: true
@@ -403,6 +405,7 @@ paths:
         "204": { description: No data. }
         "400": { $ref: "#/components/responses/FdsnError" }
         "401": { $ref: "#/components/responses/FdsnRefused" }
+        "403": { description: "The caller may view the streams but not download them.", content: { text/plain: { schema: { type: string } } } }
         "503": { $ref: "#/components/responses/FdsnRefused" }
         "404": { description: "No data, with nodata=404." }
         "413": { $ref: "#/components/responses/FdsnTooLarge" }
@@ -565,9 +568,11 @@ paths:
   /v1/export:
     get:
       operationId: exportStream
-      x-permission: fdsnws.streams.read
+      x-permission: fdsnws.streams.download
       summary: Every raw sample of one stream, never decimated
-      description: Streamed one day at a time, as an attachment. The window may span at most 31 days.
+      description: Streamed one day at a time, as an attachment. The window may span at most 31 days. When the archive fails
+        part-way the connection breaks off, so a complete answer is always the whole window. Records are not cut, so
+        miniSEED may begin and end up to a record outside it.
       parameters:
         - $ref: "#/components/parameters/Sid"
         - $ref: "#/components/parameters/Start"
@@ -591,6 +596,7 @@ paths:
         "204": { $ref: "#/components/responses/NoContent" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: The caller may view the stream but not download it., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "503": { $ref: "#/components/responses/Unavailable" }
         "413": { $ref: "#/components/responses/TooLarge" }
   /v1/inventory:

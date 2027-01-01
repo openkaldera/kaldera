@@ -16,9 +16,10 @@ import (
 
 // export serves GET /v1/export?sid=&start=&end=&format=csv|miniseed|miniseed3: every raw sample of one stream in
 // [start, end), never decimated. It reads and writes one day at a time, so a month-long export never sits in memory.
-// The console links here instead of building CSV in the browser.
+// The console links here instead of building CSV in the browser. When the archive fails part-way the connection is
+// broken off, so a client never takes the part it has for the whole.
 func (s *Service) export(w http.ResponseWriter, r *http.Request) {
-	_, readable, ok := s.Access.Require(w, r, s.Auth, "fdsnws.streams.read")
+	tok, downloadable, ok := s.Access.Require(w, r, s.Auth, "fdsnws.streams.download")
 	if !ok {
 		return
 	}
@@ -47,8 +48,16 @@ func (s *Service) export(w http.ResponseWriter, r *http.Request) {
 		jsonError(w, http.StatusBadRequest, "format must be csv, miniseed or miniseed3")
 		return
 	}
-	if !readable.Has(dataaccess.StreamID(sid)) {
-		w.WriteHeader(http.StatusNoContent)
+	if id := dataaccess.StreamID(sid); !downloadable.Has(id) {
+		readable, err := s.Access.ObjectsToken(r.Context(), tok, "fdsnws.streams.read")
+		switch {
+		case err != nil:
+			dataaccess.Unavailable(w, err)
+		case readable.Has(id):
+			jsonError(w, http.StatusForbidden, viewOnly)
+		default:
+			w.WriteHeader(http.StatusNoContent)
+		}
 		return
 	}
 	idx := inventory.NewIndex(s.inv())
@@ -65,6 +74,7 @@ func (s *Service) export(w http.ResponseWriter, r *http.Request) {
 	name := fmt.Sprintf("%s.%s-%s.%s", n.String(), start.UTC().Format("20060102T150405Z"), end.UTC().Format("20060102T150405Z"), ext)
 	bw := bufio.NewWriterSize(w, 256<<10)
 	started := false
+	rc := http.NewResponseController(w)
 	begin := func() {
 		if !started {
 			w.Header().Set("Content-Type", ctype)
@@ -83,11 +93,13 @@ func (s *Service) export(w http.ResponseWriter, r *http.Request) {
 		recs, err := s.Store.ReadRange(r.Context(), sid, from, to)
 		if err != nil {
 			slog.Error("fdsnws export: archive read", "sid", sid, "err", err)
-			if !started {
-				jsonError(w, http.StatusInternalServerError, "archive read failed")
+			if started {
+				panic(http.ErrAbortHandler)
 			}
+			jsonError(w, http.StatusInternalServerError, "archive read failed")
 			return
 		}
+		_ = rc.SetWriteDeadline(time.Now().Add(exportDayTimeout))
 		for _, rec := range recs {
 			switch format {
 			case "csv":
@@ -136,6 +148,11 @@ func (s *Service) export(w http.ResponseWriter, r *http.Request) {
 	}
 	bw.Flush()
 }
+
+const viewOnly = "you may view this data but not download it; ask for the data downloader role"
+
+// A day may take this long to send, over a slow link; the server's own limit is for the whole answer.
+const exportDayTimeout = 10 * time.Minute
 
 func maxTime(a, b time.Time) time.Time {
 	if a.After(b) {

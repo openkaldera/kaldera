@@ -27,6 +27,7 @@ type streamOut struct {
 	SegmentSeconds int       `json:"segment_seconds"`
 	Sensor         string    `json:"sensor,omitempty"`
 	Restricted     bool      `json:"restricted"`
+	Downloadable   bool      `json:"downloadable"`
 	Files          int64     `json:"files"`
 	Bytes          int64     `json:"bytes"`
 	Files24h       int64     `json:"files_24h"`
@@ -42,8 +43,13 @@ type latestTo struct {
 }
 
 func (a *api) segmentStreams(w http.ResponseWriter, r *http.Request) {
-	_, readable, ok := a.access.Require(w, r, a.auth, "dataapi.segments.read")
+	tok, readable, ok := a.access.Require(w, r, a.auth, "dataapi.segments.read")
 	if !ok {
+		return
+	}
+	downloadable, err := a.access.ObjectsToken(r.Context(), tok, "dataapi.segments.download")
+	if err != nil {
+		dataaccess.Unavailable(w, err)
 		return
 	}
 	inv := a.inv.Load()
@@ -67,7 +73,8 @@ func (a *api) segmentStreams(w http.ResponseWriter, r *http.Request) {
 					continue
 				}
 				out = append(out, streamOut{SID: st.SID, Network: n.Code, Station: s.Code, Kind: st.Kind, Format: st.Format,
-					SegmentSeconds: st.SegmentSeconds, Sensor: st.Sensor, Restricted: s.Restricted})
+					SegmentSeconds: st.SegmentSeconds, Sensor: st.Sensor, Restricted: s.Restricted,
+					Downloadable: downloadable.Has(dataaccess.StreamID(st.SID))})
 			}
 		}
 	}

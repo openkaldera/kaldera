@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { CalendarDays, ChevronLeft, ChevronRight, Clock, Download, MonitorPlay, Pause, Play } from "lucide-react";
-import { downloadSegment, segmentFileName, type MediaStream, type Segment } from "@openkaldera/sdk";
+import { downloadSegment, segmentFileName, useDownloadReason, type MediaStream, type Segment } from "@openkaldera/sdk";
 import { Button, buttonClass, Dialog } from "@openkaldera/ui";
 import { liveHref } from "../links";
 import { cameraName, localDay } from "../model";
@@ -35,6 +35,7 @@ export function Viewer({
   const [playing, setPlaying] = useState(false);
   const s = items[index];
   const cam = s ? cameras.get(s.sid) : undefined;
+  const refused = useDownloadReason(cam?.downloadable);
   const still = s?.format !== "mp4";
   const newer = () => index > 0 && onIndex(index - 1);
   const older = () => index < items.length - 1 && onIndex(index + 1);
@@ -102,7 +103,7 @@ export function Viewer({
               {t("momentAll")}
             </Button>
           )}
-          <Button onClick={() => void downloadSegment(s)}>
+          <Button onClick={() => void downloadSegment(s)} disabledReason={refused}>
             <Download aria-hidden className="size-4" />
             {t("download")}
           </Button>

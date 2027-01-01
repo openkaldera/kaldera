@@ -11,5 +11,5 @@ outputs:
   streams: # per station, published with stream append
     - { location: DR, channel: UXB } # body-wave reduced displacement, 0.01 cm²
     - { location: DR, channel: UXS } # surface-wave reduced displacement, 0.01 cm²
-permissions: [events.events.get, fdsnws.stations.read, fdsnws.streams.read, ingest.streams.append, twin.volcanoes.read]
+permissions: [events.events.get, fdsnws.stations.read, fdsnws.streams.download, ingest.streams.append, twin.volcanoes.read]
 freshness: 3m

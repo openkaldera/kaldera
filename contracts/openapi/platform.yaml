@@ -487,6 +487,7 @@ components:
         segment_seconds: { type: integer }
         sensor: { type: string }
         restricted: { type: boolean, description: The station's location is restricted }
+        downloadable: { type: boolean, description: "The caller may download the files, not only view them" }
         files: { type: integer }
         bytes: { type: integer }
         files_24h: { type: integer }
@@ -1105,9 +1106,9 @@ paths:
   /v1/observations/export:
     get:
       operationId: exportObservations
-      x-permission: dataapi.observations.read
+      x-permission: dataapi.observations.download
       summary: Every observation of one channel in a window, as CSV (dataapi)
-      description: Needs read:<station> or read:*. No row limit; the window may span at most 366 days.
+      description: No row limit; the window may span at most 366 days. Viewing the station is not enough.
       parameters:
         - { name: station, in: query, required: true, schema: { type: string } }
         - { name: channel, in: query, required: true, schema: { type: string } }
@@ -1228,6 +1229,7 @@ paths:
         sent whole). Other formats, and media with download=1, are sent as an attachment of
         application/octet-stream or their media type. Responses carry X-Content-Type-Options nosniff, a sandbox
         Content-Security-Policy, and an immutable private Cache-Control, since content is addressed by hash.
+        An attachment also needs dataapi.segments.download on the stream; a preview or an inline still or clip does not.
       parameters:
         - $ref: "#/components/parameters/Sid"
         - name: sha256

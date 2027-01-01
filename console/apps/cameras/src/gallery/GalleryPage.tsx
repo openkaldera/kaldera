@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Clock, Download, SlidersHorizontal, X } from "lucide-react";
-import { downloadSegment, uniqueSegments, useMediaPages, useMediaUsage, type MediaStream, type Segment } from "@openkaldera/sdk";
+import { downloadSegment, uniqueSegments, useDownloadReason, useMediaPages, useMediaUsage, type MediaStream, type Segment } from "@openkaldera/sdk";
 import { Button, Drawer, EmptyState, ErrorState, Loading } from "@openkaldera/ui";
 import { useCams, useWide } from "../shared/hooks";
 import { Viewer } from "../shared/Viewer";
@@ -95,6 +95,7 @@ function Results({ streams, byId, win, q, set }: { streams: MediaStream[]; byId:
       else if (next.size < BULK_MAX) next.set(segKey(s), s);
       return next;
     });
+  const refused = useDownloadReason([...selected.values()].every((s) => byId.get(s.sid)?.downloadable));
   const downloadAll = async () => {
     const list = [...selected.values()];
     setBusy({ done: 0, total: list.length });
@@ -129,7 +130,7 @@ function Results({ streams, byId, win, q, set }: { streams: MediaStream[]; byId:
         {selected.size > 0 && (
           <div role="group" aria-label={t("selection")} className="ms-auto flex items-center gap-2">
             <span className="font-medium text-fg">{t("selectedCount", { count: selected.size, max: BULK_MAX })}</span>
-            <Button size="sm" variant="primary" onClick={() => void downloadAll()} loading={!!busy}>
+            <Button size="sm" variant="primary" onClick={() => void downloadAll()} loading={!!busy} disabledReason={refused}>
               <Download aria-hidden className="size-4" />
               {busy ? t("downloading", { done: busy.done, total: busy.total }) : t("downloadSelected")}
             </Button>

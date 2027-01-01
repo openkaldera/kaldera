@@ -86,7 +86,7 @@ The `asl.*` section of `contracts/authz/permissions.yaml`, on the platform (see
 
 The service asks IAM for every request (`ASL_IAM_URL`). The Amplitude & spectra app declares both, and `events.settings.update` to
 write accepted site factors. As `service:asl` it calls `events.events.get`, `fdsnws.stations.read`,
-`fdsnws.streams.read`, `ingest.streams.append` and `twin.volcanoes.read` (`service.yaml`).
+`fdsnws.streams.download`, `ingest.streams.append` and `twin.volcanoes.read` (`service.yaml`).
 
 ## Running it
 

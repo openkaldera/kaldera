@@ -1,8 +1,6 @@
 model
   schema 1.1
 
-# Principals. A user is identified by their sign-in email, a service by its name, a device by its station or
-# gateway id.
 type user
 
 type service
@@ -16,7 +14,6 @@ type group
     define member: [user, user with valid_until]
     define viewer: member or owner
 
-# The platform contains volcanoes, catalogues, apps, access targets and fleet resources. Its admins own everything.
 type platform
   relations
     define admin: [user, user with valid_until, group#member, group#member with valid_until]
@@ -24,21 +21,19 @@ type platform
     define operator: [user, user with valid_until, service, group#member, group#member with valid_until] or owner
     define reviewer: [user, user with valid_until, service, group#member, group#member with valid_until] or owner
     define analyst: [user, user with valid_until, service, group#member, group#member with valid_until] or reviewer
-    define viewer: [user, user with valid_until, service, group#member, group#member with valid_until, user:*] or analyst or operator
-    # Everyday work that analysts and operators both do (tasks, maintenance visits, plan pages).
+    define viewer: [user, user with valid_until, service, group#member, group#member with valid_until, user:*] or analyst or operator or data_downloader
     define contributor: analyst or operator
+    define data_downloader: [user, user with valid_until, service, group#member, group#member with valid_until, user:*] or contributor
     define precise_location_reader: [user, user with valid_until, service, group#member, group#member with valid_until] or owner
     define remote_access_requester: [user, user with valid_until, group#member, group#member with valid_until] or owner
     define log_reader: [user, user with valid_until, service, group#member, group#member with valid_until] or operator
     define writer: [service, device]
-    # Raises and clears conditions in the alarms service, without writing any data.
     define signaller: [service] or writer
     define downloader: [service, device, device:*] or operator
     define measurer: [service] or owner
     define locator: [service] or owner
     define classifier: [service] or owner
     define app_user: [user, user with valid_until, group#member, group#member with valid_until, user:*] or owner
-    # The AI assistant: analysts, reviewers, operators and owners; anyone else by an explicit grant.
     define assistant_user: [user, user with valid_until, group#member, group#member with valid_until] or contributor or owner
 
 type volcano
@@ -47,7 +42,8 @@ type volcano
     define owner: [user, user with valid_until, service, group#member, group#member with valid_until] or owner from parent
     define operator: [user, user with valid_until, service, group#member, group#member with valid_until] or owner or operator from parent
     define analyst: [user, user with valid_until, service, group#member, group#member with valid_until] or owner or analyst from parent
-    define viewer: [user, user with valid_until, service, group#member, group#member with valid_until, user:*] or operator or analyst or viewer from parent
+    define viewer: [user, user with valid_until, service, group#member, group#member with valid_until, user:*] or operator or analyst or data_downloader or viewer from parent
+    define data_downloader: [user, user with valid_until, service, group#member, group#member with valid_until, user:*] or operator or analyst or data_downloader from parent
     define precise_location_reader: [user, user with valid_until, service, group#member, group#member with valid_until] or owner or precise_location_reader from parent
     define remote_access_requester: [user, user with valid_until, group#member, group#member with valid_until] or owner or remote_access_requester from parent
     define writer: [service, device] or writer from parent
@@ -57,11 +53,11 @@ type station
     define parent: [volcano, platform]
     define owner: [user, user with valid_until, service, group#member, group#member with valid_until] or owner from parent
     define operator: [user, user with valid_until, service, group#member, group#member with valid_until] or owner or operator from parent
-    define viewer: [user, user with valid_until, service, group#member, group#member with valid_until, user:*] or operator or viewer from parent
+    define viewer: [user, user with valid_until, service, group#member, group#member with valid_until, user:*] or operator or data_downloader or viewer from parent
+    define data_downloader: [user, user with valid_until, service, group#member, group#member with valid_until, user:*] or operator or data_downloader from parent
     define precise_location_reader: [user, user with valid_until, service, group#member, group#member with valid_until] or owner or precise_location_reader from parent
     define remote_access_requester: [user, user with valid_until, group#member, group#member with valid_until] or owner or remote_access_requester from parent
     define writer: [service, device] or writer from parent
-    # The station's own agent: never implied by any role.
     define device: [device]
     define desired_state_reader: device or operator
 
@@ -70,7 +66,8 @@ type stream
     define parent: [station]
     define owner: [user, user with valid_until, service, group#member, group#member with valid_until] or owner from parent
     define operator: [user, user with valid_until, service, group#member, group#member with valid_until] or owner or operator from parent
-    define viewer: [user, user with valid_until, service, group#member, group#member with valid_until, user:*] or operator or viewer from parent
+    define viewer: [user, user with valid_until, service, group#member, group#member with valid_until, user:*] or operator or data_downloader or viewer from parent
+    define data_downloader: [user, user with valid_until, service, group#member, group#member with valid_until, user:*] or operator or data_downloader from parent
     define writer: [service, device] or writer from parent or device from parent
 
 type site
@@ -102,7 +99,6 @@ type acquisition
     define operator: [user, user with valid_until, service, group#member, group#member with valid_until] or owner or operator from parent
     define viewer: [user, user with valid_until, service, group#member, group#member with valid_until, user:*] or operator or viewer from parent
 
-# A link is in the sites at its ends, so an operator of either end manages it.
 type link
   relations
     define parent: [platform, site]
@@ -124,7 +120,6 @@ type feed
     define operator: [user, user with valid_until, service, group#member, group#member with valid_until] or owner or operator from parent
     define viewer: [user, user with valid_until, service, group#member, group#member with valid_until, user:*] or operator or viewer from parent
 
-# Catalogues inherit only ownership from the platform: reading and picking come from grants on the catalogue.
 type catalogue
   relations
     define parent: [platform]

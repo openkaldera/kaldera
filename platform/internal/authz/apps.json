@@ -239,6 +239,7 @@
       "kind": "console",
       "source": "console/apps/cameras/src/index.tsx",
       "permissions": [
+        "dataapi.segments.download",
         "dataapi.segments.read",
         "infrasound.cameras.update",
         "infrasound.dome.read",
@@ -298,9 +299,12 @@
       "kind": "console",
       "source": "console/apps/data/src/index.tsx",
       "permissions": [
+        "dataapi.observations.download",
         "dataapi.observations.read",
         "device.stations.getStatus",
-        "device.status.read"
+        "device.status.read",
+        "fdsnws.streams.download",
+        "fdsnws.streams.read"
       ]
     },
     "deformation": {
@@ -505,7 +509,9 @@
       "kind": "console",
       "source": "console/apps/notebooks/src/index.tsx",
       "permissions": [
+        "dataapi.observations.download",
         "dataapi.observations.read",
+        "dataapi.segments.download",
         "dataapi.segments.read",
         "events.assessments.read",
         "events.catalogues.get",
@@ -516,6 +522,7 @@
         "events.events.propose",
         "events.events.update",
         "fdsnws.stations.read",
+        "fdsnws.streams.download",
         "fdsnws.streams.read",
         "qc.stations.read",
         "qc.streams.read",
@@ -635,6 +642,7 @@
         "events.catalogues.get",
         "events.eruptions.read",
         "events.settings.update",
+        "fdsnws.streams.download",
         "fdsnws.streams.read",
         "lahar.status.read",
         "obslog.log.read"
@@ -697,6 +705,7 @@
         "access.stationSessions.list",
         "access.targets.list",
         "dataapi.observations.read",
+        "dataapi.segments.download",
         "dataapi.segments.read",
         "device.desiredState.get",
         "device.desiredState.update",
@@ -899,7 +908,7 @@
       "permissions": [
         "events.events.get",
         "fdsnws.stations.read",
-        "fdsnws.streams.read",
+        "fdsnws.streams.download",
         "ingest.streams.append",
         "twin.volcanoes.read"
       ],
@@ -942,7 +951,7 @@
         "permissions": [
           "events.events.get",
           "fdsnws.stations.read",
-          "fdsnws.streams.read",
+          "fdsnws.streams.download",
           "ingest.streams.append",
           "twin.volcanoes.read"
         ],
@@ -958,7 +967,7 @@
         "events.eventTypes.list",
         "events.events.classify",
         "events.events.get",
-        "fdsnws.streams.read",
+        "fdsnws.streams.download",
         "health.heartbeats.report"
       ],
       "manifest": {
@@ -998,7 +1007,7 @@
           "events.eventTypes.list",
           "events.events.classify",
           "events.events.get",
-          "fdsnws.streams.read",
+          "fdsnws.streams.download",
           "health.heartbeats.report"
         ],
         "freshness": "1m"
@@ -1008,7 +1017,8 @@
       "kind": "tenant",
       "source": "services/deformation/service.yaml",
       "permissions": [
-        "dataapi.observations.read",
+        "dataapi.observations.download",
+        "dataapi.segments.download",
         "dataapi.segments.read",
         "registry.network.read"
       ],
@@ -1049,7 +1059,8 @@
         },
         "permissions": [
           "registry.network.read",
-          "dataapi.observations.read",
+          "dataapi.observations.download",
+          "dataapi.segments.download",
           "dataapi.segments.read"
         ],
         "freshness": "26h"
@@ -1065,7 +1076,7 @@
         "events.events.create",
         "events.events.update",
         "fdsnws.stations.read",
-        "fdsnws.streams.read",
+        "fdsnws.streams.download",
         "health.heartbeats.report",
         "seedlink.streams.read"
       ],
@@ -1102,7 +1113,7 @@
           "events.events.create",
           "events.events.update",
           "fdsnws.stations.read",
-          "fdsnws.streams.read",
+          "fdsnws.streams.download",
           "health.heartbeats.report",
           "seedlink.streams.read"
         ],
@@ -1116,7 +1127,7 @@
         "deformation.solutions.read",
         "events.catalogues.get",
         "fdsnws.stations.read",
-        "fdsnws.streams.read"
+        "fdsnws.streams.download"
       ],
       "manifest": {
         "name": "forecast",
@@ -1156,7 +1167,7 @@
         "permissions": [
           "events.catalogues.get",
           "fdsnws.stations.read",
-          "fdsnws.streams.read",
+          "fdsnws.streams.download",
           "deformation.solutions.read"
         ],
         "freshness": "26h"
@@ -1173,7 +1184,7 @@
         "events.events.get",
         "events.events.update",
         "fdsnws.stations.read",
-        "fdsnws.streams.read"
+        "fdsnws.streams.download"
       ],
       "manifest": {
         "name": "infrasound",
@@ -1214,7 +1225,7 @@
           "events.events.get",
           "events.events.update",
           "fdsnws.stations.read",
-          "fdsnws.streams.read"
+          "fdsnws.streams.download"
         ],
         "freshness": "3m"
       }
@@ -1230,7 +1241,7 @@
         "events.events.locate",
         "events.relocations.work",
         "fdsnws.stations.read",
-        "fdsnws.streams.read"
+        "fdsnws.streams.download"
       ],
       "manifest": {
         "name": "locator",
@@ -1276,7 +1287,7 @@
           "events.events.locate",
           "events.relocations.work",
           "fdsnws.stations.read",
-          "fdsnws.streams.read"
+          "fdsnws.streams.download"
         ],
         "freshness": "1m"
       }
@@ -1291,7 +1302,7 @@
         "events.events.get",
         "events.events.measure",
         "fdsnws.stations.read",
-        "fdsnws.streams.read",
+        "fdsnws.streams.download",
         "health.heartbeats.report"
       ],
       "manifest": {
@@ -1326,7 +1337,7 @@
           "events.events.get",
           "events.events.measure",
           "fdsnws.stations.read",
-          "fdsnws.streams.read",
+          "fdsnws.streams.download",
           "health.heartbeats.report"
         ],
         "freshness": "1m"
@@ -1341,7 +1352,7 @@
         "events.events.create",
         "events.events.update",
         "fdsnws.stations.read",
-        "fdsnws.streams.read",
+        "fdsnws.streams.download",
         "health.heartbeats.report",
         "seedlink.streams.read"
       ],
@@ -1372,7 +1383,7 @@
           "events.events.create",
           "events.events.update",
           "fdsnws.stations.read",
-          "fdsnws.streams.read",
+          "fdsnws.streams.download",
           "health.heartbeats.report",
           "seedlink.streams.read"
         ],
@@ -1387,7 +1398,7 @@
         "events.events.get",
         "events.events.momentTensor",
         "fdsnws.stations.read",
-        "fdsnws.streams.read"
+        "fdsnws.streams.download"
       ],
       "manifest": {
         "name": "momenttensor",
@@ -1425,7 +1436,7 @@
           "events.events.get",
           "events.events.momentTensor",
           "fdsnws.stations.read",
-          "fdsnws.streams.read"
+          "fdsnws.streams.download"
         ],
         "freshness": "1m"
       }
@@ -1435,7 +1446,7 @@
       "source": "services/rsam/service.yaml",
       "permissions": [
         "fdsnws.stations.read",
-        "fdsnws.streams.read",
+        "fdsnws.streams.download",
         "health.heartbeats.report",
         "ingest.streams.append"
       ],
@@ -1462,7 +1473,7 @@
         },
         "permissions": [
           "fdsnws.stations.read",
-          "fdsnws.streams.read",
+          "fdsnws.streams.download",
           "health.heartbeats.report",
           "ingest.streams.append"
         ],
@@ -1479,7 +1490,7 @@
         "events.events.get",
         "events.events.update",
         "fdsnws.stations.read",
-        "fdsnws.streams.read"
+        "fdsnws.streams.download"
       ],
       "manifest": {
         "name": "similarity",
@@ -1519,7 +1530,7 @@
           "events.events.get",
           "events.events.update",
           "fdsnws.stations.read",
-          "fdsnws.streams.read"
+          "fdsnws.streams.download"
         ],
         "freshness": "1m"
       }
@@ -1529,7 +1540,7 @@
       "source": "services/spectral/service.yaml",
       "permissions": [
         "fdsnws.stations.read",
-        "fdsnws.streams.read",
+        "fdsnws.streams.download",
         "health.heartbeats.report",
         "ingest.streams.append"
       ],
@@ -1564,7 +1575,7 @@
         },
         "permissions": [
           "fdsnws.stations.read",
-          "fdsnws.streams.read",
+          "fdsnws.streams.download",
           "health.heartbeats.report",
           "ingest.streams.append"
         ],
@@ -1575,6 +1586,7 @@
       "kind": "tenant",
       "source": "services/thermal/service.yaml",
       "permissions": [
+        "dataapi.segments.download",
         "dataapi.segments.read",
         "registry.network.read"
       ],
@@ -1617,6 +1629,7 @@
         },
         "permissions": [
           "registry.network.read",
+          "dataapi.segments.download",
           "dataapi.segments.read"
         ],
         "freshness": "5m"

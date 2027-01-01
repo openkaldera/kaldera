@@ -1466,7 +1466,8 @@
     "channel": "LYC",
     "kind": "waveform",
     "sample_rate": 1,
-    "sensor": ""
+    "sensor": "",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_GWB__L_Y_C",
@@ -1476,7 +1477,8 @@
     "channel": "LYC",
     "kind": "waveform",
     "sample_rate": 1,
-    "sensor": ""
+    "sensor": "",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_ST01_00_H_H_E",
@@ -1486,7 +1488,8 @@
     "channel": "HHE",
     "kind": "waveform",
     "sample_rate": 100,
-    "sensor": ""
+    "sensor": "",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_ST01_00_H_H_N",
@@ -1496,7 +1499,8 @@
     "channel": "HHN",
     "kind": "waveform",
     "sample_rate": 100,
-    "sensor": ""
+    "sensor": "",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_ST01_00_H_H_Z",
@@ -1506,7 +1510,8 @@
     "channel": "HHZ",
     "kind": "waveform",
     "sample_rate": 100,
-    "sensor": ""
+    "sensor": "",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_ST01_RS_U_X_Z",
@@ -1516,7 +1521,8 @@
     "channel": "UXZ",
     "kind": "scalar",
     "sample_rate": 0.016666666666666666,
-    "sensor": "RSAM (1-minute mean absolute amplitude of HHZ, derived)"
+    "sensor": "RSAM (1-minute mean absolute amplitude of HHZ, derived)",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_ST01__L_O_G",
@@ -1526,7 +1532,8 @@
     "channel": "LOG",
     "kind": "log",
     "sample_rate": 0,
-    "sensor": ""
+    "sensor": "",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_ST02_00_H_H_E",
@@ -1536,7 +1543,8 @@
     "channel": "HHE",
     "kind": "waveform",
     "sample_rate": 100,
-    "sensor": ""
+    "sensor": "",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_ST02_00_H_H_N",
@@ -1546,7 +1554,8 @@
     "channel": "HHN",
     "kind": "waveform",
     "sample_rate": 100,
-    "sensor": ""
+    "sensor": "",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_ST02_00_H_H_Z",
@@ -1556,7 +1565,8 @@
     "channel": "HHZ",
     "kind": "waveform",
     "sample_rate": 100,
-    "sensor": ""
+    "sensor": "",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_ST02_RS_U_X_Z",
@@ -1566,7 +1576,8 @@
     "channel": "UXZ",
     "kind": "scalar",
     "sample_rate": 0.016666666666666666,
-    "sensor": "RSAM (1-minute mean absolute amplitude of HHZ, derived)"
+    "sensor": "RSAM (1-minute mean absolute amplitude of HHZ, derived)",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_ST02__L_O_G",
@@ -1576,7 +1587,8 @@
     "channel": "LOG",
     "kind": "log",
     "sample_rate": 0,
-    "sensor": ""
+    "sensor": "",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_ST03_00_H_H_E",
@@ -1586,7 +1598,8 @@
     "channel": "HHE",
     "kind": "waveform",
     "sample_rate": 100,
-    "sensor": ""
+    "sensor": "",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_ST03_00_H_H_N",
@@ -1596,7 +1609,8 @@
     "channel": "HHN",
     "kind": "waveform",
     "sample_rate": 100,
-    "sensor": ""
+    "sensor": "",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_ST03_00_H_H_Z",
@@ -1606,7 +1620,8 @@
     "channel": "HHZ",
     "kind": "waveform",
     "sample_rate": 100,
-    "sensor": ""
+    "sensor": "",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_ST03_RS_U_X_Z",
@@ -1616,7 +1631,8 @@
     "channel": "UXZ",
     "kind": "scalar",
     "sample_rate": 0.016666666666666666,
-    "sensor": "RSAM (1-minute mean absolute amplitude of HHZ, derived)"
+    "sensor": "RSAM (1-minute mean absolute amplitude of HHZ, derived)",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_ST03__L_O_G",
@@ -1626,7 +1642,8 @@
     "channel": "LOG",
     "kind": "log",
     "sample_rate": 0,
-    "sensor": ""
+    "sensor": "",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_ST04_00_H_H_E",
@@ -1636,7 +1653,8 @@
     "channel": "HHE",
     "kind": "waveform",
     "sample_rate": 100,
-    "sensor": ""
+    "sensor": "",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_ST04_00_H_H_N",
@@ -1646,7 +1664,8 @@
     "channel": "HHN",
     "kind": "waveform",
     "sample_rate": 100,
-    "sensor": ""
+    "sensor": "",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_ST04_00_H_H_Z",
@@ -1656,7 +1675,8 @@
     "channel": "HHZ",
     "kind": "waveform",
     "sample_rate": 100,
-    "sensor": ""
+    "sensor": "",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_ST04_RS_U_X_Z",
@@ -1666,7 +1686,8 @@
     "channel": "UXZ",
     "kind": "scalar",
     "sample_rate": 0.016666666666666666,
-    "sensor": "RSAM (1-minute mean absolute amplitude of HHZ, derived)"
+    "sensor": "RSAM (1-minute mean absolute amplitude of HHZ, derived)",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_ST04__L_O_G",
@@ -1676,7 +1697,8 @@
     "channel": "LOG",
     "kind": "log",
     "sample_rate": 0,
-    "sensor": ""
+    "sensor": "",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_ST05_00_H_H_E",
@@ -1686,7 +1708,8 @@
     "channel": "HHE",
     "kind": "waveform",
     "sample_rate": 100,
-    "sensor": ""
+    "sensor": "",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_ST05_00_H_H_N",
@@ -1696,7 +1719,8 @@
     "channel": "HHN",
     "kind": "waveform",
     "sample_rate": 100,
-    "sensor": ""
+    "sensor": "",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_ST05_00_H_H_Z",
@@ -1706,7 +1730,8 @@
     "channel": "HHZ",
     "kind": "waveform",
     "sample_rate": 100,
-    "sensor": ""
+    "sensor": "",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_ST05_RS_U_X_Z",
@@ -1716,7 +1741,8 @@
     "channel": "UXZ",
     "kind": "scalar",
     "sample_rate": 0.016666666666666666,
-    "sensor": "RSAM (1-minute mean absolute amplitude of HHZ, derived)"
+    "sensor": "RSAM (1-minute mean absolute amplitude of HHZ, derived)",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_ST05__L_O_G",
@@ -1726,7 +1752,8 @@
     "channel": "LOG",
     "kind": "log",
     "sample_rate": 0,
-    "sensor": ""
+    "sensor": "",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_ST06_00_H_H_E",
@@ -1736,7 +1763,8 @@
     "channel": "HHE",
     "kind": "waveform",
     "sample_rate": 100,
-    "sensor": ""
+    "sensor": "",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_ST06_00_H_H_N",
@@ -1746,7 +1774,8 @@
     "channel": "HHN",
     "kind": "waveform",
     "sample_rate": 100,
-    "sensor": ""
+    "sensor": "",
+    "downloadable": true
    },
    {
     "sid": "FDSN:XX_ST06_00_H_H_Z",
@@ -1756,7 +1785,8 @@
     "channel": "HHZ",
     "kind": "waveform",
     "sample_rate": 100,
-    "sensor": ""
+    "sensor": "",
+    "downloadable": true
    }
   ]
  },

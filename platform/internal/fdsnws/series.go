@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/openkaldera/kaldera/platform/internal/apierr"
+	"github.com/openkaldera/kaldera/platform/internal/auth"
 	"github.com/openkaldera/kaldera/platform/internal/dataaccess"
 	"github.com/openkaldera/kaldera/platform/internal/inventory"
 	"github.com/openkaldera/kaldera/shared/mseed3"
@@ -30,6 +31,8 @@ type StreamInfo struct {
 	// Overall sensitivity, counts per GainUnit (for example M/S), so charts can show physical units.
 	Gain     float64 `json:"gain,omitempty"`
 	GainUnit string  `json:"gain_unit,omitempty"`
+	// Downloadable: the caller may download the stream, not only view it.
+	Downloadable bool `json:"downloadable"`
 }
 
 // Point is one plotted bucket. Without decimation, Min and Max are the same sample.
@@ -111,7 +114,11 @@ func (s *Service) inventoryJSON(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Service) streams(w http.ResponseWriter, r *http.Request) {
-	_, readable, ok := s.Access.Require(w, r, s.Auth, "fdsnws.streams.read")
+	tok, readable, ok := s.Access.Require(w, r, s.Auth, "fdsnws.streams.read")
+	if !ok {
+		return
+	}
+	downloadable, files, ok := s.downloads(w, r, tok)
 	if !ok {
 		return
 	}
@@ -124,13 +131,31 @@ func (s *Service) streams(w http.ResponseWriter, r *http.Request) {
 					continue
 				}
 				seen[x.SID] = true
+				can := downloadable
+				if inventory.Segmented(x.Kind) {
+					can = files
+				}
 				out = append(out, StreamInfo{SID: x.SID, Network: n.Code, Station: st.Code, Location: x.Location,
-					Channel: x.Channel, Kind: x.Kind, SampleRate: x.SampleRate, Sensor: x.Sensor, Gain: x.Gain, GainUnit: x.GainUnit})
+					Channel: x.Channel, Kind: x.Kind, SampleRate: x.SampleRate, Sensor: x.Sensor, Gain: x.Gain, GainUnit: x.GainUnit,
+					Downloadable: can.Has(dataaccess.StreamID(x.SID))})
 			}
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].SID < out[j].SID })
 	writeJSON(w, http.StatusOK, map[string]any{"streams": out})
+}
+
+// downloads returns the streams the token may download: samples here, and files from the data API.
+func (s *Service) downloads(w http.ResponseWriter, r *http.Request, tok auth.Token) (samples, files dataaccess.Set, ok bool) {
+	samples, err := s.Access.ObjectsToken(r.Context(), tok, "fdsnws.streams.download")
+	if err == nil {
+		files, err = s.Access.ObjectsToken(r.Context(), tok, "dataapi.segments.download")
+	}
+	if err != nil {
+		dataaccess.Unavailable(w, err)
+		return nil, nil, false
+	}
+	return samples, files, true
 }
 
 func (s *Service) series(w http.ResponseWriter, r *http.Request) {

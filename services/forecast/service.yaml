@@ -9,5 +9,5 @@ inputs:
   deformation: { read: /v1/tilt/series }
 outputs:
   http: { port: 8124, api: contracts/openapi/forecast.yaml }
-permissions: [events.catalogues.get, fdsnws.stations.read, fdsnws.streams.read, deformation.solutions.read]
+permissions: [events.catalogues.get, fdsnws.stations.read, fdsnws.streams.download, deformation.solutions.read]
 freshness: 26h

@@ -90,7 +90,7 @@ These are in the `forecast.*` section of `contracts/authz/permissions.yaml`, all
 The service asks IAM for each request (`FORECAST_IAM_URL`). The Forecast app declares these three permissions, plus
 `alarms.alarms.read` and `alarms.settings.update` for the criteria page, and `events.catalogues.get` and
 `deformation.solutions.read`. `service:forecast` needs `events.catalogues.get`, `fdsnws.stations.read`,
-`fdsnws.streams.read` and `deformation.solutions.read` (`services/forecast/service.yaml`).
+`fdsnws.streams.download` and `deformation.solutions.read` (`services/forecast/service.yaml`).
 
 ## In the console
 

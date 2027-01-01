@@ -85,8 +85,8 @@ func TestSelectRespectsAccess(t *testing.T) {
 	}
 }
 
-// testAuth gives the test principals their grants: reader-all-000 reads the platform, reader-st02-000 station ST02,
-// and reader-precise-000 the platform and ST01's precise location. The streams' containment comes from the
+// testAuth gives the test principals their grants: reader-all-000 reads and downloads the platform's data,
+// reader-st02-000 that of station ST02, and reader-precise-000 only views the platform, with ST01's precise location. The streams' containment comes from the
 // inventory, as the service writes it.
 func testAuth(t testing.TB, dir string, inv *inventory.Inventory) (*auth.Store, *dataaccess.Lists) {
 	t.Helper()
@@ -102,8 +102,8 @@ func testAuth(t testing.TB, dir string, inv *inventory.Inventory) (*auth.Store, 
 		authz.Tuple{User: authz.Platform, Relation: "parent", Object: "volcano:v1"},
 		authz.Tuple{User: "volcano:v1", Relation: "parent", Object: "station:ST01"},
 		authz.Tuple{User: "volcano:v1", Relation: "parent", Object: "station:ST02"},
-		authz.Tuple{User: "user:all@example.org", Relation: "viewer", Object: authz.Platform},
-		authz.Tuple{User: "user:st02@example.org", Relation: "viewer", Object: "station:ST02"},
+		authz.Tuple{User: "user:all@example.org", Relation: "data_downloader", Object: authz.Platform},
+		authz.Tuple{User: "user:st02@example.org", Relation: "data_downloader", Object: "station:ST02"},
 		authz.Tuple{User: "user:precise@example.org", Relation: "viewer", Object: authz.Platform},
 		authz.Tuple{User: "user:precise@example.org", Relation: "precise_location_reader", Object: "station:ST01"},
 	)
@@ -255,6 +255,76 @@ func TestExport(t *testing.T) {
 	}
 	if code, _ := get(t, base, "reader-st02-000"); code != 204 {
 		t.Fatalf("hidden stream: %d", code)
+	}
+}
+
+// Viewing a stream does not give its data: the download routes refuse, and say why.
+func TestViewersDoNotDownload(t *testing.T) {
+	srv, _, svc := newService(t, testInventory())
+	const window = "start=2026-11-28T00:00:05Z&end=2026-11-28T00:00:25Z"
+	const sid = "sid=FDSN:XX_ST01_00_H_H_Z&"
+	for _, path := range []string{"/v1/export?" + sid + window, "/v1/export?format=miniseed&" + sid + window, dataselectQuery} {
+		if code, body := get(t, srv.URL+path, "reader-precise-000"); code != 403 || !strings.Contains(string(body), "not download") {
+			t.Errorf("%s: %d %s", path, code, body)
+		}
+	}
+	if code, _ := get(t, srv.URL+"/v1/series?"+sid+window, "reader-precise-000"); code != 200 {
+		t.Errorf("a viewer's chart: %d", code)
+	}
+
+	// With the role on one station, a query over several returns that station's records only.
+	if err := svc.Access.Authz.Backend().Write(context.Background(),
+		[]authz.Tuple{{User: "user:precise@example.org", Relation: "data_downloader", Object: "station:ST01"}}, nil); err != nil {
+		t.Fatal(err)
+	}
+	svc.Access = dataaccess.New(svc.Access.Authz)
+	if code, _ := get(t, srv.URL+"/v1/export?"+sid+window, "reader-precise-000"); code != 200 {
+		t.Errorf("export with the role: %d", code)
+	}
+	_, body := get(t, srv.URL+"/v1/streams", "reader-precise-000")
+	var list struct{ Streams []StreamInfo }
+	if err := json.Unmarshal(body, &list); err != nil || len(list.Streams) == 0 {
+		t.Fatalf("streams: %v %s", err, body)
+	}
+	for _, x := range list.Streams {
+		if x.Downloadable != (x.Station == "ST01") {
+			t.Errorf("%s: downloadable %v", x.SID, x.Downloadable)
+		}
+	}
+}
+
+// failingStore cannot read from a moment on.
+type failingStore struct {
+	archive.Store
+	from time.Time
+}
+
+func (f failingStore) ReadRange(ctx context.Context, sid string, start, end time.Time) ([]*mseed3.Record, error) {
+	if !start.Before(f.from) {
+		return nil, io.ErrUnexpectedEOF
+	}
+	return f.Store.ReadRange(ctx, sid, start, end)
+}
+
+func TestAnExportCutShortIsNotComplete(t *testing.T) {
+	srv, _, svc := newService(t, testInventory())
+	export := func(from string) (int, error) {
+		req, _ := http.NewRequest("GET", srv.URL+"/v1/export?sid=FDSN:XX_ST01_00_H_H_Z&format=miniseed&start="+from+"&end=2026-11-30T00:00:00Z", nil)
+		req.Header.Set("Authorization", "Bearer reader-all-000")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		_, err = io.ReadAll(resp.Body)
+		return resp.StatusCode, err
+	}
+	svc.Store = failingStore{svc.Store, t0.Add(24 * time.Hour)}
+	if code, err := export("2026-11-28T00:00:00Z"); code != 200 || err == nil {
+		t.Errorf("failed on the second day: %d %v", code, err)
+	}
+	if code, err := export("2026-11-29T00:00:00Z"); code != 500 || err != nil {
+		t.Errorf("failed on the first day: %d %v", code, err)
 	}
 }
 

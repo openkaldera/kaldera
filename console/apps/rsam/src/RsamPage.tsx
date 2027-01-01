@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { clsx } from "clsx";
 import { Activity, AudioWaveform, ChevronDown, Loader2, RefreshCw } from "lucide-react";
 import { useAssistantContext, useDisplayZone, useInputZone, useT } from "@openkaldera/app-sdk";
-import { downloadExport, SeriesChart, useQcMinutes, useStreams, waveformExportUrl, type StreamInfo, type WaveformExportFormat } from "@openkaldera/sdk";
+import { downloadExport, SeriesChart, useDownloadReason, useQcMinutes, useStreams, waveformExportUrl, type StreamInfo, type WaveformExportFormat } from "@openkaldera/sdk";
 import { Button, buttonClass, ChartStack, EmptyState, ErrorState, IconButton, Input, Loading, Menu, Select, useLargeScreen, Workspace, type StackedChart } from "@openkaldera/ui";
 import { BAND_POINTS, TREND_POINTS, useDerivedSeries } from "./data";
 import type { ChartEvent } from "./chartKit";
@@ -290,7 +290,7 @@ function StationView({ station, drawn, enlarged, onEnlarge, range, now, onRange 
         return {
           id,
           title,
-          actions: station.rsam && <ExportMenu sid={station.rsam.sid} what={title} start={new Date(start * 1000)} end={new Date(end * 1000)} />,
+          actions: station.rsam && <ExportMenu stream={station.rsam} what={title} start={new Date(start * 1000)} end={new Date(end * 1000)} />,
           render: (h) => <RsamTrend label={title} station={station} {...shared} height={h} />,
         };
       }
@@ -335,7 +335,7 @@ function StationView({ station, drawn, enlarged, onEnlarge, range, now, onRange 
           title: t("rawTitle"),
           minHeight: 240,
           fallback: 340,
-          actions: station.raw && <ExportMenu sid={station.raw.sid} what={t("rawTitle")} start={raw.start} end={raw.end} />,
+          actions: station.raw && <ExportMenu stream={station.raw} what={t("rawTitle")} start={raw.start} end={raw.end} />,
           // SeriesChart adds its own controls, summary and cursor around the plot.
           render: (h) => station.raw && <SeriesChart sid={station.raw.sid} start={raw.start} end={raw.end} label={t("rawChart", { station: station.station })} unit={t("counts")} height={Math.max(100, h - 140)} />,
         };
@@ -437,15 +437,16 @@ function MedianPicker({ what, value, onChange }: { what: string; value: MedianId
 }
 
 /** Exports run on the server (fdsnws /v1/export); the browser only saves the file it returns. */
-function ExportMenu({ sid, what, start, end }: { sid: string; what: string; start: Date; end: Date }) {
+function ExportMenu({ stream, what, start, end }: { stream: StreamInfo; what: string; start: Date; end: Date }) {
   const t = useT(rsamMessages);
+  const refused = useDownloadReason(stream.downloadable);
   const [busy, setBusy] = useState<WaveformExportFormat | null>(null);
   const [error, setError] = useState<unknown>(null);
   const run = async (fmt: WaveformExportFormat) => {
     setBusy(fmt);
     setError(null);
     try {
-      await downloadExport(waveformExportUrl(sid, start.toISOString(), end.toISOString(), fmt));
+      await downloadExport(waveformExportUrl(stream.sid, start.toISOString(), end.toISOString(), fmt));
     } catch (e) {
       setError(e);
     } finally {
@@ -465,7 +466,7 @@ function ExportMenu({ sid, what, start, end }: { sid: string; what: string; star
       <Menu
         label={t("exportLabel", { what })}
         className={buttonClass("ghost", "xs")}
-        buttonProps={{ disabled: busy !== null }}
+        buttonProps={{ disabled: busy !== null || !!refused, title: refused }}
         items={(["csv", "miniseed"] as const).map((fmt) => ({ key: fmt, label: fmt === "csv" ? "CSV" : "miniSEED", onSelect: () => void run(fmt) }))}
       >
         {t("exportData")}

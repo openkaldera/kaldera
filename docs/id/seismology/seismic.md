@@ -1,4 +1,4 @@
-<!-- Translated from ../../seismology/seismic.md version 2c03eebe3dbd -->
+<!-- Translated from ../../seismology/seismic.md version afd7c0d370a3 -->
 
 # Rantai seismik: penerimaan data, pemilihan fase, lokasi, magnitudo, klasifikasi
 
@@ -60,10 +60,10 @@ sendiri (`fdsnws.yaml`, `seedlink.yaml`, `wavearchive.yaml`).
   meneruskan `/fdsnws/event/1/` ke layanan peristiwa jika `EVENTS_URL` diisi. Arsip menyimpan miniSEED 3, yang belum
   dapat dibaca ObsPy, sehingga secara bawaan dataselect mengembalikan miniSEED 2.4 dalam rekaman 512 byte
   (`format=miniseed3` mengembalikan rekaman yang tersimpan); laju cuplik yang tidak dapat dinyatakan secara tepat oleh
-  SEED 2.4 ditolak. Setiap pilihan boleh mencakup 31 hari dan satu respons 512 MB. Aliran yang tidak dapat dibaca token
-  tidak disertakan. Ketersediaan FDSN (`/fdsnws/availability/1/query` dan `/extent`) dijawab dari indeks arsip; suatu
+  SEED 2.4 ditolak. Setiap pilihan boleh mencakup 31 hari dan satu respons 512 MB. Aliran yang tidak boleh diunduh token
+  tidak disertakan, dan permintaan yang hanya berisi aliran yang boleh dilihat saja ditolak dengan 403. Ketersediaan FDSN (`/fdsnws/availability/1/query` dan `/extent`) dijawab dari indeks arsip; suatu
   rentang terputus jika jarak antar-rekaman lebih dari 1,5 periode cuplik. `GET /v1/export` mengalirkan cuplikan satu
-  aliran sebagai CSV, miniSEED 2.4 atau 3, sehari demi sehari; `GET /v1/streams` dan `GET /v1/series` (kelompok
+  aliran sebagai CSV, miniSEED 2.4 atau 3, sehari demi sehari, dan memutus koneksi jika arsip gagal di tengah jalan; `GET /v1/streams` dan `GET /v1/series` (kelompok
   min/maks, paling banyak `max_points`) memasok grafik. Untuk grafik konsol, layanan ini juga menyajikan dua endpoint
   biner little-endian (`platform/internal/fdsnws/charts.go`, yang mendokumentasikan formatnya): `GET /v1/waveform`
   (cuplikan mentah yang disambung menjadi segmen tanpa putus, paling banyak 4 000 000 per permintaan) dan

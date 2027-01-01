@@ -219,9 +219,17 @@
   "dataapi.apps.list": {
     "authenticated": true
   },
+  "dataapi.observations.download": {
+    "type": "station",
+    "relation": "data_downloader"
+  },
   "dataapi.observations.read": {
     "type": "station",
     "relation": "viewer"
+  },
+  "dataapi.segments.download": {
+    "type": "stream",
+    "relation": "data_downloader"
   },
   "dataapi.segments.read": {
     "type": "stream",
@@ -437,6 +445,10 @@
   "fdsnws.stations.readPreciseLocation": {
     "type": "station",
     "relation": "precise_location_reader"
+  },
+  "fdsnws.streams.download": {
+    "type": "stream",
+    "relation": "data_downloader"
   },
   "fdsnws.streams.read": {
     "type": "stream",

@@ -20,7 +20,7 @@ export const app = defineApp({
   layer: "streams",
   version: "1.0.0",
   permissions: [
-    "dataapi.segments.read", "infrasound.cameras.update", "infrasound.dome.read", "live.feeds.create", "live.feeds.manage", "live.feeds.watch", "live.feeds.watchRestricted", "live.recordings.manage", "live.recordings.read", "live.recordings.request", "live.settings.read", "live.settings.update", "registry.acquisitions.get",
+    "dataapi.segments.read", "dataapi.segments.download", "infrasound.cameras.update", "infrasound.dome.read", "live.feeds.create", "live.feeds.manage", "live.feeds.watch", "live.feeds.watchRestricted", "live.recordings.manage", "live.recordings.read", "live.recordings.request", "live.settings.read", "live.settings.update", "registry.acquisitions.get",
     "registry.assets.get", "registry.datasets.get", "registry.instruments.get", "registry.links.get",
     "registry.network.read", "registry.network.readPreciseLocation", "registry.sites.get",
     "registry.sites.readPreciseLocation", "registry.stations.get", "registry.stations.readPreciseLocation",

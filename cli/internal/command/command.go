@@ -93,6 +93,8 @@ func commands() []spec {
 		{"stations list", "", "Every station and whether it reports", "", stationsList},
 		{"stations status", "<station>", "One station: its agent, programs and computer", "", stationsStatus},
 		{"logs", "[station]", "Log lines of a station or of the platform's services", logsHelp, logs},
+		{"waveforms list", "[station or stream...]", "What the waveform archive holds, and its gaps", waveformsListHelp, waveformsList},
+		{"waveforms download", "<station or stream...>", "Save waveforms as daily files", waveformsDownloadHelp, waveformsDownload},
 		{"alarms list", "", "Alarms, the most urgent first", "", alarmsList},
 		{"alarms show", "<id>", "One alarm with its history", "", alarmsShow},
 		{"alarms ack", "<id>", "Acknowledge an alarm, which stops the paging", "", alarmsAck},

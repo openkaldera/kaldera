@@ -1,4 +1,4 @@
-<!-- Translated from ../../analysis/forecast.md version 2a27399f6c35 -->
+<!-- Translated from ../../analysis/forecast.md version b958997c8bfa -->
 
 # Prakiraan
 
@@ -95,7 +95,7 @@ Izin-izin ini ada di bagian `forecast.*` di `contracts/authz/permissions.yaml`, 
 Layanan bertanya kepada IAM untuk setiap permintaan (`FORECAST_IAM_URL`). Aplikasi Prakiraan mendeklarasikan ketiga izin
 ini, ditambah `alarms.alarms.read` dan `alarms.settings.update` untuk halaman kriteria, serta `events.catalogues.get`
 dan `deformation.solutions.read`. `service:forecast` memerlukan `events.catalogues.get`, `fdsnws.stations.read`,
-`fdsnws.streams.read`, dan `deformation.solutions.read` (`services/forecast/service.yaml`).
+`fdsnws.streams.download`, dan `deformation.solutions.read` (`services/forecast/service.yaml`).
 
 ## Di konsol
 

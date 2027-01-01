@@ -93,10 +93,13 @@ permissions:
   ingest.watermarks.read: { type: platform, relation: viewer, routes: ["GET /v1/waveforms/watermarks"] }
 
   # Data
-  dataapi.observations.read: { type: station, relation: viewer, routes: ["GET /v1/observations", "GET /v1/observations/export", "GET /v1/channels/{station}/{channel}/gaps"] }
+  dataapi.observations.read: { type: station, relation: viewer, routes: ["GET /v1/observations", "GET /v1/channels/{station}/{channel}/gaps"] }
+  dataapi.observations.download: { type: station, relation: data_downloader, routes: ["GET /v1/observations/export"] }
   dataapi.segments.read: { type: stream, relation: viewer, routes: ["GET /v1/segments", "GET /v1/segments/content", "GET /v1/segments/completeness", "GET /v1/segments/streams", "GET /v1/segments/histogram", "GET /v1/segments/usage"] }
+  dataapi.segments.download: { type: stream, relation: data_downloader, routes: ["GET /v1/segments/content"] }
   dataapi.apps.list: { authenticated: true, routes: ["GET /v1/catalog"] }
-  fdsnws.streams.read: { type: stream, relation: viewer, routes: ["GET /fdsnws/dataselect/1/query", "POST /fdsnws/dataselect/1/query", "GET /fdsnws/availability/1/query", "GET /fdsnws/availability/1/extent", "GET /v1/series", "GET /v1/waveform", "GET /v1/envelope", "GET /v1/export", "GET /v1/streams"] }
+  fdsnws.streams.read: { type: stream, relation: viewer, routes: ["GET /fdsnws/availability/1/query", "GET /fdsnws/availability/1/extent", "GET /v1/series", "GET /v1/waveform", "GET /v1/envelope", "GET /v1/streams"] }
+  fdsnws.streams.download: { type: stream, relation: data_downloader, routes: ["GET /fdsnws/dataselect/1/query", "POST /fdsnws/dataselect/1/query", "GET /v1/export"] }
   fdsnws.stations.read: { type: station, relation: viewer, routes: ["GET /fdsnws/station/1/query", "POST /fdsnws/station/1/query", "GET /v1/inventory", "GET /v1/response"] }
   fdsnws.stations.readPreciseLocation: { type: station, relation: precise_location_reader, routes: ["GET /fdsnws/station/1/query", "POST /fdsnws/station/1/query", "GET /v1/inventory", "GET /v1/response"] }
   seedlink.streams.read: { type: stream, relation: viewer, routes: ["SeedLink AUTH and SELECT", "GET /v1/live"] }

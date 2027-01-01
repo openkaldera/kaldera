@@ -1,4 +1,4 @@
-<!-- Translated from ../../architecture/auth.md version 0343fe9bff12 -->
+<!-- Translated from ../../architecture/auth.md version d350c091b527 -->
 
 # Identitas dan otorisasi
 
@@ -200,12 +200,21 @@ kepemilikan, sehingga hak membaca dan memilih fase di sebuah katalog selalu dibe
 
 | Peran | Dapat |
 |---|---|
-| `viewer` | membaca metadata dan data |
-| `analyst` | `viewer`, ditambah memilih fase di sebuah katalog (pada platform: membuat katalog) |
+| `viewer` | membaca metadata dan melihat data di layar |
+| `data_downloader` | `viewer`, ditambah mengunduh gelombang, bacaan sensor, dan berkas stasiun |
+| `analyst` | `data_downloader`, ditambah memilih fase di sebuah katalog (pada platform: membuat katalog) |
 | `reviewer` | `analyst`, ditambah meninjau, memfinalkan, menolak, dan memulihkan |
-| `operator` | mengelola stasiun, lokasi, peralatan, program, peluncuran, dan feed |
+| `operator` | `data_downloader`, ditambah mengelola stasiun, lokasi, peralatan, program, peluncuran, dan feed |
 | `owner` | segalanya pada sumber daya itu, termasuk memberikan peran padanya |
 | `admin` | hanya pada platform: pemilik segalanya |
+
+**Mengunduh terpisah dari melihat.** `data_downloader` dapat diberikan pada platform, gunung api, stasiun, atau satu
+aliran saja, kepada seseorang, grup, layanan, atau semua orang yang masuk (`user:*`). Tanpa peran ini, layanan menolak
+memberikan data mentah: dataselect FDSN, `GET /v1/export`, `GET /v1/observations/export`, dan berkas dari
+`GET /v1/segments/content` selain pratinjau serta foto dan klip yang ditampilkan halaman. Grafik dan gambar di layar,
+serta gelombang langsung melalui SeedLink, hanya memerlukan `viewer`; orang yang bertekad tetap dapat merekam apa yang
+dilihatnya. Layanan yang membaca data mentah memegang peran ini, begitu pula seharusnya token yang dipakai wilayah lain
+untuk [dataselect](federation.md).
 
 Relasi yang sempit diberikan dengan sengaja dan tidak pernah tersirat dari `viewer`: `precise_location_reader`, `device`
 (agen milik stasiun itu sendiri), `writer` (menambahkan data ke aliran), `measurer`, `locator`, dan `classifier`
@@ -244,8 +253,8 @@ satu-satunya penghalang: layanan memeriksa setiap permintaan, sehingga aplikasi 
 menampilkan apa pun. Preset (`GET /v1/presets`, diterapkan dengan `POST /v1/presets/{id}/apply`) mencakup kasus yang
 umum: administrator, operator, viewer, analis, analis gunung api, seismolog, staf, dan tiga preset yang lebih sempit.
 Tamu mendapat aplikasi ringkasan, kamera, dan bantuan serta stasiun yang dicantumkan; peneliti eksternal mendapat
-aplikasi pemilih fase, notebook, dan bantuan, stasiun yang dicantumkan, serta katalog resmi; peserta magang mendapat
-aplikasi pemilih fase, jaringan, dan bantuan serta membaca setiap stasiun. Peneliti eksternal atau peserta magang
+aplikasi pemilih fase, notebook, dan bantuan, stasiun yang dicantumkan yang datanya boleh diunduh, serta katalog resmi; peserta magang mendapat
+aplikasi pemilih fase, jaringan, dan bantuan serta melihat setiap stasiun. Peneliti eksternal atau peserta magang
 memilih fase di katalog miliknya sendiri ([seismik](../seismology/seismic.md)).
 
 ## Jejak audit

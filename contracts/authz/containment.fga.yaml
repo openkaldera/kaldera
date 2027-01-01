@@ -27,6 +27,8 @@ tuples:
   - { user: "user:otto@x.test", relation: operator, object: "station:ST01" }
   - { user: "user:pia@x.test", relation: precise_location_reader, object: "volcano:v1" }
   - { user: "user:paul@x.test", relation: viewer, object: "platform:kaldera" }
+  - { user: "user:dewi@x.test", relation: data_downloader, object: "station:ST02" }
+  - { user: "user:dina@x.test", relation: data_downloader, object: "platform:kaldera" }
   - { user: "user:ops@x.test", relation: operator, object: "platform:kaldera" }
   - { user: "user:ana@x.test", relation: analyst, object: "platform:kaldera" }
   - { user: "user:val@x.test", relation: analyst, object: "volcano:v1" }
@@ -110,6 +112,39 @@ tests:
       - user: "user:paul@x.test"
         object: "catalogue:main"
         assertions: { viewer: false }
+
+  - name: downloading data is a role of its own, that includes viewing
+    check:
+      - user: "user:paul@x.test"
+        object: "stream:XX_ST01_00_H_H_Z"
+        assertions: { viewer: true, data_downloader: false }
+      - user: "user:vera@x.test"
+        object: "station:ST01"
+        assertions: { viewer: true, data_downloader: false }
+      - user: "user:dewi@x.test"
+        object: "stream:XX_ST02_00_H_H_Z"
+        assertions: { viewer: true, data_downloader: true, operator: false }
+      - user: "user:dewi@x.test"
+        object: "stream:XX_ST01_00_H_H_Z"
+        assertions: { viewer: false, data_downloader: false }
+      - user: "user:dina@x.test"
+        object: "stream:XX_ST09_00_H_H_Z"
+        assertions: { viewer: true, data_downloader: true, writer: false }
+      - user: "user:dina@x.test"
+        object: "platform:kaldera"
+        assertions: { analyst: false, operator: false, log_reader: false }
+      - user: "user:ana@x.test"
+        object: "stream:XX_ST09_00_H_H_Z"
+        assertions: { data_downloader: true }
+      - user: "user:val@x.test"
+        object: "stream:XX_ST01_00_H_H_Z"
+        assertions: { data_downloader: true }
+      - user: "user:val@x.test"
+        object: "station:ST09"
+        assertions: { data_downloader: false }
+      - user: "user:otto@x.test"
+        object: "station:ST01"
+        assertions: { data_downloader: true }
 
   - name: precise locations inherit down like a role
     check:

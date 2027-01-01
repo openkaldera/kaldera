@@ -146,7 +146,7 @@ func (a *api) exportObservations(w http.ResponseWriter, r *http.Request) {
 		apierr.Error(w, "format must be csv", http.StatusBadRequest)
 		return
 	}
-	if !a.canReadStation(w, r, station) {
+	if !a.canDownloadStation(w, r, station) {
 		return
 	}
 	from, to, ok := timeRange(w, q.Get("from"), q.Get("to"))
@@ -176,9 +176,10 @@ ORDER BY seq`
 	}, "CSVWithNames", out)
 	if err != nil {
 		slog.Error("export observations", "err", err)
-		if !out.started {
-			apierr.Error(w, "export failed", http.StatusBadGateway)
+		if out.started {
+			panic(http.ErrAbortHandler) // a file cut short must not look complete
 		}
+		apierr.Error(w, "export failed", http.StatusBadGateway)
 	}
 }
 
@@ -301,6 +302,28 @@ WHERE station_id = {station:String} AND channel_id = {channel:String}`
 }
 
 // canReadStation authorizes a read of one station's observations.
+func (a *api) canDownloadStation(w http.ResponseWriter, r *http.Request, station string) bool {
+	tok, downloadable, ok := a.access.Require(w, r, a.auth, "dataapi.observations.download")
+	if ok && !downloadable.Has(station) {
+		a.refuseDownload(w, r, tok, "dataapi.observations.read", station)
+		return false
+	}
+	return ok
+}
+
+// refuseDownload says why: the caller may view the object but not download it, or may not even view it.
+func (a *api) refuseDownload(w http.ResponseWriter, r *http.Request, tok auth.Token, read, id string) {
+	readable, err := a.access.ObjectsToken(r.Context(), tok, read)
+	switch {
+	case err != nil:
+		dataaccess.Unavailable(w, err)
+	case readable.Has(id):
+		apierr.Error(w, "you may view this data but not download it; ask for the data downloader role", http.StatusForbidden)
+	default:
+		apierr.Error(w, "forbidden", http.StatusForbidden)
+	}
+}
+
 func (a *api) canReadStation(w http.ResponseWriter, r *http.Request, station string) bool {
 	_, readable, ok := a.access.Require(w, r, a.auth, "dataapi.observations.read")
 	if ok && !readable.Has(station) {

@@ -15,8 +15,8 @@ export const app = defineApp({
   // pick in catalogues. A call passes only when the person holds the permission too.
   permissions: [
     "registry.network.read", "registry.volcanoes.get", "registry.stations.get", "registry.sites.get",
-    "fdsnws.stations.read", "fdsnws.streams.read", "wavearchive.archive.read", "dataapi.observations.read",
-    "dataapi.segments.read", "qc.stations.read", "qc.streams.read", "events.catalogues.list", "events.catalogues.get",
+    "fdsnws.stations.read", "fdsnws.streams.read", "fdsnws.streams.download", "wavearchive.archive.read", "dataapi.observations.read", "dataapi.observations.download",
+    "dataapi.segments.read", "dataapi.segments.download", "qc.stations.read", "qc.streams.read", "events.catalogues.list", "events.catalogues.get",
     "events.eventTypes.list", "events.events.get", "events.events.create", "events.events.update", "events.events.propose",
     "events.assessments.read",
   ],

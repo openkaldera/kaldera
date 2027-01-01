@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Camera, ChevronLeft, ChevronRight, Images, Loader2, Maximize, Minimize, PictureInPicture2, Play, Radio, RotateCcw, ShieldOff, Square, VideoOff } from "lucide-react";
-import { downloadSegment, useMediaNear, type LiveTransport, type MediaStream, type Segment } from "@openkaldera/sdk";
+import { downloadSegment, useDownloadReason, useMediaNear, type LiveTransport, type MediaStream, type Segment } from "@openkaldera/sdk";
 import { ageText, Button, buttonClass, IconButton, StatusBadge } from "@openkaldera/ui";
 import { camStatus, type Cam } from "../cams";
 import { cameraName, isStill } from "../model";
@@ -52,8 +52,10 @@ export const Stage = forwardRef<StageHandle, Props>(function Stage({ cam, live, 
   const frame: Segment | null | undefined = src ? near.data?.get(src.sid) : undefined;
   const newest = cam.stream?.latest ?? null;
 
+  const refused = useDownloadReason((at !== null ? src : cam.stream)?.downloadable);
   const takeSnapshot = () => {
     if (feed) snapshot(videoRef.current, feed.id);
+    else if (refused) return;
     else if (at !== null && frame) void downloadSegment(frame);
     else if (cam.stream && newest) void downloadSegment({ sid: cam.stream.sid, sha256: newest.sha256, start: newest.start, format: cam.stream.format });
   };
@@ -113,7 +115,7 @@ export const Stage = forwardRef<StageHandle, Props>(function Stage({ cam, live, 
             </>
           )}
           {feed && <IconButton icon={wanted ? Square : Play} label={wanted ? t("liveStop") : t("liveWatch")} onClick={() => setWanted(!wanted)} />}
-          <IconButton icon={Camera} label={t("snapshot")} onClick={takeSnapshot} disabled={feed ? !playing : at !== null ? !frame : !newest} />
+          <IconButton icon={Camera} label={t("snapshot")} onClick={takeSnapshot} disabled={feed ? !playing : !!refused || (at !== null ? !frame : !newest)} disabledReason={feed ? undefined : refused} />
           {feed && pipSupported() && <IconButton icon={PictureInPicture2} label={t("pictureInPicture")} disabled={!playing} onClick={() => togglePip(videoRef.current)} />}
           <Link to={path(hrefs.gallery)} className={buttonClass("ghost", "sm", true)} aria-label={t("openInGallery")} title={t("openInGallery")}>
             <Images aria-hidden className="size-4" />

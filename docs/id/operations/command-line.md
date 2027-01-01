@@ -1,4 +1,4 @@
-<!-- Translated from ../../operations/command-line.md version a3fbb4407c7e -->
+<!-- Translated from ../../operations/command-line.md version c6dd234bf87c -->
 
 # Baris perintah
 
@@ -38,6 +38,8 @@ enkripsi ditolak, kecuali di komputer Anda sendiri, atau jika Anda menambahkan `
 | `kaldera stations list` | Semua stasiun, apakah masih melapor, dan data yang belum terkirim. |
 | `kaldera stations status ST01` | Satu stasiun: agen, komputer, bagian, dan program. |
 | `kaldera logs ST01 --follow` | Log stasiun saat ditulis. Tanpa stasiun, semua layanan yang boleh Anda baca. |
+| `kaldera waveforms list ST01` | Isi arsip gelombang untuk sebuah stasiun, beserta celahnya. |
+| `kaldera waveforms download ST01` | Menyimpan gelombang sebagai berkas harian. |
 | `kaldera alarms list` | Alarm yang terbuka, yang paling mendesak lebih dahulu. |
 | `kaldera alarms show <id>` | Satu alarm beserta riwayatnya. |
 | `kaldera alarms ack <id> --note "Saya menuju ke sana"` | Mengakui alarm, sehingga panggilan berhenti. |
@@ -48,6 +50,25 @@ enkripsi ditolak, kecuali di komputer Anda sendiri, atau jika Anda menambahkan `
 | `kaldera releases publish <file>` | Menandatangani dan mengunggah build. Tidak ada yang dipasang sebelum [peluncuran](../edge/fleet.md). |
 
 `kaldera help <perintah>` menampilkan pilihannya.
+
+## Gelombang
+
+```sh
+kaldera waveforms list ST01 --from 2027-01-01 --to 2027-03-01
+kaldera waveforms download ST01 --channel HHZ --from 2027-01-01 --to 2027-03-01 --dir data
+kaldera waveforms download XX.ST01.00.HHZ --from 2027-01-01T10:00:00Z --to 2027-01-01T10:30:00Z --format csv
+```
+
+- Sebutkan satu atau beberapa stasiun atau aliran. `--channel` menerima beberapa kanal dan pola: `--channel 'HH?,BDF'`.
+- Tanggal adalah hari dalam UTC, dan hari pada `--to` ikut disertakan. Waktu dipakai persis.
+- Setiap aliran mendapat satu berkas per hari, dengan nama seperti di arsip: `XX.ST01.00.HHZ.D.2027.001.mseed`.
+  Formatnya `miniseed` (2.4, untuk ObsPy dan sebagian besar program), `miniseed3` (seperti yang tersimpan), atau `csv`.
+- Setelah terputus, jalankan lagi perintah yang sama: hari yang sudah tersimpan tidak diambil lagi. Suatu hari diambil
+  ulang jika saat disimpan hari itu belum berakhir lebih dari dua jam. Untuk data yang masuk ke arsip lebih lambat dari
+  itu, tambahkan `--overwrite`.
+- Rekaman miniSEED tidak dipotong, sehingga berkas dua hari dapat memuat rekaman tengah malam yang sama.
+- Perintah ini memerlukan peran pengunduh data pada alirannya ([auth.md](../architecture/auth.md)). `waveforms list`
+  menunjukkan mana yang boleh Anda unduh.
 
 ## Operasi lainnya
 

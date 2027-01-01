@@ -22,6 +22,8 @@ export const streamSchema = z.object({
   /** Overall sensitivity (counts per gain_unit, e.g. M/S) for physical units on charts; absent when unknown. */
   gain: z.number().nullish(),
   gain_unit: z.string().nullish(),
+  /** Whether the caller may download the stream, not only view it. */
+  downloadable: z.boolean().optional(),
 });
 export type StreamInfo = z.infer<typeof streamSchema>;
 
@@ -34,6 +36,31 @@ export function useStreams() {
     queryFn: withSnapshot("streams", () => apiFetch("/api/fdsnws/v1/streams", streamsBody)),
     ...snapshotOptions<z.infer<typeof streamsBody>>("streams"),
     select: (d) => d.streams,
+    staleTime: 60_000,
+  });
+}
+
+const availabilityBody = z
+  .object({
+    datasources: z.array(
+      z.object({ network: z.string(), station: z.string(), location: z.string(), channel: z.string(), timespans: z.array(z.tuple([z.string(), z.string()])).nullish().transform((v) => v ?? []) }),
+    ),
+  })
+  .optional();
+export type Availability = NonNullable<z.infer<typeof availabilityBody>>["datasources"][number];
+
+/** The stretches of data the archive holds for the waveform and scalar streams of stations, at most 366 days. */
+export function useAvailability(q: { stations: string[]; start: string; end: string } | null) {
+  return useQuery({
+    queryKey: ["fdsnws", "availability", q],
+    queryFn: async () => {
+      const at = (iso: string) => iso.replace(/Z$/, "");
+      const params = new URLSearchParams({ format: "json", station: q!.stations.join(","), starttime: at(q!.start), endtime: at(q!.end) });
+      return (await apiFetch(`/api/fdsnws/fdsnws/availability/1/query?${params}`, availabilityBody))?.datasources ?? [];
+    },
+    enabled: q !== null && q.stations.length > 0,
+    // Another period of the same stations keeps the table while it loads; other stations start empty.
+    placeholderData: (old, last) => ((last?.queryKey[2] as typeof q | undefined)?.stations.join() === q?.stations.join() ? old : undefined),
     staleTime: 60_000,
   });
 }
@@ -105,26 +132,6 @@ export function waveformExportUrl(sid: string, start: string, end: string, fmt: 
 
 export function observationsExportUrl(station: string, channel: string, from: string, to: string): string {
   return `/api/data/v1/observations/export?${new URLSearchParams({ station, channel, from, to, format: "csv" })}`;
-}
-
-/**
- * Downloads a backend export with the session token. The token is sent in the Authorization header, never in the
- * URL, so it does not end up in server logs or browser history; the body is streamed to a Blob and saved.
- */
-export async function downloadExport(url: string): Promise<void> {
-  const token = getToken();
-  const res = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
-  if (!res.ok) throw new ApiError(res.status, format(sdkMessages, "downloadFailed", { status: res.status }));
-  const disposition = res.headers.get("Content-Disposition") ?? "";
-  const name = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? "export";
-  const href = URL.createObjectURL(await res.blob());
-  const a = document.createElement("a");
-  a.href = href;
-  a.download = name;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(href), 10_000);
 }
 
 // ---- per-hop watermarks ---------------------------------------------------------------------------

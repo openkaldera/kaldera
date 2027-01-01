@@ -17,6 +17,7 @@ func TestAppTokensAreNarrowed(t *testing.T) {
 	authztest.ExternalApps(svc.Access.Authz, map[string][]string{
 		"map":     {"fdsnws.stations.read"},
 		"precise": {"fdsnws.stations.read", "fdsnws.stations.readPreciseLocation"},
+		"charts":  {"fdsnws.streams.read"},
 	})
 	lat := func(token string) float64 {
 		code, body := get(t, srv.URL+"/fdsnws/station/1/query?sta=ST01", token)
@@ -36,6 +37,9 @@ func TestAppTokensAreNarrowed(t *testing.T) {
 		t.Fatalf("the reader's own token: %d", code)
 	}
 	if code, _ := get(t, srv.URL+dataselectQuery, authztest.AppToken(t, svc.Auth, "all@example.org", "map")); code == 200 {
-		t.Error("an app without fdsnws.streams.read selected waveforms")
+		t.Error("an app without fdsnws.streams.download selected waveforms")
+	}
+	if code, _ := get(t, srv.URL+dataselectQuery, authztest.AppToken(t, svc.Auth, "all@example.org", "charts")); code != 403 {
+		t.Errorf("an app that only views waveforms selected them: %d", code)
 	}
 }

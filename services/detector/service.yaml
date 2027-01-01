@@ -16,7 +16,7 @@ permissions:
     events.events.create,
     events.events.update,
     fdsnws.stations.read,
-    fdsnws.streams.read,
+    fdsnws.streams.download,
     health.heartbeats.report,
     seedlink.streams.read,
   ]
