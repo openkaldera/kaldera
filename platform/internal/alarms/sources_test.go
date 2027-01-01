@@ -160,10 +160,11 @@ func TestInfrasoundCollector(t *testing.T) {
 func TestDeviceCollector(t *testing.T) {
 	url := serve(t, map[string]string{
 		"/v1/alarms": `{"alarms":[{"name":"//device.openkaldera.org/alarms/ST01.disk","id":"ST01.disk","station_id":"ST01","kind":"disk","level":"warning","detail":"the disk is 98% full, 0.6 GB left"},
-			{"id":"ST02.temperature","station_id":"ST02","kind":"temperature","level":"watch"},{"id":"ST03.disk","station_id":"ST03","kind":"disk","level":"odd"}]}`,
+			{"id":"ST02.temperature","station_id":"ST02","kind":"temperature","level":"watch"},{"id":"ST03.disk","station_id":"ST03","kind":"disk","level":"odd"},
+			{"id":"ST04.disk","station_id":"ST04","kind":"disk","level":"watch","unit":"days"}]}`,
 	})
 	g, err := DeviceCollector(&Client{Token: "svc-token"}, url).Fetch(context.Background())
-	if err != nil || len(g) != 2 || g[0].Key != "device:ST01.disk" || g[0].Severity != "high" || g[0].Title != "Station disk nearly full: ST01" ||
+	if err != nil || len(g) != 3 || g[2].Title != "Station disk filling up: ST04" || g[0].Key != "device:ST01.disk" || g[0].Severity != "high" || g[0].Title != "Station disk nearly full: ST01" ||
 		g[0].SourceRef != "/stations/ST01?tab=agent" || g[0].Subject != (Subject{"station", "ST01", "ST01"}) ||
 		g[1].Severity != "medium" || g[1].Title != "Station computer too hot: ST02" {
 		t.Fatalf("device: %+v %v", g, err)

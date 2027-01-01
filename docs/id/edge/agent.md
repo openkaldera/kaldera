@@ -1,4 +1,4 @@
-<!-- Translated from ../../edge/agent.md version aa3ce2a82a68 -->
+<!-- Translated from ../../edge/agent.md version bbfbf3446315 -->
 
 # Agen stasiun
 
@@ -141,6 +141,22 @@ memunculkan apa pun, dan berakhir setelah lima menit berturut-turut di bawah bat
 tingkat itu juga berakhir setelah satu jam. Stasiun yang berhenti melapor mempertahankan alarmnya hingga 14 hari,
 beserta waktu pengukuran terakhirnya.
 
+Setiap 15 menit layanan device juga menghitung kapan setiap disk akan penuh, dari pemakaiannya per jam selama tiga hari
+terakhir. Dengan begitu alarm disk muncul sebelum disk hampir penuh, sebagai "Station disk filling up":
+
+| | Watch | Warning | Tingkat berakhir di atas |
+|---|---|---|---|
+| Disk penuh dalam | 7 hari | 2 hari | 10 hari, 3 hari |
+
+- Sebuah tingkat dimulai setelah tiga jam berturut-turut berada dalam batasnya. Tingkat itu berakhir setelah tiga jam di
+  atas batas yang lebih tinggi, atau seketika saat disk dibersihkan (2% isinya dikosongkan dalam satu jam).
+- Perkiraan memerlukan riwayat satu hari, dan hari terakhir juga harus terisi, sehingga satu salinan besar tidak dianggap
+  sebagai tren.
+- Disk yang dibersihkan berulang kali, misalnya yang menyimpan rekaman, dinilai dari pertumbuhan isi terbanyaknya sebelum
+  setiap pembersihan. Disk yang selalu kembali ke isi yang sama tidak memiliki perkiraan.
+- Satu disk memiliki satu alarm, pada tingkat yang lebih tinggi dari keduanya.
+- Disk yang penuh dalam hitungan jam tertangkap dari seberapa penuh isinya, bukan dari perkiraan.
+
 Agen mengompresi isi JSON berukuran 512 byte atau lebih dengan gzip (`Content-Encoding: gzip`), yang paling berarti pada
 tautan seluler dan satelit; `AGENT_UPLINK_GZIP=off` mematikannya. Setiap layanan platform menerima isi gzip dan menolak
 pengodean lain dengan 415. Batas ukuran isi pada sebuah handler berlaku untuk byte setelah dekompresi, dan hasil
@@ -205,7 +221,8 @@ konsol, Stasiun, Meja kerja agen, lalu pilih stasiunnya. Satu tombol membukanya 
   sekarang, dan memori yang dipakai setiap program.
 
 Pemakaian prosesor mulai 95%, memori dan disk mulai 90%, dan suhu mulai 80 °C perlu diperiksa; memori dan disk mulai 97%
-dan suhu mulai 90 °C ditampilkan sebagai masalah.
+dan suhu mulai 90 °C ditampilkan sebagai masalah. Disk yang penuh dalam 7 hari perlu diperiksa, dan dalam 2 hari
+ditampilkan sebagai masalah.
 
 Platform selalu menyimpan catatan permintaan yang ditolaknya dan yang pembacaannya ditolak. Permintaan yang berhasil
 dicatat hanya jika membawa header `X-Log-Request` (nilai apa pun), yang dikirim agen selama log lengkap aktif. Agen yang

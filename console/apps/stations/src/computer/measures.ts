@@ -1,4 +1,4 @@
-import type { ComputerHistory, StationComputer } from "@openkaldera/sdk";
+import type { ComputerHistory, DiskForecast, StationComputer } from "@openkaldera/sdk";
 import type { ChartSeries, Freshness } from "@openkaldera/ui";
 
 export const COMPUTER_PARTS = ["cpu", "memory", "disk", "temperature"] as const;
@@ -27,8 +27,19 @@ export function partState(part: ComputerPart, value: number | null): Freshness {
   return value >= stopped ? "stopped" : value >= late ? "late" : "ok";
 }
 
-export function computerTroubles(c: Measured): { part: ComputerPart; state: Freshness }[] {
-  return COMPUTER_PARTS.map((part) => ({ part, state: partState(part, measure(c, part)) })).filter((p) => p.state === "late" || p.state === "stopped");
+/** Days until the disk is full, from which that is worth a look and a problem. They raise alarms too (platform/cmd/device/disk_forecast.go). */
+const FULL_IN: [late: number, stopped: number] = [7, 2];
+
+/** The disk by how full it is or how soon it will be, whichever is worse. */
+export function diskState(value: number | null, forecast: DiskForecast | null): Freshness {
+  const now = partState("disk", value);
+  if (!forecast || now === "stopped") return now;
+  const [late, stopped] = FULL_IN;
+  return forecast.days <= stopped ? "stopped" : forecast.days <= late ? "late" : now;
+}
+
+export function computerTroubles(c: Measured, forecast: DiskForecast | null): { part: ComputerPart; state: Freshness }[] {
+  return COMPUTER_PARTS.map((part) => ({ part, state: part === "disk" ? diskState(measure(c, part), forecast) : partState(part, measure(c, part)) })).filter((p) => p.state === "late" || p.state === "stopped");
 }
 
 /** One part's history for a chart, broken where the station did not report; null without a measurement. */
@@ -44,20 +55,4 @@ export function computerSeries({ samples, step_seconds: step }: ComputerHistory,
     return before && p.t - before.t > 2 * step ? [{ start: before.t + step, end: p.t }] : [];
   });
   return { t: Float64Array.from(points, (p) => p.t), min: values, max: values, decimated: false, gaps };
-}
-
-/**
- * When the disk is full if it keeps filling as it did over the history: whole days from the last sample, or null when
- * it does not fill, the history is under six hours, or that is over 90 days away.
- */
-export function daysUntilFull({ samples }: ComputerHistory): number | null {
-  const points = samples.filter((s) => s.disk_used !== null && s.disk_total).map((s) => ({ t: Date.parse(s.time) / 86_400_000, used: s.disk_used!, total: s.disk_total! }));
-  const last = points.at(-1);
-  if (!last || last.t - points[0]!.t < 0.25) return null;
-  const mean = (f: (p: (typeof points)[number]) => number) => points.reduce((n, p) => n + f(p), 0) / points.length;
-  const t = mean((p) => p.t);
-  const used = mean((p) => p.used);
-  const perDay = points.reduce((n, p) => n + (p.t - t) * (p.used - used), 0) / points.reduce((n, p) => n + (p.t - t) ** 2, 0);
-  const days = (last.total - last.used) / perDay;
-  return perDay > 0 && days <= 90 ? Math.floor(days) : null;
 }

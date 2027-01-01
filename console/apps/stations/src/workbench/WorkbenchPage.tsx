@@ -182,7 +182,7 @@ function Bench({ station, canReadLogs }: { station: StationRow; canReadLogs: boo
         />
         <Inspector tab={tab} onTab={setTab} station={station} checks={checks} problems={known ?? []} seconds={seconds} entry={selected} canReadLogs={canReadLogs} onRequest={toRequest} series={series} reported={reported} />
       </div>
-      <Channels station={station} series={series} seconds={seconds} now={now} computer={reported?.computer ?? null} onComputer={() => setTab("computer")} />
+      <Channels station={station} series={series} seconds={seconds} now={now} computer={reported?.computer ?? null} forecast={reported?.disk_forecast ?? null} onComputer={() => setTab("computer")} />
     </div>
   );
 }

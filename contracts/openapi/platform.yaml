@@ -215,6 +215,18 @@ components:
         disk_total: { type: integer }
         temperature_c: { type: number }
         agent_memory: { type: integer }
+    DiskForecast:
+      type: object
+      description: >-
+        When the disk is full if it goes on filling as it did over the last three days; for a disk that is cleaned up again
+        and again, as the most it held before each clean-up grew. Worked out every 15 minutes. Left out when the disk
+        does not fill, less than a day is known, or that is over 90 days away.
+      required: [full_at, days, bytes_per_day, measured_at]
+      properties:
+        full_at: { type: string, format: date-time }
+        days: { type: number, description: From measured_at to full_at }
+        bytes_per_day: { type: integer }
+        measured_at: { type: string, format: date-time, description: The latest hour it rests on }
     ComputerAlarm:
       type: object
       required: [name, id, station_id, kind, level, value, limit, unit, measured_at, detail]
@@ -223,10 +235,10 @@ components:
         id: { type: string, example: ST01.disk }
         station_id: { type: string }
         kind: { type: string, enum: [disk, temperature] }
-        level: { type: string, enum: [watch, warning], description: "Disk: watch from 90%, warning from 97%. Temperature: watch from 80 °C, warning from 90 °C." }
+        level: { type: string, enum: [watch, warning], description: "Disk: watch from 90% or when it is full within 7 days, warning from 97% or within 2 days. Temperature: watch from 80 °C, warning from 90 °C." }
         value: { type: number, description: The latest measurement }
         limit: { type: number, description: The value that raises this level }
-        unit: { type: string, enum: ["%", "°C"] }
+        unit: { type: string, enum: ["%", "°C", days], description: "days: the disk alarm is about when the disk will be full" }
         measured_at: { type: string, format: date-time }
         detail: { type: string }
     RemoteAccessStatus:
@@ -932,6 +944,7 @@ paths:
                         desired_remote_access: { $ref: "#/components/schemas/RemoteAccessRequest", description: The remote access request of its desired state, which may have ended }
                         remote_access: { $ref: "#/components/schemas/RemoteAccessStatus", description: From the last heartbeat }
                         computer: { $ref: "#/components/schemas/ComputerStatus", description: From the last heartbeat }
+                        disk_forecast: { $ref: "#/components/schemas/DiskForecast" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "503": { $ref: "#/components/responses/Unavailable" }
@@ -959,6 +972,7 @@ paths:
                   station_id: { type: string }
                   step_seconds: { type: integer }
                   samples: { type: array, items: { $ref: "#/components/schemas/ComputerSample" } }
+                  disk_forecast: { anyOf: [{ $ref: "#/components/schemas/DiskForecast" }, { type: "null" }] }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -995,11 +1009,13 @@ paths:
     get:
       operationId: listComputerAlarms
       x-permission: device.status.read
-      summary: Stations whose disk is nearly full or whose computer is too hot (device)
+      summary: Stations whose disk is nearly full or filling up, or whose computer is too hot (device)
       description: >-
         For the stations the caller may see. An alarm is raised once five reported minutes in a row reach its limit, and
         ends after five in a row below a lower one, or an hour after the limit last held for that long. A station that
-        stopped reporting keeps the alarms it had for as long as its history is kept, 14 days.
+        stopped reporting keeps the alarms it had for as long as its history is kept, 14 days. A disk also has an alarm when
+        its forecast says it is full within days: that starts after three hours in a row within its limit, and ends after
+        three over a higher one or at a clean-up.
       responses:
         "200":
           description: At most one alarm per station and kind, at its highest level.

@@ -131,6 +131,21 @@ A level starts once five reported minutes in a row reach its limit, so a short p
 in a row below its lower limit. Between the two it also ends after an hour. A station that stops reporting keeps its
 alarms for up to 14 days, with the time it was last measured.
 
+Every 15 minutes the device service also works out when each disk will be full, from its use by the hour over the last
+three days. The disk's alarm is then raised before it is nearly full, as "Station disk filling up":
+
+| | Watch | Warning | A level ends over |
+|---|---|---|---|
+| Disk full within | 7 days | 2 days | 10 days, 3 days |
+
+- A level starts after three hours in a row within its limit. It ends after three over the higher one, or at once when
+  the disk is cleaned up (2% of it freed within an hour).
+- A forecast needs a day of history, and the last day must fill too, so one large copy is not taken for a trend.
+- A disk that is cleaned up again and again, such as one that holds recordings, is judged by how the most it held before
+  each clean-up grows. One that returns to the same level has no forecast.
+- A disk has one alarm, at the higher of its two levels.
+- A disk that fills within hours is caught by how full it is, not by the forecast.
+
 The agent gzips JSON bodies of 512 bytes or more (`Content-Encoding: gzip`), which matters most on cellular and
 satellite links; `AGENT_UPLINK_GZIP=off` turns it off. Every platform service accepts gzip bodies and refuses any
 other encoding with 415. A handler's body limit applies to the decompressed bytes, and no body may decompress past
@@ -192,7 +207,8 @@ console, Stations, Agent workbench, then choose the station. One button opens it
   will be full at the present pace, and the memory each program holds.
 
 Processor use from 95%, memory and disk from 90% and a temperature from 80 °C ask for a look; memory and disk from 97%
-and a temperature from 90 °C show as a problem.
+and a temperature from 90 °C show as a problem. A disk that is full within 7 days asks for a look, and within 2 days shows
+as a problem.
 
 The platform always keeps the requests it refused and those with rejected readings. It keeps the ones that succeed only
 when they carry the header `X-Log-Request` (any value), which the agent sends while full logs are on. An agent you write

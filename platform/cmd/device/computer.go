@@ -68,7 +68,7 @@ func (s *service) computerHistory(w http.ResponseWriter, r *http.Request) {
 		apierr.Error(w, "state unavailable", http.StatusServiceUnavailable)
 		return
 	}
-	writeJSON(w, map[string]any{"station_id": id, "step_seconds": int(step / time.Second), "samples": samples})
+	writeJSON(w, map[string]any{"station_id": id, "step_seconds": int(step / time.Second), "samples": samples, "disk_forecast": s.disk(id).now})
 }
 
 func (s *service) pruneComputerEvery(ctx context.Context, every time.Duration) {

@@ -266,8 +266,13 @@ export const stationComputerSchema = z.object({
 });
 export type StationComputer = z.infer<typeof stationComputerSchema>;
 
+/** When the disk is full at its present pace, worked out by the device service. */
+const diskForecastSchema = z.object({ full_at: z.string(), days: z.number(), bytes_per_day: z.number() });
+export type DiskForecast = z.infer<typeof diskForecastSchema>;
+
 const computerHistorySchema = z.object({
   step_seconds: z.number(),
+  disk_forecast: diskForecastSchema.nullish().transform((v) => v ?? null),
   samples: z.array(stationComputerSchema.omit({ cores: true, load1: true, uptime_seconds: true }).extend({ time: z.string() })).nullish().transform((v) => v ?? []),
 });
 export type ComputerHistory = z.infer<typeof computerHistorySchema>;
@@ -288,6 +293,7 @@ export const fleetStationSchema = stationRowSchema.extend({
   update: agentUpdateSchema.nullish().transform((v) => v ?? null),
   programs: z.array(stationProgramSchema).nullish().transform((v) => v ?? []),
   computer: stationComputerSchema.nullish().transform((v) => v ?? null),
+  disk_forecast: diskForecastSchema.nullish().transform((v) => v ?? null),
 });
 export type FleetStation = z.infer<typeof fleetStationSchema>;
 

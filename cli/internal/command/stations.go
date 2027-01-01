@@ -35,6 +35,10 @@ type station struct {
 		Temperature *float64 `json:"temperature_c"`
 		Uptime      int64    `json:"uptime_seconds"`
 	}
+	Disk *struct {
+		FullAt time.Time `json:"full_at"`
+		PerDay int64     `json:"bytes_per_day"`
+	} `json:"disk_forecast"`
 }
 
 func (a *app) stations(ctx context.Context) (raw []byte, rows []json.RawMessage, err error) {
@@ -123,6 +127,9 @@ func (a *app) station(s station) {
 			out = append(out, "Processor", fmt.Sprintf("%.0f%%", *c.CPU))
 		}
 		out = append(out, "Memory", share(c.MemoryUsed, c.MemoryTotal), "Disk", share(c.DiskUsed, c.DiskTotal))
+		if d := s.Disk; d != nil {
+			out = append(out, "Disk full", "about "+d.FullAt.Local().Format("2 Jan 2006")+", filling by "+size(d.PerDay)+" a day")
+		}
 		if c.Temperature != nil {
 			out = append(out, "Temperature", fmt.Sprintf("%.0f °C", *c.Temperature))
 		}

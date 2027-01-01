@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from "react";
-import { formatBytes, formatNumber, useT } from "@openkaldera/app-sdk";
-import { useComputerHistory, type FleetStation, type StationComputer } from "@openkaldera/sdk";
+import { formatBytes, formatDateTime, formatNumber, useT } from "@openkaldera/app-sdk";
+import { useComputerHistory, type DiskForecast, type FleetStation, type StationComputer } from "@openkaldera/sdk";
 import { ErrorState, FRESHNESS_COLOR, Loading, SegmentedControl, StatusGlyph, TimeSeriesChart } from "@openkaldera/ui";
 import { stationsMessages } from "../messages";
-import { COMPUTER_PARTS, computerSeries, daysUntilFull, measure, partState, type ComputerPart } from "./measures";
+import { COMPUTER_PARTS, computerSeries, diskState, measure, partState, type ComputerPart } from "./measures";
 
 const HOURS = ["1", "24", "336"] as const;
 const DAY = 86_400;
@@ -11,8 +11,10 @@ const PERCENT: [number, number] = [0, 100];
 
 const figure = (part: ComputerPart, v: number) => `${formatNumber(v, { maximumFractionDigits: 0 })}${part === "temperature" ? " °C" : "%"}`;
 
+const fullValues = (f: DiskForecast) => ({ days: Math.floor(f.days), date: formatDateTime(f.full_at, { day: "numeric", month: "short" }) });
+
 /** The computer's figures now; one that was not measured is left out. */
-export function ComputerTiles({ computer: c, onOpen }: { computer: StationComputer; onOpen?: () => void }) {
+export function ComputerTiles({ computer: c, forecast, onOpen }: { computer: StationComputer; forecast: DiskForecast | null; onOpen?: () => void }) {
   const t = useT(stationsMessages);
   const hint: Record<ComputerPart, string | null> = {
     cpu: c.load1 !== null && c.cores ? t("computerLoad", { load: formatNumber(c.load1, { maximumFractionDigits: 2 }), cores: c.cores }) : null,
@@ -25,7 +27,7 @@ export function ComputerTiles({ computer: c, onOpen }: { computer: StationComput
       {COMPUTER_PARTS.map((part) => {
         const v = measure(c, part);
         if (v === null) return null;
-        const state = partState(part, v);
+        const state = part === "disk" ? diskState(v, forecast) : partState(part, v);
         const body: ReactNode = (
           <>
             <span className="flex items-baseline justify-between gap-2">
@@ -41,6 +43,7 @@ export function ComputerTiles({ computer: c, onOpen }: { computer: StationComput
                 </>
               )}
             </span>
+            {part === "disk" && forecast && <span className={`block text-xs ${state === "ok" ? "text-fg-muted" : "text-fg"}`}>{t("computerDiskFull", fullValues(forecast))}</span>}
             {part !== "temperature" && (
               <span aria-hidden className="mt-1 block h-1 overflow-hidden rounded-full bg-tonal">
                 <span className="block h-full rounded-full" style={{ width: `${Math.min(100, v)}%`, background: state === "ok" ? "var(--c-accent)" : FRESHNESS_COLOR[state] }} />
@@ -70,7 +73,8 @@ export function ComputerHistoryView({ station }: { station: Pick<FleetStation, "
   const c = station.computer;
   const end = (q.dataUpdatedAt || Date.now()) / 1000;
   const range = { start: end - Number(hours) * 3600, end };
-  const full = q.data ? daysUntilFull(q.data) : null;
+  const forecast = q.data?.disk_forecast ?? null;
+  const soon = ["late", "stopped"].includes(diskState(null, forecast));
   const up = c?.uptime_seconds ?? null;
   const memory = [
     ...(c?.agent_memory ? [{ name: t("computerAgent"), bytes: c.agent_memory }] : []),
@@ -82,7 +86,11 @@ export function ComputerHistoryView({ station }: { station: Pick<FleetStation, "
         <SegmentedControl size="xs" label={t("computerRange")} value={hours} onChange={setHours} options={HOURS.map((h) => ({ value: h, label: t(`computerRange_${h}`) }))} />
         {up !== null && <span className="text-xs text-fg-muted">{t("computerUp", { days: Math.floor(up / DAY), hours: Math.floor((up % DAY) / 3600) })}</span>}
       </div>
-      {full !== null && <p className="rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">{t("computerDiskFull", { days: full })}</p>}
+      {forecast && (
+        <p className={`rounded-lg px-3 py-2 text-sm ${soon ? "bg-warn-soft text-warn" : "bg-surface-2 text-fg"}`}>
+          {t("computerDiskPace", { ...fullValues(forecast), size: formatBytes(forecast.bytes_per_day) })}
+        </p>
+      )}
       {q.isPending ? (
         <Loading label={t("computerTitle")} />
       ) : q.isError ? (

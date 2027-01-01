@@ -9,7 +9,7 @@ const reading = { seq: 1 } as Observation;
 const request = (ago: number, over: Partial<AgentRequest> = {}): AgentRequest => ({
   time: iso(ago), service: "ingest", method: "POST", path: "/v1/batches", status: 200, duration_ms: 3, body_bytes: 10, request_id: `r${ago}`, caller: "device:ST01", code: "", error: "", accepted: null, rejected: null, rejections: [], ...over,
 });
-const good: CheckInput = { station, parts: { components: [{ name: "sim", ok: true, detail: "" }], programs: [], computer: { cpu_percent: 20, cores: 4, load1: 0.4, memory_used: 1, memory_total: 4, disk_used: 1, disk_total: 10, temperature_c: 45, uptime_seconds: 900, agent_memory: 1 } }, problems: [], latest: [reading], logServices: ["agent"], now: NOW };
+const good: CheckInput = { station, parts: { components: [{ name: "sim", ok: true, detail: "" }], programs: [], computer: { cpu_percent: 20, cores: 4, load1: 0.4, memory_used: 1, memory_total: 4, disk_used: 1, disk_total: 10, temperature_c: 45, uptime_seconds: 900, agent_memory: 1 }, disk_forecast: null }, problems: [], latest: [reading], logServices: ["agent"], now: NOW };
 const check = (id: CheckId, over: Partial<CheckInput> = {}) => agentChecks({ ...good, ...over }).find((c) => c.id === id)!;
 
 describe("agentChecks", () => {

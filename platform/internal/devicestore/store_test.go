@@ -248,6 +248,13 @@ func checkComputer(t *testing.T, s Store, now time.Time) {
 	if got := recent["ST04"]; err != nil || len(got) != 2 || !got[0].Time.Before(got[1].Time) || got[1].DiskTotal != 2 || *got[1].TemperatureC != 40 {
 		t.Fatalf("recent: %+v %v", recent, err)
 	}
+	hours, err := s.DiskUseByHour(ctx, now.Add(-25*time.Hour))
+	if err != nil || len(hours["ST01"]) != 1 || hours["ST01"][0].Used != 7 || hours["ST01"][0].Total != 9 || !hours["ST01"][0].Hour.Equal(start.Add(5*time.Minute).Truncate(time.Hour)) {
+		t.Fatalf("disk by hour: %+v %v", hours, err)
+	}
+	if h := hours["ST04"]; len(h) == 0 || h[len(h)-1].Used != 1 {
+		t.Fatalf("disk by hour of a station that stopped: %+v", h)
+	}
 	s.PutHeartbeat(ctx, "ST03", Heartbeat{LastSeen: now, Computer: &wire.ComputerStatus{Cores: 4, TemperatureC: p(51)}})
 	if hb, _ := s.Heartbeats(ctx); hb["ST03"].Computer == nil || *hb["ST03"].Computer.TemperatureC != 51 {
 		t.Fatalf("heartbeat lost the computer: %+v", hb["ST03"])

@@ -1,4 +1,4 @@
-<!-- Translated from ../../duty/alarms.md version a67b7a0e6095 -->
+<!-- Translated from ../../duty/alarms.md version d605c1840ce6 -->
 
 # Alarm & piket
 
@@ -24,7 +24,7 @@ mengambil apa yang dilaporkan setiap layanan pemilik, lalu menambahkan penerusan
 | Lokasi sumber dari amplitudo | `GET /v1/alarms` pada layanan ASL, ditanyai secara berkala | perpindahan tereduksi sebuah gunung api bertahan di atas ambangnya | high |
 | Termal | `GET /v1/alarms` pada layanan termal, ditanyai secara berkala | sebuah wilayah yang diamati melewati ambangnya atau anomali, atau ada titik panas satelit baru | watch → medium, warning → high |
 | Infrasonik | `GET /v1/alarms` pada layanan infrasonik, ditanyai secara berkala | sebuah letusan dari lubang letusan melewati tingkat tekanan tereduksi | watch → medium, warning → high |
-| Komputer stasiun | `GET /v1/alarms` pada layanan device, ditanyai secara berkala | disk stasiun terisi 90% atau komputernya mencapai 80 °C (watch), atau 97% dan 90 °C (warning), selama lima menit | watch → medium, warning → high |
+| Komputer stasiun | `GET /v1/alarms` pada layanan device, ditanyai secara berkala | disk stasiun terisi 90% atau komputernya mencapai 80 °C (watch), atau 97% dan 90 °C (warning), selama lima menit; atau disk [akan penuh](../edge/agent.md#cara-agen-berkomunikasi-dengan-platform) dalam 7 hari (watch) atau 2 hari (warning) | watch → medium, warning → high |
 | Kriteria multiparameter | dievaluasi di sini, dengan data yang dibaca dari layanan pemiliknya | syarat-syarat sebuah kriteria terpenuhi bersamaan | sesuai yang diatur dalam kriteria |
 | Kembaran jaringan | `GET /v1/predictions` pada layanan twin, ditanyai secara berkala | sebuah prediksi terbuka | critical → medium, selain itu low |
 | Manual | `POST /v1/alarms` | seseorang memunculkannya | sesuai pilihan |

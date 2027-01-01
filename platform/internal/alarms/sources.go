@@ -399,7 +399,7 @@ func TwinCollector(c *Client, url string) Collector {
 
 var deviceSeverity = map[string]string{"watch": "medium", "warning": "high"}
 
-// Device: stations whose disk is nearly full or whose computer is too hot, by the limits the device service keeps.
+// Device: stations whose disk is nearly full or filling up, or whose computer is too hot, by the limits the device service keeps.
 func DeviceCollector(c *Client, url string) Collector {
 	return Collector{Source: "device", Fetch: func(ctx context.Context) ([]Signal, error) {
 		var r struct {
@@ -408,6 +408,7 @@ func DeviceCollector(c *Client, url string) Collector {
 				StationID string `json:"station_id"`
 				Kind      string `json:"kind"`
 				Level     string `json:"level"`
+				Unit      string `json:"unit"`
 				Detail    string `json:"detail"`
 			} `json:"alarms"`
 		}
@@ -422,6 +423,9 @@ func DeviceCollector(c *Client, url string) Collector {
 				continue
 			}
 			what := titles[a.Kind]
+			if a.Kind == "disk" && a.Unit == "days" {
+				what = "Station disk filling up"
+			}
 			if what == "" {
 				what = "Station computer " + a.Kind
 			}

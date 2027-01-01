@@ -10,6 +10,12 @@ import (
 // ComputerHistoryKept is how far back a station's computer history goes.
 const ComputerHistoryKept = 14 * 24 * time.Hour
 
+// DiskUse is the most that was used of a station's disk in one hour, in bytes.
+type DiskUse struct {
+	Hour        time.Time
+	Used, Total int64
+}
+
 func highest(a, b *float64) *float64 {
 	if a == nil || (b != nil && *b > *a) {
 		return b
@@ -70,6 +76,30 @@ func (f *File) RecentComputer(_ context.Context, window time.Duration) (map[stri
 			if !s.Time.Before(hb.LastSeen.Add(-window)) {
 				out[id] = append(out[id], s)
 			}
+		}
+	}
+	return out, nil
+}
+
+func (f *File) DiskUseByHour(_ context.Context, since time.Time) (map[string][]DiskUse, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	out := map[string][]DiskUse{}
+	for id, samples := range f.computer {
+		var h []DiskUse
+		for _, s := range samples {
+			if s.DiskTotal <= 0 || s.Time.Before(since) {
+				continue
+			}
+			hour := stepStart(s.Time, time.Hour)
+			if n := len(h); n > 0 && h[n-1].Hour.Equal(hour) {
+				h[n-1].Used, h[n-1].Total = max(h[n-1].Used, s.DiskUsed), max(h[n-1].Total, s.DiskTotal)
+			} else {
+				h = append(h, DiskUse{Hour: hour, Used: s.DiskUsed, Total: s.DiskTotal})
+			}
+		}
+		if h != nil {
+			out[id] = h
 		}
 	}
 	return out, nil
@@ -137,6 +167,26 @@ ORDER BY h.station_id, c.minute`, int64(window/time.Second))
 		}
 		s.Time = s.Time.UTC()
 		out[id] = append(out[id], s)
+	}
+	return out, rows.Err()
+}
+
+func (p *Postgres) DiskUseByHour(ctx context.Context, since time.Time) (map[string][]DiskUse, error) {
+	rows, err := p.db.Query(ctx, `SELECT station_id, date_trunc('hour', minute, 'UTC') AS hour, max(disk_used), max(disk_total)
+FROM device_computer_history WHERE minute >= $1 AND disk_total > 0 GROUP BY station_id, hour ORDER BY station_id, hour`, since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string][]DiskUse{}
+	for rows.Next() {
+		var id string
+		var u DiskUse
+		if err := rows.Scan(&id, &u.Hour, &u.Used, &u.Total); err != nil {
+			return nil, err
+		}
+		u.Hour = u.Hour.UTC()
+		out[id] = append(out[id], u)
 	}
 	return out, rows.Err()
 }

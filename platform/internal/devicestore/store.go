@@ -69,6 +69,8 @@ type Store interface {
 	ComputerHistory(ctx context.Context, station string, since time.Time, step time.Duration) ([]wire.ComputerSample, error)
 	// RecentComputer is each station's history by minute, oldest first, over a time up to its latest heartbeat.
 	RecentComputer(ctx context.Context, window time.Duration) (map[string][]wire.ComputerSample, error)
+	// DiskUseByHour is how much of each station's disk was used since a time, by hour, oldest first.
+	DiskUseByHour(ctx context.Context, since time.Time) (map[string][]DiskUse, error)
 	// PruneComputer removes what is older than ComputerHistoryKept.
 	PruneComputer(ctx context.Context, now time.Time) error
 	PutGateway(ctx context.Context, g Gateway) error

@@ -1,5 +1,5 @@
 import { formatNumber, useT } from "@openkaldera/app-sdk";
-import type { Observation, StationComputer, StationRow } from "@openkaldera/sdk";
+import type { DiskForecast, Observation, StationComputer, StationRow } from "@openkaldera/sdk";
 import { Sparkline } from "@openkaldera/ui";
 import { ComputerTiles } from "../computer/Computer";
 import { stationsMessages } from "../messages";
@@ -7,7 +7,7 @@ import { stationsMessages } from "../messages";
 const POINTS = 120;
 
 /** Each channel's value now, its trend and its age, and the station's computer. */
-export function Channels({ station, series, seconds, now, computer, onComputer }: { station: StationRow; series: (Observation[] | undefined)[]; seconds: number; now: number; computer: StationComputer | null; onComputer: () => void }) {
+export function Channels({ station, series, seconds, now, computer, forecast, onComputer }: { station: StationRow; series: (Observation[] | undefined)[]; seconds: number; now: number; computer: StationComputer | null; forecast: DiskForecast | null; onComputer: () => void }) {
   const t = useT(stationsMessages);
   const value = (v: number) => formatNumber(v, { maximumSignificantDigits: 5 });
   return (
@@ -44,7 +44,7 @@ export function Channels({ station, series, seconds, now, computer, onComputer }
       {computer && (
         <>
           <h2 className="mb-2 mt-3 text-xs font-semibold text-fg-muted">{t("computerTitle")}</h2>
-          <ComputerTiles computer={computer} onOpen={onComputer} />
+          <ComputerTiles computer={computer} forecast={forecast} onOpen={onComputer} />
         </>
       )}
     </section>

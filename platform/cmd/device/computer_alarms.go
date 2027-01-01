@@ -130,8 +130,12 @@ func (s *service) computerAlarms(w http.ResponseWriter, r *http.Request) {
 		if viewable != nil && !viewable[st.ID] {
 			continue
 		}
-		for _, a := range computerAlarmsOf(st.ID, recent[st.ID]) {
-			if now.Sub(a.MeasuredAt) > computerHeld*time.Minute {
+		for _, a := range withDisk(computerAlarmsOf(st.ID, recent[st.ID]), st.ID, s.disk(st.ID)) {
+			late := computerHeld * time.Minute
+			if a.Unit == "days" {
+				late = 2 * time.Hour // measured by the hour
+			}
+			if now.Sub(a.MeasuredAt) > late {
 				a.Detail += "; not measured since " + a.MeasuredAt.UTC().Format("2006-01-02 15:04Z")
 			}
 			out = append(out, a)

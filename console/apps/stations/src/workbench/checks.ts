@@ -25,7 +25,7 @@ export type Check = {
 export type CheckInput = {
   station: StationRow;
   /** Drivers, programs and the computer, once known. */
-  parts: Pick<FleetStation, "components" | "programs" | "computer"> | undefined;
+  parts: Pick<FleetStation, "components" | "programs" | "computer" | "disk_forecast"> | undefined;
   /** Refused requests and those with rejected readings, newest first; undefined when not known. */
   problems: AgentRequest[] | undefined;
   /** Per channel of the station, as useLatestReadings answers. */
@@ -64,7 +64,7 @@ export function agentChecks({ station, parts, problems, latest, logServices, now
   const seen = station.status !== "never_seen";
   const computer = (): Omit<Check, "id"> => {
     if (!parts?.computer || !seen) return { state: "unknown", text: "unknown" };
-    const found = computerTroubles(parts.computer);
+    const found = computerTroubles(parts.computer, parts.disk_forecast);
     if (found.length === 0) return { state: "ok", text: "ok" };
     return { state: found.some((f) => f.state === "stopped") ? "stopped" : "late", text: "bad", troubles: found.map((f) => f.part) };
   };

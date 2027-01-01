@@ -144,7 +144,7 @@ function ComputerPanel({ station }: { station: string }) {
   return (
     <Container title={t("computerTitle")} description={t("computerBody")}>
       <div className="flex flex-col gap-4">
-        <ComputerTiles computer={reported.computer} />
+        <ComputerTiles computer={reported.computer} forecast={reported.disk_forecast} />
         <ComputerHistoryView station={reported} />
       </div>
     </Container>

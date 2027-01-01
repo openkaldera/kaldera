@@ -21,7 +21,7 @@ service reports and adds routing, paging, escalation and a record.
 | Amplitude source location | `GET /v1/alarms` on the ASL service, polled | a volcano's reduced displacement stayed above its threshold | high |
 | Thermal | `GET /v1/alarms` on the thermal service, polled | a region of interest is over its threshold or anomalous, or there is a new satellite hotspot | watch → medium, warning → high |
 | Infrasound | `GET /v1/alarms` on the infrasound service, polled | an explosion from the vent is above the reduced pressure levels | watch → medium, warning → high |
-| Station computers | `GET /v1/alarms` on the device service, polled | a station's disk is 90% full or its computer is at 80 °C (watch), or 97% and 90 °C (warning), for five minutes | watch → medium, warning → high |
+| Station computers | `GET /v1/alarms` on the device service, polled | a station's disk is 90% full or its computer is at 80 °C (watch), or 97% and 90 °C (warning), for five minutes; or the disk [will be full](../edge/agent.md#how-the-agent-talks-to-the-platform) within 7 days (watch) or 2 days (warning) | watch → medium, warning → high |
 | Multi-parameter criteria | evaluated here, on data read from the services that own it | the conditions of a criterion hold together | as the criterion sets |
 | Network twin | `GET /v1/predictions` on the twin service, polled | a prediction is open | critical → medium, otherwise low |
 | By hand | `POST /v1/alarms` | someone raises one | as chosen |
