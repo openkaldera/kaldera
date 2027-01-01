@@ -134,8 +134,8 @@ assert d["magnitude_method"] == "ML-wa-manual-v1" and d["energy_j"] and d["energ
 manual = [a for a in d["amplitudes"] if a["evaluation_mode"] == "manual"]
 assert len(manual) == 4 and all(a.get("author") for a in manual), manual
 assert [a["sid"] for a in manual if a.get("excluded")] == ["FDSN:XX_E2E2_00_H_H_E"]
-types = {m["type"]: m for m in d["magnitudes"]}
-assert types["ML"]["evaluation_mode"] == "manual" and types["Md"]["station_count"] == 2
+types = {m["type"]: m for m in d["magnitudes"] if m["evaluation_mode"] == "manual"}
+assert types["ML"]["station_count"] == 1 and types["Md"]["station_count"] == 2
 PY
 pass "the analyst's amplitudes and ML are stored as manual values, ML preferred with its energy"
 

@@ -90,7 +90,7 @@ call "$ADMIN" GET /conversations; expect 200 "the owner lists theirs"
 pass "another person, even an owner, gets 404 for a conversation that is not theirs"
 if [[ $MODE == off ]]; then
   call "$ANALYST" POST "/conversations/$CONV/turns" '{"text":"hello"}'; expect 503 "a turn while off"
-  [[ $(json 'd.get("code")') == assistant_off ]] || fail "a turn while off is not assistant_off"
+  [[ $(json 'd.get("code")') == assistant.off ]] || fail "a turn while off is not assistant.off"
   pass "a turn is refused while the assistant is off; conversations stay readable"
 fi
 call "$ANALYST" POST /conversations '{"app":"picker"}'; expect 201 "a second conversation"
@@ -102,7 +102,7 @@ pass "delete"
 # --- Only the person, through the assistant app
 call "$ANALYST_S" GET /status; expect 403 "a sign-in token not exchanged for the assistant"
 call "$ANALYST_D" GET /status; expect 403 "a delegated token on the assistant's own routes"
-[[ $(json 'd.get("code")') == assistant_token_required ]] || fail "a delegated token is refused for another reason"
+[[ $(json 'd.get("code")') == assistant.token_required ]] || fail "a delegated token is refused for another reason"
 call "$ANALYST_D" GET "/conversations/$CONV"; expect 403 "a delegated token reads a conversation"
 call "$ANALYST_D" POST /conversations '{}'; expect 403 "a delegated token starts a conversation"
 call "$ADMIN_D" GET /usage; expect 403 "a delegated token reads usage"

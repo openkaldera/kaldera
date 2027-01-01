@@ -72,7 +72,7 @@ SECRET=$(json 'd["secret"]') CH=$(json 'd["challenge_id"]')
 [[ $(json 'd["uri"].startswith("otpauth://totp/")') == True ]] || fail "otpauth uri"
 call "" POST /v1/me/mfa/totp "{\"ticket\":\"$TICKET\",\"challenge_id\":\"$CH\",\"code\":\"000000\"}"
 expect 401 "a wrong first code"
-[[ $(json 'd["code"]') == mfa_invalid ]] || fail "wrong code's error code"
+[[ $(json 'd["code"]') == iam.mfa_invalid ]] || fail "wrong code's error code"
 FIRST=$(totp "$SECRET" 0)
 call "" POST /v1/me/mfa/totp "{\"ticket\":\"$TICKET\",\"challenge_id\":\"$CH\",\"code\":\"$FIRST\"}"
 expect 201 "enrol the authenticator app"
@@ -98,7 +98,7 @@ pass "a replayed TOTP code and a reused recovery code are refused; a fresh recov
 
 call "$A_TOKEN" DELETE /v1/me/mfa/totp
 expect 409 "removing the last factor of a reviewer"
-[[ $(json 'd["code"]') == mfa_last_factor ]] || fail "last factor's error code"
+[[ $(json 'd["code"]') == iam.mfa_last_factor ]] || fail "last factor's error code"
 pass "the last factor of someone who must have MFA is kept"
 
 # --- Step-up: B has no role, signs in with the password alone, and is asked for a recent factor

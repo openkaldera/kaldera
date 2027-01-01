@@ -262,13 +262,13 @@ lost=$(( $(status_field "$GWA_URL" "d['counters']['blocks_lost']") + $(status_fi
 check "$([[ $recovered -gt 0 && $gaps -gt 0 ]] && echo 1 || echo 0)" "recovery by resend exercised ($gaps gaps, $recovered blocks recovered)"
 check "$([[ $lost -eq 0 ]] && echo 1 || echo 0)" "no block lost at Scream! ($lost)"
 
-dups=$(curl -sf -H "Authorization: Bearer $ADMIN" "$ARCH_URL/v1/watermarks" | python3 -c "import json,sys; a=json.load(sys.stdin)['archive']; print(a['Duplicates'], a['Conflicts'])")
+dups=$(curl -sf -H "Authorization: Bearer $ADMIN" "$ARCH_URL/v1/watermarks" | python3 -c "import json,sys; a=json.load(sys.stdin)['archive']; print(a['duplicates'], a['conflicts'])")
 read -r ndup nconf <<<"$dups"
 check "$([[ $ndup -gt 0 && $nconf -eq 0 ]] && echo 1 || echo 0)" "archive collapsed duplicate copies ($ndup) with no conflicts ($nconf)"
 
 unmapped=$(status_field "$GWB_URL" "','.join(u['stream_id'] for u in d['unmapped'])")
 check "$(echo "$unmapped" | grep -q XTRAZ2 && echo 1 || echo 0)" "unmapped stream discovered and reported ($unmapped)"
-disc=$(curl -sf "$GWB_URL/v1/discovery" | python3 -c "import json,sys; print(sum(len(x['streams']) for x in json.load(sys.stdin)['sources'])))")
+disc=$(curl -sf "$GWB_URL/v1/discovery" | python3 -c "import json,sys; print(sum(len(x['streams']) for x in json.load(sys.stdin)['sources']))")
 check "$([[ $disc -ge 1 ]] && echo 1 || echo 0)" "discovery endpoint lists it in mapping format"
 
 logwin=$(python3 -c "import datetime as d; n=d.datetime.now(d.timezone.utc).replace(tzinfo=None); print('start=%s&end=%s' % ((n-d.timedelta(days=1)).isoformat(timespec='seconds'), (n+d.timedelta(hours=1)).isoformat(timespec='seconds')))")

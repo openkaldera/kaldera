@@ -53,10 +53,12 @@ VOLCANO=$(json 'd["events"][0]["volcano"]')
 EVENT=$(json 'd["events"][0]["id"]')
 TIME=$(json 'd["events"][0]["time"]')
 VERSION=$(json 'd["events"][0]["version"]')
+call "$ANALYST_S" GET "$EVENTS/events?volcano=$VOLCANO&limit=3"
+expect 200 "recent events of one volcano"
 IDS=$(json '",".join(e["id"] for e in d["events"][:2])')
 call "$ANALYST_S" GET "$EVENTS/events?volcano=$VOLCANO&ids=$IDS"
 expect 200 "events by ids"
-[[ $(json 'sorted(e["id"] for e in d["events"])') == $(python3 -c 'import sys; print(sorted(sys.argv[1].split(",")))' "$IDS") ]] || fail "ids returned other events"
+[[ $(json 'sorted(e["id"] for e in d["events"])') == "$(python3 -c 'import sys; print(sorted(sys.argv[1].split(",")))' "$IDS")" ]] || fail "ids returned other events"
 pass "events ?ids= gives only those events"
 call "$ANALYST_S" GET "$EVENTS/events?volcano=$VOLCANO&ids=not-an-id"
 expect 400 "a malformed id"

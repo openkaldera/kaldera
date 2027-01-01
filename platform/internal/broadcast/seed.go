@@ -82,7 +82,7 @@ var seedPeople = []seedPerson{
 	{name: "Slamet Riyadi", org: "org-village1", role: "Village head", region: "Village 1", noEmail: true, groups: gs("g-village-heads"), consent: cV},
 	{name: "Wahyu Nugroho", org: "org-village1", role: "Village secretary", region: "Village 1", groups: gs("g-village-heads"), consent: cV},
 	{name: "Sri Wahyuni", org: "org-village6", role: "Village head", region: "Village 6", noEmail: true, groups: gs("g-village-heads"), consent: cV},
-	{name: "Ibu Sri Wahyuni", org: "org-village6", role: "Village head", region: "Village 6", noEmail: true, notes: "Entered again from the 2024 village list."},
+	{name: "Ibu Sri Wahyuni", org: "org-village6", role: "Village head", region: "Village 6", notes: "Entered again from the 2024 village list."},
 	{name: "Darmaji", org: "org-village6", role: "Hamlet head, Delta", region: "Village 6", noEmail: true, groups: gs("g-village-heads"), consent: map[string][2]string{"sms": {"in", "verbal"}}, noWA: true},
 	{name: "Sutrisno", org: "org-village3", role: "Village head", region: "Village 3", noEmail: true, groups: gs("g-village-heads"), consent: cV},
 	{name: "Puji Astuti", org: "org-village3", role: "Village secretary", region: "Village 3", groups: gs("g-village-heads"), consent: map[string][2]string{"whatsapp": {"in", "verbal"}, "sms": {"out", "keyword_stop"}}},
@@ -279,6 +279,9 @@ func (sd *seeder) run() {
 		}
 		if !p.noEmail {
 			c.Emails = []Email{{"work", emailUser + "@" + strings.TrimPrefix(org.id, "org-") + ".example.org"}}
+			if dup && !strings.HasPrefix(p.name, "Ibu") {
+				c.Emails = append([]Email{{"work", "office@" + strings.TrimPrefix(org.id, "org-") + ".example.org"}}, c.Emails...)
+			}
 		}
 		if !p.noWA {
 			c.WhatsApp = phone
